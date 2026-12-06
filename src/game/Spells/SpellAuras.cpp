@@ -2697,6 +2697,12 @@ void Aura::HandleAuraTransform(bool apply, bool Real)
                                     mod_x = DEFAULT_TAUREN_FEMALE_SCALE / Unit::GetScaleForDisplayId(target->GetNativeDisplayId());
                                 }
                                 break;
+                            case RACE_HIGH_ELF:
+                                display_id = gender == GENDER_MALE ? 7242 : 18552;
+                                break;
+                            case RACE_GOBLIN:
+                                display_id = gender == GENDER_MALE ? 18226 : 18225;
+                                break;
                             default:
                                 break;
                         }

@@ -21408,6 +21408,10 @@ uint32 GetCapitalReputationForRace(uint8 race)
             return 68; // Undercity
         case RACE_TAUREN:
             return 81; // Thunder Bluff
+        case RACE_HIGH_ELF:
+            return 269; // Silvermoon Remnant (TortoiseWoW)
+        case RACE_GOBLIN:
+            return 1001; // Durotar Labor Union (TortoiseWoW)
 
         default:
             return 0;
