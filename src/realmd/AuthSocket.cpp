@@ -169,11 +169,24 @@ void AuthSocket::DoRecvIncomingData()
     });
 }
 
+// Official 1.x builds end at 6141 (1.12.3). A 1.x client with a higher build
+// number is a custom vanilla client (the 1.18.1 client reports 7272) that still
+// speaks 1.12.1's login protocol, so its packets must not take the TBC layouts
+// that the build number alone would select.
+static uint16 ProtocolBuildFor(uint16 build)
+{
+    if (build > 6141)
+        if (RealmBuildInfo const* info = FindBuildInfo(build))
+            if (info->build == build && info->majorVersion == 1)
+                return 5875;
+    return build;
+}
+
 std::shared_ptr<ByteBuffer> AuthSocket::GenerateLogonProofResponse(Crypto::Hash::SHA1::Digest const& shaDigest)
 {
     auto pkt = std::make_shared<ByteBuffer>();
 
-    if (m_build < 6299)  // before version 2.0.3 (exclusive)
+    if (m_protocolBuild < 6299)  // before version 2.0.3 (exclusive)
     {
         AUTH_LOGON_PROOF_S proof{};
         memcpy(proof.M2, shaDigest.data(), 20);
@@ -183,7 +196,7 @@ std::shared_ptr<ByteBuffer> AuthSocket::GenerateLogonProofResponse(Crypto::Hash:
 
         pkt->append(&proof, 1);
     }
-    else if (m_build < 8089) // before version 2.4.0 (exclusive)
+    else if (m_protocolBuild < 8089) // before version 2.4.0 (exclusive)
     {
         AUTH_LOGON_PROOF_S_BUILD_6299 proof{};
         memcpy(proof.M2, shaDigest.data(), 20);
@@ -288,6 +301,7 @@ void AuthSocket::ReadChallengeRequest(char const* logPrefix, std::function<void(
             EndianConvert(body->ip);
 
             self->m_build = body->build;
+            self->m_protocolBuild = ProtocolBuildFor(body->build);
 
             // Convert uint8[4] to string, restore string order as its byte order is reversed
             // To it for os
@@ -535,7 +549,7 @@ void AuthSocket::_HandleLogonChallenge()
                     }
                     else
                     {
-                        if (self->m_build >= 5428)        // version 1.11.0 or later
+                        if (self->m_protocolBuild >= 5428)        // version 1.11.0 or later
                             *pkt << uint8(0);
                     }
 
@@ -575,7 +589,7 @@ void AuthSocket::_HandleLogonProof()
     // Regression-Guard: expectedSize must never exceed the allocated buffer.
     static_assert(sizeof(sAuthLogonProof_C_Pre_1_11_0) <= sizeof(sAuthLogonProof_C),
         "Pre-1.11.0 proof struct must fit inside sAuthLogonProof_C buffer");
-    if (m_build < 5428) { // Pin support was added in 1.11.0, so if an older client connects, we need to skip those fields
+    if (m_protocolBuild < 5428) { // Pin support was added in 1.11.0, so if an older client connects, we need to skip those fields
         lp->securityFlags = SECURITY_FLAG_NONE;
         expectedSize = sizeof(sAuthLogonProof_C_Pre_1_11_0);
     }
@@ -893,7 +907,7 @@ void AuthSocket::_HandleLogonProof__PostRecv(std::shared_ptr<sAuthLogonProof_C c
         auto pkt = std::make_shared<ByteBuffer>();
         *pkt << (uint8) CMD_AUTH_LOGON_PROOF;
         *pkt << (uint8) WOW_FAIL_UNKNOWN_ACCOUNT;
-        if (m_build > 6005) // > 1.12.2
+        if (m_protocolBuild > 6005) // > 1.12.2
         {
             *pkt << (uint8) 0;
             *pkt << (uint8) 0;
@@ -1090,7 +1104,7 @@ void AuthSocket::_HandleRealmList()
 
 void AuthSocket::LoadRealmlistAndWriteIntoBuffer(ByteBuffer &pkt)
 {
-    if (m_build < 6299)        // before version 2.0.3 (exclusive)
+    if (m_protocolBuild < 6299)        // before version 2.0.3 (exclusive)
     {
         pkt << uint32(0);                               // unused value
         pkt << uint8(sRealmList.size());

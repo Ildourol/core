@@ -136,6 +136,9 @@ class AuthSocket : public std::enable_shared_from_this<AuthSocket>, MaNGOS::Poli
         // between enUS and enGB, which is important for the patch system
         std::string m_localizationName;
         uint16 m_build = 0;
+        // The build whose packet layouts the client uses: m_build, except for
+        // custom 1.x clients numbered past 1.12 (see ProtocolBuildFor).
+        uint16 m_protocolBuild = 0;
 
         AccountTypes GetSecurityOn(uint32 realmId) const;
         void LoadAccountSecurityLevels(uint32 accountId);
