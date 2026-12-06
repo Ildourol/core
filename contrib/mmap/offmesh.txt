@@ -5,3 +5,5 @@
 // endpoints resolve to the same poly is a dead self-loop A* never uses.
 189 29,28 (1827.839478 1315.610962 17.235508) (1830.25244 1315.189697 19.016930) 2.5  // Scarlet Monastery Graveyard - path out of spawn position
 0 31,59 (-14425.5 448.4 15.1) (-14426.576 450.133 15.529) 2.5                         // Booty Bay: dock stairs top -> boardwalk (mesh gap between stair poly and boardwalk poly)
+800 34,53 (-11221.3 -1568.3 -3.7) (-11221.3 -1560.0 -45.9) 2.5                     // Karazhan Crypt: dive from the south ramp foot into the flooded shaft
+800 34,53 (-11213.1 -1572.3 -1.8) (-11207.3 -1510.4 -3.8) 2.5                      // Karazhan Crypt: swim across the shaft to the Corpsemuncher ramp
