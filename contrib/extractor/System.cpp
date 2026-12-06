@@ -106,6 +106,14 @@ const char* CONF_mpq_list[] =
     "terrain.MPQ",
     "patch.MPQ",
     "patch-2.MPQ",
+    // TortoiseWoW: its maps, DBCs and models are in patch-3 to patch-9.
+    "patch-3.MPQ",
+    "patch-4.MPQ",
+    "patch-5.MPQ",
+    "patch-6.MPQ",
+    "patch-7.MPQ",
+    "patch-8.MPQ",
+    "patch-9.MPQ",
 };
 
 void CreateDir(const std::string& Path)
@@ -126,6 +134,33 @@ bool FileExists(const char* FileName)
         return true;
     }
 
+    return false;
+}
+
+// The 1.18.1 client ships patch-3 to patch-9 as "patch-N.mpq". File names are case
+// sensitive outside Windows, so try every case of the extension.
+bool ResolveMPQFilename(char* fileName)
+{
+    if (FileExists(fileName))
+        return true;
+
+    size_t len = strlen(fileName);
+    if (len < 4 || fileName[len - 4] != '.')
+        return false;
+
+    char const original[3] = { fileName[len - 3], fileName[len - 2], fileName[len - 1] };
+    for (int mask = 0; mask < 8; ++mask)
+    {
+        fileName[len - 3] = (mask & 1) ? 'M' : 'm';
+        fileName[len - 2] = (mask & 2) ? 'P' : 'p';
+        fileName[len - 1] = (mask & 4) ? 'Q' : 'q';
+        if (FileExists(fileName))
+            return true;
+    }
+
+    fileName[len - 3] = original[0];
+    fileName[len - 2] = original[1];
+    fileName[len - 1] = original[2];
     return false;
 }
 
@@ -299,8 +334,38 @@ static LiquidLayerType const liquidLayerTypes[] =
     { ADT_MCNK_LIQUID_SLIME, 4, MAP_LIQUID_TYPE_SLIME },
 };
 
-bool ConvertADT(char* filename, char* filename2, int cell_y, int cell_x)
+// TortoiseWoW built new land into deep ocean on these tiles (map, ADT x, ADT y,
+// as in Map_x_y.adt). Their water keeps the deep water flag in the client
+// files, which would give players fatigue there, so it is not extracted.
+struct AdtTile
 {
+    uint32 mapId;
+    uint32 x;
+    uint32 y;
+};
+
+static AdtTile const NoDeepWaterAdts[] =
+{
+    {0, 26, 27}, {0, 26, 28}, {0, 27, 51}, {0, 27, 52}, {0, 27, 53}, {0, 27, 54},
+    {0, 28, 54}, {0, 29, 54}, {0, 29, 55}, {0, 32, 59}, {0, 33, 15}, {0, 36, 51},
+    {0, 37, 32},
+    {1, 30, 35}, {1, 32, 35}, {1, 32, 36}, {1, 34, 28}, {1, 34, 43}, {1, 39, 29},
+    {1, 39, 30}, {1, 40, 29}, {1, 40, 30}, {1, 41, 29}, {1, 41, 30}, {1, 42, 27},
+    {1, 43, 22},
+};
+
+static bool HasNoDeepWater(uint32 mapId, int adtX, int adtY)
+{
+    for (AdtTile const& tile : NoDeepWaterAdts)
+        if (tile.mapId == mapId && int(tile.x) == adtX && int(tile.y) == adtY)
+            return true;
+    return false;
+}
+
+bool ConvertADT(char* filename, char* filename2, uint32 mapId, int cell_y, int cell_x)
+{
+    bool const noDeepWater = HasNoDeepWater(mapId, cell_x, cell_y);
+
     ADT_file adt;
 
     if (!adt.loadFile(filename))
@@ -599,7 +664,7 @@ bool ConvertADT(char* filename, char* filename2, int cell_y, int cell_x)
                             continue;
 
                         liquid_show[cy][cx] = true;
-                        if (liquid->flags[y][x] & ADT_LIQUID_DARK_WATER)
+                        if ((liquid->flags[y][x] & ADT_LIQUID_DARK_WATER) && !noDeepWater)
                             liquid_flags[i][j] |= MAP_LIQUID_TYPE_DEEP_WATER;
                         ++layerCells;
                         ++count;
@@ -858,7 +923,7 @@ void ExtractMapsFromMpq()
                     continue;
                 snprintf(mpq_filename, sizeof(mpq_filename), "World\\Maps\\%s\\%s_%u_%u.adt", map_ids[z].name, map_ids[z].name, x, y);
                 snprintf(output_filename, sizeof(output_filename), "%s/maps/%03u%02u%02u.map", output_path, map_ids[z].id, y, x);
-                ConvertADT(mpq_filename, output_filename, y, x);
+                ConvertADT(mpq_filename, output_filename, map_ids[z].id, y, x);
             }
             // draw progress bar
             printf("Processing........................%d%%\r", (100 * (y + 1)) / WDT_MAP_SIZE);
@@ -968,7 +1033,7 @@ void LoadCommonMPQFiles()
     for (int i = 0; i < count; ++i)
     {
         snprintf(filename, sizeof(filename), "%s/Data/%s", input_path, CONF_mpq_list[i]);
-        if (FileExists(filename))
+        if (ResolveMPQFilename(filename))
             new MPQArchive(filename);
     }
 }

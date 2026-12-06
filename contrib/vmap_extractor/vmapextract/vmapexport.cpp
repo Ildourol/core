@@ -291,6 +291,43 @@ void getGamePath()
 #endif
 }
 
+static bool FileReadable(char const* path)
+{
+    if (FILE* h = fopen(path, "rb"))
+    {
+        fclose(h);
+        return true;
+    }
+    return false;
+}
+
+// The 1.18.1 client ships patch-3 to patch-9 as "patch-N.mpq". File names are case
+// sensitive outside Windows, so try every case of the extension.
+static bool ResolveMPQFilename(char* path)
+{
+    if (FileReadable(path))
+        return true;
+
+    size_t len = strlen(path);
+    if (len < 4 || path[len - 4] != '.')
+        return false;
+
+    char const original[3] = { path[len - 3], path[len - 2], path[len - 1] };
+    for (int mask = 0; mask < 8; ++mask)
+    {
+        path[len - 3] = (mask & 1) ? 'M' : 'm';
+        path[len - 2] = (mask & 2) ? 'P' : 'p';
+        path[len - 1] = (mask & 4) ? 'Q' : 'q';
+        if (FileReadable(path))
+            return true;
+    }
+
+    path[len - 3] = original[0];
+    path[len - 2] = original[1];
+    path[len - 1] = original[2];
+    return false;
+}
+
 bool scan_patches(char* scanmatch, std::vector<std::string>& pArchiveNames)
 {
     int i;
@@ -306,12 +343,8 @@ bool scan_patches(char* scanmatch, std::vector<std::string>& pArchiveNames)
         {
             snprintf(path, sizeof(path), "%s.MPQ", scanmatch);
         }
-        if (FILE* h = fopen(path, "rb"))
-        {
-            fclose(h);
-            //matches.push_back(path);
+        if (ResolveMPQFilename(path))
             pArchiveNames.push_back(path);
-        }
     }
 
     return (true);
