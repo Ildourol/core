@@ -64,9 +64,9 @@ bool adt_MHDR::prepareLoadedData()
     if (offsMCIN && !getMCIN()->prepareLoadedData())
         return false;
 
-    // Check and prepare MH2O
-    if (offsMH2O && !getMH2O()->prepareLoadedData())
-        return false;
+    // MH2O (liquids since WotLK) does not exist in 1.x ADTs and is not read.
+    // The 1.18.1 client's Noggit-edited tiles can have garbage in this header field,
+    // which would reject (or crash on) the whole tile.
 
     return true;
 }
@@ -105,6 +105,13 @@ bool adt_MCNK::prepareLoadedData()
     // Check height map
     if (offsMCVT && !getMCVT()->prepareLoadedData())
         return false;
+    // The 1.18.1 client's Noggit-edited tiles can point MCLQ outside this chunk
+    // (for example 0xFFFFFFFF); such a cell has no liquid.
+    if (offsMCLQ && (offsMCLQ < 8 || offsMCLQ >= size + 8 || sizeMCLQ > size + 8 - offsMCLQ))
+    {
+        offsMCLQ = 0;
+        sizeMCLQ = 0;
+    }
     // Check liquid data. MCLQ stores no usable size of its own, so the layer
     // count in the parent is the only thing that can be verified.
     if (offsMCLQ)

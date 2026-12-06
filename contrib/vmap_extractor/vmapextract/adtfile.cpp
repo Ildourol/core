@@ -150,6 +150,11 @@ bool ADTFile::init(uint32 map_num, uint32 tileX, uint32 tileY, StringSet& failed
         else if (!strcmp(fourcc, "MFBO"))
         {
         }
+        else if (!strcmp(fourcc, "MH2O"))
+        {
+            // Not a 1.x chunk and not read by the 1.12 client; TortoiseWoW's
+            // Noggit-edited tiles contain it.
+        }
         else if (!strcmp(fourcc, "MTXF"))
         {
         }

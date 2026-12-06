@@ -51,7 +51,9 @@ bool FileLoader::prepareLoadedData()
     version = (file_MVER*) data;
     if (!isChunk(version->fcc_txt, "MVER"))
         return false;
-    if (version->ver != FILE_FORMAT_VERSION)
+    // The 1.18.1 client's edited tiles are partly version 19; their chunks have the
+    // same layout as version 18.
+    if (version->ver != FILE_FORMAT_VERSION && version->ver != FILE_FORMAT_VERSION + 1)
         return false;
     return true;
 }

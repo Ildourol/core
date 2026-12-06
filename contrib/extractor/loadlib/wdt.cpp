@@ -56,7 +56,16 @@ bool WDT_file::prepareLoadedData()
     main = (wdt_MAIN*)((uint8*)mphd + mphd->size + 8);
     if (!main->prepareLoadedData())
         return false;
+    // MWMO is optional: the 1.18.1 client's edited continent WDTs end after MAIN, and
+    // nothing here reads it. Without this check the next chunk is read past the
+    // end of the file and the whole map is skipped.
+    uint8* end = GetData() + GetDataSize();
     wmo = (wdt_MWMO*)((uint8*)main + main->size + 8);
+    if ((uint8*)wmo + 8 > end)
+    {
+        wmo = nullptr;
+        return true;
+    }
     if (!wmo->prepareLoadedData())
         return false;
     return true;
