@@ -257,7 +257,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     // Nostalrius - custom
     &Aura::HandleAuraAuraSpell,                             //192 SPELL_AURA_AURA_SPELL
     // TortoiseWoW: not implemented yet, unless a handler says otherwise
-    &Aura::HandleUnused,                                    //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT
+    &Aura::HandleNoImmediateEffect,                         //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT implemented in Unit::CalculateDamageAbsorbAndResist
     &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //195 SPELL_AURA_MOD_HONOR_GAIN implemented in Player::RewardHonorOnDeath
     &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
