@@ -22028,7 +22028,8 @@ void Player::RewardHonor(Unit const* pVictim, uint32 groupSize)
 
         if (cVictim->IsRacialLeader())
         {
-            m_honorMgr.Add(RACIAL_LEADER_HONOR, HONORABLE, cVictim);
+            // TortoiseWoW: racial leaders give 73 honor on PvP realms, 49 elsewhere
+            m_honorMgr.Add(sWorld.IsPvPRealm() ? 73.0f : 49.0f, HONORABLE, cVictim);
             return;
         }
     }
@@ -22042,6 +22043,12 @@ void Player::RewardHonorOnDeath()
         return;
 
     if (HasAuraType(SPELL_AURA_NO_PVP_CREDIT)) // Honorless Target
+        return;
+
+    // TortoiseWoW: no honor for deaths in raids (cross-faction raids) or with Resurrection Sickness
+    if (GetMap() && GetMap()->IsRaid())
+        return;
+    if (HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS))
         return;
 
     // " you need to be alive and close by at the time of the kill to get your share of the Honor"
