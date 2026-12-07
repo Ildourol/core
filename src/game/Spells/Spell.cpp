@@ -6422,6 +6422,14 @@ SpellCastResult Spell::CheckCast(bool strict)
     {
         switch (m_spellInfo->EffectApplyAuraName[i])
         {
+            case SPELL_AURA_WATER_WALK:
+            {
+                // TortoiseWoW: no water walking on a shapeshifted or mounted target
+                if (Unit* pTarget = m_targets.getUnitTarget())
+                    if (pTarget->IsShapeShifted() || pTarget->IsMounted())
+                        return SPELL_FAILED_BAD_TARGETS;
+                break;
+            }
             case SPELL_AURA_MOD_POSSESS:
             {
                 if (!m_caster->IsPlayer())
