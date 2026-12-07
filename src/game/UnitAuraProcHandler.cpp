@@ -286,6 +286,11 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
     if (spellProto->SpellIconID == 108 && spellProto->SpellVisual == 2759 && m_extraAttacks)
         return SPELL_PROC_TRIGGER_FAILED;
 
+    // TortoiseWoW: Blind procs Irritating Agent and nothing else
+    if (procSpell && procSpell->Id == 2094 &&
+        spellProto->Id != 52535 && spellProto->Id != 52536 && spellProto->Id != 52537)
+        return SPELL_PROC_TRIGGER_FAILED;
+
     // Don't proc weapons on Sap
     if (spellProto->Id == 14076 || spellProto->Id == 14094 || spellProto->Id == 14095)
         return SPELL_PROC_TRIGGER_FAILED;
