@@ -797,6 +797,13 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
             }
             return;
         }
+
+        // Turtle: Don't allow leaving raid while in combat.
+        if (pPlayer->IsInCombat() && pTargetMap && pTargetMap->IsContinent() && pPlayer->GetMap()->IsRaid())
+        {
+            SendAreaTriggerMessage("You are in combat.");
+            return;
+        }
     }
 
     pPlayer->TeleportTo(pTeleTrigger->destination);
