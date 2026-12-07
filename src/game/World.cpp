@@ -1637,6 +1637,9 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading character cache data...");
     sObjectMgr.LoadPlayerCacheData();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading quest spell cast objectives...");
+    sObjectMgr.LoadQuestSpellCastObjectives();          // must be after LoadQuests and LoadPlayerCacheData
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading the max pet number...");
     sObjectMgr.LoadPetNumber();
 

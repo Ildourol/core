@@ -9169,6 +9169,85 @@ void ObjectMgr::DeleteCorpseCellData(uint32 mapid, uint32 cellid, uint32 player_
     cell_guids.corpses.erase(player_guid);
 }
 
+void ObjectMgr::LoadQuestSpellCastObjectives()
+{
+    m_questSpellCastObjectives.clear();
+
+    //                                                                     0        1      2           3              4               5
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `entry`, `idx`, `spell_id`, `player_guid`, `player_class`, `objective_text` FROM `quest_cast_objective`"));
+    if (!result)
+        return;
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+
+        uint32 questId = fields[0].GetUInt32();
+        uint8 idx = fields[1].GetUInt8();
+        uint32 spellId = fields[2].GetUInt32();
+        int32 playerGuid = fields[3].GetInt32();
+        uint8 playerClass = fields[4].GetUInt8();
+
+        if (idx >= QUEST_OBJECTIVES_COUNT)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `quest_cast_objective`: invalid objective index %u for quest %u.", idx, questId);
+            continue;
+        }
+
+        SpellEntry const* pSpellEntry = sSpellMgr.GetSpellEntry(spellId);
+        if (!pSpellEntry)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `quest_cast_objective`: spell %u for quest %u does not exist.", spellId, questId);
+            continue;
+        }
+
+        auto itrQuest = m_QuestTemplatesMap.find(questId);
+        if (itrQuest == m_QuestTemplatesMap.end())
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `quest_cast_objective`: quest %u does not exist.", questId);
+            continue;
+        }
+
+        char const* playerName = "Any Player";
+        if (playerGuid > 0)
+        {
+            if (PlayerCacheData const* pData = GetPlayerDataByGUID(playerGuid))
+                playerName = pData->sName.c_str();
+        }
+        else if (playerGuid < 0)
+            playerName = "a Gamemaster";
+
+        char const* objectiveText = fields[5].GetString();
+        char objectiveTextBuffer[256] = {};
+        if (objectiveText && strlen(objectiveText))
+            snprintf(objectiveTextBuffer, sizeof(objectiveTextBuffer), objectiveText, playerName);
+        else
+            snprintf(objectiveTextBuffer, sizeof(objectiveTextBuffer), "Cast %s on %s", pSpellEntry->SpellName[0].c_str(), playerName);
+
+        Quest* pQuest = itrQuest->second.get();
+        if (!pQuest->ReqCreatureOrGOId[idx])
+            pQuest->m_reqCreatureOrGOcount++;
+
+        // The credit is a dummy kill credit: the player's guid, or an id made from the quest
+        pQuest->ReqCreatureOrGOId[idx] = playerGuid > 0 ? playerGuid : int32(questId + idx * 10);
+        pQuest->ReqCreatureOrGOCount[idx] = 1;
+        pQuest->ReqSpell[idx] = 0;
+        pQuest->ObjectiveText[idx] = objectiveTextBuffer;
+        pQuest->SetSpecialFlag(QuestSpecialFlags(QUEST_SPECIAL_FLAG_KILL_OR_CAST | QUEST_SPECIAL_FLAG_SPEAKTO));
+
+        QuestSpellCastObjective data;
+        data.questId = questId;
+        data.idx = idx;
+        data.playerGuid = playerGuid;
+        data.playerClass = playerClass;
+        m_questSpellCastObjectives[spellId].push_back(data);
+        ++count;
+    } while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u quest spell cast objectives", count);
+}
+
 void ObjectMgr::LoadQuestRelationsHelper(QuestRelationsMap& map, char const* table)
 {
     map.clear();                                            // need for reload case

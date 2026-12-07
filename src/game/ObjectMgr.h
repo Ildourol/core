@@ -563,6 +563,15 @@ public:
 
 class PvPMaintenanceMaker;
 
+// Turtle: quest objectives completed by casting a spell on a player
+struct QuestSpellCastObjective
+{
+    uint32 questId = 0;
+    uint8 idx = 0;
+    int32 playerGuid = 0;                                   // low guid, 0 for any player, -1 for a GM
+    uint8 playerClass = 0;                                  // 0 for any class
+};
+
 struct PlayerPremadeItem
 {
     PlayerPremadeItem(uint32 item, uint32 enchant, uint32 team) : itemId(item), enchantId(enchant), requiredTeam(team) {};
@@ -866,6 +875,12 @@ class ObjectMgr
 
         void LoadGroups();
         void LoadQuests();
+        void LoadQuestSpellCastObjectives();
+        std::vector<QuestSpellCastObjective> const* GetQuestCastObjectivesForSpell(uint32 spellId) const
+        {
+            auto itr = m_questSpellCastObjectives.find(spellId);
+            return itr != m_questSpellCastObjectives.end() ? &itr->second : nullptr;
+        }
         void LoadQuestRelations()
         {
             LoadGameobjectQuestRelations();
@@ -1491,6 +1506,7 @@ class ObjectMgr
         ObjectGuidGenerator<HIGHGUID_CORPSE>     m_CorpseGuids;
 
         QuestMap            m_QuestTemplatesMap;
+        std::unordered_map<uint32 /*spell id*/, std::vector<QuestSpellCastObjective>> m_questSpellCastObjectives;
 
         typedef std::unordered_map<uint32, uint32> QuestAreaTriggerMap;
         typedef std::unordered_map<uint32, std::string> ItemTextMap;
