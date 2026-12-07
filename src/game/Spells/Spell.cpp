@@ -6520,8 +6520,12 @@ SpellCastResult Spell::CheckCast(bool strict)
                     }
                 }
 
+                // TortoiseWoW: mounts are allowed outdoors in Ahn'Qiraj
+                bool const mountAllowedInAQ40Outdoor = m_casterUnit->GetMapId() == 531 &&
+                    m_casterUnit->GetTerrain()->IsOutdoors(m_casterUnit->GetPositionX(), m_casterUnit->GetPositionY(), m_casterUnit->GetPositionZ());
+
                 // Ignore map check if spell have AreaId. AreaId already checked and this prevent special mount spells
-                if (!mountAllowedByScript && !sSpellMgr.GetRequiredAreaForSpell(m_spellInfo->Id) && m_casterUnit->IsPlayer() &&
+                if (!mountAllowedByScript && !mountAllowedInAQ40Outdoor && !sSpellMgr.GetRequiredAreaForSpell(m_spellInfo->Id) && m_casterUnit->IsPlayer() &&
                     !sMapStorage.LookupEntry<MapEntry>(m_casterUnit->GetMapId())->IsMountAllowed() && !m_IsTriggeredSpell)
                     return SPELL_FAILED_NO_MOUNTS_ALLOWED;
 
