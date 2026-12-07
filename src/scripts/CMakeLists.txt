@@ -229,6 +229,7 @@ set (SCRIPTS_SRCS
     spells/spell_rogue.cpp
     spells/spell_shaman.cpp
     spells/spell_special.cpp
+    spells/spells_turtle.cpp
     spells/spell_warlock.cpp
     spells/spell_warrior.cpp
     world/areatrigger_scripts.cpp

@@ -240,6 +240,7 @@ void AddSC_priest_spell_scripts();
 void AddSC_rogue_spell_scripts();
 void AddSC_shaman_spell_scripts();
 void AddSC_special_spell_scripts();
+void AddSC_turtle_spell_scripts();
 void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 
@@ -478,6 +479,7 @@ void AddScripts()
     AddSC_rogue_spell_scripts();
     AddSC_shaman_spell_scripts();
     AddSC_special_spell_scripts();
+    AddSC_turtle_spell_scripts();
     AddSC_warlock_spell_scripts();
     AddSC_warrior_spell_scripts();
 }
