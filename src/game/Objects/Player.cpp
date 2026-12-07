@@ -7072,6 +7072,34 @@ void Player::_ApplyWeaponDependentAuraMods(Item const* item, WeaponAttackType at
     AuraList const& auraDamagePCTList = GetAurasByType(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE);
     for (const auto itr : auraDamagePCTList)
         _ApplyWeaponDependentAuraDamageMod(item, attackType, itr, apply);
+
+    // TortoiseWoW: armor and resistances that need a weapon follow the main hand
+    AuraList const& auraResistanceList = GetAurasByType(SPELL_AURA_MOD_RESISTANCE);
+    for (const auto itr : auraResistanceList)
+        _ApplyWeaponDependentAuraResistanceMod(item, attackType, itr, apply);
+}
+
+void Player::_ApplyWeaponDependentAuraResistanceMod(Item const* item, WeaponAttackType attackType, Aura* aura, bool apply)
+{
+    if (aura->GetSpellProto()->EquippedItemClass == -1)
+        return;
+
+    // Only the player's own auras: a debuff such as Sunder Armor names the
+    // caster's weapon, not the victim's.
+    if (aura->GetCasterGuid() != GetObjectGuid())
+        return;
+
+    if (attackType != BASE_ATTACK)
+        return;
+
+    if (aura->IsApplied() == apply)
+        return;
+
+    if (apply && (item->IsBroken() || !CanUseEquippedWeapon(attackType)))
+        return;
+
+    if (item->IsFitToSpellRequirements(aura->GetSpellProto()))
+        aura->ApplyModifier(apply, true);
 }
 
 void Player::_ApplyWeaponDependentAuraCritMod(Item const* item, WeaponAttackType attackType, Aura* aura, bool apply)
