@@ -2227,6 +2227,9 @@ class Player final: public Unit
         void CheckDuelDistance(time_t currTime);
         void DuelComplete(DuelCompleteType type);
         void SendDuelCountdown(uint32 counter) const;
+        // TortoiseWoW: both duelists take no damage for 2 seconds after a duel
+        uint32 m_duelEndDamageImmuneUntil = 0;
+        bool IsImmuneAfterDuel() const { return m_duelEndDamageImmuneUntil && int32(m_duelEndDamageImmuneUntil - WorldTimer::getMSTime()) > 0; }
 
         void RewardHonor(Unit const* pVictim, uint32 groupSize);
         void RewardHonorOnDeath();
