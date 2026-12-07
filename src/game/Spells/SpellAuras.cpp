@@ -7397,6 +7397,11 @@ bool SpellAuraHolder::IsManuallyCancelableBy(Unit const* user) const
 
 bool SpellAuraHolder::IsNeedVisibleSlot(Unit const* caster) const
 {
+    // TortoiseWoW: auras hidden client side get no slot, unless they need it for their
+    // visual (Tortoise hides those too, except Ghost Visual 22650)
+    if (m_spellProto->HasAttribute(SPELL_ATTR_DO_NOT_DISPLAY) && !m_spellProto->SpellVisual)
+        return false;
+
     // Custom spells cannot be displayed on aura bar.
     if (m_spellProto->IsCustomSpell())
         return false;
