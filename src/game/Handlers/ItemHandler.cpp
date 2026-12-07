@@ -147,6 +147,13 @@ void WorldSession::HandleAutoEquipItemOpcode(WorldPackets::Item::AutoEquipItem c
     if (!pSrcItem)
         return;                                             // only at cheat
 
+    // TortoiseWoW: equipping an off-hand item puts a two-handed weapon into the bags (if there is room)
+    if (pSrcItem->GetProto()->InventoryType == INVTYPE_SHIELD || pSrcItem->GetProto()->InventoryType == INVTYPE_WEAPONOFFHAND ||
+        pSrcItem->GetProto()->InventoryType == INVTYPE_HOLDABLE)
+        if (Item* pMainHand = _player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
+            if (pMainHand->GetProto()->InventoryType == INVTYPE_2HWEAPON)
+                _player->AutoUnequipItemFromSlot(EQUIPMENT_SLOT_MAINHAND, false);
+
     uint16 dest;
     InventoryResult msg = _player->CanEquipItem(NULL_SLOT, dest, pSrcItem, !pSrcItem->IsBag());
     if (msg != EQUIP_ERR_OK)

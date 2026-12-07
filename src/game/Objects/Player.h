@@ -947,7 +947,7 @@ class Player final: public Unit
         Item* EquipItem(uint16 pos, Item* pItem, bool update);
         void AutoUnequipWeaponsIfNeed();
         void AutoUnequipOffhandIfNeed();
-        void AutoUnequipItemFromSlot(uint32 slot);
+        void AutoUnequipItemFromSlot(uint32 slot, bool sendMail = true);
         void SatisfyItemRequirements(ItemPrototype const* pItem);
         void AddStartingItems();
         bool StoreNewItemInBestSlots(uint32 itemId, uint32 amount, uint32 enchantId = 0);
