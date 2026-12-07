@@ -139,6 +139,26 @@ void Player::UpdateArmor()
         }
     }
 
+    // TortoiseWoW: shaman talent (45951-45953) adds a share of the equipped shield's armor
+    if (GetClass() == CLASS_SHAMAN)
+    {
+        float shieldArmorPct = 0.0f;
+        if (HasAura(45953))
+            shieldArmorPct = 30.0f;
+        else if (HasAura(45952))
+            shieldArmorPct = 20.0f;
+        else if (HasAura(45951))
+            shieldArmorPct = 10.0f;
+
+        if (shieldArmorPct > 0.0f)
+        {
+            Item const* shield = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+            if (shield && shield->GetProto()->Class == ITEM_CLASS_ARMOR &&
+                (shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD || shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_BUCKLER))
+                dynamic += ceilf(shield->GetProto()->Armor / 100.0f * shieldArmorPct);
+        }
+    }
+
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += dynamic;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);
 
