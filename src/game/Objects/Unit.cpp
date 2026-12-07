@@ -658,7 +658,7 @@ void Unit::DoKillUnit(Unit* pVictim)
     DealDamage(pVictim, pVictim->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
 }
 
-uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDamage, DamageEffectType damagetype, SpellSchoolMask damageSchoolMask, SpellEntry const* spellProto, bool durabilityLoss, Spell* spell, bool reflected)
+uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDamage, DamageEffectType damagetype, SpellSchoolMask damageSchoolMask, SpellEntry const* spellProto, bool durabilityLoss, Spell* spell, bool reflected, bool addThreat)
 {
     // World of Warcraft Client Patch 1.7.0 (2005-09-13)
     // - Fixed bug where self-inflicted damage, like Poisonous Blood, wouldn't
@@ -873,8 +873,12 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
         if (!pVictim->IsPlayer())
         {
-            float threat = damage * sSpellMgr.GetSpellThreatMultiplier(spellProto);
-            pVictim->AddThreat(this, threat, (cleanDamage && cleanDamage->hitOutCome == MELEE_HIT_CRIT), damageSchoolMask, spellProto);
+            // TortoiseWoW: an aura script can deal periodic damage without threat
+            if (addThreat)
+            {
+                float threat = damage * sSpellMgr.GetSpellThreatMultiplier(spellProto);
+                pVictim->AddThreat(this, threat, (cleanDamage && cleanDamage->hitOutCome == MELEE_HIT_CRIT), damageSchoolMask, spellProto);
+            }
         }
         else                                                // victim is a player
         {
@@ -4483,6 +4487,9 @@ void Unit::HandleTriggers(Unit* pVictim, uint32 procExtra, uint32 amount, uint32
             // If last charge dropped add spell to remove list
             if (triggeredByHolder->DropAuraCharge())
                 removedSpells.emplace_back(triggeredByHolder->GetId(), caster);
+
+            if (triggeredByHolder->GetAuraScript())
+                triggeredByHolder->GetAuraScript()->OnAuraChargesChanged(triggeredByHolder);
         }
 
         triggeredByHolder->SetInUse(false);
@@ -5466,6 +5473,10 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
         }
     }
 
+    // TortoiseWoW: the spell's script
+    if (spell)
+        spell->OnSpellCritChanceCalculate(pVictim, critChance);
+
     // percent done
     // only players use intelligence for critical chance computations
     if (Player* modOwner = GetSpellModOwner())
@@ -5515,6 +5526,11 @@ float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const*
             if (itr->GetId() == 29203)
                 takenTotalMod *= (itr->GetModifier()->m_amount + 100.0f) / 100.0f;
     }
+
+    // TortoiseWoW: scripted target-side healing taken mods
+    for (const auto& itr : GetAurasByType(SPELL_AURA_DUMMY))
+        if (AuraScript* script = itr->GetAuraScript())
+            script->OnSpellHealingBonusTaken(itr, const_cast<SpellCaster*>(pCaster), spellProto, effectIndex, int32(healamount), damagetype, stack, spell, takenTotalMod);
 
     // Healing Done
     // Done total percent damage auras

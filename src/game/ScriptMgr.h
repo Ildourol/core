@@ -29,8 +29,10 @@
 #include "SharedDefines.h"
 #include "nonstd/optional.hpp"
 #include <atomic>
+#include <list>
 
 using nonstd::optional;
+using nonstd::nullopt;
 
 struct AreaTriggerEntry;
 class Aura;
@@ -47,6 +49,10 @@ class Item;
 class Map;
 class Quest;
 class SpellAuraHolder;
+class Pet;
+class Totem;
+class ObjectGuid;
+struct CleanDamage;
 class SpellCastTargets;
 class SpellEntry;
 class Spell;
@@ -145,28 +151,66 @@ struct SpellScript
     virtual void OnSuccessfulStart(Spell* /*spell*/) const {}
     // called on success inside Spell::finish - for channels this only happens if whole channel went through
     virtual void OnSuccessfulFinish(Spell* /*spell*/) const {}
+    // TortoiseWoW: called in Spell::finish, ok or not
+    virtual void OnFinish(Spell* /*spell*/, bool /*ok*/) const {}
+    // TortoiseWoW: called when a finished spell clears the caster's combo points
+    virtual void OnComboPointsSpent(Spell* /*spell*/, uint8 /*comboPoints*/) const {}
     // called at end of Spell::CheckCast - strict is true in Spell::Prepare
     virtual SpellCastResult OnCheckCast(Spell* /*spell*/, bool /*strict*/) const { return SPELL_CAST_OK; }
+    // TortoiseWoW: lets a non-combat spell be cast in combat
+    virtual bool OnCanCastNonCombatSpellInCombat(Spell* /*spell*/) const { return false; }
+    // TortoiseWoW: replaces the power cost (spell can be nullptr)
+    virtual optional<uint32> OnCalculatePowerCost(SpellEntry const* /*spellInfo*/, Unit* /*caster*/, Spell* /*spell*/, Item* /*castItem*/) const { return nullopt; }
+    // TortoiseWoW: called on the script of the triggering spell; false keeps the triggered spell from taking power
+    virtual bool OnTakePower(Spell* /*spell*/) const { return true; }
+    // TortoiseWoW: false keeps the spell from taking ammo
+    virtual bool OnTakeAmmo(Spell* /*spell*/) const { return true; }
+    // TortoiseWoW: changes the damage of a damage effect (school damage, weapon damage)
+    virtual void OnEffectDamageCalculate(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, float& /*damage*/) const {}
+    // TortoiseWoW: changes the spell's crit chance against a victim
+    virtual void OnSpellCritChanceCalculate(Spell* /*spell*/, Unit const* /*victim*/, float& /*critChance*/) const {}
+    // TortoiseWoW: changes the heal of a heal effect; false skips the effect
+    virtual bool OnEffectHealCalculate(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, int32& /*heal*/) const { return true; }
     // called before effect execution
     virtual bool OnEffectExecute(Spell* /*spell*/, SpellEffectIndex /*effIdx*/) const { return true; }
+    // TortoiseWoW: called after effect execution
+    virtual void OnEffectExecuted(Spell* /*spell*/, SpellEffectIndex /*effIdx*/) const {}
+    // TortoiseWoW: mount checks; a result other than SPELL_CAST_OK fails the cast, SPELL_CAST_OK allows the mount where the map does not
+    virtual optional<SpellCastResult> OnCheckMount(Spell* /*spell*/) const { return nullopt; }
     // called in targeting to determine radius for spell
     virtual void OnSetTargetMap(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& /*unMaxTargets*/, bool& /*selectClosestTargets*/) const {}
+    // TortoiseWoW: called with the unit targets of an effect, before they are cut to the maximum count
+    virtual void OnTargetMapFilled(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32 /*targetMode*/, std::list<Unit*>& /*targets*/) const {}
     // called on Unit Spell::CheckTarget
     virtual bool OnCheckTarget(Spell const* /*spell*/, GameObject* /*target*/, SpellEffectIndex /*eff*/) const { return true; }
     // called on GO Spell::AddGOTarget
     virtual bool OnCheckTarget(Spell const* /*spell*/, Unit* /*target*/, SpellEffectIndex /*eff*/) const { return true; }
     // called in Spell::cast on all successful checks and after taking reagents
     virtual void OnCast(Spell* /*spell*/) const {}
+    // TortoiseWoW: changes the proc flags the spell triggers
+    virtual void OnPrepareProcFlags(Spell* /*spell*/, bool& /*canTrigger*/, uint32& /*procAttacker*/, uint32& /*procVictim*/) const {}
+    // TortoiseWoW: called on each target right before its procs
+    virtual void OnBeforeProc(Spell* /*spell*/, Unit* /*target*/, SpellMissInfo /*missInfo*/, uint32& /*procAttacker*/, uint32& /*procVictim*/, uint32& /*procEx*/, bool& /*triggerWeaponProcs*/) const {}
     // called in Spell::DoAllEffectOnTarget, for Unit case right before damage/heal is dealt and procs happen
     virtual void OnHit(Spell* /*spell*/, SpellMissInfo /*missInfo*/) const {}
     // called in Spell::DoAllEffectOnTarget for Unit targets only, after damage/heal is dealt and procs have happened
     virtual void OnAfterHit(Spell* /*spell*/) const {}
+    // TortoiseWoW: called after a spell's heal is dealt
+    virtual void OnAfterHeal(Spell* /*spell*/, Unit* /*target*/, uint32 /*heal*/, int32 /*gain*/, bool /*crit*/) const {}
+    // TortoiseWoW: true when the script sent the loot itself
+    virtual bool OnSendLoot(Spell* /*spell*/, GameObject* /*target*/, uint32 /*lootType*/, LockType /*lockType*/) const { return false; }
+    // TortoiseWoW: called on a summoned pet before it is added to the map
+    virtual void OnSummonBeforeAdd(Spell* /*spell*/, Pet* /*summon*/, uint32 /*summonIndex*/) const {}
     // called after summoning a creature
     virtual void OnSummon(Spell* /*spell*/, Creature* /*summon*/) const {}
     // called after summoning a gameobject
     virtual void OnSummon(Spell* /*spell*/, GameObject* /*summon*/) const {}
     // called from dispel effect handler if we successfully remove a debuff
     virtual void OnSuccessfulDispel(Spell* /*spell*/, SpellEffectIndex /*effIdx*/) const {}
+    // TortoiseWoW: called for each aura a dispel removes (OnSuccessfulDispel still comes once after them)
+    virtual void OnSuccessfulSpecificDispel(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32 /*removedAura*/, ObjectGuid const& /*removedAuraCasterGuid*/, uint32 /*dispelCount*/) const {}
+    // TortoiseWoW: called for each totem a spell destroys
+    virtual void OnDestroyTotem(Spell* /*spell*/, Totem* /*totem*/) const {}
 };
 
 struct AuraScript
@@ -185,6 +229,14 @@ struct AuraScript
     virtual void OnBeforeApply(Aura* /*aura*/, bool /*apply*/) {}
     // called in Aura::ApplyModifier
     virtual void OnAfterApply(Aura* /*aura*/, bool /*apply*/) {}
+    // TortoiseWoW: called when a charm aura is applied or removed
+    virtual void OnCharmStateChanged(Aura* /*aura*/, Unit* /*caster*/, Unit* /*target*/, bool /*apply*/) {}
+    // TortoiseWoW: called on the auras of a unit that changed shapeshift form
+    virtual void OnAfterShapeshift(Aura* /*aura*/, ShapeshiftForm /*oldForm*/, ShapeshiftForm /*newForm*/) {}
+    // TortoiseWoW: called on the auras of a unit whose casting speed changed
+    virtual void OnCastSpeedChanged(Aura* /*aura*/) {}
+    // TortoiseWoW: called when a dispel removes this holder
+    virtual void OnDispel(SpellAuraHolder* /*holder*/, Unit* /*target*/, Spell* /*dispelSpell*/, uint32 /*dispelCount*/) {}
     // called during proc eligibility checking, pOwner is the unit on which the aura is applied
     virtual optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*pOwner*/, Unit* /*pVictim*/, SpellAuraHolder* /*holder*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool /*isVictim*/) { optional<SpellProcEventTriggerCheck> nothing; return nothing; }
     // called before proc handler, pOwner is the unit on which the aura is applied
@@ -195,6 +247,22 @@ struct AuraScript
     virtual void OnManaAbsorb(Aura* /*aura*/, int32& /*currentAbsorb*/, int32& /*remainingDamage*/) {}
     // called on periodic auras which need amount calculation (damage, heal, burn, drain)
     virtual void OnPeriodicCalculateAmount(Aura* /*aura*/, float& /*amount*/) {}
+    // TortoiseWoW: periodic damage hooks
+    virtual void OnPeriodicDamageCalculateAmount(Aura* /*aura*/, float& /*amount*/) {}
+    virtual void OnPeriodicDamageBeforeDeal(Aura* /*aura*/, uint32 /*damage*/, CleanDamage const* /*cleanDamage*/, bool& /*addThreat*/) {}
+    virtual void OnPeriodicDamageAfterDeal(Aura* /*aura*/, uint32 /*damage*/, CleanDamage const* /*cleanDamage*/) {}
+    // TortoiseWoW: called on a target's auras for each periodic heal it receives
+    virtual void OnPeriodicHealingBonus(Aura* /*periodicAura*/, Aura* /*modifierAura*/, Unit* /*caster*/, Unit* /*target*/, uint32& /*amount*/) {}
+    // TortoiseWoW: called on a target's auras when healing taken is calculated
+    virtual void OnSpellHealingBonusTaken(Aura* /*aura*/, WorldObject* /*caster*/, SpellEntry const* /*spellInfo*/, SpellEffectIndex /*effIdx*/, int32 /*healAmount*/, DamageEffectType /*damageType*/, uint32 /*stack*/, Spell* /*spell*/, float& /*takenTotalMod*/) {}
+    // TortoiseWoW: called on a player's auras when mana regeneration is calculated
+    virtual void OnManaRegenCalculate(Aura* /*aura*/, float& /*baseRegen*/, float& /*mp5Regen*/) {}
+    // TortoiseWoW: called when the holder's charges change
+    virtual void OnAuraChargesChanged(SpellAuraHolder* /*holder*/) {}
+    // TortoiseWoW: called on an attacker's auras when threat is calculated
+    virtual void OnThreatCalculate(Aura* /*aura*/, SpellEntry const* /*threatSpell*/, SpellSchoolMask /*schoolMask*/, float& /*threat*/) {}
+    // TortoiseWoW: called at the start of each periodic tick
+    virtual void OnPeriodicTick(Aura* /*aura*/) {}
     // called on periodic spell trigger
     virtual void OnPeriodicTrigger(Aura* /*aura*/, Unit* caster, Unit* target, WorldObject* targetObject, SpellEntry const*& spellInfo) {}
     // called on periodic dummy

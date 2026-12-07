@@ -20,6 +20,8 @@
  */
 
 #include "ThreatManager.h"
+#include "SpellAuras.h"
+#include "ScriptMgr.h"
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "Map.h"
@@ -48,6 +50,20 @@ float ThreatCalcHelper::CalcThreat(Unit* pHatedUnit, float threat, bool crit, Sp
     }
 
     threat = pHatedUnit->ApplyTotalThreatModifier(threat, schoolMask);
+
+    // TortoiseWoW: aura scripts changing threat
+    Unit::SpellAuraHolderMap const& auraHolders = pHatedUnit->GetSpellAuraHolderMap();
+    for (auto const& holderItr : auraHolders)
+    {
+        SpellAuraHolder* holder = holderItr.second;
+        if (!holder || !holder->GetAuraScript())
+            continue;
+
+        for (int32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+            if (Aura* aura = holder->GetAuraByEffectIndex(SpellEffectIndex(i)))
+                holder->GetAuraScript()->OnThreatCalculate(aura, pThreatSpell, schoolMask, threat);
+    }
+
     return threat;
 }
 

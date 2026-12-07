@@ -266,6 +266,8 @@ class Spell
 
         float CalculateDamage(SpellEffectIndex i, Unit* target) { return m_caster->CalculateSpellEffectValue(target, m_spellInfo, i, &m_currentBasePoints[i], this); }
         static uint32 CalculatePowerCost(SpellEntry const* spellInfo, Unit* caster, Spell* spell = nullptr, Item* castItem = nullptr, bool dropModCharge = true);
+        // TortoiseWoW: lets the spell's script change its crit chance
+        void OnSpellCritChanceCalculate(Unit const* victim, float& critChance);
 
         bool HaveTargetsForEffect(SpellEffectIndex effect) const;
         void Delayed();

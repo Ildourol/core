@@ -2458,6 +2458,33 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
     return {display_id,mod};
 }
 
+// TortoiseWoW: tell the aura scripts of a unit about a shapeshift, a cast speed or a charm change
+static void NotifyAuraScripts(std::initializer_list<Unit*> units, std::function<void(AuraScript*, Aura*)> const& call)
+{
+    std::vector<SpellAuraHolder*> holders;
+    Unit* previous = nullptr;
+    for (Unit* unit : units)
+    {
+        if (!unit || unit == previous)
+            continue;
+        previous = unit;
+        for (auto const& itr : unit->GetSpellAuraHolderMap())
+            if (!itr.second->IsDeleted() && itr.second->GetAuraScript())
+                holders.push_back(itr.second);
+    }
+
+    for (SpellAuraHolder* holder : holders)
+    {
+        if (holder->IsDeleted())
+            continue;
+
+        holder->SetInUse(true);
+        if (Aura* aura = holder->GetAuraByEffectIndex(EFFECT_INDEX_0))
+            call(holder->GetAuraScript(), aura);
+        holder->SetInUse(false);
+    }
+}
+
 void Aura::HandleAuraModShapeshift(bool apply, bool Real)
 {
     if (!Real)
@@ -2465,6 +2492,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
     ShapeshiftForm form = ShapeshiftForm(m_modifier.m_miscvalue);
 
     Unit* target = GetTarget();
+    ShapeshiftForm const oldForm = target->GetShapeshiftForm();
 
     SpellShapeshiftFormEntry const* ssEntry = sSpellShapeshiftFormStore.LookupEntry(form);
     if (!ssEntry)
@@ -2644,6 +2672,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         }
 
         target->SetShapeshiftForm(form);
+        NotifyAuraScripts({ target }, [&](AuraScript* script, Aura* aura) { script->OnAfterShapeshift(aura, oldForm, form); });
     }
     else
     {
@@ -2654,6 +2683,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         }
 
         target->SetShapeshiftForm(FORM_NONE);
+        NotifyAuraScripts({ target }, [&](AuraScript* script, Aura* aura) { script->OnAfterShapeshift(aura, oldForm, FORM_NONE); });
     }
 
     // adding/removing linked auras
@@ -3370,11 +3400,16 @@ void Aura::HandleModCharm(bool apply, bool Real)
         }
         else
             target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED);
+
+        NotifyAuraScripts({ caster, target }, [&](AuraScript* script, Aura* aura) { script->OnCharmStateChanged(aura, caster, target, true); });
     }
     else
     {
         Creature* pCreatureTarget = target->ToCreature();
         Player* pPlayerTarget = target->ToPlayer();
+
+        Unit* charmCaster = caster ? caster : target->GetCharmer();
+        NotifyAuraScripts({ charmCaster, target }, [&](AuraScript* script, Aura* aura) { script->OnCharmStateChanged(aura, charmCaster, target, false); });
 
         target->SetCharmerGuid(ObjectGuid());
 
@@ -5164,6 +5199,7 @@ void Aura::HandleModCastingSpeed(bool apply, bool /*Real*/)
     }
 
     GetTarget()->UpdateCastSpeed();
+    NotifyAuraScripts({ GetTarget() }, [](AuraScript* script, Aura* aura) { script->OnCastSpeedChanged(aura); });
 }
 
 void Aura::HandleModAttackSpeed(bool apply, bool /*Real*/)
@@ -5903,6 +5939,10 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
     SpellEntry const* spellProto = sProto ? sProto : GetSpellProto();
     AuraType const aura_type = sProto ? auraType : m_modifier.m_auraname;
 
+    if (!sProto)
+        if (AuraScript* script = GetAuraScript())
+            script->OnPeriodicTick(this);
+
     switch (aura_type)
     {
         case SPELL_AURA_PERIODIC_DAMAGE:
@@ -5970,6 +6010,12 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             else if (spellProto->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())
                 fdamage += (-1 + ((int)GetAuraTicks() - 1) / 2) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 3.0);
 
+            if (GetAuraScript())
+            {
+                GetAuraScript()->OnPeriodicDamageCalculateAmount(this, fdamage);
+                fdamage = std::max(fdamage, 0.0f);
+            }
+
             // SpellDamageBonus for magic spells
             if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE || spellProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC)
                 fdamage = target->SpellDamageBonusTaken(pCaster, spellProto, GetEffIndex(), fdamage, DOT, GetStackAmount());
@@ -6009,7 +6055,15 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             cleanDamage.absorb = absorb;
             cleanDamage.resist = resist;
-            pCaster->DealDamage(target, pdamage, &cleanDamage, DOT, spellProto->GetSpellSchoolMask(), spellProto, true, nullptr, GetHolder()->IsReflected());
+
+            bool addThreat = true;
+            if (GetAuraScript())
+                GetAuraScript()->OnPeriodicDamageBeforeDeal(this, pdamage, &cleanDamage, addThreat);
+
+            uint32 const dealtDamage = pCaster->DealDamage(target, pdamage, &cleanDamage, DOT, spellProto->GetSpellSchoolMask(), spellProto, true, nullptr, GetHolder()->IsReflected(), addThreat);
+
+            if (GetAuraScript())
+                GetAuraScript()->OnPeriodicDamageAfterDeal(this, dealtDamage, &cleanDamage);
             // Curse of Doom: If the target dies from this damage, there is a chance that a Doomguard will be summoned.
             if (spellProto->Id == 603 && !target->IsAlive() && !urand(0, 9))
                 pCaster->CastSpell(pCaster, 18662, true);
@@ -6150,6 +6204,18 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                 fdamage = amount;
 
             uint32 pdamage = rand_ditheru(target->SpellHealingBonusTaken(pCaster, spellProto, GetEffIndex(), fdamage, DOT, GetStackAmount()));
+
+            // TortoiseWoW: the caster's aura scripts can change each periodic heal
+            for (auto const& itr : pCaster->GetSpellAuraHolderMap())
+            {
+                SpellAuraHolder* holder = itr.second;
+                if (!holder || holder->IsDeleted() || !holder->GetAuraScript())
+                    continue;
+
+                for (int32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+                    if (Aura* modifierAura = holder->GetAuraByEffectIndex(SpellEffectIndex(i)))
+                        holder->GetAuraScript()->OnPeriodicHealingBonus(this, modifierAura, pCaster, target, pdamage);
+            }
 
             // Don't heal target if it is already at max health. We still need
             // to do procs on the tick, however
