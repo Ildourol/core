@@ -95,6 +95,10 @@ enum BagFamily
     BAG_FAMILY_ENCHANTING_SUPPLIES              = 7,
     BAG_FAMILY_ENGINEERING_SUPPLIES             = 8,
     BAG_FAMILY_KEYS                             = 9,
+    BAG_FAMILY_MEAT                             = 10, // Turtle: rations bags
+    BAG_FAMILY_FISH                             = 11, // Turtle: fishing bags
+    BAG_FAMILY_LEATHER                          = 12, // Turtle: leatherworking bags
+    BAG_FAMILY_MINING                           = 13, // Turtle: mining bags (ore, stone, gems)
 };
 
 enum InventoryType

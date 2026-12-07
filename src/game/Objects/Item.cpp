@@ -165,6 +165,17 @@ bool ItemCanGoIntoBag(ItemPrototype const* pProto, ItemPrototype const* pBagProt
                     if (pProto->BagFamily != BAG_FAMILY_ENCHANTING_SUPPLIES)
                         return false;
                     return true;
+                // TortoiseWoW: profession bags
+                case ITEM_SUBCLASS_ENGINEERING_CONTAINER:
+                    return pProto->BagFamily == BAG_FAMILY_ENGINEERING_SUPPLIES;
+                case ITEM_SUBCLASS_MINING_CONTAINER:
+                    return pProto->BagFamily == BAG_FAMILY_MINING;
+                case ITEM_SUBCLASS_LEATHERWORKING_CONTAINER:
+                    return pProto->BagFamily == BAG_FAMILY_LEATHER;
+                case ITEM_SUBCLASS_RATIONS_CONTAINER:
+                    return pProto->BagFamily == BAG_FAMILY_MEAT;
+                case ITEM_SUBCLASS_FISHING_CONTAINER:
+                    return pProto->BagFamily == BAG_FAMILY_FISH;
             }
             return false;
         }
