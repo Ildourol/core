@@ -255,7 +255,42 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleNoImmediateEffect,                         //190 SPELL_AURA_MOD_FACTION_REPUTATION_GAIN     implemented in Player::CalculateReputationGain
     &Aura::HandleAuraModUseNormalSpeed,                     //191 SPELL_AURA_USE_NORMAL_MOVEMENT_SPEED
     // Nostalrius - custom
-    &Aura::HandleAuraAuraSpell,
+    &Aura::HandleAuraAuraSpell,                             //192 SPELL_AURA_AURA_SPELL
+    // TortoiseWoW: not implemented yet, unless a handler says otherwise
+    &Aura::HandleUnused,                                    //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT
+    &Aura::HandleUnused,                                    //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN
+    &Aura::HandleUnused,                                    //195 SPELL_AURA_MOD_HONOR_GAIN
+    &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
+    &Aura::HandleUnused,                                    //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN
+    &Aura::HandleUnused,                                    //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN
+    &Aura::HandleUnused,                                    //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT
+    &Aura::HandleUnused,                                    //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
+    &Aura::HandleUnused,                                    //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
+    &Aura::HandleUnused,                                    //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //203 SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //204 SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //205 SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //206 SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE
+    &Aura::HandleUnused,                                    //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE
+    &Aura::HandleUnused,                                    //209 SPELL_AURA_MOD_MECHANIC_DURATION
+    &Aura::HandleUnused,                                    //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY
+    &Aura::HandleUnused,                                    //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR
+    &Aura::HandleUnused,                                    //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT
+    &Aura::HandleUnused,                                    //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT
+    &Aura::HandleUnused,                                    //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER
+    &Aura::HandleUnused,                                    //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
+    &Aura::HandleUnused,                                    //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
+    &Aura::HandleUnused,                                    //219 SPELL_AURA_219
+    &Aura::HandleUnused,                                    //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET
+    &Aura::HandleUnused,                                    //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
+    &Aura::HandleUnused,                                    //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
+    &Aura::HandleUnused,                                    //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE
+    &Aura::HandleUnused,                                    //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
+    &Aura::HandleUnused,                                    //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
+    &Aura::HandleUnused,                                    //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
 };
 
 static AuraType const frozenAuraTypes[] = { SPELL_AURA_MOD_ROOT, SPELL_AURA_MOD_STUN, SPELL_AURA_NONE };

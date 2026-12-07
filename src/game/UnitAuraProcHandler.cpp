@@ -229,6 +229,40 @@ pAuraProcHandler AuraProcHandler[TOTAL_AURAS] =
     &Unit::HandleNULLProc,                                  //190 SPELL_AURA_MOD_FACTION_REPUTATION_GAIN
     &Unit::HandleNULLProc,                                  //191 SPELL_AURA_USE_NORMAL_MOVEMENT_SPEED
     &Unit::HandleNULLProc,                                  //192 SPELL_AURA_AURA_SPELL
+    &Unit::HandleNULLProc,                                  //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT
+    &Unit::HandleNULLProc,                                  //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN
+    &Unit::HandleNULLProc,                                  //195 SPELL_AURA_MOD_HONOR_GAIN
+    &Unit::HandleNULLProc,                                  //196 SPELL_AURA_ENABLE_FLYING
+    &Unit::HandleNULLProc,                                  //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN
+    &Unit::HandleNULLProc,                                  //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN
+    &Unit::HandleNULLProc,                                  //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT
+    &Unit::HandleNULLProc,                                  //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
+    &Unit::HandleNULLProc,                                  //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
+    &Unit::HandleNULLProc,                                  //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //203 SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //204 SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //205 SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //206 SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE
+    &Unit::HandleNULLProc,                                  //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE
+    &Unit::HandleNULLProc,                                  //209 SPELL_AURA_MOD_MECHANIC_DURATION
+    &Unit::HandleNULLProc,                                  //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY
+    &Unit::HandleNULLProc,                                  //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR
+    &Unit::HandleNULLProc,                                  //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT
+    &Unit::HandleNULLProc,                                  //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT
+    &Unit::HandleNULLProc,                                  //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER
+    &Unit::HandleNULLProc,                                  //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
+    &Unit::HandleNULLProc,                                  //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
+    &Unit::HandleNULLProc,                                  //219 SPELL_AURA_219
+    &Unit::HandleNULLProc,                                  //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET
+    &Unit::HandleNULLProc,                                  //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
+    &Unit::HandleNULLProc,                                  //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
+    &Unit::HandleNULLProc,                                  //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE
+    &Unit::HandleNULLProc,                                  //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
+    &Unit::HandleNULLProc,                                  //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
+    &Unit::HandleNULLProc,                                  //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
 };
 
 // Fonctions Nostalrius
