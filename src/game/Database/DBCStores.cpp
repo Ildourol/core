@@ -85,7 +85,6 @@ DBCStorage <QuestSortEntry> sQuestSortStore(QuestSortEntryfmt);
 DBCStorage <SkillLineEntry> sSkillLineStore(SkillLinefmt);
 DBCStorage <SkillRaceClassInfoEntry> sSkillRaceClassInfoStore(SkillRaceClassInfofmt);
 DBCStorage <SkillTiersEntry> sSkillTiersStore(SkillTiersfmt);
-SkillRaceClassInfoMap SkillRaceClassInfoBySkill;
 DBCStorage <SpellItemEnchantmentEntry> sSpellItemEnchantmentStore(SpellItemEnchantmentfmt);
 DBCStorage <SpellCategoryEntry> sSpellCategoryStore(SpellCategoryfmt);
 SpellCategoriesStore sSpellCategoriesStore;
@@ -431,11 +430,6 @@ void LoadDBCStores(std::string const& dataPath)
     //LoadDBC(availableDbcLocales,bar,badDbcFiles,sWorldMapOverlayStore,     dbcPath,"WorldMapOverlay.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sWorldSafeLocsStore,       dbcPath, "WorldSafeLocs.dbc");
 
-    for (uint32 i = 0; i < sSkillRaceClassInfoStore.GetNumRows(); ++i)
-        if (SkillRaceClassInfoEntry const* entry = sSkillRaceClassInfoStore.LookupEntry(i))
-            if (sSkillLineStore.LookupEntry(entry->skillId))
-                SkillRaceClassInfoBySkill.insert(SkillRaceClassInfoMap::value_type(entry->skillId, entry));
-
     // error checks
     if (badDbcFiles.size() >= DBCFilesCount)
     {
@@ -612,21 +606,6 @@ bool Map2ZoneCoordinates(float& x, float& y, uint32 zone)
     return true;
 }
 
-SkillRaceClassInfoEntry const* GetSkillRaceClassInfo(uint32 skill, uint8 race, uint8 class_)
-{
-    SkillRaceClassInfoBounds bounds = SkillRaceClassInfoBySkill.equal_range(skill);
-    for (SkillRaceClassInfoMap::iterator itr = bounds.first; itr != bounds.second; ++itr)
-    {
-        if (itr->second->raceMask && !(itr->second->raceMask & (1 << (race - 1))))
-            continue;
-        if (itr->second->classMask && !(itr->second->classMask & (1 << (class_ - 1))))
-            continue;
-
-        return itr->second;
-    }
-
-    return nullptr;
-}
 
 char const* GetUnitRaceName(uint8 race, uint8 locale)
 {

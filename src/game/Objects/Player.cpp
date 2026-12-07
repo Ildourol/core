@@ -5488,7 +5488,7 @@ void Player::UpdateSkillsForLevel()
         if (!pSkill)
             continue;
 
-        SkillRaceClassInfoEntry const* rcEntry = GetSkillRaceClassInfo(pskill, GetRace(), GetClass());
+        SkillRaceClassInfoEntry const* rcEntry = sSpellMgr.GetSkillRaceClassInfo(pskill, GetRace(), GetClass());
         if (!rcEntry)
             continue;
 
@@ -5814,7 +5814,7 @@ void Player::UpdateSpellTrainedSkills(uint32 spellId, bool apply)
             if (!sSkillLineStore.LookupEntry(skillLearnInfo->skill))
                 return;
 
-            if (!GetSkillRaceClassInfo(skillLearnInfo->skill, GetRace(), GetClass()))
+            if (!sSpellMgr.GetSkillRaceClassInfo(skillLearnInfo->skill, GetRace(), GetClass()))
                 return;
 
             uint16 value = std::max(skillLearnInfo->value, GetSkillValuePure(skillLearnInfo->skill));
@@ -5862,7 +5862,7 @@ void Player::UpdateSpellTrainedSkills(uint32 spellId, bool apply)
                 if (HasSkill(uint16(pSkill->id)))
                     continue;
 
-                SkillRaceClassInfoEntry const* rcInfo = GetSkillRaceClassInfo(pSkill->id, GetRace(), GetClass());
+                SkillRaceClassInfoEntry const* rcInfo = sSpellMgr.GetSkillRaceClassInfo(pSkill->id, GetRace(), GetClass());
                 if (!rcInfo)
                     continue;
 
@@ -19814,7 +19814,7 @@ bool Player::IsSpellFitByClassAndRace(uint32 spellId, uint32* pReqlevel /*= null
         if (abilityEntry->classmask && (abilityEntry->classmask & classmask) == 0)
             continue;
 
-        SkillRaceClassInfoEntry const* skillRCEntry = GetSkillRaceClassInfo(abilityEntry->skillId, GetRace(), GetClass());
+        SkillRaceClassInfoEntry const* skillRCEntry = sSpellMgr.GetSkillRaceClassInfo(abilityEntry->skillId, GetRace(), GetClass());
         if (skillRCEntry)
         {
             if (skillRCEntry->flags & ABILITY_SKILL_NONTRAINABLE)
@@ -20847,7 +20847,7 @@ void Player::_LoadSkills(std::unique_ptr<QueryResult> result)
                 continue;
             }
 
-            SkillRaceClassInfoEntry const* rcEntry = GetSkillRaceClassInfo(skill, GetRace(), GetClass());
+            SkillRaceClassInfoEntry const* rcEntry = sSpellMgr.GetSkillRaceClassInfo(skill, GetRace(), GetClass());
             if (!rcEntry)
             {
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Character %u has forbidden skill %u for his race/class combination", GetGUIDLow(), skill);

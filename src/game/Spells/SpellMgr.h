@@ -633,6 +633,9 @@ class SpellMgr
             return mSkillLineAbilityMapBySkillId.equal_range(skillId);
 }
 
+        // SkillRaceClassInfo.dbc with Turtle's skill_race_class_info_mod overrides applied
+        SkillRaceClassInfoEntry const* GetSkillRaceClassInfo(uint32 skillId, uint8 race, uint8 class_) const;
+
         SkillRaceClassInfoMapBounds GetSkillRaceClassInfoMapBounds(uint32 skill_id) const
         {
             return mSkillRaceClassInfoMap.equal_range(skill_id);
@@ -748,6 +751,7 @@ class SpellMgr
         SkillLineAbilityMap     mSkillLineAbilityMapBySpellId;
         SkillLineAbilityMap     mSkillLineAbilityMapBySkillId;
         SkillRaceClassInfoMap   mSkillRaceClassInfoMap;
+        std::map<uint32, SkillRaceClassInfoEntry> mSkillRaceClassInfoOverrides; // by SkillRaceClassInfo.dbc id
         SpellPetAuraMap         mSpellPetAuraMap;
         SpellAreaMap            mSpellAreaMap;
         SpellAreaForQuestMap    mSpellAreaForQuestMap;

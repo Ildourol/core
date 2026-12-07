@@ -2859,6 +2859,51 @@ void SpellMgr::LoadSkillLineAbilityMaps()
 void SpellMgr::LoadSkillRaceClassInfoMap()
 {
     mSkillRaceClassInfoMap.clear();
+    mSkillRaceClassInfoOverrides.clear();
+
+    // TortoiseWoW: skill_race_class_info_mod overrides SkillRaceClassInfo.dbc fields, -1 keeps
+    // the DBC value. A row without a DBC row adds an entry and must set every field.
+    if (std::unique_ptr<QueryResult> result = WorldDatabase.Query("SELECT `Id`, `SkillLineDbcRecord`, `RaceMask`, `ClassMask`, `Flags`, `MinLevel`, `SkillTierId`, `SkillCostIndex` FROM `skill_race_class_info_mod` ORDER BY `Id`"))
+    {
+        int32 const useDbcValue = -1;
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const id = fields[0].GetUInt32();
+            SkillRaceClassInfoEntry const* dbcEntry = sSkillRaceClassInfoStore.LookupEntry(id);
+            SkillRaceClassInfoEntry entry = dbcEntry ? *dbcEntry : SkillRaceClassInfoEntry();
+
+            bool missingBase = false;
+            bool invalid = false;
+            auto applyOverride = [&](uint32& field, uint8 index)
+            {
+                int32 const value = fields[index].GetInt32();
+                if (value == useDbcValue)
+                    missingBase |= !dbcEntry;
+                else if (value < 0)
+                    invalid = true;
+                else
+                    field = uint32(value);
+            };
+            applyOverride(entry.skillId, 1);
+            applyOverride(entry.raceMask, 2);
+            applyOverride(entry.classMask, 3);
+            applyOverride(entry.flags, 4);
+            applyOverride(entry.reqLevel, 5);
+            applyOverride(entry.skillTierId, 6);
+
+            if (fields[7].GetInt32() != useDbcValue)
+                sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `skill_race_class_info_mod` has row %u with a SkillCostIndex override, which the server does not load, ignore", id);
+            else if (missingBase)
+                sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `skill_race_class_info_mod` has row %u with -1 fields but no SkillRaceClassInfo.dbc row, ignore", id);
+            else if (invalid)
+                sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `skill_race_class_info_mod` has row %u with a negative value other than -1, ignore", id);
+            else if (!sSkillLineStore.LookupEntry(entry.skillId))
+                sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `skill_race_class_info_mod` has row %u for nonexistent SkillLine.dbc id %u, ignore", id, entry.skillId);
+            else
+                mSkillRaceClassInfoOverrides[id] = entry;
+        } while (result->NextRow());
+    }
 
     BarGoLink bar(sSkillRaceClassInfoStore.GetNumRows());
     uint32 count = 0;
@@ -2867,6 +2912,9 @@ void SpellMgr::LoadSkillRaceClassInfoMap()
     {
         bar.step();
         SkillRaceClassInfoEntry const* skillRCInfo = sSkillRaceClassInfoStore.LookupEntry(i);
+        auto const overrideItr = mSkillRaceClassInfoOverrides.find(i);
+        if (overrideItr != mSkillRaceClassInfoOverrides.end())
+            skillRCInfo = &overrideItr->second;
         if (!skillRCInfo)
             continue;
 
@@ -2879,8 +2927,33 @@ void SpellMgr::LoadSkillRaceClassInfoMap()
         ++count;
     }
 
+    // overrides that add entries past the DBC's last row
+    for (auto const& itr : mSkillRaceClassInfoOverrides)
+    {
+        if (itr.first < sSkillRaceClassInfoStore.GetNumRows())
+            continue;
+        mSkillRaceClassInfoMap.insert(SkillRaceClassInfoMap::value_type(itr.second.skillId, &itr.second));
+        ++count;
+    }
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
-    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u SkillRaceClassInfo MultiMap Data", count);
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u SkillRaceClassInfo MultiMap Data (%u overridden or added)", count, uint32(mSkillRaceClassInfoOverrides.size()));
+}
+
+SkillRaceClassInfoEntry const* SpellMgr::GetSkillRaceClassInfo(uint32 skillId, uint8 race, uint8 class_) const
+{
+    SkillRaceClassInfoMapBounds bounds = GetSkillRaceClassInfoMapBounds(skillId);
+    for (SkillRaceClassInfoMap::const_iterator itr = bounds.first; itr != bounds.second; ++itr)
+    {
+        if (itr->second->raceMask && !(itr->second->raceMask & (1 << (race - 1))))
+            continue;
+        if (itr->second->classMask && !(itr->second->classMask & (1 << (class_ - 1))))
+            continue;
+
+        return itr->second;
+    }
+
+    return nullptr;
 }
 
 void SpellMgr::CheckUsedSpells(char const* table)
