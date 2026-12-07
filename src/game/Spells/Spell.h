@@ -277,6 +277,9 @@ class Spell
         float GetTotalEffectDamage() const { return m_damage; }
         float GetTotalEffectHealing() const { return m_healing; }
         void SetTotalEffectHealing(float healing) { m_healing = healing; }
+        // TortoiseWoW script API: destroy the cast item even if it is not used up
+        void ForceConsumeCastItem() { m_forceConsumeItem = true; }
+        void ClearSelfContainer() { if (m_selfContainer) *m_selfContainer = nullptr; }
 
         bool HaveTargetsForEffect(SpellEffectIndex effect) const;
         void Delayed();
@@ -415,6 +418,7 @@ class Spell
         Unit* m_originalCaster = nullptr;                   // cached pointer for m_originalCaster, updated at Spell::UpdatePointers()
 
         Spell** m_selfContainer = nullptr;                  // pointer to our spell container (if applicable)
+        bool m_forceConsumeItem = false;                    // a script destroys the cast item
 
         // Spell data
     public:
