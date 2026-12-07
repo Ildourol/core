@@ -392,8 +392,12 @@ void WorldSession::HandleGossipSelectOptionOpcode(WorldPackets::Npc::GossipSelec
             return;
         }
 
-        if (!pCreature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_MOVEMENT_PAUSE))
-            pCreature->PauseOutOfCombatMovement();
+        // Turtle: companions with gossip options keep following their player after an option.
+        if (!pCreature->GetCharmInfo() || !pCreature->GetCharmInfo()->IsFollowing())
+        {
+            if (!pCreature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_MOVEMENT_PAUSE))
+                pCreature->PauseOutOfCombatMovement();
+        }
 
         if (!sScriptMgr.OnGossipSelect(_player, pCreature, sender, action, code))
             _player->OnGossipSelect(pCreature, packet.gossipListId);
