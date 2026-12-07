@@ -8004,6 +8004,8 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 8122: // Psychic Scream (Ranks 1 to 4)
         case 605: // Mind Control (Ranks 1 to 3)
         case 6770: // Sap (Ranks 1 to 3)
+        case 2070: // Sap (Rank 2, TortoiseWoW: listed)
+        case 11297: // Sap (Rank 3, TortoiseWoW: listed)
         case 18202: // Rend (item spell)
         case 18075: // Rend (item spell)
         case 17511: // Poison
@@ -8074,6 +8076,10 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 453: // Mind Soothe (Ranks 1 to 3)
         case 1714: // Curse of Tongues (Ranks 1 to 2)
         case 11103: // Impact (Ranks 1 to 5)
+        case 12357: // Impact (TortoiseWoW: listed)
+        case 12358: // Impact (TortoiseWoW: listed)
+        case 12359: // Impact (TortoiseWoW: listed)
+        case 12360: // Impact (TortoiseWoW: listed)
         case 11113: // Blast Wave (Ranks 1 to 5)
         case 2974: // Wing Clip (Ranks 1 to 3)
         case 3043: // Scorpid Sting (Ranks 1 to 4)
@@ -8112,12 +8118,14 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 348: // Immolate (Ranks 1 to 8)
         case 23577: // Expose Weakness
         case 17315: // Puncture Armor
-        case 16928: // Armor Shatter
         case 17877: // Shadowburn (Ranks 1 to 6)
         case 23415: // Improved Blessing of Protection
         case 9035: // Hex of Weakness (Ranks 1 to 6)
         case 2944: // Devouring Plague (Ranks 1 to 6)
         case 24640: // Scorpid Poison (Ranks 1 to 4)
+        case 24583: // Scorpid Poison (TortoiseWoW: listed)
+        case 24586: // Scorpid Poison (TortoiseWoW: listed)
+        case 24587: // Scorpid Poison (TortoiseWoW: listed)
         case 12766: // Poison Cloud
         case 2943: // Touch of Weakness (Rank 1)
         case 19249: // Touch of Weakness (Rank 2)
@@ -8163,6 +8171,8 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 1490: // Curse of the Elements (Ranks 1 to 3)
         case 12323: // Piercing Howl
         case 11071: // Frostbite (Ranks 1 to 3)
+        case 12496: // Frostbite (TortoiseWoW: listed)
+        case 12497: // Frostbite (TortoiseWoW: listed)
         case 12543: // Hi-Explosive Bomb
         case 12798: // Revenge Stun (Rank 1)
         case 12809: // Concussion Blow
@@ -8174,11 +8184,20 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 1130: // Hunter's Mark (Ranks 1 to 4)
         case 15286: // Vampiric Embrace
         case 15268: // Blackout (Ranks 1 to 5)
+        case 15323: // Blackout (TortoiseWoW: listed)
+        case 15324: // Blackout (TortoiseWoW: listed)
+        case 15325: // Blackout (TortoiseWoW: listed)
+        case 15326: // Blackout (TortoiseWoW: listed)
         case 15407: // Mind Flay (Ranks 1 to 6)
         case 16922: // Starfire Stun
         case 17364: // Stormstrike (Rank 1)
+        case 45521: // Stormstrike (Rank 2, TortoiseWoW)
         case 16914: // Hurricane (Ranks 1 to 3)
         case 17794: // Shadow Vulnerability (Ranks 1 to 5)
+        case 17798: // Shadow Vulnerability (TortoiseWoW: listed)
+        case 17797: // Shadow Vulnerability (TortoiseWoW: listed)
+        case 17799: // Shadow Vulnerability (TortoiseWoW: listed)
+        case 17800: // Shadow Vulnerability (TortoiseWoW: listed)
         case 6789: // Death Coil (Ranks 1 to 3)
         case 17862: // Curse of Shadow (Ranks 1 to 2)
         case 18656: // Corruption (item spell)
@@ -8213,8 +8232,12 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 23454: // Stun
         case 23694: // Improved Hamstring
         case 24423: // Screech (Ranks 1 to 4)
+        case 24577: // Screech (TortoiseWoW: listed)
+        case 24578: // Screech (TortoiseWoW: listed)
+        case 24579: // Screech (TortoiseWoW: listed)
         case 5570: // Insect Swarm (Ranks 1 to 5)
         case 116: // Frostbolt (Ranks 1 to 11)
+        case 16928: // Armor Shatter (TortoiseWoW: category 3)
         case 25999: // Boar Charge
             m_visibleSlotLimitScore = 3;
             return;
