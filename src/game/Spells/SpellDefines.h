@@ -646,7 +646,7 @@ enum AuraState
     AURA_STATE_BERSERKING                   = 3,            // C   |
     AURA_STATE_FROZEN                       = 4,            //     | frozen target (but not used for any spells in 1.12.1 at client side)
     AURA_STATE_JUDGEMENT                    = 5,            // C   |
-    //AURA_STATE_UNKNOWN6                   = 6,            //     | not used
+    AURA_STATE_CRIT                         = 6,            // C   | TortoiseWoW: hunter recently critically hit (Kill Command)
     AURA_STATE_HUNTER_PARRY                 = 7,            // C   |
     AURA_STATE_ROGUE_ATTACK_FROM_STEALTH    = 8,            // C   | FIX ME: not implemented yet!
     // Custom aura states - not based on spell data:
@@ -654,8 +654,11 @@ enum AuraState
     AURA_STATE_HEALTHLESS_10_PERCENT        = 10,
     AURA_STATE_HEALTHLESS_5_PERCENT         = 11,
     // TortoiseWoW (custom)
+    AURA_STATE_HEALTHLESS_35_PERCENT        = 12,           // C T | below 35% health
     AURA_STATE_SPELL_RESISTED               = 13,           // C   | caster recently had a spell (partially) resisted, for 10 seconds
     AURA_STATE_TARGET_DODGED                = 14,           // C   | target recently dodged the caster's attack (Surprise Attack)
+    AURA_STATE_PET_CRIT                     = 15,           // C   | hunter's pet recently critically hit (Baited Shot)
+    AURA_STATE_SHAPESHIFTED                 = 16,           // C   | a shapeshift form is active
 };
 
 // Spell mechanics

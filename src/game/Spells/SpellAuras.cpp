@@ -2684,6 +2684,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         }
 
         target->SetShapeshiftForm(form);
+        target->ModifyAuraState(AURA_STATE_SHAPESHIFTED, true); // TortoiseWoW
         NotifyAuraScripts({ target }, [&](AuraScript* script, Aura* aura) { script->OnAfterShapeshift(aura, oldForm, form); });
     }
     else
@@ -2695,6 +2696,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         }
 
         target->SetShapeshiftForm(FORM_NONE);
+        target->ModifyAuraState(AURA_STATE_SHAPESHIFTED, false); // TortoiseWoW
         NotifyAuraScripts({ target }, [&](AuraScript* script, Aura* aura) { script->OnAfterShapeshift(aura, oldForm, FORM_NONE); });
     }
 

@@ -750,7 +750,7 @@ enum ReactiveType
     REACTIVE_DEFENSE = 1,
     REACTIVE_HUNTER_PARRY = 2,
     REACTIVE_CRIT = 3,
-    //REACTIVE_HUNTER_CRIT  = 4,
+    REACTIVE_PET_CRIT = 4,      // TortoiseWoW: Baited Shot (deprecated in 1.18.1)
     REACTIVE_OVERPOWER = 5,
     REACTIVE_ROGUE_DODGE = 6    // TortoiseWoW: Surprise Attack
 };

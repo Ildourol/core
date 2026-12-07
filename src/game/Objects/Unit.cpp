@@ -316,7 +316,10 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
         SetAttackTimer(RANGED_ATTACK, (update_diff >= ranged_att ? 0 : ranged_att - update_diff));
 
     if (IsAlive())
+    {
         ModifyAuraState(AURA_STATE_HEALTHLESS_20_PERCENT, GetHealth() < GetMaxHealth() * 0.20f);
+        ModifyAuraState(AURA_STATE_HEALTHLESS_35_PERCENT, GetHealth() < GetMaxHealth() * 0.35f); // TortoiseWoW
+    }
 
     CheckPendingMovementChanges();
     UpdateSplineMovement(p_time);
@@ -7563,6 +7566,7 @@ void Unit::SetDeathState(DeathState s)
         // Powers are cleared on death.
         SetPower(GetPowerType(), 0);
 
+        ModifyAuraState(AURA_STATE_HEALTHLESS_35_PERCENT, false); // TortoiseWoW
         ModifyAuraState(AURA_STATE_HEALTHLESS_20_PERCENT, false);
         ModifyAuraState(AURA_STATE_HEALTHLESS_15_PERCENT, false);
         ModifyAuraState(AURA_STATE_HEALTHLESS_10_PERCENT, false);
@@ -9140,6 +9144,24 @@ void Unit::ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag,
             }
             else //For attacker
             {
+                // TortoiseWoW: Kill Command on critting victim
+                if ((procExtra & PROC_EX_CRITICAL_HIT) && pTarget)
+                {
+                    if (IsPlayer() && GetClass() == CLASS_HUNTER)
+                    {
+                        ModifyAuraState(AURA_STATE_CRIT, true);
+                        StartReactiveTimer(REACTIVE_CRIT, pTarget->GetObjectGuid());
+                    }
+                    // Baited Shot on pet critting victim (deprecated in 1.18.1)
+                    else if (Unit* owner = GetOwner())
+                    {
+                        if (owner->IsPlayer() && owner->GetClass() == CLASS_HUNTER)
+                        {
+                            owner->ModifyAuraState(AURA_STATE_PET_CRIT, true);
+                            owner->StartReactiveTimer(REACTIVE_PET_CRIT, pTarget->GetObjectGuid());
+                        }
+                    }
+                }
                 // Overpower on victim dodge
                 if (procExtra & PROC_EX_DODGE && IsPlayer() && GetClass() == CLASS_WARRIOR)
                 {
@@ -9747,6 +9769,12 @@ void Unit::ClearAllReactives()
     if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_HUNTER_PARRY))
         ModifyAuraState(AURA_STATE_HUNTER_PARRY, false);
 
+    // TortoiseWoW: Kill Command and Baited Shot
+    if (HasAuraState(AURA_STATE_CRIT))
+        ModifyAuraState(AURA_STATE_CRIT, false);
+    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_PET_CRIT))
+        ModifyAuraState(AURA_STATE_PET_CRIT, false);
+
     if (GetClass() == CLASS_ROGUE && HasAuraState(AURA_STATE_TARGET_DODGED))
         ModifyAuraState(AURA_STATE_TARGET_DODGED, false);
 
@@ -9775,7 +9803,14 @@ void Unit::UpdateReactives(uint32 p_time)
                     if (HasAuraState(AURA_STATE_BERSERKING))
                         ModifyAuraState(AURA_STATE_BERSERKING, false);
                     break;
+#else
+                case REACTIVE_CRIT: // TortoiseWoW: Kill Command
+                    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_CRIT))
+                        ModifyAuraState(AURA_STATE_CRIT, false);
+                    break;
 #endif
+                case REACTIVE_PET_CRIT: // TortoiseWoW: Baited Shot keeps its state until the next reset
+                    break;
                 case REACTIVE_DEFENSE:
                     if (HasAuraState(AURA_STATE_DEFENSE))
                         ModifyAuraState(AURA_STATE_DEFENSE, false);
