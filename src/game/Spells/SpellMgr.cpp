@@ -923,6 +923,11 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
     if (spellId_1 == spellId_2)
         return spellInfo_1->HasAttribute(SPELL_ATTR_EX_AURA_UNIQUE);
 
+    // TortoiseWoW: Moonkin Aura and Power of the Guardian (Atiesh), in either order
+    if ((spellInfo_1->Id == 24907 && spellInfo_2->Id >= 28142 && spellInfo_2->Id <= 28145) ||
+        (spellInfo_2->Id == 24907 && spellInfo_1->Id >= 28142 && spellInfo_1->Id <= 28145))
+        return false;
+
     // Resurrection sickness
     if ((spellInfo_1->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS) != (spellInfo_2->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS))
         return false;
@@ -939,6 +944,16 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             {
                 case SPELLFAMILY_GENERIC:                   // same family case
                 {
+                    // TortoiseWoW: Dream Herald (48004) does not stack with Thunderfury
+                    if ((spellInfo_1->Id == 48004 && (spellInfo_2->Id == 21992 || spellInfo_2->Id == 27648)) ||
+                        (spellInfo_2->Id == 48004 && (spellInfo_1->Id == 21992 || spellInfo_1->Id == 27648)))
+                        return true;
+
+                    // TortoiseWoW: Lightning Speed stacks with Haste
+                    if (spellInfo_1->SpellIconID == 30 && spellInfo_2->SpellIconID == 30 &&
+                        spellInfo_1->SpellVisual == 1508 && spellInfo_2->SpellVisual == 1508)
+                        return false;
+
                     // Thunderfury
                     if ((spellInfo_1->Id == 21992 && spellInfo_2->Id == 27648) ||
                             (spellInfo_2->Id == 21992 && spellInfo_1->Id == 27648))
@@ -1184,6 +1199,26 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
                 // Serpent Sting & (Immolation/Explosive Trap Effect)
                 if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0x00000004000))) ||
                         ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0x00000004000))))
+                    return false;
+
+                // TortoiseWoW: Poison Spit & Immolation Trap Effect
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0x8000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0x8000000000))))
+                    return false;
+
+                // TortoiseWoW: Lacerate & Immolation Trap Effect
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
+                    return false;
+
+                // TortoiseWoW: Lacerate & Poison Spit
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
+                    return false;
+
+                // TortoiseWoW: Serpent Sting & Lacerate
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x00000004000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x00000004000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
                     return false;
 
                 // Wyvern Sting DoT & Immolation Trap Effect - using family flags
