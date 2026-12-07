@@ -1222,6 +1222,10 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
         {
             modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_ALL_EFFECTS, value, spell);
 
+            // Turtle: Bloody Mess raises Hemorrhage's third effect
+            if (effect_index == EFFECT_INDEX_2 && spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_HEMORRHAGE>())
+                modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_EFFECT_PAST_FIRST, value, spell);
+
             // Apply speed aura mods at cast time.
             // Fixes Curse of Exhaustion not removing Amplify Curse.
             switch (spellProto->EffectApplyAuraName[effect_index])
