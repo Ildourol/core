@@ -1127,7 +1127,11 @@ float SpellCaster::CalcArmorReducedDamage(Unit const* pVictim, uint32 const dama
 
     // Ignore enemy armor by SPELL_AURA_MOD_TARGET_RESISTANCE aura
     if (pUnit)
+    {
         armor += pUnit->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_TARGET_RESISTANCE, SPELL_SCHOOL_MASK_NORMAL);
+        // TortoiseWoW: ignore a percentage of the target's armor
+        armor *= std::max(0.0f, (100.0f - pUnit->GetTotalAuraModifier(SPELL_AURA_MOD_IGNORE_TARGET_ARMOR)) / 100.0f);
+    }
 
     if (armor < 0.0f)
         armor = 0.0f;
