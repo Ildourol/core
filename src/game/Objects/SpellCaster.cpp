@@ -1438,7 +1438,7 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
     if (!isWeaponDamageBasedSpell)
     {
         // apply ap bonus and benefit affected by spell power implicit coeffs and spell level penalties
-        DoneTotal = SpellBonusWithCoeffs(spellProto, effectIndex, DoneTotal, DoneFlat, damagetype, true, this, spell);
+        DoneTotal = SpellBonusWithCoeffs(spellProto, effectIndex, DoneTotal, DoneFlat, damagetype, true, this, spell, APbonus);
     }
     // weapon damage based spells
     else if (APbonus || DoneFlat)
@@ -1804,8 +1804,21 @@ int32 SpellCaster::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask)
     return DoneAdvertisedBenefit;
 }
 
-float SpellCaster::SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffectIndex effectIndex, float total, float benefit, DamageEffectType damagetype, bool donePart, SpellCaster const* pCaster, Spell* spell) const
+float SpellCaster::SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffectIndex effectIndex, float total, float benefit, DamageEffectType damagetype, bool donePart, SpellCaster const* pCaster, Spell* spell, float apBenefit) const
 {
+    // TortoiseWoW: the coefficient applies to attack power instead of spell power
+    if (donePart && (spellProto->Custom & SPELL_CUSTOM_BONUS_COEFF_USES_AP))
+    {
+        Unit const* caster = pCaster ? pCaster->ToUnit() : ToUnit();
+        if (caster)
+        {
+            WeaponAttackType attackType = spellProto->IsSpellRequiresRangedAP() ? RANGED_ATTACK : BASE_ATTACK;
+            benefit = caster->GetTotalAttackPowerValue(attackType) + apBenefit;
+        }
+        else
+            benefit = 0.0f;
+    }
+
     if (benefit)
     {
         float coeff;

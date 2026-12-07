@@ -4992,29 +4992,31 @@ void Aura::HandleAuraModIncreaseHealth(bool apply, bool Real)
 {
     Unit* target = GetTarget();
 
-    // Special case with temporary increase max/current health
+    // Special case with temporary increase max/current health: Warrior Last Stand
+    // triggered spell, and (TortoiseWoW) every spell with SPELL_CUSTOM_TEMPORARY_HEALTH_BONUS
+    if (GetId() == 12976 || (GetSpellProto()->Custom & SPELL_CUSTOM_TEMPORARY_HEALTH_BONUS))
+    {
+        if (Real)
+        {
+            if (apply)
+            {
+                target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
+                target->ModifyHealth(m_modifier.m_amount);
+            }
+            else
+            {
+                if (int32(target->GetHealth()) > m_modifier.m_amount)
+                    target->ModifyHealth(-m_modifier.m_amount);
+                else if (target->IsAlive())
+                    target->SetHealth(1);
+                target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
+            }
+        }
+        return;
+    }
+
     switch (GetId())
     {
-        case 12976:                                         // Warrior Last Stand triggered spell
-        {
-            if (Real)
-            {
-                if (apply)
-                {
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                    target->ModifyHealth(m_modifier.m_amount);
-                }
-                else
-                {
-                    if (int32(target->GetHealth()) > m_modifier.m_amount)
-                        target->ModifyHealth(-m_modifier.m_amount);
-                    else if (target->IsAlive())
-                        target->SetHealth(1);
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                }
-            }
-            return;
-        }
         // Druid bear form
         case 1178:
         case 9635:
@@ -8430,6 +8432,14 @@ bool _IsExclusiveSpellAura(SpellEntry const* spellproto, SpellEffectIndex eff, A
     // Improved Moonkin Form / Sanctified Retribution Aura / Blood Pact
     if (spellproto->Effect[eff] == SPELL_EFFECT_APPLY_AREA_AURA_RAID)
         return false;
+
+    // TortoiseWoW: data driven exceptions
+    if (spellproto->Custom & (SPELL_CUSTOM_AURA_NON_EXCLUSIVE | SPELL_CUSTOM_AURA_STACKS_WITH_EXCLUSIVE))
+        return false;
+    if (eff == EFFECT_INDEX_0 && (spellproto->Custom & SPELL_CUSTOM_AURA_EFFECT0_STACKS_WITH_EXCLUSIVE))
+        return false;
+    if (spellproto->Custom & SPELL_CUSTOM_AURA_EXCLUSIVE)
+        return true;
 
     // Exceptions - These stack with everything.
     switch (spellproto->Id)

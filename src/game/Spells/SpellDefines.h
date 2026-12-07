@@ -1016,6 +1016,20 @@ enum SpellAttributesCustom
     SPELL_CUSTOM_SEND_CHANNEL_VISUAL        = 0x800,     // Will periodically send the channeling spell visual kit
     SPELL_CUSTOM_SEPARATE_AURA_PER_CASTER   = 0x1000,    // Each caster has his own aura slot, instead of replacing others
     SPELL_CUSTOM_TRIGGER_WEAPON_PROCS       = 0x2000,    // Can trigger weapon enchants and on hit effects
+    // TortoiseWoW, same values as in its data except where VMaNGOS uses the bit:
+    // Turtle's 0x1000 and 0x2000 are moved to 0x1000000 and 0x2000000, and its
+    // 0x8000 (trigger weapon procs) is VMaNGOS's 0x2000 (the converter translates)
+    SPELL_CUSTOM_STACK_WITH_SPELL_SPECIFIC  = 0x4000,    // Stacks with other auras from caster with same spell specific type
+    SPELL_CUSTOM_AURA_NON_EXCLUSIVE         = 0x10000,   // Aura stacks with normally exclusive auras
+    SPELL_CUSTOM_AURA_EXCLUSIVE             = 0x20000,   // Aura is always treated as exclusive
+    SPELL_CUSTOM_MOUNT_SPEED_100            = 0x40000,   // Mount aura is always normalized to 100% speed (comes with Turtle's mount speed)
+    SPELL_CUSTOM_IGNORE_RIDING_SKILL_MOUNT_SPEED = 0x80000, // Mount aura keeps DBC speed amount (comes with Turtle's mount speed)
+    SPELL_CUSTOM_TEMPORARY_HEALTH_BONUS     = 0x100000,  // Increases max health and current health together
+    SPELL_CUSTOM_AURA_STACKS_WITH_EXCLUSIVE = 0x200000,  // Aura stacks with normally exclusive aura categories
+    SPELL_CUSTOM_AURA_EFFECT0_STACKS_WITH_EXCLUSIVE = 0x400000, // Effect 0 stacks with normally exclusive aura categories
+    SPELL_CUSTOM_BONUS_COEFF_USES_AP        = 0x800000,  // Uses attack power instead of spell power for EffectBonusCoefficient
+    SPELL_CUSTOM_PERSISTENT_NO_STACK        = 0x1000000, // Persistent area auras don't stack between casters
+    SPELL_CUSTOM_DEATH_DUNGEON_PERSISTENT   = 0x2000000, // Aura is kept on death inside dungeons
 };
 
 // Custom flags assigned by the core based on spell template data

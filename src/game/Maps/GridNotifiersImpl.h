@@ -175,6 +175,10 @@ inline void MaNGOS::DynamicObjectUpdater::VisitHelper(Unit* target)
     SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(i_dynobject.GetSpellId());
     SpellEffectIndex eff_index  = i_dynobject.GetEffIndex();
 
+    // TortoiseWoW: e.g. the "Faithful" paladin libram aura doesn't stack between casters
+    if ((spellInfo->Custom & SPELL_CUSTOM_PERSISTENT_NO_STACK) && target->HasAura(spellInfo->Id))
+        return;
+
     // Enter combat
     if (pUnit && !i_positive &&
         !spellInfo->HasAttribute(SPELL_ATTR_EX_NO_THREAT) &&
