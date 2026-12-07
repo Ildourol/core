@@ -732,6 +732,12 @@ void AreaAura::Update(uint32 diff)
                 {
                     if (owner != caster && caster->IsWithinDistInMap(owner, m_radius))
                         targets.push_back(owner);
+                    // TortoiseWoW: a player's owner aura reaches their pet (Bestial Precision, Elusiveness)
+                    else if (Unit* pet = caster->GetPet())
+                    {
+                        if (pet->IsAlive() && caster->IsWithinDistInMap(pet, m_radius))
+                            targets.push_back(pet);
+                    }
                     break;
                 }
                 case AREA_AURA_PET:
