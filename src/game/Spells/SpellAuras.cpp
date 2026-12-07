@@ -4726,6 +4726,18 @@ void Aura::HandleAuraModResistance(bool apply, bool /*Real*/)
 
     Unit* target = GetTarget();
 
+    // TortoiseWoW: resistances that need a weapon need a fitting one in the main hand
+    SpellEntry const* spellProto = GetSpellProto();
+    if (spellProto->EquippedItemClass == ITEM_CLASS_WEAPON && target->GetTypeId() == TYPEID_PLAYER)
+    {
+        Item* item = static_cast<Player*>(target)->GetWeaponForAttack(BASE_ATTACK, true, true);
+        if (!item || !item->IsFitToSpellRequirements(spellProto))
+        {
+            m_applied = !apply;
+            return;
+        }
+    }
+
     for (uint32 i = SPELL_SCHOOL_NORMAL; i < MAX_SPELL_SCHOOL; ++i)
     {
         if (m_modifier.m_miscvalue & (1 << i))
