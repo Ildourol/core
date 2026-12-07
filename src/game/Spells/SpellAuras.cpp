@@ -5198,6 +5198,12 @@ void Aura::HandleAuraModCritPercent(bool apply, bool Real)
     if (target->GetTypeId() != TYPEID_PLAYER)
         return;
 
+    // TortoiseWoW: Moonclaw adds 1% to Leader of the Pack
+    if (apply && Real && GetId() == 24932)
+        if (Unit* pCaster = GetCaster())
+            if (pCaster->HasAura(45851))
+                m_modifier.m_amount += 1;
+
     if (GetSpellProto()->EquippedItemClass == -1)
     {
         ((Player*)target)->HandleBaseModValue(CRIT_PERCENTAGE,         FLAT_MOD, m_modifier.m_amount, apply);
@@ -5231,6 +5237,12 @@ void Aura::HandleModSpellCritChance(bool apply, bool Real)
     // spells required only Real aura add/remove
     if (!Real)
         return;
+
+    // TortoiseWoW: Moonclaw adds 1% to Moonkin Aura
+    if (apply && GetId() == 24907)
+        if (Unit* pCaster = GetCaster())
+            if (pCaster->HasAura(45851))
+                m_modifier.m_amount += 1;
 
     GetTarget()->UpdateAllSpellCritChances();
 }
@@ -5669,10 +5681,14 @@ void Aura::HandleShapeshiftBoosts(bool apply)
             spellId1 = 27792;
             spellId2 = 27795;                               // must be second, this important at aura remove to prevent to early iterator invalidation.
             break;
+        case FORM_SHADOW:
+            // TortoiseWoW: Improved Shadowform
+            if (target->HasSpell(45553))
+                spellId1 = 45553;
+            break;
         case FORM_GHOSTWOLF:
         case FORM_AMBIENT:
         case FORM_GHOUL:
-        case FORM_SHADOW:
         case FORM_STEALTH:
         case FORM_CREATURECAT:
         case FORM_CREATUREBEAR:
