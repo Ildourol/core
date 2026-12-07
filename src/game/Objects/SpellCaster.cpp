@@ -367,10 +367,8 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
     float skillDiffBonus = 0.0f;
     if (pVictim->IsPlayer())
         skillDiffBonus = skillDiff * 0.04f;
-    else if (skillDiff < -10)
-        skillDiffBonus = skillDiff * 0.2f;
     else
-        skillDiffBonus = skillDiff * 0.1f;
+        skillDiffBonus = skillDiff * 0.2f;                  // TortoiseWoW: 0.2% per point against creatures
     missChance -= skillDiffBonus;
 
     // Low level reduction
@@ -395,11 +393,8 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
                 hitChance += owner->m_modSpellHitChance * pUnit->GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER) / 100.0f;
     }
 
-    // There is some code in 1.12 that explicitly adds a modifier that causes the first 1% of +hit gained from
-    // talents or gear to be ignored against monsters with more than 10 Defense Skill above the attacking players Weapon Skill.
-    // https://us.forums.blizzard.com/en/wow/t/bug-hit-tables/185675/33
-    if (skillDiff < -10 && hitChance > 0)
-        hitChance -= 1.0f;
+    // TortoiseWoW: no 1.12 hit suppression (the first 1% of +hit ignored against
+    // creatures more than 10 defense skill above the weapon skill).
 
     // World of Warcraft Client Patch 1.8.0 (2005-10-11)
     // - Items which provide +hit chance will now be allowed to counteract the

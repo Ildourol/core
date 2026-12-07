@@ -1633,9 +1633,12 @@ float Unit::GetGlancingBlowDamageMultiplier(Unit const* pVictim, WeaponAttackTyp
     // High end : 1.2 - 0.03*(defense - skill) min of 0.2 and max of 0.99
     // If the attacker is a caster then this is reduced by 0.3
 
-    int32 skillDiff = pVictim->GetDefenseSkillValue(this) - GetWeaponSkillValue(attType, pVictim);
-    float low = 1.3f - 0.05f * skillDiff;
-    float high = 1.2f - 0.03f * skillDiff;
+    // TortoiseWoW: weapon skill above the level's maximum reduces the glancing penalty further
+    int32 const weaponSkill = GetWeaponSkillValue(attType, pVictim);
+    int32 skillDiff = pVictim->GetDefenseSkillValue(this) - weaponSkill;
+    int32 const extraWeaponSkill = std::max(weaponSkill - int32(GetSkillMaxForLevel(pVictim)), 0);
+    float low = 1.3f - 0.05f * skillDiff - 0.03f * extraWeaponSkill;
+    float high = 1.2f - 0.03f * skillDiff - 0.01f * extraWeaponSkill;
     float lowCap = 0.91f;
     float highCap = 0.99f;
 
