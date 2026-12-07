@@ -425,10 +425,7 @@ void AddSC_instance_gnomeregan()
     pNewScript->GetInstanceData = &GetInstanceData_instance_gnomeregan;
     pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "spell_gnomeregan_collecting_fallout";
-    pNewScript->GetSpellScript = &GetScript_GnomereganCollectingFallout;
-    pNewScript->RegisterSelf();
+    // TortoiseWoW: spell 12709 uses spell_item_green_glow (spells_turtle.cpp)
 
     pNewScript = new Script;
     pNewScript->Name = "boss_thermaplugg";

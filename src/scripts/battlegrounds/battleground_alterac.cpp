@@ -5004,8 +5004,5 @@ void AddSC_bg_alterac()
     newscript->GetAI = &GetAI_npc_av_trigger_for_quest;
     newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "spell_av_create_shredder";
-    newscript->GetSpellScript = &GetScript_AVCreateShredder;
-    newscript->RegisterSelf();
+    // TortoiseWoW: spells 21544 and 21565 use spell_alterac_shredder (spell_item.cpp)
 }

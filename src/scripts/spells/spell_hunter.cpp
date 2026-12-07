@@ -1100,7 +1100,8 @@ void AddSC_hunter_spell_scripts()
     RegisterAuraScript("spell_hunter_improved_mend_pet", &GetAuraScript<spell_hunter_improved_mend_pet>);
     RegisterAuraScript("spell_hunter_swift_aspects", &GetAuraScript<spell_hunter_swift_aspects>);
     RegisterAuraScript("spell_hunter_improved_primal_aspects", &GetAuraScript<spell_hunter_improved_primal_aspects>);
-    RegisterAuraScript("spell_hunter_alone_against_the_world", &GetAuraScript<spell_hunter_alone_against_the_world>);
+    // Not registered: Turtle's data assigns spell_hunter_alone_against_the_world to no spell
+    // (52891, 52892 have none), and an unassigned name is a startup error.
     RegisterAuraScript("spell_hunter_frost_trap_aura", &GetAuraScript<spell_hunter_frost_trap_aura>);
     RegisterAuraScript("spell_hunter_eyes_of_the_beast", &GetAuraScript<spell_hunter_eyes_of_the_beast>);
 }

@@ -754,8 +754,5 @@ void AddSC_stratholme()
     newscript->GetAuraScript = &GetScript_HauntingPhantoms;
     newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "spell_eye_of_naxxramas_summon_rockwing_gargoyles";
-    newscript->GetSpellScript = &GetScript_EyeOfNaxxramasSummonRockwingGargoyles;
-    newscript->RegisterSelf();
+    // TortoiseWoW: spell 16381 uses spell_rockwing_gargoyle (spell_item.cpp)
 }
