@@ -7272,6 +7272,51 @@ void Player::UpdateEquipSpellsAtFormChange()
     }
 }
 
+// TortoiseWoW: main hand weapon or its enchants can proc damage
+bool Player::HasDamagingWeaponProc() const
+{
+    Item* item = GetWeaponForAttack(BASE_ATTACK, true, true);
+    if (!item)
+        return false;
+
+    ItemPrototype const* proto = item->GetProto();
+    if (!proto)
+        return false;
+
+    for (auto const& spellData : proto->Spells)
+    {
+        if (!spellData.SpellId || spellData.SpellTrigger != ITEM_SPELLTRIGGER_CHANCE_ON_HIT)
+            continue;
+
+        SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellData.SpellId);
+        if (!spellInfo || HasSpellCooldown(spellData.SpellId))
+            continue;
+
+        if (spellInfo->IsDirectDamageSpell() || spellInfo->HasDamagingAura())
+            return true;
+    }
+
+    // item combat enchantments
+    for (int e_slot = 0; e_slot < MAX_ENCHANTMENT_SLOT; ++e_slot)
+    {
+        SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(item->GetEnchantmentId(EnchantmentSlot(e_slot)));
+        if (!pEnchant)
+            continue;
+
+        for (int s = 0; s < 3; ++s)
+        {
+            if (pEnchant->type[s] != ITEM_ENCHANTMENT_TYPE_COMBAT_SPELL)
+                continue;
+
+            SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(pEnchant->spellid[s]);
+            if (spellInfo && (spellInfo->IsDirectDamageSpell() || spellInfo->HasDamagingAura()))
+                return true;
+        }
+    }
+
+    return false;
+}
+
 void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float chanceMultiplier)
 {
     Item* item = GetWeaponForAttack(attType, true, true);

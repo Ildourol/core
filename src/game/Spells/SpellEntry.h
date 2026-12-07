@@ -503,6 +503,21 @@ namespace Spells
     }
 
     // Spell deals damage directly and could kill target instantly.
+    // TortoiseWoW: aura deals damage over time
+    inline bool IsDamagingAuraEffect(uint32 effectName)
+    {
+        switch (effectName)
+        {
+            case SPELL_AURA_PERIODIC_DAMAGE:
+            case SPELL_AURA_PERIODIC_DAMAGE_PERCENT:
+            case SPELL_AURA_PERIODIC_LEECH:
+            case SPELL_AURA_PERIODIC_HEALTH_FUNNEL:
+                return true;
+        }
+
+        return false;
+    }
+
     inline bool IsEffectThatCanCrit(uint32 effectName)
     {
         switch (effectName)
@@ -990,6 +1005,16 @@ class SpellEntry
         bool IsDirectDamageSpell() const
         {
             return Internal & SPELL_INTERNAL_DIRECT_DAMAGE;
+        }
+
+        // TortoiseWoW
+        bool HasDamagingAura() const
+        {
+            for (uint32 i : EffectApplyAuraName)
+                if (Spells::IsDamagingAuraEffect(i))
+                    return true;
+
+            return false;
         }
 
         bool HasSingleTargetAura() const

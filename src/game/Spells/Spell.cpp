@@ -1301,6 +1301,14 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
     bool triggerWeaponProcs = m_casterUnit && m_casterUnit != unitTarget && m_spellInfo->CanTriggerWeaponProcs();
 
+    // TortoiseWoW: weapon abilities that deal no damage (like Sap) do not proc weapon enchants
+    // when the weapon has a damaging proc, which would break them.
+    if (triggerWeaponProcs && m_spellInfo->EquippedItemClass == ITEM_CLASS_WEAPON &&
+        m_spellInfo->rangeIndex == SPELL_RANGE_IDX_COMBAT &&
+        (!m_damage || m_spellInfo->HasAttribute(SPELL_ATTR_CANCELS_AUTO_ATTACK_COMBAT)) &&
+        m_casterUnit->IsPlayer() && static_cast<Player*>(m_casterUnit)->HasDamagingWeaponProc())
+        triggerWeaponProcs = false;
+
     // TortoiseWoW: the spell's script can change the procs right before they happen
     auto scriptBeforeProc = [&]()
     {
