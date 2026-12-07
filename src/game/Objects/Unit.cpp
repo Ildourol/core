@@ -4905,6 +4905,14 @@ void Unit::ModifyAuraState(AuraState flag, bool apply)
     }
 }
 
+void Unit::ScheduleAuraStateRemoval(AuraState flag, uint32 delayMs)
+{
+    m_Events.AddLambdaEventAtOffset([this, flag]
+    {
+        ModifyAuraState(flag, false);
+    }, delayMs);
+}
+
 Unit* Unit::GetOwner() const
 {
     if (ObjectGuid ownerid = GetOwnerGuid())

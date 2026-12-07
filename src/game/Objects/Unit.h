@@ -822,6 +822,7 @@ class Unit : public SpellCaster
         Aura* GetMostImportantAuraAfter(Aura const* like, Aura const* except = nullptr) const; // Returns the most important aura of the same type as 'like' except 'except'
 
         void ModifyAuraState(AuraState flag, bool apply);
+        void ScheduleAuraStateRemoval(AuraState flag, uint32 delayMs);
         bool HasAuraState(AuraState flag) const { return HasFlag(UNIT_FIELD_AURASTATE, 1 << (flag - 1)); }
 
         virtual uint32 GetSpellRank(SpellEntry const* spellInfo) const;

@@ -1268,6 +1268,13 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
     if (pRealUnitCaster)
     {
+        // TortoiseWoW: flag resists on the caster
+        if (missInfo == SPELL_MISS_RESIST && pRealUnitCaster->IsPlayer() && !pRealUnitCaster->HasAuraState(AURA_STATE_SPELL_RESISTED))
+        {
+            pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, true);
+            pRealUnitCaster->ScheduleAuraStateRemoval(AURA_STATE_SPELL_RESISTED, 10 * IN_MILLISECONDS);
+        }
+
         if (m_spellInfo->AttributesEx & SPELL_ATTR_EX_DISCOUNT_POWER_ON_MISS)
         {
             // Restauration d'energie sur miss/dodge des sorts rapportant un CP.
@@ -1429,6 +1436,14 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
         unitTarget->CalculateAbsorbResistBlock(pCaster, &damageInfo, m_spellInfo, BASE_ATTACK, this);
         m_absorbed = damageInfo.absorb;
+
+        // TortoiseWoW: flag partial resists on the caster
+        if (pRealUnitCaster && pRealUnitCaster->IsPlayer() && damageInfo.resist > 0 && damageInfo.damage > 0 &&
+            !pRealUnitCaster->HasAuraState(AURA_STATE_SPELL_RESISTED))
+        {
+            pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, true);
+            pRealUnitCaster->ScheduleAuraStateRemoval(AURA_STATE_SPELL_RESISTED, 10 * IN_MILLISECONDS);
+        }
 
         pCaster->DealDamageMods(damageInfo.target, damageInfo.damage, &damageInfo.absorb);
 
