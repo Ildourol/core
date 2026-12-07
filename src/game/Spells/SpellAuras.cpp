@@ -1861,6 +1861,17 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
             }
             case SPELLFAMILY_SHAMAN:
                 break;
+            case SPELLFAMILY_WARRIOR:
+            {
+                // TortoiseWoW: Retaliation gives the parry bonus of Die by the Sword
+                if (GetId() == 20230)
+                {
+                    Unit* caster = GetCaster();
+                    if (caster && caster->HasSpell(45584))
+                        caster->CastSpell(caster, 45589u, true);
+                }
+                break;
+            }
         }
     }
     // AT REMOVE
