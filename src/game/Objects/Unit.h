@@ -533,7 +533,7 @@ class Unit : public SpellCaster
         bool IsShapeShifted() const; // mirrors clientside logic, moonkin form not counted as shapeshift
         bool IsNoWeaponShapeShift() const;
         bool IsAttackSpeedOverridenShapeShift() const;
-        bool IsInDisallowedMountForm() const;
+        bool IsInDisallowedMountForm(); // TortoiseWoW: may remove a morph that allows mounting
         uint32 GetDisplayId() const { return GetUInt32Value(UNIT_FIELD_DISPLAYID); }
         void SetDisplayId(uint32 displayId);
         uint32 GetNativeDisplayId() const { return GetUInt32Value(UNIT_FIELD_NATIVEDISPLAYID); }

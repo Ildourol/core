@@ -6111,8 +6111,44 @@ bool Unit::IsAttackSpeedOverridenShapeShift() const
     return IsAttackSpeedOverridenForm(GetShapeshiftForm());
 }
 
-bool Unit::IsInDisallowedMountForm() const
+bool Unit::IsInDisallowedMountForm()
 {
+    // TortoiseWoW: some morphs allow mounting; those without a mount animation are removed first
+    switch (GetDisplayId())
+    {
+        case 4245: case 1643: case 3293: case 4730: case 10381: case 4729: case 6779: case 9752:
+        case 4494: case 7170: case 7102: case 8847: case 7185: case 7809: case 15095: case 15096:
+        case 15097: case 7209: case 9553: case 15094: case 10744: case 11675: case 7175: case 11689:
+        case 10651: case 6630: case 7874: case 4232: case 4214: case 4215: case 4212: case 4213:
+        case 4233: case 4234: case 4313: case 15458: case 18251: case 10008: case 278:
+            return false;
+        case 150:
+        case 876:
+        case 6631:
+        case 7922:
+        case 14368:
+        case 8782:
+        case 10728:
+        case 10750:
+        case 10994:
+        case 10923:
+        case 10924:
+        case 10925:
+        case 10926:
+        case 16259:
+        case 9591:
+        case 6746:
+        case 4629:
+        case 12030:
+        case 8053:
+        case 2176:
+        case 522:
+        case 523:
+        case 524:
+            DeMorph();
+            return false;
+    }
+
     ShapeshiftForm form = GetShapeshiftForm();
     if (form != FORM_NONE && form != FORM_BATTLESTANCE && form != FORM_BERSERKERSTANCE && form != FORM_DEFENSIVESTANCE && form != FORM_SHADOW && form != FORM_STEALTH)
         return true;
