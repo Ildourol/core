@@ -268,6 +268,8 @@ class Spell
         static uint32 CalculatePowerCost(SpellEntry const* spellInfo, Unit* caster, Spell* spell = nullptr, Item* castItem = nullptr, bool dropModCharge = true);
         // TortoiseWoW: lets the spell's script change its crit chance
         void OnSpellCritChanceCalculate(Unit const* victim, float& critChance);
+        // TortoiseWoW script API: log a target for an effect
+        void AddExecuteLogTarget(SpellEffectIndex i, ObjectGuid targetGuid) { AddExecuteLogInfo(i, WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo(targetGuid)); }
 
         bool HaveTargetsForEffect(SpellEffectIndex effect) const;
         void Delayed();

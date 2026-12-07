@@ -2554,6 +2554,35 @@ bool SpellCaster::GetExpireTime(SpellEntry const* spellEntry, TimePoint& expireT
     return false;
 }
 
+bool SpellCaster::HasSpellCooldown(uint32 spellId) const
+{
+    SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId);
+    return spellEntry && !IsSpellReady(spellEntry);
+}
+
+void SpellCaster::AddSpellCooldown(uint32 spellId, uint32 itemId, time_t endTime)
+{
+    SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId);
+    if (!spellEntry)
+        return;
+
+    time_t const now = time(nullptr);
+    if (endTime <= now)
+        return;
+
+    uint32 const duration = uint32(endTime - now) * IN_MILLISECONDS;
+    AddCooldown(spellEntry, itemId ? sObjectMgr.GetItemPrototype(itemId) : nullptr, false, duration);
+}
+
+void SpellCaster::AddProcCooldown(uint32 spellId, uint32 milliseconds)
+{
+    if (!milliseconds)
+        return;
+
+    if (SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId))
+        AddCooldown(spellEntry, nullptr, false, milliseconds);
+}
+
 bool SpellCaster::IsSpellReady(SpellEntry const* spellEntry, ItemPrototype const* itemProto /*= nullptr*/) const
 {
     uint32 spellCategory = spellEntry->Category;
