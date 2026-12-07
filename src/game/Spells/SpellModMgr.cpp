@@ -128,9 +128,10 @@ void SpellModMgr::LoadSpellMods()
             ModUInt32ValueIfExplicit(fields[2], spell->procFlags);
             ModUInt32ValueIfExplicit(fields[4], spell->DurationIndex);
 
+            // TortoiseWoW: added to the flags of spell_template instead of replacing them
             uint32 const customFlags = fields[3].GetUInt32();
             if (customFlags)
-                spell->Custom = customFlags;
+                spell->Custom |= customFlags;
 
             // 5         6                 7            8            9             10
             // Category, CastingTimeIndex, StackAmount, SpellIconID, activeIconID, manaCost
