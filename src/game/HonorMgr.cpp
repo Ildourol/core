@@ -237,6 +237,60 @@ void HonorMaintenancer::SetCityRanks()
     CharacterDatabase.CommitTransactionDirect();
 }
 
+void HonorMaintenancer::FlushWeeklyQuests()
+{
+    CharacterDatabase.PExecute("DELETE FROM `character_queststatus` WHERE `quest` IN (%u, %u)", QUEST_DAILY_MOST_DK, QUEST_DAILY_MOST_HK);
+}
+
+uint32 HonorMgr::m_mostHkYesterdayGuid = 0;
+uint32 HonorMgr::m_mostDkYesterdayGuid = 0;
+
+void HonorMgr::LoadMostDkHkYesterdayPlayers()
+{
+    m_mostHkYesterdayGuid = 0;
+    m_mostDkYesterdayGuid = 0;
+    uint32 mostHk = 0;
+    uint32 mostDk = 0;
+
+    // kills per player on the last day with kills
+    std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery(
+        "SELECT `guid`, `type`, COUNT(*) FROM `character_honor_cp` WHERE `type` IN (%u, %u) AND "
+        "`date` = (SELECT MAX(`date`) FROM `character_honor_cp` WHERE `type` IN (%u, %u)) GROUP BY `guid`, `type` ORDER BY `guid`",
+        HONORABLE, DISHONORABLE, HONORABLE, DISHONORABLE));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 guid = fields[0].GetUInt32();
+            uint32 type = fields[1].GetUInt32();
+            uint32 kills = fields[2].GetUInt32();
+            if (type == HONORABLE && kills > mostHk)
+            {
+                mostHk = kills;
+                m_mostHkYesterdayGuid = guid;
+            }
+            else if (type == DISHONORABLE && kills > mostDk)
+            {
+                mostDk = kills;
+                m_mostDkYesterdayGuid = guid;
+            }
+        } while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Most honorable kills by %u, most dishonorable kills by %u", m_mostHkYesterdayGuid, m_mostDkYesterdayGuid);
+
+    std::pair<uint32, uint32> const targets[] = { { QUEST_DAILY_MOST_HK, m_mostHkYesterdayGuid }, { QUEST_DAILY_MOST_DK, m_mostDkYesterdayGuid } };
+    for (auto const& target : targets)
+    {
+        if (!target.second)
+            continue;
+        if (PlayerCacheData const* pData = sObjectMgr.GetPlayerDataByGUID(target.second))
+            if (Quest* pQuest = const_cast<Quest*>(sObjectMgr.GetQuestTemplate(target.first)))
+                pQuest->SetEndText("End " + pData->sName + "'s life.");
+    }
+}
+
 void HonorMaintenancer::FlushRankPoints()
 {
     // Use DirectExecute/DirectPExecute so data is committed before the next
@@ -310,6 +364,8 @@ void HonorMaintenancer::DoMaintenance()
 
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Flush rank points.");
         FlushRankPoints();
+        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Flush weekly quests.");
+        FlushWeeklyQuests();
 
         CreateCalculationReport();
 

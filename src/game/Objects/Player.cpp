@@ -20194,6 +20194,14 @@ void Player::RewardSinglePlayerAtKill(Unit const* pVictim)
         if (pVictim->GetTypeId() == TYPEID_UNIT)
             KilledMonster(((Creature*)pVictim)->GetCreatureInfo(), pVictim->GetObjectGuid());
     }
+    else if (pVictim->IsPlayer())
+    {
+        // Turtle daily quests: slay yesterday's player with the most HK/DK
+        if (pVictim->GetGUIDLow() == HonorMgr::GetMostHkYesterdayPlayerGuid())
+            AreaExploredOrEventHappens(QUEST_DAILY_MOST_HK);
+        if (pVictim->GetGUIDLow() == HonorMgr::GetMostDkYesterdayPlayerGuid())
+            AreaExploredOrEventHappens(QUEST_DAILY_MOST_DK);
+    }
 }
 
 void Player::RewardPlayerAndGroupAtEvent(uint32 creatureId, WorldObject const* pRewardSource)

@@ -67,6 +67,7 @@ class HonorMaintenancer
         void InactiveDecayRankPoints();
         void FlushRankPoints();
         void SetCityRanks();
+        void FlushWeeklyQuests();
         void CreateCalculationReport();
 
         float GetStandingCPByPosition(HonorStandingList const& standingList, uint32 position);
@@ -175,6 +176,12 @@ class HonorMgr
         static float DishonorableKillPoints(uint8 level);
         static float HonorableKillPoints(Player* killer, Player* victim, uint32 groupsize);
 
+        // Turtle daily quests "Slay the Honorable/Dishonorable": kill the player
+        // with the most honorable (dishonorable) kills on the last recorded day
+        static void LoadMostDkHkYesterdayPlayers();
+        static uint32 GetMostHkYesterdayPlayerGuid() { return m_mostHkYesterdayGuid; }
+        static uint32 GetMostDkYesterdayPlayerGuid() { return m_mostDkYesterdayGuid; }
+
         HonorRankInfo GetRank() const { return m_rank; }
         uint8 GetCurrentHonorRank() const { return m_rank.rank; }
         void SetRank(HonorRankInfo rank) { m_rank = rank; }
@@ -220,7 +227,13 @@ class HonorMgr
         uint32 m_standing;
 
         Player* m_owner;
+
+        static uint32 m_mostHkYesterdayGuid;
+        static uint32 m_mostDkYesterdayGuid;
 };
+
+#define QUEST_DAILY_MOST_HK 39981
+#define QUEST_DAILY_MOST_DK 39980
 
 #define sHonorMaintenancer MaNGOS::Singleton<HonorMaintenancer>::Instance()
 

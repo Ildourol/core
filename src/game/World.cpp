@@ -1826,6 +1826,9 @@ void World::SetInitialWorldSettings()
     sHonorMaintenancer.Initialize();
     sHonorMaintenancer.DoMaintenance();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading the players with the most HK and DK yesterday...");
+    HonorMgr::LoadMostDkHkYesterdayPlayers();
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Starting Game Event system...");
     uint32 nextGameEvent = sGameEventMgr.Initialize();
     m_timers[WUPDATE_EVENTS].SetInterval(nextGameEvent);    //depend on next event
