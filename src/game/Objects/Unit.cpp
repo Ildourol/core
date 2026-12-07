@@ -6303,6 +6303,17 @@ int32 Unit::ModifyPower(Powers power, int32 dVal)
     if (dVal == 0)
         return 0;
 
+    // TortoiseWoW: modifier of all mana gained
+    if (power == POWER_MANA && dVal > 0)
+    {
+        if (int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT))
+        {
+            dVal = int32(float(dVal) * std::max(0.0f, (100.0f + manaGainMod) / 100.0f));
+            if (dVal <= 0)
+                return 0;
+        }
+    }
+
     int32 gain = 0;
     int32 curPower = (int32)GetPower(power);
 

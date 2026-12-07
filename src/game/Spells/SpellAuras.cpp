@@ -278,7 +278,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleUnused,                                    //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
     &Aura::HandleNoImmediateEffect,                         //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR implemented in SpellCaster::CalcArmorReducedDamage
     &Aura::HandleNoImmediateEffect,                         //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT implemented in SpellCaster::SpellBaseDamageBonusDone
-    &Aura::HandleUnused,                                    //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT
+    &Aura::HandleModManaGainPercent,                        //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT implemented in Unit::ModifyPower and Player::UpdateManaRegen
     &Aura::HandleUnused,                                    //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER
     &Aura::HandleUnused,                                    //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER
     &Aura::HandleUnused,                                    //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
@@ -4062,6 +4062,13 @@ void Aura::HandleAuraModDecreaseSpeed(bool apply, bool Real)
     target->UpdateSpeed(MOVE_RUN, false);
     target->UpdateSpeed(MOVE_RUN_BACK, false);
     target->UpdateSpeed(MOVE_SWIM, false);
+}
+
+void Aura::HandleModManaGainPercent(bool /*apply*/, bool /*Real*/)
+{
+    // Mana regeneration is calculated in advance; recalculate it with the new modifier.
+    if (Player* pPlayer = GetTarget()->ToPlayer())
+        pPlayer->UpdateManaRegen();
 }
 
 void Aura::HandleModHealingFromArmor(bool /*apply*/, bool /*Real*/)

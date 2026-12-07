@@ -658,6 +658,14 @@ void Player::UpdateManaRegen()
     m_modManaRegenInterrupt = power_regen_mp5 + power_regen * modManaRegenInterrupt / 100.0f;
 
     m_modManaRegen = power_regen_mp5 + power_regen;
+
+    // TortoiseWoW: modifier of all mana gained
+    if (int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT))
+    {
+        float const multiplier = std::max(0.0f, (100.0f + manaGainMod) / 100.0f);
+        m_modManaRegenInterrupt *= multiplier;
+        m_modManaRegen *= multiplier;
+    }
 }
 
 void Player::_ApplyAllStatBonuses()

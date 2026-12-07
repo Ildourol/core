@@ -1060,7 +1060,14 @@ void SpellCaster::SendHealSpellLog(Unit const* pTarget, uint32 spellId, uint32 a
 
 void SpellCaster::EnergizeBySpell(Unit* pTarget, uint32 spellId, uint32 amount, Powers powertype)
 {
-    SendEnergizeSpellLog(pTarget, spellId, amount, powertype);
+    // The log shows the mana the target gets (Unit::ModifyPower applies the mana gain modifier).
+    uint32 logAmount = amount;
+    if (powertype == POWER_MANA && logAmount)
+    {
+        if (int32 const manaGainMod = pTarget->GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT))
+            logAmount = uint32(float(logAmount) * std::max(0.0f, (100.0f + manaGainMod) / 100.0f));
+    }
+    SendEnergizeSpellLog(pTarget, spellId, logAmount, powertype);
     // needs to be called after sending spell log
     pTarget->ModifyPower(powertype, amount);
 }
