@@ -284,7 +284,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleUnused,                                    //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
     &Aura::HandleUnused,                                    //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
     &Aura::HandleUnused,                                    //219 SPELL_AURA_219
-    &Aura::HandleUnused,                                    //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET
+    &Aura::HandleNoImmediateEffect,                         //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET implemented in SpellCaster::MeleeDamageBonusDone and SpellCaster::SpellDamageBonusDone
     &Aura::HandleUnused,                                    //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
     &Aura::HandleUnused,                                    //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
     &Aura::HandleUnused,                                    //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE

@@ -1405,6 +1405,18 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
     if (pUnit)
         DonePercent *= pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_DONE_VERSUS, creatureTypeMask);
 
+    // TortoiseWoW: the victim takes more (or less) damage from the pets of the aura's caster.
+    if (pUnit && pUnit->IsPet())
+    {
+        if (Unit* owner = pUnit->GetOwner())
+        {
+            Unit::AuraList const& petDamageTakenAuras = pVictim->GetAurasByType(SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET);
+            for (auto const aura : petDamageTakenAuras)
+                if (aura->GetCasterGuid() == owner->GetObjectGuid())
+                    DonePercent *= (aura->GetModifier()->m_amount + 100.0f) / 100.0f;
+        }
+    }
+
     // final calculation
     // =================
 
@@ -1637,6 +1649,18 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
     // Add pct bonus from spell damage versus
     if (pUnit)
         DoneTotalMod *= pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_DONE_VERSUS, creatureTypeMask);
+
+    // TortoiseWoW: the victim takes more (or less) damage from the pets of the aura's caster.
+    if (pUnit && pUnit->IsPet())
+    {
+        if (Unit* owner = pUnit->GetOwner())
+        {
+            Unit::AuraList const& petDamageTakenAuras = pVictim->GetAurasByType(SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET);
+            for (auto const aura : petDamageTakenAuras)
+                if (aura->GetCasterGuid() == owner->GetObjectGuid())
+                    DoneTotalMod *= (aura->GetModifier()->m_amount + 100.0f) / 100.0f;
+        }
+    }
 
     // Add flat bonus from spell damage creature
     if (pUnit)
