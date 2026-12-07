@@ -282,11 +282,11 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleAuraModPetStatsFromOwner,                  //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER implemented in SpellCaster::MagicSpellHitChance
     &Aura::HandleAuraModPetStatsFromOwner,                  //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER implemented in SpellCaster::GetMeleeMissChance
     &Aura::HandleNoImmediateEffect,                         //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME implemented in Player::RegenerateAll
-    &Aura::HandleUnused,                                    //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
+    &Aura::HandlePeriodicTriggerSpellWithValue,             //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2 ticks like SPELL_AURA_PERIODIC_TRIGGER_SPELL
     &Aura::HandleUnused,                                    //219 SPELL_AURA_219
     &Aura::HandleNoImmediateEffect,                         //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET implemented in SpellCaster::MeleeDamageBonusDone and SpellCaster::SpellDamageBonusDone
-    &Aura::HandleUnused,                                    //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
-    &Aura::HandleUnused,                                    //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
+    &Aura::HandleAuraModAttackPowerArea,                    //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
+    &Aura::HandleAuraModAttackPowerPercentArea,             //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
     &Aura::HandleNoImmediateEffect,                         //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE implemented in Player::CastItemCombatSpell
     &Aura::HandleNoImmediateEffect,                         //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT implemented in Unit::CalculateMeleeDamage and Unit::CalculateAbsorbResistBlock
     &Aura::HandleUnused,                                    //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
@@ -5249,6 +5249,13 @@ void Aura::HandleAuraModAttackPower(bool apply, bool /*Real*/)
     GetTarget()->HandleAttackPowerModifier(MELEE_AP_MODS, IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, m_modifier.m_amount, apply);
 }
 
+// TortoiseWoW: attack power for melee and ranged attacks (Trueshot Aura, Unity of the Timbermaw)
+void Aura::HandleAuraModAttackPowerArea(bool apply, bool Real)
+{
+    HandleAuraModAttackPower(apply, Real);
+    GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, m_modifier.m_amount, apply);
+}
+
 void Aura::HandleAuraModRangedAttackPower(bool apply, bool /*Real*/)
 {
     if ((GetTarget()->GetClassMask() & CLASSMASK_WAND_USERS) != 0)
@@ -5275,6 +5282,13 @@ void Aura::HandleAuraModAttackPowerPercent(bool apply, bool /*Real*/)
 
     // UNIT_FIELD_ATTACK_POWER_MULTIPLIER = multiplier - 1
     GetTarget()->HandleAttackPowerModifier(MELEE_AP_MODS, AP_MOD_PCT, m_modifier.m_amount, apply);
+}
+
+// TortoiseWoW: attack power percentage for melee and ranged attacks (Trueshot Aura)
+void Aura::HandleAuraModAttackPowerPercentArea(bool apply, bool Real)
+{
+    HandleAuraModAttackPowerPercent(apply, Real);
+    GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, AP_MOD_PCT, m_modifier.m_amount, apply);
 }
 
 void Aura::HandleAuraModRangedAttackPowerPercent(bool apply, bool /*Real*/)
@@ -6451,6 +6465,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             break;
         }
         case SPELL_AURA_PERIODIC_TRIGGER_SPELL:
+        case SPELL_AURA_PERIODIC_TRIGGER_SPELL2:            // TortoiseWoW: Twisted Siphon
         {
             TriggerSpell();
             break;
