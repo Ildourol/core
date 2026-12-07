@@ -66,6 +66,7 @@
 #include "CharacterDatabaseCleaner.h"
 #include "LFGMgr.h"
 #include "AutoBroadCastMgr.h"
+#include "DailyQuestHandler.h"
 #include "AuctionHouseBotMgr.h"
 #include "Transports/TransportMgr.h"
 #include "PlayerBotMgr.h"
@@ -1839,6 +1840,9 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading auto broadcast");
     sAutoBroadCastMgr.Load();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading daily quests");
+    sDailyQuestHandler.LoadFromDB(true);
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading AH bot");
     sAuctionHouseBotMgr.Load();
 
@@ -2136,6 +2140,8 @@ void World::Update(uint32 diff)
     sAutoBroadCastMgr.Update(diff);
     // Update ban list if necessary
     sAccountMgr.Update(diff);
+
+    sDailyQuestHandler.Update(diff);
 
     {
         m_canProcessAsyncPackets = false;
