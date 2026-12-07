@@ -260,8 +260,24 @@ float Unit::GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, fl
                 val2 = level * 2.0f + strength + agility - 20.0f;
                 break;
             case CLASS_HUNTER:
+            {
                 val2 = level * 2.0f + strength + agility - 20.0f;
+
+                // TortoiseWoW: Lightning Reflexes adds melee attack power from agility
+                static constexpr struct { uint32 spellId; float percent; } lightningReflexesRanks[] =
+                {
+                    { 24297, 1.00f }, { 24296, 0.80f }, { 19181, 0.60f }, { 19180, 0.40f }, { 19168, 0.20f },
+                };
+                for (auto const& rank : lightningReflexesRanks)
+                {
+                    if (HasAura(rank.spellId))
+                    {
+                        val2 += agility * rank.percent;
+                        break;
+                    }
+                }
                 break;
+            }
             case CLASS_SHAMAN:
                 val2 = level * 2.0f + strength * 2.0f    - 20.0f;
                 break;
