@@ -273,7 +273,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleUnused,                                    //206 SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER
     &Aura::HandleUnused,                                    //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE
     &Aura::HandleUnused,                                    //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE
-    &Aura::HandleUnused,                                    //209 SPELL_AURA_MOD_MECHANIC_DURATION
+    &Aura::HandleNoImmediateEffect,                         //209 SPELL_AURA_MOD_MECHANIC_DURATION implemented in the SpellAuraHolder constructor
     &Aura::HandleUnused,                                    //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY
     &Aura::HandleUnused,                                    //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
     &Aura::HandleUnused,                                    //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR
@@ -6722,6 +6722,26 @@ SpellAuraHolder::SpellAuraHolder(SpellEntry const* spellproto, Unit* target, Uni
     Unit* unitCaster = caster && caster->IsType(TYPEMASK_UNIT) ? (Unit*)caster : nullptr;
 
     m_duration = m_maxDuration = spellproto->CalculateDuration(unitCaster, target, m_auraScript);
+
+    // TortoiseWoW: the target's auras lengthen or shorten effects by their mechanic.
+    if (m_maxDuration > 0)
+    {
+        if (uint32 const mechanicMask = spellproto->GetAllSpellMechanicMask())
+        {
+            Unit::AuraList const& mechanicDurationAuras = target->GetAurasByType(SPELL_AURA_MOD_MECHANIC_DURATION);
+            for (auto const aura : mechanicDurationAuras)
+            {
+                uint32 const mechanic = aura->GetModifier()->m_miscvalue;
+                if (mechanic && (mechanicMask & (1 << (mechanic - 1))))
+                {
+                    m_maxDuration += m_maxDuration * aura->GetModifier()->m_amount / 100;
+                    if (m_maxDuration < 0)
+                        m_maxDuration = 0;
+                }
+            }
+            m_duration = m_maxDuration;
+        }
+    }
 
     // Checking visual because of The Green Tower shield equip effect and Natural Shapeshifter talent.
     if (m_maxDuration == -1 || (m_isPassive && (spellproto->DurationIndex == 0 || !spellproto->SpellVisual)))
