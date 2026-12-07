@@ -2560,6 +2560,12 @@ bool SpellCaster::HasSpellCooldown(uint32 spellId) const
     return spellEntry && !IsSpellReady(spellEntry);
 }
 
+void SpellCaster::RemoveSpellCooldown(uint32 spellId, bool updateClient)
+{
+    if (SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId))
+        RemoveSpellCooldown(spellEntry, updateClient);
+}
+
 void SpellCaster::AddSpellCooldown(uint32 spellId, uint32 itemId, time_t endTime)
 {
     SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId);

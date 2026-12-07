@@ -380,6 +380,8 @@ public:
     void ResetGCD(SpellEntry const* spellEntry = nullptr);
     virtual void AddCooldown(SpellEntry const* spellEntry, ItemPrototype const* itemProto = nullptr, bool permanent = false, uint32 forcedDuration = 0);
     virtual void RemoveSpellCooldown(SpellEntry const* spellEntry, bool updateClient = true);
+    // TortoiseWoW script API: by spell id
+    void RemoveSpellCooldown(uint32 spellId, bool updateClient = true);
     virtual void RemoveSpellCategoryCooldown(uint32 category, bool updateClient = true);
     virtual void RemoveAllCooldowns(bool /*sendOnly*/ = false) { m_GCDCatMap.clear(); m_cooldownMap.clear(); m_lockoutMap.clear(); }
     bool IsSpellReady(SpellEntry const* spellEntry, ItemPrototype const* itemProto = nullptr) const;

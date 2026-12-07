@@ -275,6 +275,8 @@ class Spell
         void AddTriggeredSpell(uint32 spellId);
         void AddPrecastSpell(uint32 spellId);
         float GetTotalEffectDamage() const { return m_damage; }
+        float GetTotalEffectHealing() const { return m_healing; }
+        void SetTotalEffectHealing(float healing) { m_healing = healing; }
 
         bool HaveTargetsForEffect(SpellEffectIndex effect) const;
         void Delayed();

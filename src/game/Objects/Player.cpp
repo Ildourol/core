@@ -7272,7 +7272,7 @@ void Player::UpdateEquipSpellsAtFormChange()
     }
 }
 
-void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType)
+void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float chanceMultiplier)
 {
     Item* item = GetWeaponForAttack(attType, true, true);
     if (!item)
@@ -7312,6 +7312,12 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType)
         if (HasGCD(spellInfo))
             continue;
 
+        if (chanceMultiplier > 1.0f && HasSpellCooldown(spellInfo->Id))
+        {
+            Spell::SendCastResult(this, spellInfo, SPELL_FAILED_NOT_READY);
+            continue;
+        }
+
         float chance = (float)spellInfo->procChance;
 
         if (spellData.SpellPPMRate)
@@ -7324,8 +7330,10 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType)
         // TortoiseWoW: modifier of the proc chance of items' combat spells
         chance *= (100.0f + GetTotalAuraModifier(SPELL_AURA_MOD_ITEM_PROC_CHANCE)) / 100.0f;
 
-        if (roll_chance_f(chance))
+        if (roll_chance_f(chance * chanceMultiplier))
             CastSpell(Target, spellInfo->Id, true, item);
+        else if (chanceMultiplier > 1.0f)
+            Spell::SendCastResult(this, spellInfo, SPELL_FAILED_TRY_AGAIN);
     }
 
     // item combat enchantments
@@ -7362,7 +7370,7 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType)
 
             ApplySpellMod(spellInfo->Id, SPELLMOD_CHANCE_OF_SUCCESS, chance);
 
-            if (roll_chance_f(chance) || HasCheatOption(PLAYER_CHEAT_ALWAYS_PROC))
+            if (roll_chance_f(chance * chanceMultiplier) || HasCheatOption(PLAYER_CHEAT_ALWAYS_PROC))
             {
                 uint32 charges = item->GetEnchantmentCharges(EnchantmentSlot(e_slot));
 

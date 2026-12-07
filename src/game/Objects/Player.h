@@ -1350,7 +1350,8 @@ class Player final: public Unit
         uint32 GetSpellRank(SpellEntry const* spellInfo) const final;
         void SendChannelUpdate(uint32 time) const;
         void UpdateChannelStartPosition();
-        void CastItemCombatSpell(Unit* Target, WeaponAttackType attType);
+        // chanceMultiplier: TortoiseWoW, scripts that force weapon procs (more than 1 also reports a missed proc to the player)
+        void CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float chanceMultiplier = 1.0f);
         void CastItemUseSpell(Item* item, SpellCastTargets const& targets);
 
         ItemSetEffect* GetItemSetEffect(uint32 setId);
@@ -1378,6 +1379,7 @@ class Player final: public Unit
         void AddGCD(SpellEntry const* spellEntry, uint32 forcedDuration = 0, bool updateClient = false) final;
         void AddCooldown(SpellEntry const* spellEntry, ItemPrototype const* itemProto = nullptr, bool permanent = false, uint32 forcedDuration = 0) final;
         void RemoveSpellCooldown(SpellEntry const* spellEntry, bool updateClient = true) final;
+        using SpellCaster::RemoveSpellCooldown;
         void RemoveSpellCategoryCooldown(uint32 category, bool updateClient = true) final;
         void RemoveAllCooldowns(bool sendOnly = false) final;
         void LockOutSpells(SpellSchoolMask schoolMask, uint32 duration) final;
