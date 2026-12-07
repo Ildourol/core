@@ -963,36 +963,6 @@ SpellScript* GetScript_ClearAllCooldowns(SpellEntry const*)
     return new ClearAllCooldownsScript();
 }
 
-// 21651 - Opening
-struct OpeningBattlegroundBannerScript : public SpellScript
-{
-    void OnSuccessfulStart(Spell* spell) const final
-    {
-        if (!spell->m_casterUnit)
-            return;
-
-        if (GameObject* go = spell->m_targets.getGOTarget())
-        {
-            // Make sure the player is sending a valid GO target and lock ID.
-            // SPELL_EFFECT_OPEN_LOCK can succeed with a lockId of 0.
-            LockEntry const* lockInfo = sLockStore.LookupEntry(go->GetGOInfo()->GetLockId());
-            if (lockInfo && lockInfo->Index[1] == LOCKTYPE_SLOW_OPEN)
-            {
-                if (SpellEntry const* pSpellEntry = sSpellMgr.GetSpellEntry(24390))
-                {
-                    Spell* visual = new Spell(spell->m_casterUnit, pSpellEntry, true);
-                    visual->prepare();
-                }
-            }
-        }
-    }
-};
-
-SpellScript* GetScript_OpeningBattlegroundBanner(SpellEntry const*)
-{
-    return new OpeningBattlegroundBannerScript();
-}
-
 // 29421 - Holiday Breath of Fire, Conditional (NPC)
 struct HolidayBreathOfFireConditionalScript : public SpellScript
 {
@@ -1049,6 +1019,5 @@ void AddSC_special_spell_scripts()
     RegisterSpellScript("spell_bm_off", &GetScript_BMOff);
     RegisterSpellScript("spell_bm_on", &GetScript_BMOn);
     RegisterSpellScript("spell_clear_all_cooldowns", &GetScript_ClearAllCooldowns);
-    RegisterSpellScript("spell_opening_battleground_banner", &GetScript_OpeningBattlegroundBanner);
     RegisterSpellScript("spell_holiday_breath_of_fire_conditional", &GetScript_HolidayBreathOfFireConditional);
 }
