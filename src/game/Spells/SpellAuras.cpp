@@ -259,7 +259,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     // TortoiseWoW: not implemented yet, unless a handler says otherwise
     &Aura::HandleUnused,                                    //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT
     &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
-    &Aura::HandleUnused,                                    //195 SPELL_AURA_MOD_HONOR_GAIN
+    &Aura::HandleNoImmediateEffect,                         //195 SPELL_AURA_MOD_HONOR_GAIN implemented in Player::RewardHonorOnDeath
     &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
     &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN implemented in Unit::CalculateMeleeDamage and SpellCaster::SpellCriticalDamageBonus
