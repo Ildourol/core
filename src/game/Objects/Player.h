@@ -1899,6 +1899,14 @@ class Player final: public Unit
         * \returns: float
         **/
         float ComputeRest(time_t timePassed, bool offline, bool inRestPlace);
+        // TortoiseWoW 1.18.1 rested experience: taverns and survival tents fill the pool
+        // quickly up to a cap given as the fraction of a level the client shows
+        static constexpr float RESTED_XP_TAVERN_CAP = 1.0f;
+        static constexpr float RESTED_XP_TENT_CAP = 0.25f;
+        static constexpr float RESTED_XP_CLIENT_RATIO = 0.5f;
+        static constexpr float RESTED_XP_TENT_RATE = 0.000575f;
+        float GetRestBonusCap(float visibleRestedLevelFraction) const { return GetUInt32Value(PLAYER_NEXT_LEVEL_XP) * visibleRestedLevelFraction * RESTED_XP_CLIENT_RATIO; }
+        void AddRestBonus(float restBonus, float restBonusCap);
         PlayerRestState GetRestState() const { return (PlayerRestState)GetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_REST_STATE); }
         void SetRestState(PlayerRestState state) { SetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_REST_STATE, state); }
         float GetRestBonus() const { return m_restBonus; }

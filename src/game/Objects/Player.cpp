@@ -1198,7 +1198,11 @@ void Player::Update(uint32 update_diff, uint32 p_time)
             time_t timeInn = now - GetTimeInnEnter();
             if (timeInn >= 10)
             {
-                SetRestBonus(GetRestBonus() + ComputeRest(timeInn, false, true));
+                // TortoiseWoW: taverns fill the rested pool quickly
+                if (GetRestType() == REST_TYPE_IN_TAVERN)
+                    AddRestBonus(sObjectMgr.GetXPForLevel(GetLevel()) * RESTED_XP_TENT_RATE * timeInn, GetRestBonusCap(RESTED_XP_TAVERN_CAP));
+                else
+                    SetRestBonus(GetRestBonus() + ComputeRest(timeInn, false, true));
                 UpdateInnTime(now);
             }
         }
@@ -8356,6 +8360,14 @@ int32 Player::GetXPRestBonus(uint32 xp)
     }
 
     return 0;
+}
+
+void Player::AddRestBonus(float restBonus, float restBonusCap)
+{
+    if (restBonus <= 0.0f || GetRestBonus() >= restBonusCap)
+        return;
+
+    SetRestBonus(std::min(GetRestBonus() + restBonus, restBonusCap));
 }
 
 float Player::ComputeRest(time_t timePassed, bool offline, bool inRestPlace)
