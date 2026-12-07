@@ -1501,6 +1501,21 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
         // Damage is done after procs so it can trigger auras on the victim that affect the caster in case of killing blow.
         pCaster->DealSpellDamage(&damageInfo, true);
+
+        // TortoiseWoW: Stormstrike (17364, 45521) has a 20% chance to proc Windfury Weapon
+        if ((m_spellInfo->Id == 17364 || m_spellInfo->Id == 45521) && pCaster->IsPlayer())
+        {
+            Player* pPlayer = pCaster->ToPlayer();
+            if (Item* item = pPlayer->GetWeaponForAttack(BASE_ATTACK, true, true))
+            {
+                uint32 enchant_id = item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
+                SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(enchant_id);
+                if (pEnchant && roll_chance_f(20.0f))
+                    if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(pEnchant->spellid[0]))
+                        if (spellInfo->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_WINDFURY_WEAPON>())
+                            pPlayer->CastSpell(unitTarget, pEnchant->spellid[0], true, item);
+            }
+        }
     }
     else if (m_canTrigger && (procAttacker || procVictim))
     {
