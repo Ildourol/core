@@ -2066,6 +2066,28 @@ SpellAuraProcResult Unit::HandleInvisibilityAuraProc(Unit* pVictim, uint32 amoun
 }
 
 // TortoiseWoW: the aura only procs (spends a charge) on a block.
+// TortoiseWoW: a proc that triggers no spell can still have a cooldown (The Eye of the Dead
+// 28780 loses one charge per second at most). It is kept apart from spell cooldowns, which
+// for item spells such as 28780 hold the on-use cooldown.
+SpellAuraProcResult Unit::HandleNULLProc(Unit* /*pVictim*/, uint32 /*amount*/, uint32 /*originalAmount*/, Aura* triggeredByAura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 cooldown)
+{
+    if (cooldown && triggeredByAura)
+    {
+        // Per effect: the second effect of one aura must not find the cooldown
+        // its first effect started in the same proc.
+        uint32 const now = WorldTimer::getMSTime();
+        uint32 const key = triggeredByAura->GetId() * MAX_EFFECT_INDEX + triggeredByAura->GetEffIndex();
+        auto itr = m_nullProcCooldowns.find(key);
+        if (itr != m_nullProcCooldowns.end() && int32(itr->second - now) > 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        m_nullProcCooldowns[key] = now + cooldown;
+    }
+
+    // no proc handler for this aura type
+    return SPELL_AURA_PROC_OK;
+}
+
 SpellAuraProcResult Unit::HandleModBlockDamagePercentAuraProc(Unit* /*pVictim*/, uint32 /*amount*/, uint32 /*originalAmount*/, Aura* /*triggeredByAura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 procEx, uint32 /*cooldown*/)
 {
     return (procEx & PROC_EX_BLOCK) ? SPELL_AURA_PROC_OK : SPELL_AURA_PROC_CANT_TRIGGER;
