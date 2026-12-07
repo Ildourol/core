@@ -18,6 +18,7 @@
 
 #include "MoveSpline.h"
 #include <sstream>
+#include <atomic>
 #include "Log.h"
 #include "Unit.h"
 
@@ -240,7 +241,21 @@ MoveSpline::UpdateResult MoveSpline::_updateState(int32& ms_time_diff)
     UpdateResult result = Result_None;
 
     int32 minimal_diff = std::min(ms_time_diff, segment_time_elapsed());
-    MANGOS_ASSERT(minimal_diff >= 0);
+    if (minimal_diff < 0)
+    {
+        // Elapsed time already past the next timestamp: a spline set up with a zero or
+        // negative segment. Clamp instead of asserting (which takes the whole server
+        // down), log at most once a minute, and let the segment end.
+        static std::atomic<time_t> s_saidAt{0};         // map threads share it
+        time_t const nowT = time(nullptr);
+        time_t saidAt = s_saidAt.load();
+        if (nowT - saidAt >= 60 && s_saidAt.compare_exchange_strong(saidAt, nowT))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MoveSpline::_updateState: minimal_diff %d < 0 (time_passed %d, next_timestamp %d, diff %d) -- clamped instead of asserting",
+                minimal_diff, time_passed, next_timestamp(), ms_time_diff);
+        }
+        minimal_diff = 0;
+    }
     time_passed += minimal_diff;
     ms_time_diff -= minimal_diff;
 
