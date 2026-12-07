@@ -3113,8 +3113,10 @@ void Spell::EffectAddHonor(SpellEffectIndex /*effIdx*/)
 
     // honor-spells don't scale with level and won't be casted by an item
     // also we must use damage (spelldescription says +25 honor but damage is only 24)
-    ((Player*)unitTarget)->GetHonorMgr().Add(damage, QUEST);
-    DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "SpellEffect::AddHonor (spellId %u) rewards %u honor points (non scale) for player: %u", m_spellInfo->Id, damage, ((Player*)unitTarget)->GetGUIDLow());
+    // TortoiseWoW: a tenth of the spell's value, at least 1
+    uint32 const honor = uint32(std::max(1.0f, std::ceil(float(damage) * 0.1f)));
+    ((Player*)unitTarget)->GetHonorMgr().Add(float(honor), QUEST);
+    DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "SpellEffect::AddHonor (spellId %u) rewards %u honor points (non scale) for player: %u", m_spellInfo->Id, honor, ((Player*)unitTarget)->GetGUIDLow());
 }
 
 void Spell::EffectSpawn(SpellEffectIndex /*effIdx*/)
