@@ -2692,6 +2692,12 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
 
     uint32 mapId = caster ? caster->GetMapId() : (player ? player->GetMapId() : 0);
 
+    // TortoiseWoW: each side's Alterac Valley recall only for that side
+    if (spellInfo->Id == 22563 && player && player->InBattleGround() && player->GetTeamId() != TEAM_HORDE)
+        return SPELL_FAILED_SPELL_UNAVAILABLE;
+    if (spellInfo->Id == 22564 && player && player->InBattleGround() && player->GetTeamId() != TEAM_ALLIANCE)
+        return SPELL_FAILED_SPELL_UNAVAILABLE;
+
     switch (spellInfo->Id)
     {
         // Alterac Valley
@@ -2727,6 +2733,39 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
             return mapEntry->IsBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
         }
 #endif
+        // TortoiseWoW: no big mounts in capital cities
+        case 46211: // Immortal Champion's Drake
+        case 46212: // Riding Bronze Drake
+        case 46504: // Red Goblin Shredder
+        case 46505: // Green Goblin Shredder
+        case 46506: // Red Spidertank
+        case 46507: // Black Spidertank
+        case 46508: // Blue Spidertank
+        case 46509: // Green Spidertank
+        case 46510: // Black Pounder
+        case 46511: // Blue Pounder
+        case 46512: // Green Pounder
+        case 46513: // Red Pounder
+        {
+            if (!player)
+                break;
+            switch (player->GetCachedAreaId())
+            {
+                case 1497: // Undercity
+                case 1519: // Stormwind City
+                case 1537: // Ironforge
+                case 1637: // Orgrimmar
+                case 1638: // Thunder Bluff
+                case 1657: // Darnassus
+                    return SPELL_FAILED_NO_MOUNTS_ALLOWED;
+            }
+            break;
+        }
+        // TortoiseWoW: Little Winter Veil Tree only in the open world (blocks e.g. Sapphiron's frost breath)
+        case 46038:
+            if (mapId > 1)
+                return SPELL_FAILED_FIZZLE;
+            break;
     }
 
     if (caster)
