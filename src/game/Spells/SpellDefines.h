@@ -627,7 +627,14 @@ enum SpellModOp
     SPELLMOD_SPELL_BONUS_DAMAGE     = 24,
     SPELLMOD_MULTIPLE_VALUE         = 27,
     SPELLMOD_RESIST_DISPEL_CHANCE   = 28,
-    MAX_SPELLMOD                    = 29,
+    // TortoiseWoW
+    SPELLMOD_PROC_CHANCE            = 26,                   // in Turtle's data, not read by its code
+    SPELLMOD_PROC_COOLDOWN          = 29,                   // cooldown of a proc (spell_proc_event)
+    SPELLMOD_POWER_GAIN             = 30,                   // power from energize effects
+    SPELLMOD_CUSTOM_VALUE_1         = 31,                   // read by spell scripts
+    SPELLMOD_CUSTOM_VALUE_2         = 32,                   // read by spell scripts
+    SPELLMOD_CHANCE_TO_NOT_CONSUME  = 33,                   // chance of a weapon enchant proc to use up a charge
+    MAX_SPELLMOD                    = 34,
 };
 
 // Note: SPELLMOD_* values is aura types in fact

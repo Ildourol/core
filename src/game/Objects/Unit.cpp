@@ -4461,6 +4461,16 @@ void Unit::HandleTriggers(Unit* pVictim, uint32 procExtra, uint32 amount, uint32
         uint32 cooldown = 0;
         if (spellProcEvent && spellProcEvent->cooldown)
             cooldown = spellProcEvent->cooldown;
+        // TortoiseWoW: talents can change a proc's cooldown (their values are in seconds)
+        if (cooldown)
+        {
+            if (Player* modOwner = triggeredByHolder->GetTarget()->GetSpellModOwner())
+            {
+                float seconds = cooldown / float(IN_MILLISECONDS);
+                modOwner->ApplySpellMod(triggeredByHolder->GetId(), SPELLMOD_PROC_COOLDOWN, seconds);
+                cooldown = uint32(std::max(0.0f, seconds) * IN_MILLISECONDS);
+            }
+        }
 
         for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
         {
