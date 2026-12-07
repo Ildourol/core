@@ -388,6 +388,11 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
 
         // Bonuses from attacker aura and ratings
         hitChance += pUnit->GetWeaponBasedAuraModifier(attType, SPELL_AURA_MOD_HIT_CHANCE);
+
+        // TortoiseWoW: pets gaining a percentage of their owner's hit chance (the owner's spell hit, as in TortoiseWoW)
+        if (pUnit->IsPet())
+            if (Unit* owner = pUnit->GetOwner())
+                hitChance += owner->m_modSpellHitChance * pUnit->GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER) / 100.0f;
     }
 
     // There is some code in 1.12 that explicitly adds a modifier that causes the first 1% of +hit gained from
@@ -863,7 +868,14 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
 
     // Increase hit chance from attacker SPELL_AURA_MOD_SPELL_HIT_CHANCE and attacker ratings
     if (Unit* pUnit = ToUnit())
+    {
         modHitChance += int32(pUnit->m_modSpellHitChance);
+
+        // TortoiseWoW: pets gaining a percentage of their owner's spell hit chance
+        if (pUnit->IsPet())
+            if (Unit* owner = pUnit->GetOwner())
+                modHitChance += owner->m_modSpellHitChance * pUnit->GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER) / 100.0f;
+    }
 
     // Nostalrius: sorts binaires.
     if (pSpellEntry->IsBinary())
@@ -1566,6 +1578,11 @@ float SpellCaster:: SpellBaseHealingBonusDone(SpellSchoolMask schoolMask)
             if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
                 AdvertisedBenefit += int32(float(pUnit->GetArmor()) * aura->GetModifier()->m_amount / 100.0f);
 
+        // TortoiseWoW: pets gaining spell power from a percentage of their owner's (ranged) attack power
+        if (pUnit->IsPet())
+            if (Unit* owner = pUnit->GetOwner())
+                AdvertisedBenefit += int32(owner->GetTotalAttackPowerValue(RANGED_ATTACK) * pUnit->GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER, schoolMask, true) / 100.0f);
+
         // Healing bonus of spirit, intellect and strength
         if (GetTypeId() == TYPEID_PLAYER)
         {
@@ -1762,6 +1779,11 @@ int32 SpellCaster::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask)
         for (auto const aura : spellDamageOfIntellect)
             if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
                 DoneAdvertisedBenefit += int32(pUnit->GetStat(STAT_INTELLECT) * aura->GetModifier()->m_amount / 100.0f);
+
+        // TortoiseWoW: pets gaining spell power from a percentage of their owner's (ranged) attack power
+        if (pUnit->IsPet())
+            if (Unit* owner = pUnit->GetOwner())
+                DoneAdvertisedBenefit += int32(owner->GetTotalAttackPowerValue(RANGED_ATTACK) * pUnit->GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER, schoolMask, true) / 100.0f);
 
         if (GetTypeId() == TYPEID_PLAYER)
         {

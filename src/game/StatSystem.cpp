@@ -706,6 +706,11 @@ bool Creature::UpdateStats(Stats stat)
     // value = ((base_value * base_pct) + total_value) * total_pct
     float value  = GetTotalStatValue(stat);
 
+    // TortoiseWoW: pets gaining a percentage of their owner's stats
+    if (IsPet())
+        if (Unit* owner = GetOwner())
+            value += owner->GetStat(stat) * GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER, stat) / 100.0f;
+
     SetStat(stat, int32(value));
 
     switch (stat)
@@ -1013,7 +1018,18 @@ bool Pet::UpdateAllStats()
 void Pet::UpdateResistances(uint32 school)
 {
     if (school > SPELL_SCHOOL_NORMAL)
-        return Creature::UpdateResistances(school);
+    {
+        Creature::UpdateResistances(school);
+
+        // TortoiseWoW: pets gaining a percentage of their owner's resistances
+        if (Unit* owner = GetOwner())
+        {
+            SpellSchools const spellSchool = SpellSchools(school);
+            int32 const percent = GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER, GetSchoolMask(spellSchool), true);
+            if (int32 const inherited = int32(owner->GetResistance(spellSchool) * percent / 100.0f))
+                SetResistance(spellSchool, GetResistance(spellSchool) + inherited);
+        }
+    }
     else
         UpdateArmor();
 }
@@ -1021,6 +1037,10 @@ void Pet::UpdateResistances(uint32 school)
 void Pet::UpdateArmor()
 {
     float amount = (GetStat(STAT_AGILITY) * (GetPetType() == HUNTER_PET ? 2.0f : 1.0f));
+
+    // TortoiseWoW: pets gaining a percentage of their owner's armor
+    if (Unit* owner = GetOwner())
+        amount += owner->GetArmor() * GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER) / 100.0f;
 
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += amount;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);
@@ -1041,6 +1061,10 @@ void Pet::UpdateAttackPowerAndDamage(bool ranged)
     // attack power mods are split into positive and negative field
     float attackPowerModPositive = GetAttackPowerModifierValue(unitMod, AP_MOD_POSITIVE_FLAT);
     float attackPowerModNegative = GetAttackPowerModifierValue(unitMod, AP_MOD_NEGATIVE_FLAT);
+
+    // TortoiseWoW: pets gaining a percentage of their owner's (ranged) attack power
+    if (Unit* owner = GetOwner())
+        attackPowerModPositive += owner->GetTotalAttackPowerValue(RANGED_ATTACK) * GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER) / 100.0f;
 
     //UNIT_FIELD_(RANGED)_ATTACK_POWER field
     SetInt32Value(UNIT_FIELD_ATTACK_POWER, (int32)baseAttackPower);

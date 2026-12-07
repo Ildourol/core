@@ -3117,6 +3117,26 @@ int32 Unit::GetMaxNegativeAuraModifier(AuraType auratype) const
     return modifier;
 }
 
+// TortoiseWoW: pets gaining a percentage of their owner's stats. The auras sit
+// on the pet or on the owner; miscValue < 0 takes every aura, otherwise it is
+// compared as a stat or, with miscIsMask, as a school mask.
+int32 Unit::GetPetPercentOfOwner(Unit const* owner, AuraType auratype, int32 miscValue, bool miscIsMask) const
+{
+    int32 percent = 0;
+    for (Unit const* unit : { static_cast<Unit const*>(this), owner })
+    {
+        if (!unit)
+            continue;
+        for (auto const aura : unit->GetAurasByType(auratype))
+        {
+            int32 const misc = aura->GetModifier()->m_miscvalue;
+            if (miscValue < 0 || (miscIsMask ? (misc & miscValue) != 0 : misc == miscValue))
+                percent += aura->GetModifier()->m_amount;
+        }
+    }
+    return percent;
+}
+
 int32 Unit::GetTotalAuraModifierByMiscMask(AuraType auratype, uint32 misc_mask) const
 {
     if (!misc_mask)
@@ -5347,6 +5367,11 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                 // For other schools
                 else
                     critChance = GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
+
+                // TortoiseWoW: pets gaining a percentage of their owner's spell crit chance
+                if (IsPet())
+                    if (Unit* owner = GetOwner())
+                        critChance += owner->GetSpellCritPercent(GetFirstSchoolInMask(schoolMask)) * GetPetPercentOfOwner(owner, SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER) / 100.0f;
 
                 // taken
                 if (!spellProto->IsPositiveSpell())

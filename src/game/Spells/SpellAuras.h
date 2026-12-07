@@ -375,6 +375,7 @@ class Aura
         void HandleAuraModUseNormalSpeed(bool Apply, bool Real);
         void HandleModHealingFromArmor(bool Apply, bool Real);
         void HandleModManaGainPercent(bool Apply, bool Real);
+        void HandleAuraModPetStatsFromOwner(bool Apply, bool Real);
         void HandleAuraModIncreaseHealth(bool Apply, bool Real);
         void HandleAuraModIncreaseEnergy(bool Apply, bool Real);
         void HandleAuraModShapeshift(bool Apply, bool Real);
