@@ -605,8 +605,16 @@ void Aura::Update(uint32 diff)
             else
                 m_periodicTimer += m_modifier.periodictime;
 
-            ++m_periodicTick; // for some infinity auras in some cases can overflow and reset
-            PeriodicTick();
+            // TortoiseWoW: if a channel has expired, make sure no tick is lost
+            uint32 neededTicks = 1;
+            if (!GetHolder()->GetAuraDuration() && !GetHolder()->IsPermanent() && GetSpellProto()->IsChanneledSpell())
+                neededTicks = GetRemainingTicks();
+
+            for (uint32 i = 0; i < neededTicks; ++i)
+            {
+                ++m_periodicTick; // for some infinity auras in some cases can overflow and reset
+                PeriodicTick();
+            }
         }
     }
 
@@ -4757,7 +4765,6 @@ void Aura::HandleAuraModResistance(bool apply, bool /*Real*/)
     }
 
     // Faerie Fire (druid versions)
-    SpellEntry const* spellProto = GetSpellProto();
     if (spellProto->SpellIconID == 109 && spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_FAERIE_FIRE>())
     {
         target->ApplySpellDispelImmunity(spellProto, DISPEL_STEALTH, apply);
@@ -8458,6 +8465,15 @@ void Aura::CalculatePeriodic(Player* modOwner, bool create)
         case 14301: // Immolation Trap Effect (Rank 5)
         case 23184: // Mark of Frost
         case 25041: // Mark of Nature
+        case 8229:  // TortoiseWoW: Flametongue Totem Passive (Rank 1)
+        case 8251:  // Flametongue Totem Passive (Rank 2)
+        case 10524: // Flametongue Totem Passive (Rank 3)
+        case 16388: // Flametongue Totem Passive (Rank 4)
+            break;
+        case 12654: // TortoiseWoW: Ignite keeps the earlier of its running and new tick
+            m_periodicTimer = m_periodicTimer == 0
+                ? m_modifier.periodictime
+                : std::min(m_periodicTimer, m_modifier.periodictime);
             break;
         default:
             m_periodicTimer = m_modifier.periodictime;

@@ -479,6 +479,11 @@ class Aura
         int32 GetAuraDuration() const { return GetHolder()->GetAuraDuration(); }
         time_t GetAuraApplyTime() const { return m_applyTime; }
         uint32 GetAuraTicks() const { return m_periodicTick; }
+        uint32 GetRemainingTicks() const                    // TortoiseWoW
+        {
+            uint32 maxTicks = GetAuraMaxTicks();
+            return m_periodicTick < maxTicks ? maxTicks - m_periodicTick : 0;
+        }
         int32 GetAuraPeriodicTimer() const { return m_periodicTimer; }
         uint32 GetAuraMaxTicks() const
         {
