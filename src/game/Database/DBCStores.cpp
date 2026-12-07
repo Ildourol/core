@@ -550,19 +550,31 @@ ChatChannelsEntry const* GetChannelEntryFor(std::string const& name)
         ChatChannelsEntry const* ch = sChatChannelsStore.LookupEntry(i);
         if (ch)
         {
-            // need to remove %s from entryName if it exists before we match
+            // Match the whole name: exactly, or as prefix and suffix around the
+            // zone marker %s. A substring match took any custom channel whose
+            // name contains a system channel's name for that system channel.
             for (const auto loc : ch->pattern)
             {
-                std::string entryName(loc);
-                std::size_t removeString = entryName.find("%s");
+                std::string const entryName(loc);
                 // Not loaded locale
                 if (entryName.empty())
                     continue;
 
-                if (removeString != std::string::npos)
-                    entryName.replace(removeString, 2, "");
+                std::size_t const zoneMarker = entryName.find("%s");
+                if (zoneMarker == std::string::npos)
+                {
+                    if (entryName == name)
+                        return ch;
+                    continue;
+                }
 
-                if (name.find(entryName) != std::string::npos)
+                std::string const prefix = entryName.substr(0, zoneMarker);
+                std::string const suffix = entryName.substr(zoneMarker + 2);
+                if (name.size() < prefix.size() + suffix.size())
+                    continue;
+
+                if (name.compare(0, prefix.size(), prefix) == 0 &&
+                    name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0)
                     return ch;
             }
         }
