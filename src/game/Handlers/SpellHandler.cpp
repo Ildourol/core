@@ -293,6 +293,10 @@ void WorldSession::HandleCastSpellOpcode(WorldPackets::Spell::CastSpell const& p
             DoLootRelease(lootGuid);
     }
 
+    // TortoiseWoW: casting a spell not castable while mounted ends Plainsrunning
+    if (_player->GetRace() == RACE_TAUREN && _player->HasAura(PLAINSRUNNING_SPELL) && !spellInfo->HasAttribute(SPELL_ATTR_ALLOW_WHILE_MOUNTED))
+        _player->RemoveAurasDueToSpell(PLAINSRUNNING_SPELL);
+
     Spell* spell = new Spell(_player, spellInfo, false, ObjectGuid(), nullptr, packet.targets.getUnitTarget());
 
     // Spell has been down-ranked, remember what client wanted to cast.

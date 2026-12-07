@@ -30,6 +30,7 @@
 #include "SpellMgr.h"
 #include "Player.h"
 #include "Spell.h"
+#include "Chat.h"
 #include "DynamicObject.h"
 #include "SpellAuras.h"
 #include "Group.h"
@@ -1684,6 +1685,54 @@ void Spell::EffectApplyAura(SpellEffectIndex effIdx)
     }
 
     DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "Spell: Aura is: %u [Spell%u:DiminishingGroup%u]", m_spellInfo->EffectApplyAuraName[effIdx], m_spellInfo->Id, m_diminishGroup);
+
+    // TortoiseWoW: Plainsrunning needs riding, is off in battlegrounds and stops when standing still.
+    // The speed bonus depends on the riding skill.
+    if (Player* pPlayer = unitTarget->ToPlayer())
+    {
+        switch (m_spellInfo->Id)
+        {
+            case PLAINSRUNNING_SPELL:
+                if (pPlayer->GetRace() != RACE_TAUREN)
+                {
+                    pPlayer->RemoveSpell(PLAINSRUNNING_SPELL, false, false);
+                    return;
+                }
+                if (pPlayer->InBattleGround())
+                {
+                    pPlayer->RemoveAurasDueToSpell(PLAINSRUNNING_SPELL);
+                    ChatHandler(pPlayer).SendSysMessage("|cffff8040Plainsrunning is disabled on Battlegrounds.|r");
+                    return;
+                }
+                if (!pPlayer->HasSkill(SKILL_RIDING))
+                {
+                    if (effIdx == EFFECT_INDEX_0)
+                        ChatHandler(pPlayer).SendSysMessage("|cffff8040You are afraid of high speeds, better learn to ride first.|r");
+                    return;
+                }
+                if (effIdx == EFFECT_INDEX_1)
+                    m_currentBasePoints[EFFECT_INDEX_1] = pPlayer->GetSkillValue(SKILL_RIDING) == 150 ? 40 : 20;
+                break;
+            case PLAINSRUNNING_FIRST_TICK:
+                if (!pPlayer->IsMoving())
+                {
+                    pPlayer->RemoveAura(PLAINSRUNNING_FIRST_TICK, effIdx);
+                    return;
+                }
+                if (effIdx == EFFECT_INDEX_1)
+                    m_currentBasePoints[EFFECT_INDEX_1] = pPlayer->GetSkillValue(SKILL_RIDING) == 150 ? 60 : 40;
+                break;
+            case PLAINSRUNNING_SECOND_TICK:
+                if (!pPlayer->IsMoving())
+                {
+                    pPlayer->RemoveAura(PLAINSRUNNING_SECOND_TICK, effIdx);
+                    return;
+                }
+                if (effIdx == EFFECT_INDEX_0)
+                    m_currentBasePoints[EFFECT_INDEX_0] = pPlayer->GetSkillValue(SKILL_RIDING) == 150 ? 100 : 60;
+                break;
+        }
+    }
 
     Aura* aur = CreateAura(m_spellInfo, effIdx, &m_currentBasePoints[effIdx], m_spellAuraHolder, unitTarget, caster, m_CastItem);
     m_spellAuraHolder->AddAura(aur, effIdx);

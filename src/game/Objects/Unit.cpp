@@ -1000,6 +1000,17 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         }
     }
 
+    // TortoiseWoW: damage drops Plainsrunning one step
+    if (pVictim->GetRace() == RACE_TAUREN)
+    {
+        if (pVictim->HasAura(PLAINSRUNNING_SECOND_TICK))
+            pVictim->RemoveAurasDueToSpell(PLAINSRUNNING_SECOND_TICK);
+        else if (pVictim->HasAura(PLAINSRUNNING_FIRST_TICK))
+            pVictim->RemoveAurasDueToSpell(PLAINSRUNNING_FIRST_TICK);
+        else if (pVictim->HasAura(PLAINSRUNNING_SPELL))
+            pVictim->RemoveAurasDueToSpell(PLAINSRUNNING_SPELL);
+    }
+
     return damage;
 
 #undef SKIP_STEALTH
@@ -6020,6 +6031,11 @@ UnitMountResult Unit::Mount(uint32 mount, uint32 spellId)
 
     InterruptSpellsWithChannelFlags(AURA_INTERRUPT_MOUNT_CANCELS);
     RemoveAurasWithInterruptFlags(AURA_INTERRUPT_MOUNT_CANCELS);
+
+    // TortoiseWoW: mounting ends Plainsrunning
+    if (GetRace() == RACE_TAUREN && HasAura(PLAINSRUNNING_SPELL))
+        RemoveAurasDueToSpell(PLAINSRUNNING_SPELL);
+
     SetUInt32Value(UNIT_FIELD_MOUNTDISPLAYID, mount);
 
     if (IsCreature())

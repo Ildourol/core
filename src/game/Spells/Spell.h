@@ -117,6 +117,14 @@ enum SpellTargets
 
 #define SPELL_SPELL_CHANNEL_UPDATE_INTERVAL (1*IN_MILLISECONDS)
 
+// TortoiseWoW: Plainsrunning, the Tauren racial run speed that builds up in two ticks
+enum PlainsrunningSpells
+{
+    PLAINSRUNNING_SPELL       = 12566,
+    PLAINSRUNNING_FIRST_TICK  = 12567,
+    PLAINSRUNNING_SECOND_TICK = 12568,
+};
+
 typedef std::multimap<uint64, uint64> SpellTargetTimeMap;
 struct SpellModifier;
 
