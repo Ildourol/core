@@ -413,7 +413,8 @@ namespace Spells
                 // Post-vanilla but very useful sometimes.
                 effect == SPELL_EFFECT_APPLY_AREA_AURA_RAID   ||
                 effect == SPELL_EFFECT_APPLY_AREA_AURA_ENEMY  ||
-                effect == SPELL_EFFECT_APPLY_AREA_AURA_FRIEND ;
+                effect == SPELL_EFFECT_APPLY_AREA_AURA_FRIEND ||
+                effect == SPELL_EFFECT_APPLY_AREA_AURA_OWNER;
     }
 
     inline uint32 GetAllowedTargetMaskForTargetType(SpellTarget target)
@@ -476,6 +477,8 @@ namespace Spells
             case SPELL_EFFECT_APPLY_AREA_AURA_RAID:
             case SPELL_EFFECT_APPLY_AREA_AURA_FRIEND:
             case SPELL_EFFECT_APPLY_AREA_AURA_ENEMY:
+            case SPELL_EFFECT_APPLY_AREA_AURA_OWNER:
+            case SPELL_EFFECT_APPLY_AURA_PET:
                 return true;
         }
 

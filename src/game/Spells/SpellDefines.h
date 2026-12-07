@@ -382,7 +382,8 @@ enum SpellEffects
     SPELL_EFFECT_NOSTALRIUS                = 131,
     SPELL_EFFECT_APPLY_AREA_AURA_RAID      = 132,
     SPELL_EFFECT_APPLY_AREA_AURA_OWNER     = 133,
-    TOTAL_SPELL_EFFECTS                    = 134
+    SPELL_EFFECT_APPLY_AURA_PET            = 134,   // TortoiseWoW: owner's aura on the pet (warlock talents)
+    TOTAL_SPELL_EFFECTS                    = 135
 };
 
 enum SpellCastResult

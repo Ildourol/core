@@ -487,6 +487,7 @@ AreaAura::AreaAura(SpellEntry const* spellproto, SpellEffectIndex eff, int32 *cu
             m_areaAuraType = AREA_AURA_PET;
             break;
         case SPELL_EFFECT_APPLY_AREA_AURA_OWNER:
+        case SPELL_EFFECT_APPLY_AURA_PET:
             m_areaAuraType = AREA_AURA_OWNER;
             if (target == caster_ptr)
                 m_modifier.m_auraname = SPELL_AURA_NONE;
