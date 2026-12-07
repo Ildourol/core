@@ -4146,6 +4146,15 @@ bool Player::ResetTalents(bool noCost)
         m_resetTalentsTime = time(nullptr);
     }
 
+    // TortoiseWoW: talent buffs that outlive their talent
+    if (GetClass() == CLASS_WARLOCK)
+    {
+        RemoveAurasDueToSpell(18791); // Touch of Shadow
+        RemoveAurasDueToSpell(18789); // Burning Wish
+        RemoveAurasDueToSpell(18790); // Fel Stamina
+        RemoveAurasDueToSpell(18792); // Fel Energy
+    }
+
     //FIXME: remove pet before or after unlearn spells? for now after unlearn to allow removing of talent related, pet affecting auras
     RemovePet(PET_SAVE_REAGENTS);
     return true;
