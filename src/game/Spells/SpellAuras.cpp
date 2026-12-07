@@ -4346,6 +4346,40 @@ void Aura::HandleAuraProcTriggerSpell(bool apply, bool Real)
                 GetHolder()->SetAuraCharges(6);
             break;
         }
+        // TortoiseWoW: Seal of Command - seal twisting with a copy of the aura that stays for 0.5 seconds
+        case 20375: // Rank 1
+        case 20915: // Rank 2
+        case 20918: // Rank 3
+        case 20919: // Rank 4
+        case 20920: // Rank 5
+        {
+            if (apply)
+                GetTarget()->RemoveAurasDueToSpell(33006);
+            else if (m_removeMode == AURA_REMOVE_BY_DEFAULT)
+                GetTarget()->AddAura(33006, ADD_AURA_POSITIVE, GetTarget());
+            break;
+        }
+        // TortoiseWoW: Drain Soul
+        case 1120:  // Rank 1
+        case 8288:  // Rank 2
+        case 8289:  // Rank 3
+        case 11675: // Rank 4
+        case 51687: // Rank 5
+        {
+            if (apply)
+            {
+                // Improved Drain Soul also triggers when the last tick kills the target
+                GetHolder()->SetAuraDuration(GetHolder()->GetAuraMaxDuration() + 400);
+
+                // the aura does not stay on the caster when the channel was resisted
+                GetTarget()->m_Events.AddLambdaEventAtOffset([spellId = GetId(), target = GetTarget()]()
+                {
+                    if (!target->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
+                        target->RemoveAurasDueToSpell(spellId);
+                }, 400);
+            }
+            break;
+        }
         default:
             break;
     }
