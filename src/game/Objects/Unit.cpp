@@ -1474,6 +1474,14 @@ void Unit::CalculateMeleeDamage(Unit* pVictim, uint32 damage, CalcDamageInfo* da
         {
             damageInfo->TargetState = VICTIMSTATE_NORMAL;
             damageInfo->procEx |= PROC_EX_BLOCK;
+
+            // TortoiseWoW: a block also takes a percentage off the damage
+            uint32 blockDamageReduction = damageInfo->subDamage[0].damage * uint32(std::abs(damageInfo->target->GetTotalAuraModifier(SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT))) / 100;
+            if (blockDamageReduction > damageInfo->subDamage[0].damage)
+                blockDamageReduction = damageInfo->subDamage[0].damage;
+            damageInfo->totalDamage -= blockDamageReduction;
+            damageInfo->subDamage[0].damage -= blockDamageReduction;
+
             damageInfo->blocked_amount = damageInfo->target->GetShieldBlockValue();
             if (damageInfo->blocked_amount >= damageInfo->subDamage[0].damage)
             {
@@ -2275,6 +2283,12 @@ void Unit::CalculateAbsorbResistBlock(SpellCaster* pCaster, SpellNonMeleeDamage*
 
     if (blocked)
     {
+        // TortoiseWoW: a block also takes a percentage off the damage
+        uint32 blockDamageReduction = damageInfo->damage * uint32(std::abs(GetTotalAuraModifier(SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT))) / 100;
+        if (blockDamageReduction > damageInfo->damage)
+            blockDamageReduction = damageInfo->damage;
+        damageInfo->damage -= blockDamageReduction;
+
         damageInfo->blocked = GetShieldBlockValue();
         if (damageInfo->damage < damageInfo->blocked)
             damageInfo->blocked = damageInfo->damage;

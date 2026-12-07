@@ -260,9 +260,9 @@ pAuraProcHandler AuraProcHandler[TOTAL_AURAS] =
     &Unit::HandleNULLProc,                                  //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
     &Unit::HandleNULLProc,                                  //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
     &Unit::HandleNULLProc,                                  //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE
-    &Unit::HandleNULLProc,                                  //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
+    &Unit::HandleModBlockDamagePercentAuraProc,             //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
     &Unit::HandleNULLProc,                                  //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
-    &Unit::HandleNULLProc,                                  //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
+    &Unit::HandleModRageFromDamageDealtAuraProc,            //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
 };
 
 // Fonctions Nostalrius
@@ -2053,5 +2053,30 @@ SpellAuraProcResult Unit::HandleInvisibilityAuraProc(Unit* pVictim, uint32 amoun
         return SPELL_AURA_PROC_FAILED;
 
     RemoveAurasDueToSpell(triggeredByAura->GetId());
+    return SPELL_AURA_PROC_OK;
+}
+
+// TortoiseWoW: the aura only procs (spends a charge) on a block.
+SpellAuraProcResult Unit::HandleModBlockDamagePercentAuraProc(Unit* /*pVictim*/, uint32 /*amount*/, uint32 /*originalAmount*/, Aura* /*triggeredByAura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 procEx, uint32 /*cooldown*/)
+{
+    return (procEx & PROC_EX_BLOCK) ? SPELL_AURA_PROC_OK : SPELL_AURA_PROC_CANT_TRIGGER;
+}
+
+// TortoiseWoW: a player with rage gets rage from damage, a percentage of it.
+SpellAuraProcResult Unit::HandleModRageFromDamageDealtAuraProc(Unit* pVictim, uint32 amount, uint32 /*originalAmount*/, Aura* triggeredByAura, SpellEntry const* /*procSpell*/, uint32 procFlag, uint32 /*procEx*/, uint32 /*cooldown*/)
+{
+    if (!amount || !pVictim || pVictim == this || GetPowerType() != POWER_RAGE || !IsPlayer())
+        return SPELL_AURA_PROC_FAILED;
+
+    if (!(procFlag & (PROC_FLAG_TAKE_MELEE_SWING | PROC_FLAG_TAKE_MELEE_ABILITY | PROC_FLAG_TAKE_RANGED_ATTACK |
+                      PROC_FLAG_TAKE_RANGED_ABILITY | PROC_FLAG_TAKE_HARMFUL_ABILITY | PROC_FLAG_TAKE_HARMFUL_SPELL |
+                      PROC_FLAG_TAKE_HARMFUL_PERIODIC | PROC_FLAG_TAKEN_ANY_DAMAGE)))
+        return SPELL_AURA_PROC_FAILED;
+
+    int32 const percent = triggeredByAura->GetModifier()->m_amount;
+    if (percent <= 0)
+        return SPELL_AURA_PROC_FAILED;
+
+    static_cast<Player*>(this)->RewardRage(amount * uint32(percent) / 100, false);
     return SPELL_AURA_PROC_OK;
 }
