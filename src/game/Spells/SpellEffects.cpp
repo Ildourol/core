@@ -5549,6 +5549,14 @@ void Spell::EffectSelfResurrect(SpellEffectIndex effIdx)
         mana += mana * recoveryMod / 100.0f;
     }
 
+    // TortoiseWoW: Reincarnation Mana Bonus (51893), and no more than the maximum
+    if (Aura const* manaBonus = unitTarget->GetAura(51893, EFFECT_INDEX_0))
+        if (manaBonus->GetModifier()->m_amount > 0)
+            mana += mana * manaBonus->GetModifier()->m_amount / 100.0f;
+
+    health = std::min<float>(health, unitTarget->GetMaxHealth());
+    mana = std::min<float>(mana, unitTarget->GetMaxPower(POWER_MANA));
+
     Player* plr = ((Player*)unitTarget);
     plr->ResurrectPlayer(0.0f);
 
