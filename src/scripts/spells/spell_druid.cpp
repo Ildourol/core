@@ -972,6 +972,11 @@ struct spell_druid_efflorescence : public AuraScript
         if (apply || aura->GetHolder()->GetRemoveMode() != AURA_REMOVE_BY_STACK)
             return;
 
+        // "replaced by another Druid": not by the druid's own next rank.
+        ObjectGuid const& replacedBy = aura->GetHolder()->GetReplacedByCasterGuid();
+        if (replacedBy.IsEmpty() || replacedBy == aura->GetCasterGuid())
+            return;
+
         if (aura->GetModifier()->m_auraname != SPELL_AURA_PERIODIC_HEAL)
             return;
 

@@ -3338,6 +3338,7 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
                     continue;
 
                 // can be only single
+                foundHolder->SetReplacedByCasterGuid(holder->GetCasterGuid());
                 RemoveSpellAuraHolder(foundHolder, AURA_REMOVE_BY_STACK);
                 break;
             }
@@ -3384,6 +3385,7 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
 
             if (stop)
             {
+                foundHolder->SetReplacedByCasterGuid(holder->GetCasterGuid());
                 RemoveSpellAuraHolder(foundHolder, AURA_REMOVE_BY_STACK);
                 break;
             }
@@ -3581,7 +3583,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
     SpellSpecific spellId_spec = Spells::GetSpellSpecific(spellId);
 
     bool const isAreaAura = spellProto->HasEffect(SPELL_EFFECT_APPLY_AREA_AURA_PARTY);
-    std::vector<std::pair<uint32, ObjectGuid>> aurasToRemove;
+    std::vector<std::tuple<uint32, ObjectGuid, AuraRemoveMode>> aurasToRemove;
     for (auto const& i : m_spellAuraHolders)
     {
         if (!i.second)
@@ -3635,7 +3637,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
             // Nostalrius - fix stack same HoT rank / diff caster
             // TortoiseWoW: Frostmane Ritual (41592) heals stack from several casters
             if (firstInChain && spellId != 41592)
-                aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
+                aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid(), AURA_REMOVE_BY_STACK);
             else switch (spellId)
             {
             // Blessing of Light does not stack between casters.
@@ -3643,7 +3645,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 case 19978:
                 case 19979:
                 case 25890:
-                    aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
+                    aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid(), AURA_REMOVE_BY_DEFAULT);
                     break;
             }
             continue;
@@ -3660,7 +3662,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 return false;
             }
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][DB] Unable to stack %u and %u. %u will be removed.", spellId, i_spellId, i_spellId);
-            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid());
+            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid(), AURA_REMOVE_BY_DEFAULT);
             continue;
         }
 
@@ -3698,7 +3700,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 continue;
             }
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][%u/%u] SpellSpecPerTarget ou SpellSpecPerCaster", spellId, i_spellId);
-            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid());
+            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid(), firstInChain ? AURA_REMOVE_BY_STACK : AURA_REMOVE_BY_DEFAULT);
             continue;
         }
 
@@ -3721,7 +3723,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 continue;
             }
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][%u/%u] SpellPerTarget", spellId, i_spellId);
-            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid());
+            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid(), firstInChain ? AURA_REMOVE_BY_STACK : AURA_REMOVE_BY_DEFAULT);
             continue;
         }
 
@@ -3747,13 +3749,23 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 continue;
             }
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][%u/%u] NoStackSpellDueToSpell", spellId, i_spellId);
-            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid());
+            aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid(), AURA_REMOVE_BY_DEFAULT);
             continue;
         }
     }
 
     for (auto const& itr : aurasToRemove)
-        RemoveAurasByCasterSpell(itr.first, itr.second);
+    {
+        if (std::get<2>(itr) == AURA_REMOVE_BY_STACK)
+        {
+            SpellAuraHolderBounds bounds = GetSpellAuraHolderBounds(std::get<0>(itr));
+            for (SpellAuraHolderMap::iterator iter = bounds.first; iter != bounds.second; ++iter)
+                if (iter->second->GetCasterGuid() == std::get<1>(itr))
+                    iter->second->SetReplacedByCasterGuid(holder->GetCasterGuid());
+        }
+
+        RemoveAurasByCasterSpell(std::get<0>(itr), std::get<1>(itr), std::get<2>(itr));
+    }
 
     std::vector<uint32> lessPowerfulSpells;
     if (sSpellMgr.ListLessPowerfulSpells(spellId, lessPowerfulSpells))

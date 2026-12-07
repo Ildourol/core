@@ -222,6 +222,10 @@ class SpellAuraHolder
 
         void SetRemoveMode(AuraRemoveMode mode) { m_removeMode = mode; }
         AuraRemoveMode GetRemoveMode() const { return m_removeMode; }
+        // TortoiseWoW script API: whose aura takes this one's place, for a
+        // removal with AURA_REMOVE_BY_STACK.
+        void SetReplacedByCasterGuid(ObjectGuid guid) { m_replacedByCasterGuid = guid; }
+        ObjectGuid const& GetReplacedByCasterGuid() const { return m_replacedByCasterGuid; }
         void SetLoadedState(ObjectGuid const& casterGUID, ObjectGuid const& itemGUID, uint32 stackAmount, uint32 charges, int32 maxduration, int32 duration)
         {
             m_casterGuid   = casterGUID;
@@ -272,6 +276,7 @@ class SpellAuraHolder
         int32 m_maxDuration;                                // Max aura duration
         int32 m_duration;                                   // Current time
         int32 m_timeCla;                                    // Timer for power per sec calculation
+        ObjectGuid m_replacedByCasterGuid;                  // TortoiseWoW script API: set before a removal by stack
 
         AuraRemoveMode m_removeMode:8;                      // Store info for know remove aura reason
         DiminishingGroup m_AuraDRGroup:8;                   // Diminishing
