@@ -2364,6 +2364,10 @@ void Aura::HandleAuraFeatherFall(bool apply, bool Real)
         return;
 
     GetTarget()->SetFeatherFall(apply);
+
+    // TortoiseWoW: a fall counts from where feather fall ends
+    if (!apply && GetTarget()->GetTypeId() == TYPEID_PLAYER)
+        GetTarget()->ToPlayer()->SetFallInformation(0);
 }
 
 void Aura::HandleAuraHover(bool apply, bool Real)
@@ -3701,7 +3705,13 @@ void Aura::HandleAuraModStun(bool apply, bool Real)
         }
 
         if (!inCharge)
+        {
             target->SetRooted(true);
+
+            // TortoiseWoW: SetRooted stops the movement, so a creature keeps its facing
+            if (target->IsCreature())
+                target->SetFacingTo(target->GetOrientation());
+        }
     }
     else
     {
@@ -3992,6 +4002,10 @@ void Aura::HandleAuraModSilence(bool apply, bool Real)
     }
     else
     {
+        // TortoiseWoW: Draconic Eruption Rune
+        if (GetId() == 44030)
+            target->CastSpell(target, 44029, true);
+
         // Real remove called after current aura remove from lists, check if other similar auras active
         if (target->HasAuraType(SPELL_AURA_MOD_SILENCE))
             return;
