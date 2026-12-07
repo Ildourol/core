@@ -3627,7 +3627,8 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
         if (i_spellId == spellId)
         {
             // Nostalrius - fix stack same HoT rank / diff caster
-            if (firstInChain)
+            // TortoiseWoW: Frostmane Ritual (41592) heals stack from several casters
+            if (firstInChain && spellId != 41592)
                 aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
             else switch (spellId)
             {
