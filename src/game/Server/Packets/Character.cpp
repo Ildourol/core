@@ -16,6 +16,11 @@ void WorldPackets::Character::CharCreate::ReadFromWorldPacket(WorldPacket& recv_
     recv_data >> hairColor;
     recv_data >> facialHair;
     recv_data >> outfitId;
+
+    // The 1.18.1 client appends the leveling challenges (hardcore, ...) picked on the
+    // create screen; the stock 1.12 client sends nothing more.
+    if (recv_data.rpos() + sizeof(uint32) <= recv_data.size())
+        recv_data >> challengeMask;
 }
 
 void WorldPackets::Character::CharDelete::ReadFromWorldPacket(WorldPacket& recv_data)
