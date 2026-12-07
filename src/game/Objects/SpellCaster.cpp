@@ -1726,6 +1726,12 @@ int32 SpellCaster::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask)
                 DoneAdvertisedBenefit += i->GetModifier()->m_amount;
         }
 
+        // TortoiseWoW: spell damage from a percentage of intellect
+        Unit::AuraList const& spellDamageOfIntellect = pUnit->GetAurasByType(SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT);
+        for (auto const aura : spellDamageOfIntellect)
+            if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
+                DoneAdvertisedBenefit += int32(pUnit->GetStat(STAT_INTELLECT) * aura->GetModifier()->m_amount / 100.0f);
+
         if (GetTypeId() == TYPEID_PLAYER)
         {
             // Damage bonus from stats
