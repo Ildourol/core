@@ -4218,6 +4218,11 @@ void Aura::HandleAuraModEffectImmunity(bool apply, bool /*Real*/)
         }
     }
 
+    // TortoiseWoW: Ryson's All Seeing Eye is dropped when its aura ends away from Ryson in Alterac Valley
+    if (Player* player = target->ToPlayer())
+        if (!apply && GetId() == 21546 && player->GetMapId() == 30 && !player->FindNearestCreature(13151, 10.0f))
+            player->CastSpell(player, 21545, true);
+
     target->ApplySpellImmune(GetId(), IMMUNITY_EFFECT, m_modifier.m_miscvalue, apply);
 }
 
