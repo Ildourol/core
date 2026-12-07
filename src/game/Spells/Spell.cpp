@@ -5238,6 +5238,7 @@ void Spell::TakeAmmo()
         case 13099: // Net-o-Matic
         case 13119: // Net-o-Matic
         case 23577: // Expose Weakness
+        case 51514: // Piercing Shots (TortoiseWoW)
             return;
     }
 
