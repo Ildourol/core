@@ -258,11 +258,11 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleAuraAuraSpell,                             //192 SPELL_AURA_AURA_SPELL
     // TortoiseWoW: not implemented yet, unless a handler says otherwise
     &Aura::HandleUnused,                                    //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT
-    &Aura::HandleUnused,                                    //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN
+    &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleUnused,                                    //195 SPELL_AURA_MOD_HONOR_GAIN
     &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
-    &Aura::HandleUnused,                                    //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN
-    &Aura::HandleUnused,                                    //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN
+    &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
+    &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN implemented in Unit::CalculateMeleeDamage and SpellCaster::SpellCriticalDamageBonus
     &Aura::HandleUnused,                                    //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT
     &Aura::HandleUnused,                                    //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
     &Aura::HandleUnused,                                    //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
