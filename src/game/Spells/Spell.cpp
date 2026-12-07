@@ -6270,6 +6270,11 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!m_casterUnit)
                     return SPELL_FAILED_BAD_TARGETS;
 
+                // TortoiseWoW: no mage portals in battlegrounds (45407 excepted)
+                if (m_casterUnit->GetClass() == CLASS_MAGE && m_casterUnit->IsPlayer() && m_spellInfo->Id != 45407 &&
+                    m_casterUnit->ToPlayer()->InBattleGround())
+                    return SPELL_FAILED_NOT_HERE;
+
                 break;
             }
             case SPELL_EFFECT_SUMMON_PLAYER:
