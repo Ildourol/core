@@ -3117,6 +3117,42 @@ int32 Unit::GetMaxNegativeAuraModifier(AuraType auratype) const
     return modifier;
 }
 
+// TortoiseWoW: SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE (in 1/1000 yd). An aura
+// needing a weapon (Polearm Master) counts only while a fitting, usable
+// weapon is equipped.
+int32 Unit::GetTotalAuraRangeModifier(AuraType auratype) const
+{
+    int32 modifier = 0;
+
+    for (auto const aura : GetAurasByType(auratype))
+    {
+        SpellEntry const* spellProto = aura->GetSpellProto();
+        if (IsPlayer() && spellProto->EquippedItemClass == ITEM_CLASS_WEAPON)
+        {
+            Player const* player = static_cast<Player const*>(this);
+            bool hasMatchingWeapon = false;
+            for (int attack = 0; attack < MAX_ATTACK; ++attack)
+            {
+                if (Item* item = player->GetWeaponForAttack(WeaponAttackType(attack), true, true))
+                {
+                    if (item->IsFitToSpellRequirements(spellProto))
+                    {
+                        hasMatchingWeapon = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasMatchingWeapon)
+                continue;
+        }
+
+        modifier += aura->GetModifier()->m_amount;
+    }
+
+    return modifier;
+}
+
 // TortoiseWoW: pets gaining a percentage of their owner's stats. The auras sit
 // on the pet or on the owner; miscValue < 0 takes every aura, otherwise it is
 // compared as a stat or, with miscIsMask, as a school mask.
@@ -10602,6 +10638,9 @@ float Unit::GetCombatReachToTarget(Unit const* pVictim, bool ability, float flat
         : 0.0f;
 
     float reach = GetCombatReach(true) + victimReach + flat_mod;
+
+    // TortoiseWoW: attack range bonus (Polearm Master, Elixir of Mind's Reach)
+    reach += GetTotalAuraRangeModifier(SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE) / 1000.0f;
 
     reach += BASE_MELEERANGE_OFFSET;
     if (reach < ATTACK_DISTANCE)

@@ -781,6 +781,8 @@ class Unit : public SpellCaster
         int32 GetTotalAuraModifierByMiscMask(AuraType auratype, uint32 misc_mask) const;
         // TortoiseWoW: percent of the owner's value a pet gains from its own and its owner's SPELL_AURA_MOD_PET_*_PERCENT_OF_OWNER auras
         int32 GetPetPercentOfOwner(Unit const* owner, AuraType auratype, int32 miscValue = -1, bool miscIsMask = false) const;
+        // TortoiseWoW: like GetTotalAuraModifier, but a player's weapon-bound auras count only with a fitting weapon
+        int32 GetTotalAuraRangeModifier(AuraType auratype) const;
         float GetTotalAuraMultiplierByMiscMask(AuraType auratype, uint32 misc_mask) const;
         int32 GetTotalAuraModifierByMiscValue(AuraType auratype, int32 misc_value) const;
         float GetTotalAuraMultiplierByMiscValue(AuraType auratype, int32 misc_value) const;

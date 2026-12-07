@@ -6938,6 +6938,9 @@ SpellCastResult Spell::CheckRange(bool strict)
     {
         if (Player* modOwner = m_casterUnit->GetSpellModOwner())
             modOwner->ApplySpellMod(m_spellInfo->Id, SPELLMOD_RANGE, max_range, this);
+
+        // TortoiseWoW: spell range bonus (Elixir of Mind's Reach); melee range spells get it in Unit::GetCombatReachToTarget
+        max_range += m_casterUnit->GetTotalAuraRangeModifier(SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE) / 1000.0f;
     }
 
     max_range += range_mod;
