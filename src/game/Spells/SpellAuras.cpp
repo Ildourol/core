@@ -1374,7 +1374,8 @@ void Aura::TriggerSpell()
                     }
                     case 27808:                             // Frost Blast
                     {
-                        int32 bpDamage = triggerTarget->GetMaxHealth() * 26 / 100;
+                        // TortoiseWoW: Turtle's data ticks 5 times, 21% each is about 104% in total as in classic
+                        int32 bpDamage = triggerTarget->GetMaxHealth() * 21 / 100;
                         triggerTarget->CastCustomSpell(triggerTarget, 29879, bpDamage, {}, {}, true, nullptr, this, casterGUID);
                         return;
                     }
