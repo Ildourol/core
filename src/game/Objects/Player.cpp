@@ -2287,7 +2287,12 @@ void Player::RegenerateAll()
     Regenerate(POWER_ENERGY);
     Regenerate(POWER_MANA);
 
-    m_regenTimer += REGEN_TIME_PLAYER_FULL;
+    // TortoiseWoW: shorter regeneration ticks, by agility (Tortoise's placeholder formula)
+    int32 energyRegenTimeMod = GetTotalAuraModifier(SPELL_AURA_MOD_ENERGY_REGEN_TIME);
+    if (energyRegenTimeMod > 0)
+        energyRegenTimeMod = int32(energyRegenTimeMod * GetStat(STAT_AGILITY) / 10.0f);
+
+    m_regenTimer += std::max<int32>(1, REGEN_TIME_PLAYER_FULL - energyRegenTimeMod);
 }
 
 void Player::Regenerate(Powers power)

@@ -281,7 +281,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleModManaGainPercent,                        //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT implemented in Unit::ModifyPower and Player::UpdateManaRegen
     &Aura::HandleUnused,                                    //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER
     &Aura::HandleUnused,                                    //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER
-    &Aura::HandleUnused,                                    //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
+    &Aura::HandleNoImmediateEffect,                         //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME implemented in Player::RegenerateAll
     &Aura::HandleUnused,                                    //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
     &Aura::HandleUnused,                                    //219 SPELL_AURA_219
     &Aura::HandleNoImmediateEffect,                         //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET implemented in SpellCaster::MeleeDamageBonusDone and SpellCaster::SpellDamageBonusDone
