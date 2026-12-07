@@ -264,8 +264,8 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN implemented in Unit::CalculateMeleeDamage and SpellCaster::SpellCriticalDamageBonus
     &Aura::HandleModHealingFromArmor,                       //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT implemented in SpellCaster::SpellBaseHealingBonusDone
-    &Aura::HandleUnused,                                    //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
-    &Aura::HandleUnused,                                    //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
+    &Aura::HandleNoImmediateEffect,                         //200 SPELL_AURA_TRANSFER_TOTEM_THREAT implemented in ThreatManager::addThreat
+    &Aura::HandleAuraAuraSpell,                             //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS (also on new totems in Spell::EffectSummonTotem)
     &Aura::HandleAuraModPetStatsFromOwner,                  //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER implemented in Pet::UpdateStats
     &Aura::HandleAuraModPetStatsFromOwner,                  //203 SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER implemented in Pet::UpdateArmor
     &Aura::HandleAuraModPetStatsFromOwner,                  //204 SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER implemented in Pet::UpdateResistances

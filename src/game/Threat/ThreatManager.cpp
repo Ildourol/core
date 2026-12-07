@@ -421,7 +421,25 @@ void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoo
     }
 
     float totalThreat = ThreatCalcHelper::CalcThreat(pVictim, threat, crit, schoolMask, pThreatSpell);
-    addThreatDirectly(pVictim, totalThreat, pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX_NO_THREAT));
+    bool const noThreat = pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX_NO_THREAT);
+
+    // TortoiseWoW: a totem passes a percentage of the threat against it to its owner (Totemic Alignment)
+    if (pVictim->IsCreature() && static_cast<Creature*>(pVictim)->IsTotem())
+    {
+        Unit* owner = pVictim->GetOwner();
+        if (owner && owner->IsAlive() && !(owner->IsPlayer() && static_cast<Player*>(owner)->IsGameMaster()))
+        {
+            int32 const transferPercent = pVictim->GetTotalAuraModifier(SPELL_AURA_TRANSFER_TOTEM_THREAT);
+            if (transferPercent > 0)
+            {
+                float const transferredThreat = totalThreat * transferPercent / 100.0f;
+                addThreatDirectly(owner, transferredThreat, noThreat);
+                totalThreat -= transferredThreat;
+            }
+        }
+    }
+
+    addThreatDirectly(pVictim, totalThreat, noThreat);
 }
 
 void ThreatManager::addThreatDirectly(Unit* pVictim, float threat, bool noNew)

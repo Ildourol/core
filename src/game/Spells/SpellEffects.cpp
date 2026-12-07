@@ -5009,6 +5009,11 @@ void Spell::EffectSummonTotem(SpellEffectIndex effIdx)
 
     pTotem->Summon(m_casterUnit);
 
+    // TortoiseWoW: the caster's SPELL_AURA_TRIGGER_AURA_ON_TOTEMS put their spell on each new totem (Totemic Alignment)
+    for (auto const aura : m_casterUnit->GetAurasByType(SPELL_AURA_TRIGGER_AURA_ON_TOTEMS))
+        if (uint32 spellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()])
+            pTotem->AddAura(spellId, ADD_AURA_PASSIVE, m_casterUnit);
+
     AddExecuteLogInfo(effIdx, ExecuteLogInfo(pTotem->GetObjectGuid()));
 
     if (m_spellScript)
