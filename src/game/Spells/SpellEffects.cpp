@@ -798,6 +798,16 @@ void Spell::EffectDummy(SpellEffectIndex effIdx)
                     m_caster->CastSpell(unitTarget, spellId, true, nullptr);
                     return;
                 }
+                case 9976:                                  // Polly Eats the E.C.A.C.
+                {
+                    // TortoiseWoW: Turtle's data keeps the scripted Polly (npc_polly) VMaNGOS replaced in 20261117202712
+                    if (!unitTarget || unitTarget->GetTypeId() != TYPEID_UNIT)
+                        return;
+
+                    unitTarget->CastSpell(unitTarget, 9998, true);
+                    ((Creature*)unitTarget)->ForcedDespawn(100);
+                    return;
+                }
                 case 13535:                                 // Tame Beast
                 {
                     if (!m_originalCaster || m_originalCaster->GetTypeId() != TYPEID_PLAYER)
@@ -5271,6 +5281,11 @@ void Spell::EffectInebriate(SpellEffectIndex /*effIdx*/)
     else
         currentDrunk += drunkMod;
     player->SetDrunkValue(currentDrunk, m_CastItem ? m_CastItem->GetEntry() : 0);
+
+    // TortoiseWoW: The Winter Veil Gourmet counts drinks as kills of DUMMY_PLAYER_YOURSELF
+    if (player->GetQuestStatus(50328) == QUEST_STATUS_INCOMPLETE)
+        if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(70010))
+            player->KilledMonster(cInfo, ObjectGuid());
 }
 
 void Spell::EffectFeedPet(SpellEffectIndex effIdx)
@@ -5993,6 +6008,9 @@ void Spell::EffectTransmitted(SpellEffectIndex effIdx)
         ((Creature*)m_casterUnit)->AI()->JustSummoned(pGameObj);
 
     AddExecuteLogInfo(effIdx, ExecuteLogInfo(pGameObj->GetObjectGuid()));
+
+    if (m_spellScript)
+        m_spellScript->OnSummon(this, pGameObj);
 }
 
 void Spell::EffectSkill(SpellEffectIndex /*effIdx*/)
