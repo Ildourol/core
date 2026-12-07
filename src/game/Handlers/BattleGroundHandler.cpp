@@ -196,6 +196,9 @@ void WorldSession::RequestBgJoinQueue(ObjectGuid battlemaster, uint32 instanceId
         // store entry point coords
         _player->SetBattleGroundEntryPoint(_player, queuedAtBGPortal);
 
+        // Turtle: snapshot soul shards count
+        _player->SetSoulShardCountBeforeBgJoin(_player->GetItemCount(ITEM_SOUL_SHARD));
+
         // send status packet (in queue)
         SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_WAIT_QUEUE, avgTime, 0));
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Battleground: player joined queue for bg queue type %u bg type %u: GUID %u, NAME %s", bgQueueTypeId, bgTypeId, _player->GetGUIDLow(), _player->GetName());
@@ -249,6 +252,7 @@ void WorldSession::RequestBgJoinQueue(ObjectGuid battlemaster, uint32 instanceId
 
             uint32 queueSlot = member->AddBattleGroundQueueId(bgQueueTypeId);           // add to queue
             member->SetBattleGroundEntryPoint(_player, queuedAtBGPortal);               // store entry point coords
+            member->SetSoulShardCountBeforeBgJoin(member->GetItemCount(ITEM_SOUL_SHARD)); // Turtle: snapshot soul shards count
 
             // send status packet (in queue)
             member->GetSession()->SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_WAIT_QUEUE, avgTime, 0));

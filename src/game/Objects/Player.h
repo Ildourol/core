@@ -702,8 +702,12 @@ struct BGData
 
     WorldLocation joinPos;                                  // From where player entered BG, saved
 
+    uint32 soulShardCount = 0;                              // Turtle: Soul Shards when queued, restored at exit
+
     bool m_needSave = false;                                // true, if saved to DB fields modified after prev. save (marked as "saved" above)
 };
+
+#define ITEM_SOUL_SHARD 6265
 
 struct CinematicWaypointEntry
 {
@@ -2369,6 +2373,8 @@ class Player final: public Unit
         WorldLocation const& GetBattleGroundEntryPoint() const { return m_bgData.joinPos; }
         void SetBattleGroundEntryPoint(uint32 mapId, float x, float y, float z, float orientation);
         void SetBattleGroundEntryPoint(Player const* leader = nullptr, bool queuedAtBGPortal = false);
+        void SetSoulShardCountBeforeBgJoin(uint32 count) { m_bgData.soulShardCount = count; }
+        uint32 GetSoulShardCountBeforeBgJoin() const { return m_bgData.soulShardCount; }
 
         void SetBGTeam(Team team) { m_bgData.bgTeam = team; m_bgData.m_needSave = true; }
         Team GetBGTeam() const { return m_bgData.bgTeam ? m_bgData.bgTeam : GetTeam(); }

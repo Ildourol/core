@@ -934,10 +934,33 @@ void BattleGround::RemovePlayerAtLeave(ObjectGuid guid, bool transport, bool sen
     if (pPlayer && pPlayer->HasAuraType(SPELL_AURA_SPIRIT_OF_REDEMPTION))
         pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_SHAPESHIFT);
 
-    if (pPlayer && !pPlayer->IsAlive())                             // resurrect on exit
+    if (pPlayer)
     {
-        pPlayer->ResurrectPlayer(1.0f);
-        pPlayer->SpawnCorpseBones();
+        if (pPlayer->IsAlive())
+        {
+            // Turtle: reset health and mana on exit
+            pPlayer->SetHealth(pPlayer->GetMaxHealth());
+            if (pPlayer->GetPowerType() == POWER_MANA)
+                pPlayer->SetPower(POWER_MANA, pPlayer->GetMaxPower(POWER_MANA));
+
+            // Turtle: always dismount on leaving
+            pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
+        }
+        else
+        {
+            // resurrect on exit
+            pPlayer->ResurrectPlayer(1.0f);
+            pPlayer->SpawnCorpseBones();
+        }
+
+        // Turtle: restore spent Soul Shards at bg end
+        if (uint32 const snapshot = pPlayer->GetSoulShardCountBeforeBgJoin())
+        {
+            uint32 const currentCount = pPlayer->GetItemCount(ITEM_SOUL_SHARD);
+            if (currentCount < snapshot)
+                pPlayer->AddItem(ITEM_SOUL_SHARD, snapshot - currentCount);
+            pPlayer->SetSoulShardCountBeforeBgJoin(0);
+        }
     }
 
     RemovePlayer(pPlayer, guid);                                // BG subclass specific code
