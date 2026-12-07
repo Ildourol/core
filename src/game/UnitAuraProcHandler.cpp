@@ -331,6 +331,10 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
         // Wrath of Cenarius - Spell Blasting
         if (spellProto->Id == 25906)
         {
+            // TortoiseWoW: all damaging paladin spells can proc Wrath of Cenarius
+            if (procSpell->SpellFamilyName == SPELLFAMILY_PALADIN && (procSpell->IsDirectDamageSpell() || procSpell->HasDamagingAura()))
+                return roll_chance_u(spellProto->procChance) ? SPELL_PROC_TRIGGER_OK : SPELL_PROC_TRIGGER_ROLL_FAILED;
+
             // Should be able to proc when negative magical effect lands on a target.
             if (!isVictim && (procSpell->DmgClass == SPELL_DAMAGE_CLASS_MAGIC) && !procSpell->IsPositiveSpell() && (procExtra & (PROC_EX_NORMAL_HIT | PROC_EX_CRITICAL_HIT)) && !(procSpell->IsSpellAppliesAura() && (procFlag & PROC_FLAG_DEAL_HARMFUL_PERIODIC)))
             {
