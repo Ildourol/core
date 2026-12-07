@@ -373,6 +373,7 @@ class Aura
         void HandleAuraModIncreaseMountedSpeed(bool Apply, bool Real);
         void HandleAuraModDecreaseSpeed(bool Apply, bool Real);
         void HandleAuraModUseNormalSpeed(bool Apply, bool Real);
+        void HandleModHealingFromArmor(bool Apply, bool Real);
         void HandleAuraModIncreaseHealth(bool Apply, bool Real);
         void HandleAuraModIncreaseEnergy(bool Apply, bool Real);
         void HandleAuraModShapeshift(bool Apply, bool Real);

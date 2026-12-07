@@ -263,7 +263,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
     &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN implemented in Unit::CalculateMeleeDamage and SpellCaster::SpellCriticalDamageBonus
-    &Aura::HandleUnused,                                    //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT
+    &Aura::HandleModHealingFromArmor,                       //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT implemented in SpellCaster::SpellBaseHealingBonusDone
     &Aura::HandleUnused,                                    //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
     &Aura::HandleUnused,                                    //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
     &Aura::HandleUnused,                                    //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER
@@ -4062,6 +4062,13 @@ void Aura::HandleAuraModDecreaseSpeed(bool apply, bool Real)
     target->UpdateSpeed(MOVE_RUN, false);
     target->UpdateSpeed(MOVE_RUN_BACK, false);
     target->UpdateSpeed(MOVE_SWIM, false);
+}
+
+void Aura::HandleModHealingFromArmor(bool /*apply*/, bool /*Real*/)
+{
+    // The client shows the healing bonus; it changes with the conversion aura.
+    if (Player* pPlayer = GetTarget()->ToPlayer())
+        pPlayer->UpdateSpellDamageAndHealingBonus();
 }
 
 void Aura::HandleAuraModUseNormalSpeed(bool /*apply*/, bool Real)

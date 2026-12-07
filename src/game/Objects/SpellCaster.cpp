@@ -1537,6 +1537,12 @@ float SpellCaster:: SpellBaseHealingBonusDone(SpellSchoolMask schoolMask)
             if ((i->GetModifier()->m_miscvalue & schoolMask) != 0)
                 AdvertisedBenefit += i->GetModifier()->m_amount;
 
+        // TortoiseWoW: healing power from a percentage of armor
+        Unit::AuraList const& healingFromArmor = pUnit->GetAurasByType(SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT);
+        for (auto const aura : healingFromArmor)
+            if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
+                AdvertisedBenefit += int32(float(pUnit->GetArmor()) * aura->GetModifier()->m_amount / 100.0f);
+
         // Healing bonus of spirit, intellect and strength
         if (GetTypeId() == TYPEID_PLAYER)
         {
