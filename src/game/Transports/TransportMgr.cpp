@@ -199,14 +199,22 @@ bool TransportMgr::GenerateWaypoints(GameObjectInfo const* goinfo, TransportTemp
 
     TaxiPathNodeList const& path = sTaxiPathNodesByPath[pathId];
     std::vector<KeyFrame>& keyFrames = transportTemplate.keyFrames;
+
+    // The client builds a transport path only from consecutive TaxiPathNode records,
+    // so nodes stored elsewhere in the table are not part of it (Turtle's path 122,
+    // the Feathermoon ferry, keeps nodes 20 and 21 apart from the rest).
+    size_t nodeCount = 1;
+    while (nodeCount < path.size() && &path[nodeCount] == &path[nodeCount - 1] + 1)
+        ++nodeCount;
+
     uint32 time = 0;
     uint32 prevLegWaits = 0;
     size_t legBegin = 0;
-    for (size_t legEnd = 1; legEnd <= path.size(); ++legEnd)
+    for (size_t legEnd = 1; legEnd <= nodeCount; ++legEnd)
     {
         // A leg ends at a map change and after a node with flag 0x1. The transport runs from the leg's
         // second node to its second to last, the first and last only shape the curve.
-        if (legEnd < path.size() && path[legEnd].mapid == path[legEnd - 1].mapid && !(path[legEnd - 1].actionFlag & 1))
+        if (legEnd < nodeCount && path[legEnd].mapid == path[legEnd - 1].mapid && !(path[legEnd - 1].actionFlag & 1))
         {
             continue;
         }
@@ -328,8 +336,10 @@ bool TransportMgr::GenerateWaypoints(GameObjectInfo const* goinfo, TransportTemp
         transportTemplate.inInstance = sMapStorage.LookupEntry<MapEntry>(*transportTemplate.mapsUsed.begin())->Instanceable();
 
     // the client destroys a transport by itself after a while, refresh is needed mid course
-    // Feathermoon 303 & Teldrassil 293 ferries
-    if (pathId == 303 || pathId == 293)
+    // Turtle's paths: 117 Rut'theran Village - Auberdine and 122 Feathermoon
+    // Stronghold - Forgotten Coast ships, 295 Orgrimmar - Thunder Bluff zeppelin
+    // (293 and 303 are flight paths in the 1.18.1 data)
+    if ((pathId == 117 || pathId == 122 || pathId == 295) && keyFrames.size() > 12)
         keyFrames[12].Update = true;
     transportTemplate.pathTime = time;
 
