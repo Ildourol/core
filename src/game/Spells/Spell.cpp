@@ -5087,6 +5087,20 @@ void Spell::TakeReagents()
         uint32 itemid = m_spellInfo->Reagent[x];
         uint32 itemcount = m_spellInfo->ReagentCount[x];
 
+        // TortoiseWoW: a chance not to use up this reagent
+        bool skipReagent = false;
+        Unit::AuraList const& reagentChanceAuras = p_caster->GetAurasByType(SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE);
+        for (auto const aura : reagentChanceAuras)
+        {
+            if (aura->GetModifier()->m_miscvalue == int32(itemid) && roll_chance_i(aura->GetModifier()->m_amount))
+            {
+                skipReagent = true;
+                break;
+            }
+        }
+        if (skipReagent)
+            continue;
+
         // if CastItem is also spell reagent
         if (m_CastItem)
         {
