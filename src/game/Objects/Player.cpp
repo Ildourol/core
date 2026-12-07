@@ -6219,6 +6219,13 @@ void Player::CheckAreaExploreAndOutdoor()
                 else
                     xp = uint32(sObjectMgr.GetBaseXP(p->AreaLevel) * explorationRate);
 
+                // TortoiseWoW: below level 16 no exploration experience in areas above level 20
+                if (GetLevel() < 16 && p->AreaLevel > 20)
+                {
+                    xp = 0;
+                    GetSession()->SendNotification("Your level is too low to earn exploration experience in this area.");
+                }
+
                 GiveXP(xp, nullptr);
             }
 
