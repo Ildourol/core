@@ -2530,10 +2530,13 @@ float Unit::RollMagicResistanceMultiplierOutcomeAgainst(float resistanceChance, 
         {
             // NOSTALRIUS: Some DoTs follow normal resist rules. Need to find which ones, why and how.
             // We have a video proof for the following ones.
+            case 20564:     // Ragnaros' Elemental Fire (TortoiseWoW)
+            case 22442:     // Death Talon Hatcher's Growing Flames (TortoiseWoW)
             case 23461:     // Vaelastrasz's Flame Breath
             case 24818:     // Nightmare Dragon's Noxious Breath
             case 25812:     // Lord Kri's Toxic Volley
             case 28531:     // Sapphiron's Frost Aura
+            case 28882:     // Mograine's Righteous Fire (TortoiseWoW)
                 break;
             default:
                 resistanceChance *= 0.1f;
