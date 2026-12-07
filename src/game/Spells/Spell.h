@@ -270,6 +270,11 @@ class Spell
         void OnSpellCritChanceCalculate(Unit const* victim, float& critChance);
         // TortoiseWoW script API: log a target for an effect
         void AddExecuteLogTarget(SpellEffectIndex i, ObjectGuid targetGuid) { AddExecuteLogInfo(i, WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo(targetGuid)); }
+        // TortoiseWoW script API: spells cast after a successful cast at its targets,
+        // and spells cast at each target on hit before the effects
+        void AddTriggeredSpell(uint32 spellId);
+        void AddPrecastSpell(uint32 spellId);
+        float GetTotalEffectDamage() const { return m_damage; }
 
         bool HaveTargetsForEffect(SpellEffectIndex effect) const;
         void Delayed();
@@ -574,6 +579,10 @@ class Spell
     public:
         SpellEntry const* m_triggeredByAuraSpell = nullptr;
     protected:
+        std::vector<SpellEntry const*> m_triggerSpells;
+        std::vector<SpellEntry const*> m_preCastSpells;
+        void CastTriggerSpells();
+        void CastPreCastSpells(Unit* target);
 
         std::vector<WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo> m_executeLogInfo[MAX_EFFECT_INDEX];
 

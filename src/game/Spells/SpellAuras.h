@@ -567,6 +567,10 @@ class Aura
 
         bool IsLastAuraOnHolder();
         SpellModifier* GetSpellModifier() const { return m_spellmod; }
+        // TortoiseWoW script API: more spell mods, removed together with this aura's own
+        void AddExtraSpellModifier(SpellModifier* mod) { m_extraSpellMods.push_back(mod); }
+        // TortoiseWoW script API: the amount an absorb shield started with
+        int32 GetInitialAbsorbAmount() const { return m_initialAbsorbAmount; }
         void Heartbeat();
     protected:
         Aura(SpellEntry const* spellproto, SpellEffectIndex eff, int32* currentBasePoints, SpellAuraHolder* holder, Unit* target, Unit* caster = nullptr, Item* castItem = nullptr);
@@ -583,6 +587,8 @@ class Aura
 
         Modifier m_modifier;
         SpellModifier *m_spellmod;
+        std::vector<SpellModifier*> m_extraSpellMods;
+        int32 m_initialAbsorbAmount = 0;
 
         time_t m_applyTime;
 

@@ -358,8 +358,8 @@ class Unit : public SpellCaster
         void SetResistance(SpellSchools school, int32 val) { SetInt32Value(UNIT_FIELD_RESISTANCES + school, val); }
         float GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, float agility) const;
         float GetRegenHPPerSpirit() const;
-        float GetRegenMPPerSpirit() const;
     public:
+        float GetRegenMPPerSpirit() const;
         // Data
         float m_modSpellHitChance;
         float m_modSpellCritChance[MAX_SPELL_SCHOOL];

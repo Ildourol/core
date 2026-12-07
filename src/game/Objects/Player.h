@@ -1485,6 +1485,14 @@ class Player final: public Unit
         void UpdateMaxHealth() override;
         void UpdateMaxPower(Powers power) override;
         void UpdateManaRegen() override;
+        float GetManaRegen() const { return m_modManaRegen; }
+
+        // TortoiseWoW: the priest's proclaimed champion (TortoiseWoW script API)
+        ObjectGuid GetChampionGUID() const { return m_currentChampionGuid; }
+        void SetChampion(ObjectGuid champion) { m_currentChampionGuid = champion; }
+    private:
+        ObjectGuid m_currentChampionGuid;
+    public:
         void UpdateAttackPowerAndDamage(bool ranged = false) override;
         void UpdateDamagePhysical(WeaponAttackType attType) override;
         void UpdateSpellDamageAndHealingBonus();

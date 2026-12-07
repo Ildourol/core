@@ -10002,14 +10002,17 @@ void Unit::UpdateCastSpeed()
         if (!aura->IsApplied())
             continue;
 
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
         float val = aura->GetModifier()->m_amount;
+        if (AuraScript* script = aura->GetAuraScript())
+            script->OnCastSpeedCalculate(aura, val);
+
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
         if (val > 0)
             total *= 100.0f / (100.0f + val);
         else
             total *= (100.0f - val) / 100.0f;
 #else
-        int32 intval = round(aura->GetModifier()->m_amount);
+        int32 intval = round(val);
         total -= intval;
 #endif
     }

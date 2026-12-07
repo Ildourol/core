@@ -235,6 +235,8 @@ struct AuraScript
     virtual void OnAfterShapeshift(Aura* /*aura*/, ShapeshiftForm /*oldForm*/, ShapeshiftForm /*newForm*/) {}
     // TortoiseWoW: called on the auras of a unit whose casting speed changed
     virtual void OnCastSpeedChanged(Aura* /*aura*/) {}
+    // lets the script change this aura's share of the casting speed (TortoiseWoW changes the field directly)
+    virtual void OnCastSpeedCalculate(Aura* /*aura*/, float& /*amount*/) {}
     // TortoiseWoW: called when a dispel removes this holder
     virtual void OnDispel(SpellAuraHolder* /*holder*/, Unit* /*target*/, Spell* /*dispelSpell*/, uint32 /*dispelCount*/) {}
     // called during proc eligibility checking, pOwner is the unit on which the aura is applied
