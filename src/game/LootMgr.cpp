@@ -1110,13 +1110,27 @@ LootStoreItem const* LootTemplate::LootGroup::Roll(Loot const& loot, Player cons
 }
 
 // True if group includes at least 1 quest drop entry
+// TortoiseWoW: an item that starts a quest counts as a quest drop (for a player who has
+// not done that quest yet), so its chest or corpse stays lootable for them
+static bool ItemStartsQuest(uint32 itemId)
+{
+    ItemPrototype const* pItem = sObjectMgr.GetItemPrototype(itemId);
+    return pItem && pItem->StartQuest != 0;
+}
+
+static bool ItemStartsQuestPlayerHasNotDone(Player const* pPlayer, uint32 itemId)
+{
+    ItemPrototype const* pItem = sObjectMgr.GetItemPrototype(itemId);
+    return pItem && pItem->StartQuest && !pPlayer->GetQuestRewardStatus(pItem->StartQuest);
+}
+
 bool LootTemplate::LootGroup::HasQuestDrop() const
 {
     for (const auto& i : ExplicitlyChanced)
-        if (i.needs_quest)
+        if (i.needs_quest || ItemStartsQuest(i.itemid))
             return true;
     for (const auto& i : EqualChanced)
-        if (i.needs_quest)
+        if (i.needs_quest || ItemStartsQuest(i.itemid))
             return true;
     return false;
 }
@@ -1125,10 +1139,10 @@ bool LootTemplate::LootGroup::HasQuestDrop() const
 bool LootTemplate::LootGroup::HasQuestDropForPlayer(Player const* player) const
 {
     for (const auto& i : ExplicitlyChanced)
-        if (player->HasQuestForItem(i.itemid))
+        if (player->HasQuestForItem(i.itemid) || ItemStartsQuestPlayerHasNotDone(player, i.itemid))
             return true;
     for (const auto& i : EqualChanced)
-        if (player->HasQuestForItem(i.itemid))
+        if (player->HasQuestForItem(i.itemid) || ItemStartsQuestPlayerHasNotDone(player, i.itemid))
             return true;
     return false;
 }
@@ -1280,7 +1294,7 @@ bool LootTemplate::HasQuestDrop(uint8 groupId) const
             if (loot->HasQuestDrop(itr.group))
                 return true;
         }
-        else if (itr.needs_quest)
+        else if (itr.needs_quest || ItemStartsQuest(itr.itemid))
             return true;                                    // quest drop found
     }
 
@@ -1313,7 +1327,7 @@ bool LootTemplate::HasQuestDropForPlayer(Player const* player, uint8 groupId) co
             if (loot->HasQuestDropForPlayer(player, itr.group))
                 return true;
         }
-        else if (player->HasQuestForItem(itr.itemid))
+        else if (player->HasQuestForItem(itr.itemid) || ItemStartsQuestPlayerHasNotDone(player, itr.itemid))
             return true;                                    // active quest drop found
     }
 
