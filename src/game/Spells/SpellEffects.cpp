@@ -2305,10 +2305,23 @@ void Spell::EffectSummonChangeItem(SpellEffectIndex effIdx)
     if (!pNewItem)
         return;
 
-    for (uint8 j = PERM_ENCHANTMENT_SLOT; j <= TEMP_ENCHANTMENT_SLOT; ++j)
+    // TortoiseWoW: the player must be able to use the new item
+    InventoryResult useResult = player->CanUseItem(pNewItem);
+    if (useResult == EQUIP_ERR_NO_REQUIRED_PROFICIENCY || useResult == EQUIP_ERR_YOU_CAN_NEVER_USE_THAT_ITEM)
     {
-        if (m_CastItem->GetEnchantmentId(EnchantmentSlot(j)))
-            pNewItem->SetEnchantment(EnchantmentSlot(j), m_CastItem->GetEnchantmentId(EnchantmentSlot(j)), m_CastItem->GetEnchantmentDuration(EnchantmentSlot(j)), m_CastItem->GetEnchantmentCharges(EnchantmentSlot(j)));
+        player->SendEquipError(useResult, m_CastItem, nullptr);
+        delete pNewItem;
+        return;
+    }
+
+    // TortoiseWoW: a misc value strips the enchantments
+    if (!m_spellInfo->EffectMiscValue[effIdx])
+    {
+        for (uint8 j = PERM_ENCHANTMENT_SLOT; j <= TEMP_ENCHANTMENT_SLOT; ++j)
+        {
+            if (m_CastItem->GetEnchantmentId(EnchantmentSlot(j)))
+                pNewItem->SetEnchantment(EnchantmentSlot(j), m_CastItem->GetEnchantmentId(EnchantmentSlot(j)), m_CastItem->GetEnchantmentDuration(EnchantmentSlot(j)), m_CastItem->GetEnchantmentCharges(EnchantmentSlot(j)));
+        }
     }
 
     if (m_CastItem->GetUInt32Value(ITEM_FIELD_DURABILITY) < m_CastItem->GetUInt32Value(ITEM_FIELD_MAXDURABILITY))
@@ -2353,6 +2366,9 @@ void Spell::EffectSummonChangeItem(SpellEffectIndex effIdx)
     {
         uint16 dest;
         uint8 msg = player->CanEquipItem(m_CastItem->GetSlot(), dest, pNewItem, true, false);
+        // TortoiseWoW: another equipment slot, else the bags
+        if (msg != EQUIP_ERR_OK)
+            msg = player->CanEquipItem(NULL_SLOT, dest, pNewItem, false);
         if (msg == EQUIP_ERR_OK)
         {
             player->DestroyItem(m_CastItem->GetBagSlot(), m_CastItem->GetSlot(), true);
@@ -2364,6 +2380,20 @@ void Spell::EffectSummonChangeItem(SpellEffectIndex effIdx)
             player->AutoUnequipOffhandIfNeed();
             return;
         }
+
+        ItemPosCountVec storeDest;
+        uint8 storeBagSlot = 0;
+        msg = player->CanStoreItem(NULL_BAG, NULL_SLOT, storeDest, pNewItem, storeBagSlot, false);
+        if (msg == EQUIP_ERR_OK)
+        {
+            player->DestroyItem(m_CastItem->GetBagSlot(), m_CastItem->GetSlot(), true);
+            ClearCastItem();
+
+            player->StoreItem(storeDest, pNewItem, true);
+            return;
+        }
+
+        player->SendEquipError(InventoryResult(msg), m_CastItem, nullptr);
     }
 
     // fail
