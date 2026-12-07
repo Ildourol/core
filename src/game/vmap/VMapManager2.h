@@ -72,6 +72,13 @@ namespace VMAP
             /* void _unloadMap(uint32 pMapId, uint32 x, uint32 y); */
 
             nonstd::shared_mutex    m_modelsLock;
+
+            // Guards iInstanceMapTrees and the tiles hanging off it. Map threads load
+            // and unload tiles while other map threads query; the first tile of a map
+            // inserts into (and may rehash) the tree map under concurrent readers.
+            // Order: this lock first, m_modelsLock second (_loadMap reaches
+            // acquireModelInstance through LoadMapTile). Mutable for the const queries.
+            mutable nonstd::shared_mutex m_treesLock;
         public:
             // public for debug
             G3D::Vector3 convertPositionToInternalRep(float x, float y, float z) const;

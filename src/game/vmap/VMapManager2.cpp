@@ -41,6 +41,7 @@ namespace VMAP
 
     VMapManager2::~VMapManager2(void)
     {
+        std::unique_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         for (auto& iInstanceMapTree : iInstanceMapTrees)
             delete iInstanceMapTree.second;
         iLoadedModelFiles.clear();
@@ -88,6 +89,7 @@ namespace VMAP
 
     bool VMapManager2::_loadMap(unsigned int pMapId, std::string const& basePath, uint32 tileX, uint32 tileY)
     {
+        std::unique_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         InstanceTreeMap::iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree == iInstanceMapTrees.end())
         {
@@ -107,6 +109,7 @@ namespace VMAP
 
     void VMapManager2::unloadMap(unsigned int pMapId)
     {
+        std::unique_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         InstanceTreeMap::iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree != iInstanceMapTrees.end())
         {
@@ -123,6 +126,7 @@ namespace VMAP
 
     void VMapManager2::unloadMap(unsigned int  pMapId, int x, int y)
     {
+        std::unique_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         InstanceTreeMap::iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree != iInstanceMapTrees.end())
         {
@@ -139,6 +143,7 @@ namespace VMAP
 
     bool VMapManager2::isInLineOfSight(unsigned int pMapId, float x1, float y1, float z1, float x2, float y2, float z2, bool ignoreM2Model)
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         if (!isLineOfSightCalcEnabled()) return true;
         bool result = true;
         InstanceTreeMap::iterator instanceTree = iInstanceMapTrees.find(pMapId);
@@ -153,6 +158,7 @@ namespace VMAP
     }
     ModelInstance* VMapManager2::FindCollisionModel(unsigned int mapId, float x0, float y0, float z0, float x1, float y1, float z1)
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         if (!isLineOfSightCalcEnabled()) return nullptr;
         ModelInstance* result = nullptr;
         InstanceTreeMap::iterator instanceTree = iInstanceMapTrees.find(mapId);
@@ -172,6 +178,7 @@ namespace VMAP
     */
     bool VMapManager2::getObjectHitPos(unsigned int pMapId, float x1, float y1, float z1, float x2, float y2, float z2, float& rx, float& ry, float& rz, float pModifyDist)
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         bool result = false;
         rx = x2;
         ry = y2;
@@ -201,6 +208,7 @@ namespace VMAP
 
     float VMapManager2::getHeight(unsigned int pMapId, float x, float y, float z, float maxSearchDist)
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         float height = VMAP_INVALID_HEIGHT_VALUE;           // no height
         if (isHeightCalcEnabled())
         {
@@ -222,6 +230,7 @@ namespace VMAP
 
     bool VMapManager2::getAreaInfo(unsigned int pMapId, float x, float y, float& z, uint32& flags, int32& adtId, int32& rootId, int32& groupId) const
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         bool result = false;
         InstanceTreeMap::const_iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree != iInstanceMapTrees.end())
@@ -236,6 +245,7 @@ namespace VMAP
 
     bool VMapManager2::isUnderModel(unsigned int pMapId, float x, float y, float z, float* outDist, float* inDist) const
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         bool result = false;
         InstanceTreeMap::const_iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree != iInstanceMapTrees.end())
@@ -264,6 +274,7 @@ namespace VMAP
 
     bool VMapManager2::GetLiquidLevel(uint32 pMapId, float x, float y, float z, uint8 ReqLiquidTypeMask, float& level, float& floor, uint32& type) const
     {
+        std::shared_lock<nonstd::shared_mutex> treeLock(m_treesLock);
         InstanceTreeMap::const_iterator instanceTree = iInstanceMapTrees.find(pMapId);
         if (instanceTree != iInstanceMapTrees.end())
         {
