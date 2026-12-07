@@ -2620,6 +2620,10 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         if (!(ssEntry->flags1 & SHAPESHIFT_FLAG_STANCE))
             target->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_SHAPESHIFTING_CANCELS, GetId());
 
+        // TortoiseWoW: forms that are not stances end water walking
+        if (!(ssEntry->flags1 & SHAPESHIFT_FLAG_STANCE))
+            target->RemoveSpellsCausingAura(SPELL_AURA_WATER_WALK, GetHolder());
+
         if (PowerType != POWER_MANA)
         {
             // reset power to default values only at power change
