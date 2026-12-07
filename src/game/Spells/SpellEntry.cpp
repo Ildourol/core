@@ -5,6 +5,7 @@
 #include "SpellAuraDefines.h"
 #include "SpellMgr.h"
 #include "Spell.h"
+#include "SpellAuras.h"
 #include "ScriptMgr.h"
 #include "TradeData.h"
 #include "ItemPrototype.h"
@@ -742,7 +743,19 @@ int32 SpellEntry::CalculateDuration(WorldObject const* caster, Unit const* targe
         {
             if (Player* modOwner = pUnit->GetSpellModOwner())
             {
+                int32 const durationBeforeSpellMods = duration;
                 modOwner->ApplySpellMod(Id, SPELLMOD_DURATION, duration);
+
+                // TortoiseWoW: Planning Ahead (51576, 51577) lengthens affected spells by a
+                // percentage of their base duration, unless its dummy 51578 is active
+                if (!modOwner->HasAura(51578))
+                {
+                    for (Aura const* aura : modOwner->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS))
+                    {
+                        if (aura->GetModifier()->m_miscvalue == 5066 && aura->IsAffectedOnSpell(this))
+                            duration += int32(durationBeforeSpellMods * aura->GetModifier()->m_amount / 100.0f);
+                    }
+                }
 
                 if (duration < 0)
                     duration = 0;
