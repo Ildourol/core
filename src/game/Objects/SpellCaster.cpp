@@ -866,6 +866,10 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
     {
         modHitChance += int32(pUnit->m_modSpellHitChance);
 
+        // TortoiseWoW: a shaman's fire totem adds its owner's spell hit chance
+        if (Player const* shaman = pUnit->GetFireTotemShamanOwner(pSpellEntry))
+            modHitChance += int32(shaman->m_modSpellHitChance);
+
         // TortoiseWoW: pets gaining a percentage of their owner's spell hit chance
         if (pUnit->IsPet())
             if (Unit* owner = pUnit->GetOwner())

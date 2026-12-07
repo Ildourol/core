@@ -5303,6 +5303,24 @@ Unit* Unit::_GetTotem(TotemSlot slot) const
     return GetTotem(slot);
 }
 
+Player const* Unit::GetFireTotemShamanOwner(SpellEntry const* spellProto) const
+{
+    Creature const* creature = ToCreature();
+    Totem const* totem = creature && creature->IsTotem() ? creature->ToTotem() : nullptr;
+    if (!totem)
+        return nullptr;
+
+    Unit* owner = GetOwner();
+    Player const* playerOwner = owner ? owner->ToPlayer() : nullptr;
+    if (playerOwner && playerOwner->GetClass() == CLASS_SHAMAN &&
+        playerOwner->GetTotem(TOTEM_SLOT_FIRE) == totem &&
+        (spellProto->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FIRE) &&
+        spellProto->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE))
+        return playerOwner;
+
+    return nullptr;
+}
+
 Totem* Unit::GetTotem(TotemSlot slot) const
 {
     if (slot >= MAX_TOTEM_SLOT || !IsInWorld() || !m_totemSlot[slot])
@@ -5482,6 +5500,8 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                 if (schoolMask & SPELL_SCHOOL_MASK_NORMAL)
                     critChance = 0.0f;
                 // For other schools
+                else if (Player const* shaman = GetFireTotemShamanOwner(spellProto))
+                    critChance = shaman->GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
                 else
                     critChance = GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
 

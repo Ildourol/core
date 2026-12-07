@@ -36,7 +36,7 @@ class TotemAI : public CreatureAI
         explicit TotemAI(Creature* c);
 
         void MoveInLineOfSight(Unit*) override { };
-        void AttackStart(Unit*) override { };
+        void AttackStart(Unit*) override;
 
         void UpdateAI(uint32 const) override;
         static int Permissible(Creature const*);

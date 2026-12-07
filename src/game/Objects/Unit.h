@@ -1233,6 +1233,8 @@ class Unit : public SpellCaster
 
         ObjectGuid const& GetTotemGuid(TotemSlot slot) const { return m_totemSlot[slot]; }
         Totem* GetTotem(TotemSlot slot) const;
+        // TortoiseWoW: a shaman's fire totem casting a fire damage spell uses its owner's spell hit and crit
+        Player const* GetFireTotemShamanOwner(SpellEntry const* spellProto) const;
         bool IsAllTotemSlotsUsed() const;
         void _AddTotem(TotemSlot slot, Totem* totem);       // only for call from Totem summon code
         void _RemoveTotem(Totem* totem);                    // only for call from Totem class
