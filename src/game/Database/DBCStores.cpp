@@ -131,12 +131,20 @@ bool IsAcceptableClientBuild(uint32 build)
     return false;
 }
 
+// The 1.18.1 client reports build 7272 to the login server but 5875 to the
+// world server. The list below becomes the realm's realmbuilds, and realmd
+// shows a realm as offline to builds missing there.
+static constexpr uint32 TURTLE_CLIENT_LOGIN_BUILD = 7272;
+
 std::string AcceptableClientBuildsListStr()
 {
     std::ostringstream data;
     int accepted_versions[] = EXPECTED_MANGOSD_CLIENT_BUILD;
     for (int i = 0; accepted_versions[i]; ++i)
         data << accepted_versions[i] << " ";
+#if SUPPORTED_CLIENT_BUILD == CLIENT_BUILD_1_12_1
+    data << TURTLE_CLIENT_LOGIN_BUILD << " ";
+#endif
     return data.str();
 }
 
