@@ -653,6 +653,8 @@ enum AuraState
     AURA_STATE_HEALTHLESS_15_PERCENT        = 9,
     AURA_STATE_HEALTHLESS_10_PERCENT        = 10,
     AURA_STATE_HEALTHLESS_5_PERCENT         = 11,
+    // TortoiseWoW (custom)
+    AURA_STATE_TARGET_DODGED                = 14,           // C   | target recently dodged the caster's attack (Surprise Attack)
 };
 
 // Spell mechanics
