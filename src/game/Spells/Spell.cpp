@@ -7818,6 +7818,10 @@ bool Spell::CheckTarget(Unit* target, SpellEffectIndex eff)
 {
     if (m_casterUnit && target != m_casterUnit && m_spellInfo->IsPositiveSpell())
     {
+        // TortoiseWoW: the Steam Tonk mortar (npc 16121 from spell 25003) does not hit players
+        if ((m_spellInfo->Id == 27745 || m_spellInfo->Id == 25099) && target->IsPlayer())
+            return false;
+
         // prevent buffing low level players with group wide buffs
         if (m_casterUnit->IsPlayer() && !m_CastItem && !m_IsTriggeredSpell && target != m_targets.getUnitTarget())
         {
