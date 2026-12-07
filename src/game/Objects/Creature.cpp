@@ -24,6 +24,7 @@
 #include "WorldPacket.h"
 #include "World.h"
 #include "ObjectMgr.h"
+#include "Mail.h"
 #include "ScriptMgr.h"
 #include "ObjectGuid.h"
 #include "SpellMgr.h"
@@ -333,6 +334,38 @@ void Creature::RemoveCorpse()
 
     // stop loot rolling before loot clear and for close client dialogs
     StopGroupLoot();
+
+    // TortoiseWoW: rare items a player won a roll for but did not loot are mailed to them
+    if (loot.unlootedCount)
+    {
+        for (auto& itr : loot.items)
+        {
+            if (itr.is_looted || itr.needs_quest || itr.lootOwner.IsEmpty())
+                continue;
+
+            ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(itr.itemid);
+            if (!pProto || pProto->Quality < ITEM_QUALITY_RARE)
+                continue;
+
+            // by guid: a winner who logged out gets the mail too
+            if (Item* pItem = Item::CreateItem(itr.itemid, itr.count, itr.lootOwner))
+            {
+                if (itr.randomPropertyId)
+                    pItem->SetItemRandomProperties(itr.randomPropertyId);
+
+                itr.is_looted = true;
+                --loot.unlootedCount;
+
+                pItem->SaveToDB();
+                MailDraft(pProto->Name1, "You won a roll for this item but were unable to loot it in time.")
+                    .AddItem(pItem)
+                    .SendMailTo(MailReceiver(itr.lootOwner), MailSender(MAIL_CREATURE, GetEntry()), MAIL_CHECK_MASK_COPIED, 15 * MINUTE, 1 * DAY);
+
+                if (!loot.unlootedCount)
+                    break;
+            }
+        }
+    }
 
     loot.clear();
     uint32 respawnDelay = 0;
