@@ -5367,6 +5367,14 @@ void Spell::EffectSelfResurrect(SpellEffectIndex effIdx)
             mana = damage / 100.0f * unitTarget->GetMaxPower(POWER_MANA);
     }
 
+    // TortoiseWoW: more health and mana after resurrecting oneself
+    int32 const recoveryMod = unitTarget->GetTotalAuraModifier(SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY);
+    if (recoveryMod > 0)
+    {
+        health += health * recoveryMod / 100.0f;
+        mana += mana * recoveryMod / 100.0f;
+    }
+
     Player* plr = ((Player*)unitTarget);
     plr->ResurrectPlayer(0.0f);
 

@@ -274,7 +274,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleUnused,                                    //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE
     &Aura::HandleNoImmediateEffect,                         //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE implemented in Spell::TakeReagents
     &Aura::HandleNoImmediateEffect,                         //209 SPELL_AURA_MOD_MECHANIC_DURATION implemented in the SpellAuraHolder constructor
-    &Aura::HandleUnused,                                    //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY
+    &Aura::HandleNoImmediateEffect,                         //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY implemented in Spell::EffectSelfResurrect
     &Aura::HandleUnused,                                    //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
     &Aura::HandleNoImmediateEffect,                         //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR implemented in SpellCaster::CalcArmorReducedDamage
     &Aura::HandleNoImmediateEffect,                         //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT implemented in SpellCaster::SpellBaseDamageBonusDone
