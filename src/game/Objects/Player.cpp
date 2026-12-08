@@ -19678,28 +19678,39 @@ bool Player::GetBGAccessByLevel(BattleGroundTypeId bgTypeId) const
 
 uint32 Player::GetMinLevelForBattleGroundBracketId(BattleGroundBracketId bracket_id, BattleGroundTypeId bgTypeId)
 {
-    if (bgTypeId == BATTLEGROUND_AV)
-        return 51;
-    if (bgTypeId == BATTLEGROUND_AB)
-        bracket_id = BattleGroundBracketId(uint32(bracket_id) + 1);
-
     if (bracket_id > BG_BRACKET_ID_LAST)
         bracket_id = BG_BRACKET_ID_LAST;
 
     BattleGround* bg = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
     ASSERT(bg);
-    if (bgTypeId == BATTLEGROUND_AB)
-        return 10 * bracket_id + bg->GetMinLevel() - 10;
-    else
-        return 10 * bracket_id + bg->GetMinLevel();
+
+    if (bg->GetMinLevel())
+        return bg->GetMinLevel() + 10 * bracket_id;
+
+    // Turtle: with min level 0 the first bracket is level 1 alone, the second 2-9
+    if (bracket_id == 0)
+        return 1;
+
+    if (bracket_id == 1)
+        return 2;
+
+    return (bracket_id - 1) * 10;
 }
 
 uint32 Player::GetMaxLevelForBattleGroundBracketId(BattleGroundBracketId bracket_id, BattleGroundTypeId bgTypeId)
 {
-    if (bgTypeId == BATTLEGROUND_AV)
-        return 61;
-    if (bracket_id >= BG_BRACKET_ID_LAST || (bgTypeId == BATTLEGROUND_AB && bracket_id == (BG_BRACKET_ID_LAST - 1)))
-        return (GetMinLevelForBattleGroundBracketId(BG_BRACKET_ID_LAST, bgTypeId) + 1);
+    BattleGround* bg = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
+    ASSERT(bg);
+
+    if (!bg->GetMinLevel())
+    {
+        // Turtle: the level 1 bracket ends at 2 (exclusive), the 2-9 one at 10
+        if (bracket_id == 0)
+            return 2;
+
+        if (bracket_id == 1)
+            return 10;
+    }
 
     return GetMinLevelForBattleGroundBracketId(bracket_id, bgTypeId) + 10;
 }
@@ -19717,8 +19728,15 @@ BattleGroundBracketId Player::GetBattleGroundBracketIdFromLevel(BattleGroundType
     if (level < bg->GetMinLevel())
         return BG_BRACKET_ID_NONE;
 
-    uint32 bracket_id = (level - bg->GetMinLevel()) / 10;
-    if (bracket_id > MAX_BATTLEGROUND_BRACKETS)
+    uint32 bracket_id;
+    if (bg->GetMinLevel())
+        bracket_id = (level - bg->GetMinLevel()) / 10;
+    else if (level <= 1)
+        return BG_BRACKET_ID_FIRST;                 // Turtle: a bracket for level 1 alone
+    else
+        bracket_id = level / 10 + 1;                // and the others shift up by one
+
+    if (bracket_id >= MAX_BATTLEGROUND_BRACKETS)
         return BG_BRACKET_ID_LAST;
 
     return BattleGroundBracketId(bracket_id);

@@ -108,10 +108,11 @@ enum BG_WS_Events
 };
 
 // Honor granted depending on player's level
-uint32 const BG_WSG_FlagCapturedHonor[MAX_BATTLEGROUND_BRACKETS] = {48, 82, 136, 226, 378, 396};
-uint32 const BG_WSG_WinMatchHonor[MAX_BATTLEGROUND_BRACKETS] = {24, 41, 68, 113, 189, 198};
-uint32 const BG_WSG_WinMatchHonorHolidays[MAX_BATTLEGROUND_BRACKETS] = {48, 82, 136, 226, 378, 396};
-uint32 const BG_WSG_WinMatchHonorBonusCompleteHolidays[MAX_BATTLEGROUND_BRACKETS] = {72, 123, 204, 339, 567, 594};
+// Turtle's brackets (1, 2-9, 10-19, ..., 60): the levels below 10 take the 10-19 values.
+uint32 const BG_WSG_FlagCapturedHonor[MAX_BATTLEGROUND_BRACKETS] = {48, 48, 48, 82, 136, 226, 378, 396};
+uint32 const BG_WSG_WinMatchHonor[MAX_BATTLEGROUND_BRACKETS] = {24, 24, 24, 41, 68, 113, 189, 198};
+uint32 const BG_WSG_WinMatchHonorHolidays[MAX_BATTLEGROUND_BRACKETS] = {48, 48, 48, 82, 136, 226, 378, 396};
+uint32 const BG_WSG_WinMatchHonorBonusCompleteHolidays[MAX_BATTLEGROUND_BRACKETS] = {72, 72, 72, 123, 204, 339, 567, 594};
 
 class BattleGroundWS : public BattleGround
 {
