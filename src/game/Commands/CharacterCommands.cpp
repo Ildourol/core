@@ -92,6 +92,23 @@ bool ChatHandler::HandleModifyXpRateCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: any player can turn their own experience gain off and on again.
+bool ChatHandler::HandleXPCommand(char* args)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    bool value;
+    if (!ExtractOnOff(&args, value))
+    {
+        PSendSysMessage("XP gain is %s", pPlayer->HasXPGainEnabled() ? "ON" : "OFF");
+        return true;
+    }
+
+    pPlayer->SetXPGain(value);
+    PSendSysMessage("XP gain is now %s", value ? "ON" : "OFF");
+    return true;
+}
+
 bool ChatHandler::HandleCheatFlyCommand(char* args)
 {
     bool value;

@@ -631,8 +631,21 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_LOADMAILEDITEMS,
     PLAYER_LOGIN_QUERY_BATTLEGROUND_DATA,
     PLAYER_LOGIN_QUERY_FORGOTTEN_SKILLS,
+    PLAYER_LOGIN_QUERY_VARIABLES,
 
     MAX_PLAYER_LOGIN_QUERY
+};
+
+// TortoiseWoW's per character values, saved in `character_variables`. The
+// numbers are Turtle's; each one is used by the system it belongs to.
+enum class PlayerVariables : uint32
+{
+    HardcoreMessagesEnabled = 1,
+    HardcoreMessageLevel    = 2,
+    UnlockedSpecTabs        = 3,
+    FreeTalentResets        = 4,
+    OriginalSkinByte        = 5,
+    PendingChallengeMask    = 6,
 };
 
 enum PlayerDelayedOperations
@@ -1443,6 +1456,7 @@ class Player final: public Unit
         bool m_canDualWield;
         float m_ammoDPS;
         float m_personalXpRate;
+        bool m_xpGain = true;
 
         void RegenerateAll();
         void Regenerate(Powers power);
@@ -1467,6 +1481,9 @@ class Player final: public Unit
     public:
         void SetPersonalXpRate(float rate) { if (rate >= 0) m_personalXpRate = rate; }
         float GetPersonalXpRate() const { return m_personalXpRate; }
+        // TortoiseWoW's `.xp off`: no experience at all, kept across logins.
+        bool HasXPGainEnabled() const { return m_xpGain; }
+        void SetXPGain(bool value) { m_xpGain = value; }
         void GiveXP(uint32 xp, Unit const* victim);
         void GiveLevel(uint32 level);
         void InitStatsForLevel(bool reapplyMods = false);
@@ -1560,6 +1577,18 @@ class Player final: public Unit
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
         std::unordered_map<uint16, uint16> m_forgottenSkills;
 #endif
+        std::map<PlayerVariables, std::string> m_variables;
+        void _LoadVariables(std::unique_ptr<QueryResult> result);
+        void _SaveVariables();
+    public:
+        nonstd::optional<std::string> GetPlayerVariable(PlayerVariables variable) const
+        {
+            auto const itr = m_variables.find(variable);
+            if (itr == m_variables.end())
+                return nonstd::nullopt;
+            return itr->second;
+        }
+        void SetPlayerVariable(PlayerVariables variable, std::string value) { m_variables[variable] = std::move(value); }
     public:
         uint32 GetFreePrimaryProfessionPoints() const { return GetUInt32Value(PLAYER_CHARACTER_POINTS2); }
         void SetFreePrimaryProfessions(uint16 profs) { SetUInt32Value(PLAYER_CHARACTER_POINTS2, profs); }

@@ -113,6 +113,7 @@ void CharacterDatabaseCleaner::CleanOrphanedCharacterData()
     RemoveOrphanedRows("character_battleground_data", "guid", "characters", "guid");
     RemoveOrphanedRows("character_deleted_items", "player_guid", "characters", "guid");
     RemoveOrphanedRows("character_forgotten_skills", "guid", "characters", "guid");
+    RemoveOrphanedRows("character_variables", "guid", "characters", "guid");
     RemoveOrphanedRows("character_gifts", "guid", "characters", "guid");
     RemoveOrphanedRows("character_homebind", "guid", "characters", "guid");
     RemoveOrphanedRows("character_honor_cp", "guid", "characters", "guid");

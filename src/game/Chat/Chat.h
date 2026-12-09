@@ -993,6 +993,7 @@ class ChatHandler
         bool HandleExploreCheatCommand(char* args);
         bool HandleHoverCommand(char* args);
         bool HandleModifyXpRateCommand(char* args);
+        bool HandleXPCommand(char* args);
         bool HandleLevelUpCommand(char* args);
         bool HandleShowAreaCommand(char* args);
         bool HandleHideAreaCommand(char* args);
