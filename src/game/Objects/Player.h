@@ -653,6 +653,39 @@ enum class PlayerVariables : uint32
 // PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE and gets the list through the
 // TW_TITLES addon messages. 1 to 10 are the city protector titles, one per
 // race id.
+// TortoiseWoW: the leveling challenges. A character takes part in one while
+// it knows the challenge's spell.
+enum Challenges
+{
+    CHALLENGE_SLOW_AND_STEADY = 0,                          // "Turtle Mode"
+    CHALLENGE_EXHAUSTION_MODE = 1,
+    CHALLENGE_WAR_MODE        = 2,
+    CHALLENGE_HARDCORE        = 3,
+    CHALLENGE_VAGRANT_MODE    = 4,
+    CHALLENGE_BOARING_MODE    = 5,
+    CHALLENGE_CRAFTMASTER     = 6,
+    CHALLENGE_LUNATIC         = 7,
+    CHALLENGE_BREWMASTER      = 8,
+    CHALLENGE_HEROIC          = 9,
+};
+
+enum ChallengeSpells
+{
+    SPELL_SLOW_AND_STEADY = 50000,
+    SPELL_EXHAUSTION_MODE = 50004,
+    SPELL_WAR_MODE        = 50008,
+    SPELL_HARDCORE        = 50001,
+    SPELL_VAGRANT_MODE    = 50014,
+    SPELL_BOARING_MODE    = 50071,
+    SPELL_CRAFTMASTER     = 57738,
+    SPELL_LUNATIC         = 57736,
+    SPELL_BREWMASTER      = 57746,
+    SPELL_HEROIC          = 57846,
+};
+
+// The Heroic challenge stops leveling here.
+#define HEROIC_CHALLENGE_MAX_LEVEL 58
+
 enum PlayerTitles : uint8
 {
     TITLE_NONE                              = 0,
@@ -1563,6 +1596,9 @@ class Player final: public Unit
         bool HasXPGainEnabled() const { return m_xpGain; }
         void SetXPGain(bool value) { m_xpGain = value; }
         void GiveXP(uint32 xp, Unit const* victim);
+        void GiveNegativeXP(uint32 percent, Unit const* victim);
+        static uint32 GetChallengeSpell(Challenges challenge);
+        bool HasChallenge(Challenges challenge) const { uint32 spellId = GetChallengeSpell(challenge); return spellId && HasSpell(spellId); }
         void GiveLevel(uint32 level);
         void InitStatsForLevel(bool reapplyMods = false);
 
@@ -2366,6 +2402,8 @@ class Player final: public Unit
         void SendEarnedTitles();
         void CheckEarnedTitles();
         void MailCityProtectorMedallion();
+        void MailChallengeReward(uint32 itemId, char const* subject, std::string const& body);
+        void RewardChallengesAtLevel(uint32 level);
         uint32 GetTotalQuestCount() const;
         bool HasAllZonesExplored() const;
         bool IsIgnoringTitles() const { return m_ignoreTitles; }

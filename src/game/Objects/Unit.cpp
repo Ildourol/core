@@ -1146,6 +1146,11 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
     if (pPlayerVictim)
         pPlayerVictim->RewardHonorOnDeath();
 
+    // TortoiseWoW: Turtle Mode loses 5% of the level's experience when killed
+    // by a creature outside battlegrounds.
+    if (pPlayerVictim && !pPlayerTap && !pPlayerVictim->InBattleGround() && pPlayerVictim->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+        pPlayerVictim->GiveNegativeXP(5, pPlayerVictim);
+
     // To be replaced if possible using ProcDamageAndSpell
     if (pVictim != this) // The one who has the fatal blow
         ProcDamageAndSpell(ProcSystemArguments(pVictim, PROC_FLAG_KILL, PROC_FLAG_HEARTBEAT, PROC_EX_NONE, 0, 0));
@@ -10456,6 +10461,10 @@ struct SetPvPHelper
 
 void Unit::SetPvP(bool state)
 {
+    // TortoiseWoW: War Mode keeps the PvP flag on.
+    if (!state && IsPlayer() && static_cast<Player*>(this)->HasChallenge(CHALLENGE_WAR_MODE))
+        state = true;
+
     if (state)
         SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP);
     else

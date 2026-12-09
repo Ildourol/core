@@ -315,6 +315,11 @@ void WorldSession::HandleCharCreateOpcode(WorldPackets::Character::CharCreate co
 
         LoginDatabase.PExecute("REPLACE INTO `realmcharacters` (`numchars`, `acctid`, `realmid`) VALUES (%u, %u, %u)", m_charactersCount, GetAccountId(), realmID);
 
+        // TortoiseWoW: the challenges picked on the create screen start at the first login.
+        if (packet.challengeMask)
+            CharacterDatabase.PExecute("REPLACE INTO `character_variables` (`guid`, `variable`, `value`) VALUES (%u, %u, '%u')",
+                guidLow, uint32(PlayerVariables::PendingChallengeMask), packet.challengeMask);
+
         sendResponse(CHAR_CREATE_SUCCESS);
     }
     else
@@ -663,6 +668,38 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         pCurrChar->ContinueTaxiFlight();
         pCurrChar->LoadPet();
     }
+
+    // TortoiseWoW: learn the challenges picked on the create screen. Hardcore
+    // (bit 0) is only learned until hardcore mode itself is ported.
+    auto maskVar = pCurrChar->GetPlayerVariable(PlayerVariables::PendingChallengeMask);
+    if (maskVar && *maskVar != "0")
+    {
+        uint32 const challengeMask = std::strtoul(maskVar->c_str(), nullptr, 10);
+
+        // The create screen's bit order.
+        static constexpr uint32 challengeSpells[] =
+        {
+            SPELL_HARDCORE,         // bit 0
+            SPELL_SLOW_AND_STEADY,  // bit 1
+            SPELL_WAR_MODE,         // bit 2
+            SPELL_VAGRANT_MODE,     // bit 3
+            SPELL_CRAFTMASTER,      // bit 4
+            SPELL_LUNATIC,          // bit 5
+            SPELL_BOARING_MODE,     // bit 6
+            SPELL_EXHAUSTION_MODE,  // bit 7
+            SPELL_BREWMASTER,       // bit 8
+            SPELL_HEROIC,           // bit 9
+        };
+
+        for (uint32 i = 0; i < sizeof(challengeSpells) / sizeof(challengeSpells[0]); ++i)
+            if (challengeMask & (1u << i))
+                pCurrChar->LearnSpell(challengeSpells[i], false);
+
+        pCurrChar->SetPlayerVariable(PlayerVariables::PendingChallengeMask, "0");
+    }
+
+    if (pCurrChar->HasChallenge(CHALLENGE_WAR_MODE))
+        pCurrChar->SetPvP(true);
 
     if (pCurrChar->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_CONTESTED_PVP))
         pCurrChar->UpdatePvPContested(true);

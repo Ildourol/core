@@ -63,6 +63,96 @@ bool GossipSelect_title_masker(Player* pPlayer, Creature* /*pCreature*/, uint32 
     return true;
 }
 
+/*
+ * glyph_master: the glyph masters (51540-51547) sell the challenge glyphs and
+ * take challenges away again.
+ */
+
+enum
+{
+    GOSSIP_TEXT_GLYPH_MASTER        = 51547,
+    TEXT_GLYPH_BROWSE               = 66628,
+    TEXT_GLYPH_DROP_SLOW_AND_STEADY = 66629,
+    TEXT_GLYPH_DROP_EXHAUSTION      = 66630,
+    TEXT_GLYPH_DROP_WAR_MODE        = 66631,
+    TEXT_GLYPH_DROP_VAGRANT         = 67035,
+    TEXT_GLYPH_DROP_BOARING         = 67037,
+    TEXT_GLYPH_INFO_FIRST           = 66632,                // to 66635
+    GOSSIP_TEXT_GLYPH_INFO_FIRST    = 52129,                // to 52132
+    QUEST_WAR_MODE                  = 55055,
+};
+
+bool GossipHello_glyph_master(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsVendor())
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_VENDOR, TEXT_GLYPH_BROWSE, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+
+    if (pPlayer->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_DROP_SLOW_AND_STEADY, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+
+    if (pPlayer->HasChallenge(CHALLENGE_EXHAUSTION_MODE))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_DROP_EXHAUSTION, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+
+    // Turtle offers this at level 60 or while the War Mode quest was never taken.
+    if (pPlayer->HasChallenge(CHALLENGE_WAR_MODE) &&
+        (pPlayer->GetLevel() == PLAYER_MAX_LEVEL || pPlayer->GetQuestStatus(QUEST_WAR_MODE) == QUEST_STATUS_NONE))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_DROP_WAR_MODE, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
+
+    if (pPlayer->HasChallenge(CHALLENGE_VAGRANT_MODE) && pPlayer->GetLevel() < PLAYER_MAX_LEVEL)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_DROP_VAGRANT, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 9);
+
+    if (pPlayer->HasChallenge(CHALLENGE_BOARING_MODE) && pPlayer->GetLevel() < PLAYER_MAX_LEVEL)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_DROP_BOARING, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 10);
+
+    for (uint32 i = 0; i < 4; ++i)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, TEXT_GLYPH_INFO_FIRST + i, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5 + i);
+
+    pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXT_GLYPH_MASTER, pCreature->GetGUID());
+    return true;
+}
+
+bool GossipSelect_glyph_master(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF + 1:
+            pPlayer->SEND_VENDORLIST(pCreature->GetGUID());
+            return true;
+        case GOSSIP_ACTION_INFO_DEF + 2:
+            if (pPlayer->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+                pPlayer->RemoveSpell(SPELL_SLOW_AND_STEADY, false, false);
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 3:
+            if (pPlayer->HasChallenge(CHALLENGE_EXHAUSTION_MODE))
+                pPlayer->RemoveSpell(SPELL_EXHAUSTION_MODE, false, false);
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 4:
+            if (pPlayer->HasChallenge(CHALLENGE_WAR_MODE))
+            {
+                pPlayer->CompleteQuest(QUEST_WAR_MODE);
+                pPlayer->RemoveSpell(SPELL_WAR_MODE, false, false);
+            }
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 5:
+        case GOSSIP_ACTION_INFO_DEF + 6:
+        case GOSSIP_ACTION_INFO_DEF + 7:
+        case GOSSIP_ACTION_INFO_DEF + 8:
+            pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXT_GLYPH_INFO_FIRST + uiAction - (GOSSIP_ACTION_INFO_DEF + 5), pCreature->GetGUID());
+            return true;
+        case GOSSIP_ACTION_INFO_DEF + 9:
+            if (pPlayer->HasChallenge(CHALLENGE_VAGRANT_MODE))
+                pPlayer->RemoveSpell(SPELL_VAGRANT_MODE, false, false);
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 10:
+            if (pPlayer->HasChallenge(CHALLENGE_BOARING_MODE))
+                pPlayer->RemoveSpell(SPELL_BOARING_MODE, false, false);
+            break;
+    }
+
+    pPlayer->CLOSE_GOSSIP_MENU();
+    return true;
+}
+
 void AddSC_turtle_npcs()
 {
     Script* newscript;
@@ -71,5 +161,11 @@ void AddSC_turtle_npcs()
     newscript->Name = "title_masker";
     newscript->pGossipHello = &GossipHello_title_masker;
     newscript->pGossipSelect = &GossipSelect_title_masker;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "glyph_master";
+    newscript->pGossipHello = &GossipHello_glyph_master;
+    newscript->pGossipSelect = &GossipSelect_glyph_master;
     newscript->RegisterSelf();
 }

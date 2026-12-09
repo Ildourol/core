@@ -2028,7 +2028,10 @@ void Spell::DoCreateItem(SpellEffectIndex effIdx, uint32 itemtype)
         }
 
         // set the "Crafted by ..." property of the item
-        if (pItem->GetProto()->HasSignature())
+        // TortoiseWoW: the Craftmaster challenge signs every crafted equipment piece.
+        if (pItem->GetProto()->HasSignature() ||
+            (player->HasChallenge(CHALLENGE_CRAFTMASTER) && player->GetLevel() < PLAYER_MAX_LEVEL &&
+             pItem->GetProto()->InventoryType != INVTYPE_NON_EQUIP))
             pItem->SetGuidValue(ITEM_FIELD_CREATOR, player->GetObjectGuid());
 
         // send info to the client
@@ -3171,6 +3174,13 @@ void Spell::EffectEnchantItemPerm(SpellEffectIndex effIdx)
     Player* pItemOwner = itemTarget->GetOwner();
     if (!pItemOwner)
         return;
+
+    // TortoiseWoW: the Vagrant challenge cannot enchant equipped items.
+    if (pItemOwner->HasChallenge(CHALLENGE_VAGRANT_MODE) && pItemOwner->GetLevel() < PLAYER_MAX_LEVEL && itemTarget->IsEquipped())
+    {
+        pCaster->GetSession()->SendNotification("You cannot enchant items that are currently equipped while participating in a Vagrant's Endeavor challenge.");
+        return;
+    }
 
     if (!sWorld.getConfig(CONFIG_BOOL_GM_ALLOW_TRADES) && pCaster->GetSession()->GetSecurity() > SEC_PLAYER)
         return;

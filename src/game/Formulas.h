@@ -97,7 +97,24 @@ namespace MaNGOS
             return (ownerLevel * 5 + nBaseExp) * BaseGainLevelFactor(unitLevel, mob_level);
         }
 
-        inline uint32 Gain(Unit const* pUnit, Creature const* pCreature)
+        // TortoiseWoW: the experience rates for a kill. Turtle Mode ("Slow and
+        // Steady") ignores them, so they count per player.
+        inline float KillRate(Player const* pPlayer, Creature const* pCreature)
+        {
+            if (pPlayer && pPlayer->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+                return 1.0f;
+
+            float rate = sWorld.getConfig(CONFIG_FLOAT_RATE_XP_KILL);
+            if (pCreature->IsElite())
+                rate *= sWorld.getConfig(CONFIG_FLOAT_RATE_XP_KILL_ELITE);
+            return rate;
+        }
+
+        // TortoiseWoW: withChallenges applies the experience rates and the
+        // challenges' kill experience factors of a player pUnit (or of a pet's
+        // owner, for the rates). The group reward passes false and applies
+        // both per member, as the members can differ in them.
+        inline uint32 Gain(Unit const* pUnit, Creature const* pCreature, bool withChallenges = true)
         {
             if (pCreature->GetUInt32Value(UNIT_CREATED_BY_SPELL) &&
                ((pCreature->GetCreatureInfo()->type == CREATURE_TYPE_CRITTER) ||
@@ -135,14 +152,14 @@ namespace MaNGOS
             if (!xp_gain)
                 return 0;
 
+            Player const* pPlayer = pUnit->ToPlayer();
+
             if (pCreature->IsElite())
             {
                 if (pCreature->GetMap()->IsNonRaidDungeon())
                     xp_gain *= 2.5f;
                 else
                     xp_gain *= 2.f;
-
-                xp_gain *= sWorld.getConfig(CONFIG_FLOAT_RATE_XP_KILL_ELITE);
             }
 
             if (pCreature->IsPet())
@@ -150,7 +167,19 @@ namespace MaNGOS
 
             xp_gain *= pCreature->GetCreatureInfo()->xp_multiplier;
             xp_gain *= pCreature->GetXPModifierDueToDamageOrigin();
-            xp_gain *= sWorld.getConfig(CONFIG_FLOAT_RATE_XP_KILL);
+
+            if (withChallenges)
+            {
+                if (pPlayer)
+                {
+                    if (pPlayer->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+                        xp_gain *= 0.5f;
+                    if (pPlayer->HasChallenge(CHALLENGE_WAR_MODE))
+                        xp_gain *= 1.2f;
+                }
+
+                xp_gain *= KillRate(pUnit->GetCharmerOrOwnerPlayerOrPlayerItself(), pCreature);
+            }
 
             return std::nearbyint(xp_gain);
         }

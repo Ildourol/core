@@ -2347,6 +2347,21 @@ static void RewardGroupAtKill_helper(Player* pGroupGuy, Unit* pVictim, uint32 co
         if (pGroupGuy->IsAlive() && not_gray_member_with_max_level)
         {
             uint32 itr_xp = (member_with_max_level == not_gray_member_with_max_level) ? uint32(xp * rate) : uint32((xp * rate / 2) + 1);
+
+            // TortoiseWoW: each member's own experience rates (Turtle Mode
+            // has none), whoever the highest member is.
+            if (Creature const* pCreature = pVictim->ToCreature())
+                itr_xp = uint32(itr_xp * MaNGOS::XP::KillRate(pGroupGuy, pCreature));
+
+            // TortoiseWoW: the challenges' kill experience factors, outside dungeons
+            if (!pGroupGuy->GetMap()->IsDungeon())
+            {
+                if (pGroupGuy->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+                    itr_xp = uint32(itr_xp * 0.5f);
+                if (pGroupGuy->HasChallenge(CHALLENGE_WAR_MODE))
+                    itr_xp = uint32(itr_xp * 1.2f);
+            }
+
             if (pGroupGuy->GetLevel() <= not_gray_member_with_max_level->GetLevel())
                 pGroupGuy->GiveXP(itr_xp, pVictim);
             if (Pet* pet = pGroupGuy->GetPet())
@@ -2388,7 +2403,7 @@ void Group::RewardGroupAtKill(Unit* pVictim, Player* pPlayerTap)
     if (member_with_max_level)
     {
         // not get Xp in PvP or no not gray players in group
-        xp = (PvP || !not_gray_member_with_max_level) ? 0 : MaNGOS::XP::Gain(not_gray_member_with_max_level, static_cast<Creature*>(pVictim));
+        xp = (PvP || !not_gray_member_with_max_level) ? 0 : MaNGOS::XP::Gain(not_gray_member_with_max_level, static_cast<Creature*>(pVictim), false);
 
         // skip in check PvP case (for speed, not used)
         bool is_raid = PvP ? false : sMapStorage.LookupEntry<MapEntry>(pVictim->GetMapId())->IsRaid() && isRaidGroup();

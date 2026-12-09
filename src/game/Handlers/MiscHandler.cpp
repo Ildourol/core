@@ -768,7 +768,20 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
         // - Added minimum level requirements to all instances to prevent
         //   exploitive behavior.The minimum levels are very generous and should
         //   not affect the normal course of gameplay.
-        bool const bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104;
+        bool bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104;
+
+        // TortoiseWoW: the Lunatic challenge ignores the level requirement of
+        // four low-level dungeons.
+        if (bLevelCheck && pPlayer->HasChallenge(CHALLENGE_LUNATIC))
+        {
+            switch (pTeleTrigger->destination.mapId)
+            {
+                case 36: case 43: case 389: case 822:
+                    bLevelCheck = false;
+                    break;
+            }
+        }
+
         bool const bConditionCheck = pTeleTrigger->requiredCondition && !IsConditionSatisfied(pTeleTrigger->requiredCondition, pPlayer, pPlayer->GetMap(), pPlayer, CONDITION_FROM_AREATRIGGER);
 
         if (bLevelCheck || bConditionCheck)

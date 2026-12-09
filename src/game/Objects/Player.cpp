@@ -1175,8 +1175,15 @@ bool Player::HasEarnedTitle(uint8 title) const
             return GetHonorMgr().GetStoredHK() >= 250000;
         case TITLE_CARTOGRAPHER:
             return HasAllZonesExplored();
+        case TITLE_THE_WANDERER:
+            return GetLevel() == PLAYER_MAX_LEVEL && HasChallenge(CHALLENGE_VAGRANT_MODE);
+        case TITLE_CRAFTMASTER:
+            return GetLevel() == PLAYER_MAX_LEVEL && HasChallenge(CHALLENGE_CRAFTMASTER);
+        case TITLE_BREWMASTER:
+            return GetLevel() == PLAYER_MAX_LEVEL && HasChallenge(CHALLENGE_BREWMASTER);
+        case TITLE_SWINE_SLAYER:
+            return GetLevel() == PLAYER_MAX_LEVEL && HasChallenge(CHALLENGE_BOARING_MODE);
         default:
-            // The challenge titles come with the challenges.
             return false;
     }
 }
@@ -1262,6 +1269,98 @@ void Player::MailCityProtectorMedallion()
     MailDraft("City Protector", "Defend the weak, protect both young and old, never desert your friends. Give justice to all, be fearless in battle and always ready to defend the right.")
         .AddItem(item)
         .SendMailTo(this, MailSender(MAIL_CREATURE, uint32(4968), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+}
+
+uint32 Player::GetChallengeSpell(Challenges challenge)
+{
+    switch (challenge)
+    {
+        case CHALLENGE_SLOW_AND_STEADY: return SPELL_SLOW_AND_STEADY;
+        case CHALLENGE_EXHAUSTION_MODE: return SPELL_EXHAUSTION_MODE;
+        case CHALLENGE_WAR_MODE:        return SPELL_WAR_MODE;
+        case CHALLENGE_HARDCORE:        return SPELL_HARDCORE;
+        case CHALLENGE_VAGRANT_MODE:    return SPELL_VAGRANT_MODE;
+        case CHALLENGE_BOARING_MODE:    return SPELL_BOARING_MODE;
+        case CHALLENGE_CRAFTMASTER:     return SPELL_CRAFTMASTER;
+        case CHALLENGE_LUNATIC:         return SPELL_LUNATIC;
+        case CHALLENGE_BREWMASTER:      return SPELL_BREWMASTER;
+        case CHALLENGE_HEROIC:          return SPELL_HEROIC;
+    }
+    return 0;
+}
+
+// Turtle Mode loses a share of the level's experience on death.
+void Player::GiveNegativeXP(uint32 percent, Unit const* victim)
+{
+    if (!percent || GetLevel() >= sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+        return;
+
+    uint32 const curXP = GetUInt32Value(PLAYER_XP);
+    uint32 const xp = std::min(uint32(uint64(GetUInt32Value(PLAYER_NEXT_LEVEL_XP)) * percent / 100), curXP);
+
+    SendLogXPGain(xp, victim, 0);
+    SetUInt32Value(PLAYER_XP, curXP - xp);
+}
+
+void Player::MailChallengeReward(uint32 itemId, char const* subject, std::string const& body)
+{
+    Item* item = Item::CreateItem(itemId, 1, GetObjectGuid());
+    if (!item)
+        return;
+    item->SaveToDB();
+
+    MailDraft(subject, body)
+        .AddItem(item)
+        .SendMailTo(this, MailSender(MAIL_CREATURE, uint32(16547), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+}
+
+// TortoiseWoW: the challenges' rewards at level up.
+void Player::RewardChallengesAtLevel(uint32 level)
+{
+    if (HasChallenge(CHALLENGE_SLOW_AND_STEADY) && level % 10 == 0 && level >= 10 && level <= 60)
+    {
+        // Reward boxes 50050 (level 10) to 50055 (level 60). The 200 shop
+        // tokens at 60 come with the shop.
+        std::ostringstream subject;
+        subject << "Congratulations on level " << level << "!";
+        std::ostringstream body;
+        body << "Your recent achievements on reaching level " << level << " in Turtle Mode "
+             << "have not gone unnoticed. To commend you for your dedication "
+             << "and enthusiasm of exploring Azeroth to its fullest, we bestow upon you this reward box filled with goodies!";
+        MailChallengeReward(50050 + level / 10 - 1, subject.str().c_str(), body.str());
+    }
+
+    if (HasChallenge(CHALLENGE_HEROIC) && level >= HEROIC_CHALLENGE_MAX_LEVEL)
+    {
+        AwardTitle(TITLE_HERO_OF_AZEROTH);
+        RemoveSpell(SPELL_HEROIC, false, false);
+    }
+
+    if (level != PLAYER_MAX_LEVEL)
+        return;
+
+    if (HasChallenge(CHALLENGE_VAGRANT_MODE))
+    {
+        AwardTitle(TITLE_THE_WANDERER);
+        MailChallengeReward(GetTeam() == ALLIANCE ? 50007 : 51421, "A Wanderer's Best Friend!",
+            "Congratulations to you, brave warrior who has reached level 60 in Vagrant Mode! As a gesture of gratitude, we give you a reliable companion, who will carry your belongings on your dangerous adventures. May your travels be successful and your fights triumphant!");
+    }
+
+    if (HasChallenge(CHALLENGE_CRAFTMASTER))
+        AwardTitle(TITLE_CRAFTMASTER);
+
+    if (HasChallenge(CHALLENGE_BREWMASTER))
+    {
+        AwardTitle(TITLE_BREWMASTER);
+        MailChallengeReward(GetTeam() == ALLIANCE ? 81234 : 80455, "Master of the Brew",
+            "Congratulations on reaching level 60 while walking the Path of the Brewmaster! Accept this Brewfest mount as a reward for your spirited journey.");
+    }
+
+    if (HasChallenge(CHALLENGE_BOARING_MODE))
+    {
+        AwardTitle(TITLE_SWINE_SLAYER);
+        MailChallengeReward(40998, "Boar's Honor Pack", "Took you long enough! Here's your boar and sword.");
+    }
 }
 
 bool Player::HasAllZonesExplored() const
@@ -3230,10 +3329,40 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     if (!IsAlive())
         return;
 
+    // TortoiseWoW: the Brewmaster challenge gains experience only while smashed.
+    if (HasChallenge(CHALLENGE_BREWMASTER) && GetDrunkenstateByValue(GetDrunkValue()) != DRUNKEN_SMASHED)
+        return;
+
     uint32 level = GetLevel();
+    uint32 maxLevel = sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL);
+
+    // TortoiseWoW: the Heroic challenge levels only on victims at least three
+    // levels higher and ends at level 58.
+    if (HasChallenge(CHALLENGE_HEROIC))
+    {
+        if (level >= HEROIC_CHALLENGE_MAX_LEVEL)
+        {
+            AwardTitle(TITLE_HERO_OF_AZEROTH);
+            RemoveSpell(SPELL_HEROIC, false, false);
+            return;
+        }
+
+        if (victim && victim->GetLevel() < level + 3)
+            return;
+
+        maxLevel = std::min<uint32>(maxLevel, HEROIC_CHALLENGE_MAX_LEVEL);
+    }
+
+    // TortoiseWoW: the Boaring challenge gains kill experience only from boars.
+    if (HasChallenge(CHALLENGE_BOARING_MODE) && victim)
+    {
+        Creature const* pCreature = victim->ToCreature();
+        if (!pCreature || pCreature->GetCreatureInfo()->pet_family != CREATURE_FAMILY_BOAR)
+            return;
+    }
 
     // XP to money conversion processed in Player::RewardQuest
-    if (level >= sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+    if (level >= maxLevel)
         return;
 
     if (level >= TRIAL_MAX_LEVEL && GetSession()->HasTrialRestrictions())
@@ -3248,11 +3377,11 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     uint32 nextLvlXP = GetUInt32Value(PLAYER_NEXT_LEVEL_XP);
     uint32 newXP = curXP + xp + restedBonusXP;
 
-    while (newXP >= nextLvlXP && level < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+    while (newXP >= nextLvlXP && level < maxLevel)
     {
         newXP -= nextLvlXP;
 
-        if (level < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+        if (level < maxLevel)
             GiveLevel(level + 1);
 
         level = GetLevel();
@@ -3336,6 +3465,8 @@ void Player::GiveLevel(uint32 level)
 
         sWorld.SendGMText(LANG_GM_ANNOUNCE_COLOR, "LevelUpAlert", message.str().c_str());
     }
+
+    RewardChallengesAtLevel(level);
 
     // leave lower level bg queue on levelup
     for (int queueSlot = 0; queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES; ++queueSlot)
@@ -5640,6 +5771,9 @@ void Player::UpdateCombatSkills(Unit const* pVictim, WeaponAttackType attType, b
         else // Weapon
         {
             uint32 weapon_skill_gain = sWorld.getConfig(CONFIG_UINT32_SKILL_GAIN_WEAPON);
+            // TortoiseWoW: the Exhaustion challenge doubles weapon skill gains.
+            if (HasChallenge(CHALLENGE_EXHAUSTION_MODE))
+                weapon_skill_gain *= 2;
             Item* tmpitem = GetWeaponForAttack(attType, true, true);
 
             switch (attType)
@@ -6434,12 +6568,20 @@ void Player::CheckAreaExploreAndOutdoor()
                 else
                     xp = uint32(sObjectMgr.GetBaseXP(p->AreaLevel) * explorationRate);
 
+                // TortoiseWoW: War Mode gains 20% more.
+                if (HasChallenge(CHALLENGE_WAR_MODE))
+                    xp = xp + uint32(xp * 0.2f);
+
                 // TortoiseWoW: below level 16 no exploration experience in areas above level 20
                 if (GetLevel() < 16 && p->AreaLevel > 20)
                 {
                     xp = 0;
                     GetSession()->SendNotification("Your level is too low to earn exploration experience in this area.");
                 }
+
+                // TortoiseWoW: the Heroic challenge gains none from exploration.
+                if (HasChallenge(CHALLENGE_HEROIC))
+                    xp = 0;
 
                 GiveXP(xp, nullptr);
             }
@@ -10103,6 +10245,33 @@ InventoryResult Player::CanEquipItem(uint8 slot, uint16& dest, ItemPrototype con
             if (IsInCombat() && pProto->Class == ITEM_CLASS_WEAPON && m_weaponChangeTimer != 0)
                 return EQUIP_ERR_CANT_DO_RIGHT_NOW;         // maybe exist better err
 
+            // TortoiseWoW: below level 60 the Craftmaster challenge equips only
+            // items it crafted itself (tabards excepted).
+            if (HasChallenge(CHALLENGE_CRAFTMASTER) && GetLevel() < PLAYER_MAX_LEVEL &&
+                pProto->InventoryType != INVTYPE_TABARD &&
+                (!pItem || pItem->GetGuidValue(ITEM_FIELD_CREATOR) != GetObjectGuid()))
+            {
+                GetSession()->SendNotification("You can only equip items you crafted yourself in the Traveling Craftmaster challenge.");
+                return EQUIP_ERR_CANT_DO_RIGHT_NOW;
+            }
+
+            // TortoiseWoW: below level 60 the Vagrant challenge equips only poor
+            // and common items without a permanent enchantment.
+            if (HasChallenge(CHALLENGE_VAGRANT_MODE) && GetLevel() < PLAYER_MAX_LEVEL)
+            {
+                if (pProto->Quality > ITEM_QUALITY_NORMAL)
+                {
+                    GetSession()->SendNotification("You can only equip items of poor and common quality in the Vagrant's Endeavor challenge.");
+                    return EQUIP_ERR_CANT_DO_RIGHT_NOW;
+                }
+
+                if (pItem && pItem->GetEnchantmentId(PERM_ENCHANTMENT_SLOT) > 0)
+                {
+                    GetSession()->SendNotification("You cannot equip enchanted items while participating in a Vagrant's Endeavor challenge.");
+                    return EQUIP_ERR_CANT_DO_RIGHT_NOW;
+                }
+            }
+
             // Check is possibly not in vanilla.
             //if (IsNonMeleeSpellCasted(false, true, true))
             //    return EQUIP_ERR_CANT_DO_RIGHT_NOW;
@@ -13550,7 +13719,17 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
     q_status.m_reward_choice = pQuest->RewChoiceItemId[reward];
 
     // Used for client inform but rewarded only in case not max level
-    uint32 xp = uint32(pQuest->XPValue(GetLevel()) * sWorld.getConfig(CONFIG_FLOAT_RATE_XP_QUEST));
+    uint32 xp = pQuest->XPValue(GetLevel());
+
+    // TortoiseWoW: the Heroic challenge gains quest experience only from quests
+    // at least three levels higher, Turtle Mode ignores the rate and War Mode
+    // gains 20% more.
+    if (HasChallenge(CHALLENGE_HEROIC) && (GetLevel() >= HEROIC_CHALLENGE_MAX_LEVEL || GetQuestLevelForPlayer(pQuest) < GetLevel() + 3))
+        xp = 0;
+    if (!HasChallenge(CHALLENGE_SLOW_AND_STEADY))
+        xp = uint32(xp * sWorld.getConfig(CONFIG_FLOAT_RATE_XP_QUEST));
+    if (HasChallenge(CHALLENGE_WAR_MODE))
+        xp = uint32(xp * 1.2f);
 
     if (GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
         GiveXP(xp , nullptr);
@@ -18271,6 +18450,10 @@ void Player::RemovePetitionsAndSigns(ObjectGuid guid, uint32 exceptPetitionId)
 
 void Player::SetRestBonus(float restBonusNew)
 {
+    // TortoiseWoW: the Exhaustion challenge never rests.
+    if (HasChallenge(CHALLENGE_EXHAUSTION_MODE))
+        restBonusNew = 0;
+
     // Commented out because in vanilla sniffs players have rested XP at 60!
     //if (GetLevel() >= sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
     //    restBonusNew = 0;
