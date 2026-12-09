@@ -26,6 +26,8 @@
 #include "HardcodedEvents.h"
 #include "World.h"
 #include "CreatureGroups.h"
+#include "BattleGround.h"
+#include "Group.h"
 
 char const* conditionSourceToStr[] =
 {
@@ -114,6 +116,20 @@ uint8 const ConditionTargetsInternal[] =
 
 // Starts from 4th element so that -3 will return first element.
 uint8 const* ConditionTargets = &ConditionTargetsInternal[3];
+
+// What params a condition type needs, TortoiseWoW's types included.
+static uint8 GetConditionTargets(int32 condition)
+{
+    switch (condition)
+    {
+        case CONDITION_BG_EVENT_ACTIVE: return CONDITION_REQ_MAP_OR_WORLDOBJECT;
+        case CONDITION_STAND_STATE:     return CONDITION_REQ_TARGET_UNIT;
+        case CONDITION_LUNATIC:         return CONDITION_REQ_TARGET_PLAYER;
+    }
+    if (condition < CONDITION_NOT || condition > CONDITION_AREA_EXPLORED)
+        return CONDITION_REQ_NONE;
+    return ConditionTargets[condition];
+}
 
 // Checks if player meets the condition
 bool ConditionEntry::Meets(WorldObject const* target, Map const* map, WorldObject const* source, ConditionSource conditionSourceType) const
@@ -669,6 +685,47 @@ bool inline ConditionEntry::Evaluate(WorldObject const* target, Map const* map, 
             uint32 currFields = target->GetUInt32Value(PLAYER_EXPLORED_ZONES_1 + offset);
             return (currFields & val) != 0;
         }
+        case CONDITION_BG_EVENT_ACTIVE:
+        {
+            if (!map)
+                map = target ? target->GetMap() : source->GetMap();
+
+            if (!map->IsBattleGround())
+                return false;
+
+            BattleGround const* pBg = static_cast<BattleGroundMap const*>(map)->GetBG();
+            return pBg && pBg->IsActiveEvent(m_value1, m_value2);
+        }
+        case CONDITION_STAND_STATE:
+        {
+            return static_cast<Unit const*>(target)->GetStandState() == m_value1;
+        }
+        case CONDITION_LUNATIC:
+        {
+            Player const* pPlayer = target->ToPlayer();
+            if (!pPlayer->HasChallenge(CHALLENGE_LUNATIC))
+                return false;
+
+            if (m_value1 != 1)
+                return true;
+
+            Group const* pGroup = pPlayer->GetGroup();
+            if (!pGroup)
+                return true;
+
+            WorldObject const* pRewardSource = source ? source : target;
+            for (GroupReference* itr = const_cast<Group*>(pGroup)->GetFirstMember(); itr != nullptr; itr = itr->next())
+            {
+                Player const* pMember = itr->getSource();
+                if (!pMember || !pMember->IsInWorld() || !pMember->IsAtGroupRewardDistance(pRewardSource))
+                    continue;
+
+                if (!pMember->HasChallenge(CHALLENGE_LUNATIC))
+                    return false;
+            }
+
+            return true;
+        }
     }
     return false;
 }
@@ -676,7 +733,7 @@ bool inline ConditionEntry::Evaluate(WorldObject const* target, Map const* map, 
 // Which params must be provided to a Condition
 bool ConditionEntry::CheckParamRequirements(WorldObject const* target, Map const* map, WorldObject const* source) const
 {
-    switch (ConditionTargets[m_condition])
+    switch (GetConditionTargets(m_condition))
     {
         case CONDITION_REQ_NONE:
             return true;
@@ -886,6 +943,33 @@ bool ConditionEntry::IsValid()
                     DisableCondition();
                     return true;
                 }
+            }
+            break;
+        }
+        case CONDITION_BG_EVENT_ACTIVE:
+        {
+            if (m_value1 < 0 || m_value1 >= 255 || m_value2 < 0 || m_value2 >= 255)
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Battleground event condition (entry %u, type %i) has invalid event %i/%i, skipped", m_entry, m_condition, m_value1, m_value2);
+                return false;
+            }
+            break;
+        }
+        case CONDITION_STAND_STATE:
+        {
+            if (m_value1 < 0 || m_value1 >= MAX_UNIT_STAND_STATE)
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Stand state condition (entry %u, type %i) has invalid stand state %i, skipped", m_entry, m_condition, m_value1);
+                return false;
+            }
+            break;
+        }
+        case CONDITION_LUNATIC:
+        {
+            if (m_value1 < 0 || m_value1 > 1 || m_value2 || m_value3 || m_value4)
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Lunatic condition (entry %u, type %i) has invalid values, skipped", m_entry, m_condition);
+                return false;
             }
             break;
         }
@@ -1374,7 +1458,7 @@ bool ConditionEntry::CanBeUsedWithoutPlayer(uint32 entry)
         case CONDITION_OR:
             return CanBeUsedWithoutPlayer(condition->m_value1) && CanBeUsedWithoutPlayer(condition->m_value2);
         default:
-            if (ConditionTargets[condition->m_condition] != CONDITION_REQ_TARGET_PLAYER)
+            if (GetConditionTargets(condition->m_condition) != CONDITION_REQ_TARGET_PLAYER)
                 return true;
     }
     return false;

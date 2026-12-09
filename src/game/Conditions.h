@@ -260,6 +260,19 @@ enum ConditionType
     CONDITION_AREA_EXPLORED         = 59,                   // Checks if the player has explored the specified area.
                                                             // Requirement: Player Target
                                                             // Value1: area_id
+
+    // TortoiseWoW's own types (59-61 there), moved behind VMaNGOS's.
+    CONDITION_BG_EVENT_ACTIVE       = 120,                  // Checks if a battleground event is active.
+                                                            // Requirement: Map
+                                                            // Value1: event1
+                                                            // Value2: event2
+    CONDITION_STAND_STATE           = 121,                  // Checks the stand state of the target unit.
+                                                            // Requirement: Unit Target
+                                                            // Value1: stand_state
+    CONDITION_LUNATIC               = 122,                  // Checks the Lunatic leveling challenge.
+                                                            // Requirement: Player Target
+                                                            // Value1: 0 = target player, 1 = also every group member
+                                                            //         at reward distance
 };
 
 enum ConditionFlags
