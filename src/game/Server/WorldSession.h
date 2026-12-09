@@ -757,6 +757,8 @@ class WorldSession
         void SendWrongFactionNotice();
         void SendChatRestrictedNotice();
         void HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const& packet);
+        // The 1.18.1 client's addons: requests in guild chat addon messages
+        bool HandleTurtleAddonMessage(uint32 type, std::string const& msg);
         void HandleTextEmoteOpcode(WorldPackets::Misc::TextEmote const& packet);
         void HandleChatIgnoredOpcode(WorldPackets::Misc::ChatIgnored const& packet);
         uint32 ChatCooldown();

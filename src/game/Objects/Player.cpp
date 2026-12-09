@@ -1089,16 +1089,196 @@ SpellAuraHolder const* Player::GetMirrorTimerBuff(MirrorTimer::Type timer) const
 
 bool Player::IsCityProtector() const { return m_ExtraFlags & PLAYER_EXTRA_CITY_PROTECTOR; }
 
+// TortoiseWoW: the city protector titles are titles like any other, one per
+// race; holding one also mails the City Protector's Medallion.
 void Player::SetCityTitle()
 {
-    SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE, GetRace());
     m_ExtraFlags |= PLAYER_EXTRA_CITY_PROTECTOR;
+    AwardTitle(GetRace());
 }
 
 void Player::RemoveCityTitle()
 {
-    SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE, 0);
     m_ExtraFlags &= ~PLAYER_EXTRA_CITY_PROTECTOR;
+    RemoveTitle(GetRace());
+}
+
+void Player::_LoadTitles(std::unique_ptr<QueryResult> result)
+{
+    //                                                   0        1
+    // SetPQuery(PLAYER_LOGIN_QUERY_TITLES, "SELECT `title`, `active` FROM `character_titles` WHERE `guid` = '%u'", GUID_LOPART(m_guid));
+
+    m_titles.clear();
+    m_activeTitle = TITLE_NONE;
+
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const title = fields[0].GetUInt32();
+            if (title == TITLE_NONE || title >= TITLE_MAX_LIMIT)
+                continue;
+
+            m_titles.insert(uint8(title));
+            if (fields[1].GetBool())
+                m_activeTitle = uint8(title);
+        }
+        while (result->NextRow());
+    }
+
+    SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE, m_activeTitle);
+}
+
+bool Player::HasEarnedTitle(uint8 title) const
+{
+    if (HasTitle(title))
+        return false;
+
+    switch (title)
+    {
+        case TITLE_SULFURON_CHAMPION:
+            return HasItemCount(17182, 1, true);                    // Sulfuras, Hand of Ragnaros
+        case TITLE_SCARAB_LORD:
+            return HasSpell(26656);                                 // Black Qiraji Battle Tank
+        case TITLE_STORMWIELDER:
+            return HasItemCount(19019, 1, true);                    // Thunderfury
+        case TITLE_GUARDIAN_OF_TIRISFAL:                            // Atiesh, one per class
+            return HasItemCount(22589, 1, true) || HasItemCount(22630, 1, true) ||
+                   HasItemCount(22631, 1, true) || HasItemCount(22632, 1, true);
+        case TITLE_LOREKEEPER:
+            return GetTotalQuestCount() >= LoreKeeperQuestRequirement;
+        case TITLE_SEEKER_OF_KNOWLEDGE:
+            return GetTotalQuestCount() >= SeekerQuestRequirement;
+        case TITLE_DIPLOMAT:
+            return GetReputationRank(576) == REP_EXALTED &&         // Timbermaw Hold
+                   GetReputationRank(609) == REP_EXALTED &&         // Cenarion Circle
+                   GetReputationRank(59) == REP_EXALTED;            // Thorium Brotherhood
+        case TITLE_CRAZY_CAT_LADY:
+        {
+            static constexpr uint32 catPets[] = { 10673, 10674, 10675, 10676, 10677, 10678, 10679, 15648, 49513, 30152, 49503 };
+            for (uint32 spell : catPets)
+                if (!HasSpell(spell))
+                    return false;
+            return true;
+        }
+        case TITLE_GRAND_FROGUS:
+        {
+            // Turtle leaves out the Pink Frog (57206).
+            static constexpr uint32 frogPets[] = { 10701, 10703, 10702, 10704, 23811, 57200, 57201, 57202, 57203, 57204, 57205, 57207, 57208 };
+            for (uint32 spell : frogPets)
+                if (!HasSpell(spell))
+                    return false;
+            return true;
+        }
+        case TITLE_BLOODTHIRSTY:
+            return GetHonorMgr().GetStoredHK() >= 250000;
+        default:
+            // The challenge titles come with the challenges, the cartographer with its areas.
+            return false;
+    }
+}
+
+// The titles a character qualifies for without an event that awards them,
+// checked at login like Turtle does.
+void Player::CheckEarnedTitles()
+{
+    for (uint8 title = TITLE_NONE + 1; title < TITLE_MAX_LIMIT; ++title)
+        if (HasEarnedTitle(title))
+            AwardTitle(title);
+
+    if (GetRace() < TITLE_BLOOD_RING_CHAMPION && HasTitle(GetRace()))
+        MailCityProtectorMedallion();
+}
+
+void Player::AwardTitle(uint8 title)
+{
+    if (title == TITLE_NONE || title >= TITLE_MAX_LIMIT || HasTitle(title))
+        return;
+
+    m_titles.insert(title);
+    CharacterDatabase.PExecute("REPLACE INTO `character_titles` (`guid`, `title`, `active`) VALUES ('%u', '%u', 0)", GetGUIDLow(), title);
+    SendAddonMessage("TWT_TITLES", "newTitle:" + std::to_string(title));
+
+    // The first title is put on at once.
+    if (m_titles.size() == 1)
+        ChangeTitle(title);
+    else
+        SendEarnedTitles();
+}
+
+void Player::RemoveTitle(uint8 title)
+{
+    if (title == TITLE_NONE || !HasTitle(title))
+        return;
+
+    m_titles.erase(title);
+    CharacterDatabase.PExecute("DELETE FROM `character_titles` WHERE `guid` = '%u' AND `title` = '%u'", GetGUIDLow(), title);
+
+    if (m_activeTitle == title)
+        ChangeTitle(TITLE_NONE);
+    else
+        SendEarnedTitles();
+}
+
+void Player::ChangeTitle(uint8 title)
+{
+    if (!HasTitle(title))
+        ChatHandler(this).SendSysMessage("You have not earned that title.");
+    else
+    {
+        SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE, title);
+        m_activeTitle = title;
+        CharacterDatabase.PExecute("UPDATE `character_titles` SET `active` = (`title` = '%u') WHERE `guid` = '%u'", title, GetGUIDLow());
+    }
+
+    SendEarnedTitles();
+}
+
+// "TW_AVAILABLE_TITLES:0:<none active>;<title>:<active>;..."
+void Player::SendEarnedTitles()
+{
+    std::string text = "TW_AVAILABLE_TITLES:0:";
+    text += m_activeTitle == TITLE_NONE ? "1" : "0";
+    for (uint8 title : m_titles)
+        text += ";" + std::to_string(title) + ":" + (m_activeTitle == title ? "1" : "0");
+
+    SendAddonMessage("TWT_TITLES", text);
+}
+
+void Player::MailCityProtectorMedallion()
+{
+    uint32 const medallion = 50056;                                 // City Protector's Medallion
+    if (HasItemCount(medallion, 1, true))
+        return;
+
+    Item* item = Item::CreateItem(medallion, 1, GetObjectGuid());
+    if (!item)
+        return;
+    item->SaveToDB();
+
+    MailDraft("City Protector", "Defend the weak, protect both young and old, never desert your friends. Give justice to all, be fearless in battle and always ready to defend the right.")
+        .AddItem(item)
+        .SendMailTo(this, MailSender(MAIL_CREATURE, uint32(4968), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+}
+
+uint32 Player::GetTotalQuestCount() const
+{
+    return std::count_if(mQuestStatus.begin(), mQuestStatus.end(), [](QuestStatusMap::value_type const& value)
+    {
+        return value.second.uState != QUEST_DELETED && value.second.m_rewarded;
+    });
+}
+
+void Player::SendAddonMessage(std::string const& prefix, std::string const& message, Player const* from)
+{
+    if (!from)
+        from = this;
+
+    WorldPacket data;
+    ChatHandler::BuildChatPacket(data, CHAT_MSG_GUILD, (prefix + "\t" + message).c_str(), LANG_ADDON, GetChatTag(),
+                                 from->GetObjectGuid(), from->GetName());
+    GetSession()->SendPacket(&data);
 }
 
 AutoAttackCheckResult Player::CanAutoAttackTarget(Unit const* pVictim) const
@@ -4491,6 +4671,7 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             CharacterDatabase.PExecute("DELETE FROM `character_skills` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_forgotten_skills` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_variables` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_titles` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell_cooldown` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_stats` WHERE `guid` = '%u'", lowGuid);
@@ -10604,6 +10785,9 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
         return pItem2;
     }
 
+    if (pItem->GetEntry() == 17182)                         // Sulfuras, Hand of Ragnaros
+        AwardTitle(TITLE_SULFURON_CHAMPION);
+
     return pItem;
 }
 
@@ -13462,6 +13646,19 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
                 if (!HasAura(itr->second->spellId, EFFECT_INDEX_0))
                     CastSpell(this, itr->second->spellId, true);
     }
+
+    // TortoiseWoW's quest titles
+    if (questId == 7787)                                    // Rise, Thunderfury!
+        AwardTitle(TITLE_STORMWIELDER);
+    if (questId == 9270 || questId == 9269 || questId == 9271 || questId == 9257) // Atiesh
+        AwardTitle(TITLE_GUARDIAN_OF_TIRISFAL);
+    if (HasEarnedTitle(TITLE_LOREKEEPER))
+        AwardTitle(TITLE_LOREKEEPER);
+    if (HasEarnedTitle(TITLE_SEEKER_OF_KNOWLEDGE))
+    {
+        AwardTitle(TITLE_SEEKER_OF_KNOWLEDGE);
+        sWorld.SendWorldText(50305, GetName());
+    }
 }
 
 void Player::FailQuest(uint32 questId)
@@ -14860,6 +15057,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     SetWorldMask(fields[55].GetUInt32());
 
     m_xpGain = fields[58].GetBool();
+    m_ignoreTitles = fields[59].GetBool();
 
     // overwrite some data fields
     SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_RACE, fields[3].GetUInt8()); // race
@@ -15379,8 +15577,13 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     if (extraflags & PLAYER_EXTRA_WHISP_RESTRICTION)
         SetWhisperRestriction(true);
 
+    _LoadTitles(holder->TakeResult(PLAYER_LOGIN_QUERY_TITLES));
+
+    // The weekly city protector holds the title of their race until the next maintenance.
     if ((extraflags & PLAYER_EXTRA_CITY_PROTECTOR) && sWorld.getConfig(CONFIG_BOOL_ENABLE_CITY_PROTECTOR))
         SetCityTitle();
+    else if (GetRace() < TITLE_BLOOD_RING_CHAMPION && HasTitle(GetRace()))
+        RemoveTitle(GetRace());
 
     sBattleGroundMgr.PlayerLoggedIn(this); // Add to BG queue if needed
     CreatePacketBroadcaster();
@@ -16613,7 +16816,7 @@ void Player::SaveToDB(bool online, bool force)
                               "`extra_flags`, `stable_slots`, `zone`, `death_expire_time`,"
                               "`honor_rank_points`, `honor_highest_rank`, `honor_standing`, `honor_last_week_hk`, `honor_last_week_cp`, `honor_stored_hk`, `honor_stored_dk`, "
                               "`watched_faction`, `drunk`, `health`, `power1`, `power2`, `power3`, `power4`, `power5`, "
-                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`) "
+                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`, `ignore_titles`) "
                               "VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, "
                                "?, ?, ?, ?, ?, "
@@ -16622,7 +16825,7 @@ void Player::SaveToDB(bool online, bool force)
                               "?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, ?, "
-                              "?, ?, ?, ?, ?)");
+                              "?, ?, ?, ?, ?, ?)");
 
     uberInsert.addUInt32(GetGUIDLow());
     uberInsert.addUInt32(GetSession()->GetAccountId());
@@ -16742,6 +16945,7 @@ void Player::SaveToDB(bool online, bool force)
     uberInsert.addUInt32(GetWorldMask());
     uberInsert.addUInt64(uint64(m_createTime));
     uberInsert.addUInt8(m_xpGain ? 1 : 0);
+    uberInsert.addUInt8(m_ignoreTitles ? 1 : 0);
     uberInsert.Execute();
 
     _SaveBGData();

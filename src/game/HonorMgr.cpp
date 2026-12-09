@@ -958,18 +958,21 @@ void HonorMgr::Update()
 
     // HIGHEST RANK
     m_owner->SetByteValue(PLAYER_FIELD_BYTES, PLAYER_FIELD_BYTES_OFFSET_HIGHEST_HONOR_RANK, m_highestRank.rank);
-    // RANK (Patent)
-    m_owner->SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_HONOR_RANK, m_rank.rank);
+    // RANK (Patent). TortoiseWoW: a character can pay to hide it (and its bar).
+    if (!m_owner->IsIgnoringTitles())
+    {
+        m_owner->SetByteValue(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_HONOR_RANK, m_rank.rank);
 
 // World of Warcraft Client Patch 1.6.0 (2005-07-12)
 // - There is now a progress bar on the Honor tab of your character window that displays how close you are to your next rank.
 #if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_6_1
-    uint32 honorBar = uint32(m_rankPoints >= 0.0f ? m_rankPoints : -1 * m_rankPoints);
-    honorBar = uint8(((honorBar - m_rank.minRP) / (m_rank.maxRP - m_rank.minRP)) * (m_rank.positive ? 255 : -255));
+        uint32 honorBar = uint32(m_rankPoints >= 0.0f ? m_rankPoints : -1 * m_rankPoints);
+        honorBar = uint8(((honorBar - m_rank.minRP) / (m_rank.maxRP - m_rank.minRP)) * (m_rank.positive ? 255 : -255));
 
-    // PLAYER_FIELD_HONOR_BAR
-    m_owner->SetByteValue(PLAYER_FIELD_BYTES2, PLAYER_FIELD_BYTES_2_OFFSET_HONOR_RANK_BAR, honorBar);
+        // PLAYER_FIELD_HONOR_BAR
+        m_owner->SetByteValue(PLAYER_FIELD_BYTES2, PLAYER_FIELD_BYTES_2_OFFSET_HONOR_RANK_BAR, honorBar);
 #endif
+    }
 
     // TODAY
     m_owner->SetUInt16Value(PLAYER_FIELD_SESSION_KILLS, 0, todayHK);

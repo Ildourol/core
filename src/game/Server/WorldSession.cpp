@@ -318,7 +318,13 @@ void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
     {
         auto const* chatMessage = dynamic_cast<WorldPackets::Chat::ChatMessage const*>(packet.get());
         MANGOS_ASSERT(chatMessage); // Should never happen if it's coming from `QueueBinaryPacket`
-        processingStrategy = GetChatPacketProcessingType(chatMessage->type);
+        // TortoiseWoW: addon messages are requests to the server (guild bank,
+        // shop, transmog, ...) that change the player and look at the map,
+        // which the async thread must not do.
+        if (chatMessage->lang == LANG_ADDON)
+            processingStrategy = PACKET_PROCESS_WORLD;
+        else
+            processingStrategy = GetChatPacketProcessingType(chatMessage->type);
     }
 
     if (processingStrategy >= PACKET_PROCESS_MAX_TYPE)

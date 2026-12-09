@@ -516,7 +516,8 @@ Anticrash.Rearm.Timer = 60000
 #
 #    PvP.CityProtector
 #        Whether to assign City Protector titles on honor update or not.
-#        Default: 0
+#        TortoiseWoW always assigns them (one title per race, see the titles).
+#        Default: 1
 #
 #    Progression.AccuratePetStatistics
 #        Whether to allow Blizzlike pet statistic (damage, speed, resists) progression.
@@ -563,7 +564,7 @@ PvP.AccuratePurchaseRequirements = 1
 PvP.AccurateTimeline = 1
 PvP.AccurateRewards = 1
 PvP.DishonorableKills = 1
-PvP.CityProtector = 0
+PvP.CityProtector = 1
 
 Progression.RestoreDeletedItems = 1
 Progression.AccuratePetStatistics = 1

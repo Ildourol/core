@@ -238,6 +238,7 @@ set (SCRIPTS_SRCS
     world/go_scripts.cpp
     world/npc_j_eevee.cpp
     world/npcs_special.cpp
+    world/npcs_turtle.cpp
     world/totems.cpp
     world/scourge_invasion.cpp
     world/scourge_invasion.h

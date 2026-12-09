@@ -239,6 +239,12 @@ bool ReputationMgr::SetReputation(FactionEntry const* factionEntry, int32 standi
         // only this faction gets reported to client, even if it has no own visible standing
         SendState(&faction->second);
     }
+
+    // TortoiseWoW: Timbermaw Hold, Cenarion Circle and Thorium Brotherhood exalted
+    if ((factionEntry->ID == 576 || factionEntry->ID == 609 || factionEntry->ID == 59) &&
+        m_player->HasEarnedTitle(TITLE_DIPLOMAT))
+        m_player->AwardTitle(TITLE_DIPLOMAT);
+
     return res;
 }
 

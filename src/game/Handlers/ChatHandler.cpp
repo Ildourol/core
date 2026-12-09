@@ -167,6 +167,10 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         // Disabled addon channel?
         if (!sWorld.getConfig(CONFIG_BOOL_ADDON_CHANNEL))
             return;
+
+        // A request to the server from one of the 1.18.1 client's addons.
+        if (_player && HandleTurtleAddonMessage(packet.type, packet.message))
+            return;
     }
     // LANG_ADDON should not be changed nor be affected by flood control
     else
@@ -761,6 +765,42 @@ void WorldSession::HandleChatIgnoredOpcode(WorldPackets::Misc::ChatIgnored const
     WorldPacket data;
     ChatHandler::BuildChatPacket(data, CHAT_MSG_IGNORED, _player->GetName(), LANG_UNIVERSAL, CHAT_TAG_NONE, _player->GetObjectGuid());
     player->GetSession()->SendPacket(&data);
+}
+
+// Whether an addon message "<prefix>\t<request>" has this prefix. Only the
+// prefix names the addon: the request of another one may hold any of the names.
+static bool HasAddonPrefix(std::string const& msg, char const* prefix)
+{
+    size_t const length = strlen(prefix);
+    return msg.compare(0, length, prefix) == 0 && (msg.size() == length || msg[length] == '\t');
+}
+
+// The 1.18.1 client's addons talk to the server with addon messages
+// "<prefix>\t<request>"; the answers go back the same way
+// (Player::SendAddonMessage). Each system handles its own prefix.
+bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
+{
+    if (msg.empty())
+        return false;
+
+    if (HasAddonPrefix(msg, "TW_TITLES"))
+    {
+        // "ChangeTitle:<id>" puts on an earned title, "Titles:List" asks for the list.
+        std::string::size_type const pos = msg.find("ChangeTitle:");
+        if (pos != std::string::npos)
+        {
+            char const* digits = msg.c_str() + pos + strlen("ChangeTitle:");
+            char* end = nullptr;
+            unsigned long const title = strtoul(digits, &end, 10);
+            if (end != digits && title < TITLE_MAX_LIMIT)
+                _player->ChangeTitle(uint8(title));
+        }
+        else if (msg.find("Titles:List") != std::string::npos)
+            _player->SendEarnedTitles();
+        return true;
+    }
+
+    return false;
 }
 
 void WorldSession::SendPlayerNotFoundNotice(std::string const& name)

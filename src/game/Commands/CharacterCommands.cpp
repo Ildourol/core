@@ -92,6 +92,30 @@ bool ChatHandler::HandleModifyXpRateCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: .modify title <id> gives the selected player a title, a negative id takes it.
+bool ChatHandler::HandleModifyTitleCommand(char* args)
+{
+    Player* pPlayer = GetSelectedPlayer();
+    if (!pPlayer)
+    {
+        SendSysMessage(LANG_NO_CHAR_SELECTED);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    int32 title;
+    if (!ExtractInt32(&args, title) || title == 0 || std::abs(title) >= TITLE_MAX_LIMIT)
+        return false;
+
+    if (title > 0)
+        pPlayer->AwardTitle(uint8(title));
+    else
+        pPlayer->RemoveTitle(uint8(-title));
+
+    PSendSysMessage("%s has title %u: %s", pPlayer->GetName(), uint32(std::abs(title)), pPlayer->HasTitle(uint8(std::abs(title))) ? "yes" : "no");
+    return true;
+}
+
 // TortoiseWoW: any player can turn their own experience gain off and on again.
 bool ChatHandler::HandleXPCommand(char* args)
 {

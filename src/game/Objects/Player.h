@@ -351,7 +351,7 @@ enum PlayerBytes2Offsets
 enum PlayerBytes3Offsets
 {
     PLAYER_BYTES_3_OFFSET_GENDER_AND_INEBRIATION = 0, // uint16, 1 bit for gender, rest for drunk state
-    PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE   = 2, // race id
+    PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE   = 2, // race id; TortoiseWoW: the active title (PlayerTitles)
     PLAYER_BYTES_3_OFFSET_HONOR_RANK             = 3
 };
 
@@ -632,6 +632,7 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_BATTLEGROUND_DATA,
     PLAYER_LOGIN_QUERY_FORGOTTEN_SKILLS,
     PLAYER_LOGIN_QUERY_VARIABLES,
+    PLAYER_LOGIN_QUERY_TITLES,
 
     MAX_PLAYER_LOGIN_QUERY
 };
@@ -647,6 +648,83 @@ enum class PlayerVariables : uint32
     OriginalSkinByte        = 5,
     PendingChallengeMask    = 6,
 };
+
+// TortoiseWoW's titles. The client shows the active one from
+// PLAYER_BYTES_3_OFFSET_CITY_PROTECTOR_TITLE and gets the list through the
+// TW_TITLES addon messages. 1 to 10 are the city protector titles, one per
+// race id.
+enum PlayerTitles : uint8
+{
+    TITLE_NONE                              = 0,
+    TITLE_PROTECTOR_OF_STORMWIND            = 1,
+    TITLE_OVERLORD_OF_ORGRIMMAR             = 2,
+    TITLE_THANE_OF_IRONFORGE                = 3,
+    TITLE_HIGH_SENTINEL_OF_DARNASSUS        = 4,
+    TITLE_DEATHLORD_OF_THE_UNDERCITY        = 5,
+    TITLE_CHIEFTAN_OF_THUNDERBLUFF          = 6,
+    TITLE_VOODOO_BOSS_OF_SENJIN             = 7,
+    TITLE_AVENGER_OF_GNOMEREGAN             = 8,
+    TITLE_BRUISER_OF_MUDSPROCKET            = 9,
+    TITLE_AVENGER_OF_QUELTHALAS             = 10,
+    TITLE_BLOOD_RING_CHAMPION               = 11,
+    TITLE_DEVELOPER                         = 12,
+    TITLE_EVERLOOK_BROADCASTING_DJ          = 13,
+    TITLE_THE_NEWS_ANCHOR_ORC               = 14,
+    TITLE_SCARAB_LORD                       = 15,
+    TITLE_CONQUEROR_OF_NAXXRAMAS            = 16,
+    TITLE_CARTOGRAPHER                      = 17,
+    TITLE_STILL_ALIVE                       = 18,
+    TITLE_ACTIVISION_BLIZZARD_SPY           = 19,
+    TITLE_CONQUEROR_OF_THE_FLAMES           = 20,
+    TITLE_CONQUEROR_OF_THE_DRAGONS          = 21,
+    TITLE_CONQUEROR_OF_THE_QIRAJI           = 22,
+    TITLE_CONQUEROR_OF_THE_SCOURGE          = 23,
+    TITLE_ASCENDED_CHAMPION                 = 24,
+    TITLE_CONQUEROR_OF_DESOLATION           = 25,
+    TITLE_BANE_OF_THE_NATHREZIM             = 26,
+    TITLE_THE_JOLLY                         = 27,
+    TITLE_ELUNES_CHOSEN                     = 28,
+    TITLE_CRAFTMASTER                       = 29,
+    TITLE_THE_WEE_WARLORD                   = 30,
+    TITLE_PINT_SIZED_POLITICIAN             = 31,
+    TITLE_ARENAS_SMALLEST_SMASHER           = 32,
+    TITLE_LAZY_PEONS_FOREMAN                = 33,
+    TITLE_HERO_OF_GOLDSHIRE                 = 34,
+    TITLE_PET_ROCK_STAR                     = 35,
+    TITLE_FISHLAYER                         = 36,
+    TITLE_THE_ADDONS_ARCHITECT              = 37,
+    TITLE_AZEROTHS_MOST_UNLUCKY_TOURIST     = 38,
+    TITLE_THE_HEROIC                        = 39,
+    TITLE_SWINE_SLAYER                      = 40, // also "the Hambringer"
+    TITLE_GUARDIAN_OF_THE_FLAME             = 41,
+    TITLE_SEEKER_OF_KNOWLEDGE               = 42,
+    TITLE_GRAND_FROGUS                      = 43,
+    TITLE_THE_WANDERER                      = 44,
+    TITLE_BREWMASTER                        = 45,
+    TITLE_CRAZY_CAT_LADY                    = 46,
+    TITLE_BLOODTHIRSTY                      = 47,
+    TITLE_STORMWIELDER                      = 48,
+    TITLE_SULFURON_CHAMPION                 = 49,
+    TITLE_GUARDIAN_OF_TIRISFAL              = 50,
+    TITLE_BANE_OF_THE_SCARLET_CRUSADE       = 51,
+    TITLE_IMMORTAL                          = 52,
+    TITLE_LOCAL_DRUNK                       = 53,
+    TITLE_THE_ITSY_BITSY_HERO               = 54,
+    TITLE_BLACKWINGS_BANE                   = 55,
+    TITLE_DRAGONSLAYER                      = 56,
+    TITLE_CHAMPION_OF_THE_SHIFTING_SANDS    = 57,
+    TITLE_CHAMPION_OF_THE_FROZEN_CITADEL    = 58,
+    TITLE_LOREKEEPER                        = 63,
+    TITLE_DIPLOMAT                          = 64,
+    TITLE_GODSLAYER_OF_HAKKAR               = 65,
+    TITLE_DESTROYER_OF_DREAMS               = 66,
+    TITLE_HERO_OF_AZEROTH                   = 67,
+    TITLE_MAX_LIMIT                         = 68
+};
+
+// Rewarded quests for the Lorekeeper and Seeker of Knowledge titles.
+constexpr uint32 LoreKeeperQuestRequirement = 1700;
+constexpr uint32 SeekerQuestRequirement = 2800;
 
 enum PlayerDelayedOperations
 {
@@ -1580,6 +1658,10 @@ class Player final: public Unit
         std::map<PlayerVariables, std::string> m_variables;
         void _LoadVariables(std::unique_ptr<QueryResult> result);
         void _SaveVariables();
+        std::set<uint8> m_titles;
+        uint8 m_activeTitle = TITLE_NONE;
+        bool m_ignoreTitles = false;
+        void _LoadTitles(std::unique_ptr<QueryResult> result);
     public:
         nonstd::optional<std::string> GetPlayerVariable(PlayerVariables variable) const
         {
@@ -2273,6 +2355,24 @@ class Player final: public Unit
         bool IsCityProtector() const;
         void SetCityTitle();
         void RemoveCityTitle();
+
+        // TortoiseWoW's titles
+        bool HasTitle(uint8 title) const { return title == TITLE_NONE || m_titles.find(title) != m_titles.end(); }
+        bool HasEarnedTitle(uint8 title) const;
+        void AwardTitle(uint8 title);
+        void RemoveTitle(uint8 title);
+        void ChangeTitle(uint8 title);
+        uint8 GetActiveTitle() const { return m_activeTitle; }
+        void SendEarnedTitles();
+        void CheckEarnedTitles();
+        void MailCityProtectorMedallion();
+        uint32 GetTotalQuestCount() const;
+        bool IsIgnoringTitles() const { return m_ignoreTitles; }
+        void SetIgnoringTitles(bool ignore) { m_ignoreTitles = ignore; }
+
+        // The 1.18.1 client's addons talk to the server through addon
+        // messages in guild chat: "<prefix>\t<message>", from this player or from another one.
+        void SendAddonMessage(std::string const& prefix, std::string const& message, Player const* from = nullptr);
 
         HonorMgr&       GetHonorMgr() { return m_honorMgr; }
         HonorMgr const& GetHonorMgr() const { return m_honorMgr; }
