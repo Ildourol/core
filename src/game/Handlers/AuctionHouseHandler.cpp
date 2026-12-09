@@ -40,6 +40,13 @@
 // void called when player click on auctioneer npc
 void WorldSession::HandleAuctionHelloOpcode(WorldPackets::AuctionHouse::AuctionHello const& packet)
 {
+    // TortoiseWoW
+    if (GetPlayer()->IsHardcore())
+    {
+        SendNotification("Hardcore characters can not trade, nor buy on Auction House.");
+        return;
+    }
+
     Creature* unit = GetPlayer()->GetNPCIfCanInteractWith(packet.auctioneerGuid, UNIT_NPC_FLAG_AUCTIONEER);
     if (!unit)
     {

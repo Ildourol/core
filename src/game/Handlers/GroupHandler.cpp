@@ -73,6 +73,15 @@ void WorldSession::HandleGroupInviteOpcode(WorldPackets::Group::GroupInvite cons
         return;
     }
 
+    // TortoiseWoW: hardcore characters group only with each other
+    auto const hardcoreResult = GetPlayer()->HandleHardcoreInteraction(player, true);
+    if (hardcoreResult != Player::HardcoreInteractionResult::Allowed)
+    {
+        SendPartyResult(PARTY_OP_INVITE, packet.memberName, ERR_BAD_PLAYER_NAME_S);
+        SendNotification("%s", Player::HardcoreResultToString(hardcoreResult));
+        return;
+    }
+
     // Can't group with
     if (!GetPlayer()->IsGameMaster() && !sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_GROUP) && GetPlayer()->GetTeam() != player->GetTeam())
     {
@@ -113,6 +122,14 @@ void WorldSession::HandleGroupInviteOpcode(WorldPackets::Group::GroupInvite cons
         if (group->IsFull())
         {
             SendPartyResult(PARTY_OP_INVITE, "", ERR_GROUP_FULL);
+            return;
+        }
+
+        // TortoiseWoW: hardcore characters group only with each other
+        if (!group->HandleHardcoreInteraction(player))
+        {
+            SendPartyResult(PARTY_OP_INVITE, packet.memberName, ERR_BAD_PLAYER_NAME_S);
+            SendNotification("You are able to group up only with other Hardcore characters as long as the difference between your levels isn't higher than 5.");
             return;
         }
     }
@@ -173,6 +190,13 @@ void WorldSession::HandleGroupAcceptOpcode(NullClientPacket const& /*packet*/)
     if (group->IsFull())
     {
         SendPartyResult(PARTY_OP_INVITE, "", ERR_GROUP_FULL);
+        return;
+    }
+
+    // TortoiseWoW: hardcore characters group only with each other
+    if (!group->HandleHardcoreInteraction(GetPlayer()))
+    {
+        SendNotification("You are able to group up only with other Hardcore characters as long as the difference between your levels isn't higher than 5.");
         return;
     }
 

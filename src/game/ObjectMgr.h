@@ -461,6 +461,7 @@ struct PlayerCacheData
     float fPosZ;
     float fOrientation;
     bool bInFlight;
+    uint8 uiHardcoreStatus = 0;                             // TortoiseWoW: HardcoreStatus
 };
 typedef std::map<uint32 /*guid*/, PlayerCacheData> PlayerCacheDataMap;
 

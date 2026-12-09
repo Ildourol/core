@@ -2428,6 +2428,14 @@ bool ChatHandler::HandleDamageCommand(char* args)
 
     uint32 damage = uint32(damage_int);
 
+    // TortoiseWoW
+    if (target->IsPlayer() && target->ToPlayer()->IsHardcore())
+    {
+        SendSysMessage("Cannot damage a Hardcore Character.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
     // flat melee damage without resistence/etc reduction
     if (!*args)
     {
@@ -2700,6 +2708,14 @@ bool ChatHandler::HandleDieHelper(Unit* target)
         if (HasLowerSecurity((Player*)target, ObjectGuid(), false))
             return false;
 
+        // TortoiseWoW
+        if (player->IsHardcore())
+        {
+            SendSysMessage("Cannot kill a Hardcore Character.");
+            SetSentErrorMessage(true);
+            return false;
+        }
+
         if (player->GetInvincibilityHpThreshold())
             player->SetCheatGod(false);
     }
@@ -2727,6 +2743,14 @@ bool ChatHandler::HandleFearCommand(char* args)
     if (!target)
     {
         SendSysMessage(LANG_SELECT_CHAR_OR_CREATURE);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    // TortoiseWoW
+    if (target->IsPlayer() && target->ToPlayer()->IsHardcore())
+    {
+        SendSysMessage("Cannot fear a Hardcore Character.");
         SetSentErrorMessage(true);
         return false;
     }

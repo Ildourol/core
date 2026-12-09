@@ -172,6 +172,10 @@ enum QuestSpecialFlags
     QUEST_SPECIAL_FLAG_SPEAKTO              = 0x010,        // Internal flag computed only
     QUEST_SPECIAL_FLAG_KILL_OR_CAST         = 0x020,        // Internal flag computed only
     QUEST_SPECIAL_FLAG_TIMED                = 0x040,        // Internal flag computed only
+
+    // TortoiseWoW, from the DB
+    QUEST_SPECIAL_FLAG_HARDCORE_ONLY        = 0x080,        // only hardcore characters may take it
+    QUEST_SPECIAL_FLAG_NOT_HARDCORE         = 0x400,        // hardcore characters may not take it
 };
 
 enum QuestMethod
@@ -183,7 +187,7 @@ enum QuestMethod
     QUEST_METHOD_LIMIT                      = 0x3,          // Highest Method entry DB should have
 };
 
-#define QUEST_SPECIAL_FLAG_DB_ALLOWED (QUEST_SPECIAL_FLAG_REPEATABLE | QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT | QUEST_SPECIAL_FLAG_DAILY)
+#define QUEST_SPECIAL_FLAG_DB_ALLOWED (QUEST_SPECIAL_FLAG_REPEATABLE | QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT | QUEST_SPECIAL_FLAG_DAILY | QUEST_SPECIAL_FLAG_HARDCORE_ONLY | QUEST_SPECIAL_FLAG_NOT_HARDCORE)
 
 struct QuestLocale
 {

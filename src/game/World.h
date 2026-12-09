@@ -751,6 +751,11 @@ class World
         void LoadConfigSettings(bool reload = false);
 
         void SendWorldText(int32 string_id, ...);
+        // TortoiseWoW: hardcore announcements, to players whose hardcore message
+        // level (`.hcmessages`, default defaultMinLevel) is at most level
+        void SendHardcoreWorldText(int32 string_id, uint32 level, uint32 defaultMinLevel, ...);
+        // TortoiseWoW: the hardcore characters' chat
+        void SendHardcoreMessage(WorldPacket const* packet, WorldSession* self);
         void SendWorldTextToBGAndQueue(int32 string_id, uint32 queuedPlayerLevel, uint32 queueType, ...);
         void SendBroadcastTextToWorld(uint32 textId, ObjectGuid senderGuid = ObjectGuid());
 

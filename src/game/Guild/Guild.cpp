@@ -522,6 +522,43 @@ void Guild::SetLeader(ObjectGuid guid)
     CharacterDatabase.PExecute("UPDATE `guild` SET `leader_guid`='%u' WHERE `guild_id`='%u'", guid.GetCounter(), m_Id);
 }
 
+// TortoiseWoW: the guild master's rank goes to the officer who has been in the
+// guild longest, as far as the event log goes back, else to the highest rank.
+bool Guild::PassLeadership()
+{
+    uint32 const leaderLowGuid = m_LeaderGuid.GetCounter();
+    MemberSlot* oldLeader = nullptr;
+    MemberSlot* best = nullptr;
+    for (auto& member : members)
+    {
+        if (member.first == leaderLowGuid)
+            oldLeader = &member.second;
+        else if (!best || best->RankId > member.second.RankId)
+            best = &member.second;
+    }
+
+    for (GuildEventLogEntry const& event : m_GuildEventLog)
+    {
+        if (event.eventType != GUILD_EVENT_LOG_INVITE_PLAYER || event.playerGuid2 == leaderLowGuid)
+            continue;
+
+        MemberSlot* slot = GetMemberSlot(ObjectGuid(HIGHGUID_PLAYER, event.playerGuid2));
+        if (slot && slot->RankId == GR_OFFICER)
+        {
+            best = slot;
+            break;
+        }
+    }
+
+    if (!oldLeader || !best)
+        return false;
+
+    SetLeader(best->guid);
+    oldLeader->ChangeRank(GR_OFFICER);
+    BroadcastEvent(GE_LEADER_CHANGED, oldLeader->Name.c_str(), best->Name.c_str());
+    return true;
+}
+
 /**
  * Remove character from guild
  *

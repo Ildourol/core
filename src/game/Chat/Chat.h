@@ -996,6 +996,9 @@ class ChatHandler
         bool HandleXPCommand(char* args);
         bool HandleModifyTitleCommand(char* args);
         bool HandleCartographerCommand(char* args);
+        bool HandleHCMessagesCommand(char* args);
+        bool HandleHCChatCommand(char* args);
+        bool HandleToggleInfernoCommand(char* args);
         bool HandleLevelUpCommand(char* args);
         bool HandleShowAreaCommand(char* args);
         bool HandleHideAreaCommand(char* args);

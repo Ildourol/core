@@ -1077,6 +1077,10 @@ void WorldSession::HandleMoverRelocation(Unit* pMover, MovementInfo& movementInf
 
     if (pMover->m_movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT))
     {
+        // TortoiseWoW: against fall damage from transport glitches
+        if (pPlayerMover && pPlayerMover->IsHardcore())
+            pPlayerMover->SetHCImmunityTimer(10);
+
         if (!pMover->GetTransport())
         {
             if (GenericTransport* transport = pMover->GetMap()->GetTransport(pMover->m_movementInfo.GetTransportGuid()))
@@ -1139,7 +1143,8 @@ void WorldSession::HandleMoverRelocation(Unit* pMover, MovementInfo& movementInf
             // NOTE: this is actually called many times while falling
             // even after the player has been teleported away
             // TODO: discard movement packets after the player is rooted
-            if (pPlayerMover->IsAlive())
+            // TortoiseWoW: a hardcore character is only taken to the graveyard
+            if (pPlayerMover->IsAlive() && !pPlayerMover->IsHardcore())
             {
                 if (pPlayerMover->InBattleGround())
                     pPlayerMover->EnvironmentalDamage(DAMAGE_FALL_TO_VOID, pPlayerMover->GetHealth());

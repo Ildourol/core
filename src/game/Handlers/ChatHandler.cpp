@@ -515,6 +515,19 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                 sWorld.LogChat(this, "Officer", packet.message.c_str(), nullptr, GetMasterPlayer()->GetGuildId());
             break;
         }
+        case CHAT_MSG_HARDCORE: // TortoiseWoW: hardcore characters' chat
+        {
+            if (!_player->IsHardcore() && !_player->IsHC60() && GetSecurity() <= SEC_PLAYER)
+            {
+                SendNotification("You must be Hardcore to join this channel.");
+                break;
+            }
+
+            WorldPacket data;
+            ChatHandler::BuildChatPacket(data, CHAT_MSG_HARDCORE, packet.message.c_str(), Language(packet.lang), _player->GetChatTag(), _player->GetObjectGuid(), _player->GetName());
+            sWorld.SendHardcoreMessage(&data, this);
+            break;
+        }
         case CHAT_MSG_RAID: // Master side: TODO
         {
             // if player is in battleground, he cannot say to battleground members by /ra

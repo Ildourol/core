@@ -29,6 +29,10 @@ int BasicAI::Permissible(Creature const* creature)
 
 bool BasicAI::IsProximityAggroAllowedFor(Unit* pTarget) const
 {
+    // TortoiseWoW: hardcore characters shortly after login, disconnect or a transport ride
+    if (pTarget->HasHCImmunity())
+        return false;
+
     if (m_creature->HasStaticFlag(CREATURE_STATIC_FLAG_ONLY_ATTACK_PVP_ENABLING) &&
         !pTarget->IsPvP() && pTarget->IsCharmerOrOwnerPlayerOrPlayerItself())
         return false;

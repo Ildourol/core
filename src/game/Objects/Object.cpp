@@ -3813,7 +3813,12 @@ bool WorldObject::IsValidAttackTarget(Unit const* target, bool checkAlive) const
             return true;
 
         if (playerAffectingTarget->IsPvP())
+        {
+            // TortoiseWoW: a hardcore character doesn't flag itself by accident
+            if (playerAffectingAttacker->IsHardcore() && !playerAffectingAttacker->IsPvP())
+                return false;
             return true;
+        }
 
         if ((playerAffectingAttacker->GetByteValue(UNIT_FIELD_BYTES_2, UNIT_BYTES_2_OFFSET_MISC_FLAGS) & UNIT_BYTE2_FLAG_FFA_PVP)
                 && (playerAffectingTarget->GetByteValue(UNIT_FIELD_BYTES_2, UNIT_BYTES_2_OFFSET_MISC_FLAGS) & UNIT_BYTE2_FLAG_FFA_PVP))

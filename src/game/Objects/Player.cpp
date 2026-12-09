@@ -66,6 +66,7 @@
 #include "SocialMgr.h"
 #include "TradeData.h"
 #include "Mail.h"
+#include "MasterPlayer.h"
 #include "WaypointMovementGenerator.h"
 #include "GMTicketMgr.h"
 #include "MasterPlayer.h"
@@ -715,6 +716,10 @@ uint32 Player::EnvironmentalDamage(EnvironmentalDamageType type, uint32 damage)
     if (!IsAlive() || IsGameMaster())
         return 0;
 
+    // TortoiseWoW: no environmental damage on a transport, nor during hardcore immunity
+    if (GetTransport() || HasHCImmunity())
+        return 0;
+
     // Absorb, resist some environmental damage type
     uint32 absorb = 0;
     int32 resist = 0;
@@ -985,9 +990,9 @@ bool Player::CheckMirrorTimerActivation(MirrorTimer::Type timer) const
     switch (timer)
     {
         case MirrorTimer::FATIGUE:
-            return (IsInHighSea() && !IsTaxiFlying() && !GetTransport());
+            return (IsInHighSea() && !IsTaxiFlying() && !GetTransport() && !HasHCImmunity());
         case MirrorTimer::BREATH:
-            return (IsUnderwater() && GetWaterBreathingInterval());
+            return (IsUnderwater() && GetWaterBreathingInterval() && !HasHCImmunity());
         case MirrorTimer::FEIGNDEATH:
             return (IsFeigningDeath());
         case MirrorTimer::ENVIRONMENTAL:
@@ -1289,6 +1294,298 @@ uint32 Player::GetChallengeSpell(Challenges challenge)
     return 0;
 }
 
+// TortoiseWoW's hardcore mode
+
+void Player::SetHardcoreStatus(uint8 status)
+{
+    m_hardcoreStatus = status;
+
+    if (PlayerCacheData* pCache = sObjectMgr.GetPlayerDataByGUID(GetGUIDLow()))
+        pCache->uiHardcoreStatus = status;
+}
+
+bool Player::HasHCImmunity() const
+{
+    if (!m_hardcoreImmunityTime)
+        return false;
+
+    if (m_hardcoreImmunityTime >= time(nullptr))
+        return true;
+
+    m_hardcoreImmunityTime = 0;
+    return false;
+}
+
+Player::HardcoreInteractionResult Player::HandleHardcoreInteraction(Player const* target, bool checkLevelDiff) const
+{
+    if (!IsHardcore() && !target->IsHardcore())
+        return HardcoreInteractionResult::Allowed;
+
+    if (!IsHardcore())
+        return HardcoreInteractionResult::NotHardcore;
+
+    if (!target->IsHardcore())
+        return HardcoreInteractionResult::TargetNotHardcore;
+
+    if (checkLevelDiff && std::abs(int32(GetLevel()) - int32(target->GetLevel())) > 5)
+        return HardcoreInteractionResult::LevelLimitExceeded;
+
+    return HardcoreInteractionResult::Allowed;
+}
+
+char const* Player::HardcoreResultToString(HardcoreInteractionResult result)
+{
+    switch (result)
+    {
+        case HardcoreInteractionResult::LevelLimitExceeded:
+            return "Level difference between you and player exceeds 5.";
+        case HardcoreInteractionResult::NotHardcore:
+            return "Player is a Hardcore character while you are not.";
+        case HardcoreInteractionResult::TargetNotHardcore:
+            return "You are a Hardcore character while player is not.";
+        default:
+            return "";
+    }
+}
+
+// Starts hardcore mode: the character loses its money, its items (equipped
+// ones worth up to a silver, the hearthstone and quivers' ammunition stay),
+// its received mail and its group, and gets the title Still Alive.
+bool Player::SetupHardcoreMode()
+{
+    if (IsHardcore())
+        return false;
+
+    SetHardcoreStatus(HARDCORE_MODE_STATUS_ALIVE);
+
+    if (Group* group = GetGroup())
+    {
+        group->RemoveAllInvites();
+        group->RemoveMember(GetObjectGuid(), GROUP_LEAVE);
+    }
+
+    if (GetTradeData())
+        TradeCancel(true);
+
+    SetMoney(0);
+
+    for (uint8 i = EQUIPMENT_SLOT_START; i < EQUIPMENT_SLOT_END; ++i)
+    {
+        if (Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+        {
+            if (pItem->GetProto()->SellPrice > 1 * SILVER)
+                DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+            else
+            {
+                pItem->ClearEnchantment(TEMP_ENCHANTMENT_SLOT, true);
+                pItem->ClearEnchantment(PERM_ENCHANTMENT_SLOT, true);
+            }
+        }
+    }
+
+    for (uint8 i = INVENTORY_SLOT_ITEM_START; i < INVENTORY_SLOT_ITEM_END; ++i)
+        if (Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+            if (pItem->GetEntry() != 6948)                  // Hearthstone
+                DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+
+    for (uint8 i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END; ++i)
+    {
+        Item* pBagItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
+        if (!pBagItem)
+            continue;
+
+        bool const isQuiver = pBagItem->GetProto()->Class == ITEM_CLASS_QUIVER;
+        Bag* pBag = static_cast<Bag*>(pBagItem);
+        for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+            if (Item* pItem = pBag->GetItemByPos(j))
+                if (!isQuiver || pItem->GetProto()->Class != ITEM_CLASS_PROJECTILE)
+                    DestroyItem(i, j, true);
+
+        if (!isQuiver)
+            DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+    }
+
+    for (uint8 i = BANK_SLOT_ITEM_START; i < BANK_SLOT_ITEM_END; ++i)
+        if (GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+            DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+
+    for (uint8 i = BANK_SLOT_BAG_START; i < BANK_SLOT_BAG_END; ++i)
+    {
+        Item* pBagItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
+        if (!pBagItem)
+            continue;
+
+        Bag* pBag = static_cast<Bag*>(pBagItem);
+        for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+            if (pBag->GetItemByPos(j))
+                DestroyItem(i, j, true);
+        DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+    }
+
+    for (uint32 i = BUYBACK_SLOT_START; i < BUYBACK_SLOT_END; ++i)
+        RemoveItemFromBuyBackSlot(i, true);
+
+    // received mail, except Turtle's hardcore letters (sender 51550)
+    if (MasterPlayer* pMaster = GetSession()->GetMasterPlayer())
+    {
+        for (auto itr = pMaster->GetMailBegin(); itr != pMaster->GetMailEnd(); ++itr)
+        {
+            Mail* pMail = *itr;
+            if (pMail->state == MAIL_STATE_DELETED || (pMail->messageType == MAIL_CREATURE && pMail->sender == 51550))
+                continue;
+            pMail->state = MAIL_STATE_DELETED;
+        }
+        pMaster->MarkMailsUpdated();
+    }
+
+    sLog.Player(GetSession(), LOG_CHAR, LOG_LVL_MINIMAL, "%s turned on Hardcore mode.", GetGuidStr().c_str());
+
+    AwardTitle(TITLE_STILL_ALIVE);
+    ChangeTitle(TITLE_STILL_ALIVE);
+    ScheduleHardcoreItemSave();
+    return true;
+}
+
+void Player::HandleHardcoreDeath()
+{
+    SetHardcoreStatus(HARDCORE_MODE_STATUS_DEAD);
+    // Written at once, not with the next save: the death is announced and
+    // recorded now, and a crash before the save would bring the character back.
+    CharacterDatabase.PExecute("UPDATE `characters` SET `mortality_status` = %u WHERE `guid` = %u", uint32(HARDCORE_MODE_STATUS_DEAD), GetGUIDLow());
+    PlayDirectMusic(1171, this);
+    GetSession()->SendNotification("YOU HAVE DIED.\nYou will be disconnected in 300 seconds.");
+    ChatHandler(this).SendSysMessage("YOU HAVE DIED.\nYou will be disconnected in 300 seconds.");
+
+    sLog.Player(GetSession(), LOG_CHAR, LOG_LVL_MINIMAL, "Hardcore character %s died at %f %f %f map %u, level %u",
+        GetGuidStr().c_str(), GetPositionX(), GetPositionY(), GetPositionZ(), GetMapId(), GetLevel());
+
+    // On the world thread: the guild's next leader may be on another map.
+    if (GetGuildId())
+    {
+        sWorld.GetMessager().AddMessage([guildId = GetGuildId(), guid = GetObjectGuid()](World* /*world*/)
+        {
+            if (Guild* pGuild = sGuildMgr.GetGuildById(guildId))
+                if (pGuild->GetLeaderGuid() == guid)
+                    pGuild->PassLeadership();
+        });
+    }
+
+    BuildPlayerRepop();
+    m_hardcoreKickTimer = 300 * IN_MILLISECONDS;
+}
+
+// "A tragedy has occurred. Hardcore character %s (level %u) %s." for everyone
+// whose hardcore message level (default 40) is reached; Inferno deaths go to GMs.
+void Player::AnnounceHardcoreDeath(Unit const* pKiller)
+{
+    if (GetLevel() < 10)
+        return;
+
+    Unit const* attacker = pKiller ? pKiller->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+    if (!attacker)
+        attacker = pKiller;
+
+    std::ostringstream deathReason;
+    if (IsHC60())
+        deathReason << "A tragedy has occured. Inferno character " << GetName() << " (level " << GetLevel() << ") ";
+
+    if (attacker && attacker != this)
+    {
+        deathReason << "has fallen ";
+        if (attacker->IsPlayer())
+            deathReason << "in PvP ";
+        deathReason << "to " << attacker->GetName() << " (level " << attacker->GetLevel() << ")";
+    }
+    else if (IsMirrorTimerActive(MirrorTimer::BREATH))
+        deathReason << "has drowned";
+    else if (IsMirrorTimerActive(MirrorTimer::ENVIRONMENTAL))
+        deathReason << "has burned to death";
+    else if (IsMirrorTimerActive(MirrorTimer::FATIGUE))
+        deathReason << "has died from exhaustion";
+    else
+        deathReason << "died of natural causes";
+
+    if (AreaEntry const* pArea = AreaEntry::GetById(GetCachedAreaId()))
+        deathReason << " in " << pArea->Name;
+
+    if (IsHC60())
+    {
+        deathReason << ". They laughed in the face of death, but have learnt that death always has the last laugh.";
+        sWorld.SendGMText(LANG_GM_ANNOUNCE_COLOR, "Inferno", deathReason.str().c_str());
+    }
+    else
+        sWorld.SendHardcoreWorldText(50300, GetLevel(), 40, GetName(), GetLevel(), deathReason.str().c_str());
+}
+
+void Player::LogHardcoreDeath() const
+{
+    uint32 attackerEntry = 0;
+    if (!GetAttackers().empty())
+        if (Creature const* pAttacker = (*GetAttackers().begin())->ToCreature())
+            attackerEntry = pAttacker->GetEntry();
+
+    CharacterDatabase.PExecute("REPLACE INTO `hardcore_deaths` (`guid`, `race`, `class`, `level`, `attacker_entry`, `position_x`, `position_y`, `position_z`, `map`) "
+        "VALUES (%u, %u, %u, %u, %u, %f, %f, %f, %u)", GetGUIDLow(), GetRace(), GetClass(), GetLevel(), attackerEntry,
+        GetPositionX(), GetPositionY(), GetPositionZ(), GetMapId());
+}
+
+void Player::HandleHardcoreLevelUp(uint32 level)
+{
+    // Turtle's quick fix for 'Stay awhile and listen...', the quest that starts hardcore mode
+    if (level >= 2)
+        RemoveQuest(80388);
+
+    if (!IsHardcore())
+        return;
+
+    if (level == PLAYER_MAX_LEVEL)
+    {
+        if (IsHC60())
+        {
+            sWorld.SendGMText(LANG_GM_ANNOUNCE_COLOR, "Inferno",
+                (std::string(GetName()) + " has laughed in the face of death in the Hardcore challenge. " + GetName() + " has begun the Inferno Challenge!").c_str());
+            return;
+        }
+
+        sWorld.SendWorldText(50302, GetName(), GetName());
+        SetHardcoreStatus(HARDCORE_MODE_STATUS_IMMORTAL);
+        if (HasTitle(TITLE_STILL_ALIVE))
+            RemoveTitle(TITLE_STILL_ALIVE);
+        AwardTitle(TITLE_IMMORTAL);
+        ChangeTitle(TITLE_IMMORTAL);
+        MailChallengeReward(80189, "Lockbox of the Immortal Soul",
+            "Greetings, hero! Like you I undertook the same journey you have. I weathered the greatest dangers and foes without ever losing consciousness or falling to the brink of death.\n\n"
+            "Now I stand immortal, just as you do. I have reached the peak of my power!\n\n"
+            "To celebrate your ascension in the ranks of immortality, I have attached a tabard that only we can wear.\n\n"
+            " Wear it with pride and continue to avoid death! If you continue on this path, we shall meet one day.");
+        return;
+    }
+
+    if (level == 20 || level == 30 || level == 40 || level == 50)
+        sWorld.SendHardcoreWorldText(50301, level, 35, GetName(), level);
+
+    CheckInfernoInvite();
+}
+
+// Hardcore characters between 55 and 59 get the letter that starts the
+// Inferno attunement, once.
+void Player::CheckInfernoInvite()
+{
+    if (GetLevel() < 55 || GetLevel() >= PLAYER_MAX_LEVEL || !IsHardcore() || HasCustomFlag(CUSTOM_PLAYER_FLAG_HC_SENT_INFERNO_INVITE))
+        return;
+
+    Item* item = Item::CreateItem(61457, 1, GetObjectGuid());
+    if (!item)
+        return;
+    item->SaveToDB();
+
+    MailDraft("A Mysterious Missive", "This quest is the beginning of the Inferno Mode attunement.\n\nCompletion of this chain will result in PERMANENT hardcore gameplay, even upon reaching level 60.")
+        .AddItem(item)
+        .SendMailTo(this, MailSender(MAIL_CREATURE, uint32(81030), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+
+    SetCustomFlag(CUSTOM_PLAYER_FLAG_HC_SENT_INFERNO_INVITE);
+}
+
 // Turtle Mode loses a share of the level's experience on death.
 void Player::GiveNegativeXP(uint32 percent, Unit const* victim)
 {
@@ -1421,6 +1718,29 @@ void Player::Update(uint32 update_diff, uint32 p_time)
     UpdatePvPFlagTimer(update_diff);
 
     UpdatePvPContestedFlagTimer(update_diff);
+
+    // TortoiseWoW: a dead hardcore character is logged out after a while; a
+    // fresh hardcore character's inventory is saved soon after the setup.
+    if (m_hardcoreStatus == HARDCORE_MODE_STATUS_DEAD && m_hardcoreKickTimer)
+    {
+        if (update_diff >= m_hardcoreKickTimer)
+        {
+            m_hardcoreKickTimer = 0;
+            GetSession()->LogoutRequest(time(nullptr) - 20);
+            return;
+        }
+        m_hardcoreKickTimer -= update_diff;
+    }
+    if (m_hardcoreSaveItemsTimer && IsHardcore())
+    {
+        if (update_diff >= m_hardcoreSaveItemsTimer)
+        {
+            m_hardcoreSaveItemsTimer = 0;
+            _SaveInventory();
+        }
+        else
+            m_hardcoreSaveItemsTimer -= update_diff;
+    }
 
     // Delay delete duel
     if (m_duel && m_duel->finished)
@@ -1698,6 +2018,9 @@ void Player::OnDisconnected()
 
         if (GetCurrentCinematicEntry() != 0)
             CinematicEnd();
+
+        if (IsHardcore())
+            SetHCImmunityTimer(20);
     }
 
     // Player should be leave from channels
@@ -1986,6 +2309,9 @@ bool Player::BuildEnumData(const std::unique_ptr<QueryResult>& result, WorldPack
     *pData << uint32(fields[16].GetUInt32());              // guild id
 
     uint32 charFlags = fields[17].GetUInt32();
+    // TortoiseWoW: a dead hardcore character shows as locked
+    if (fields[23].GetUInt8() == HARDCORE_MODE_STATUS_DEAD)
+        charFlags |= CHARACTER_FLAG_LOCKED_FOR_TRANSFER;
     *pData << uint32(charFlags);                           // character flags
 
     // First login
@@ -3329,6 +3655,10 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     if (!IsAlive())
         return;
 
+    // TortoiseWoW: hardcore characters gain no experience in battlegrounds.
+    if (IsHardcoreInBattleGround())
+        return;
+
     // TortoiseWoW: the Brewmaster challenge gains experience only while smashed.
     if (HasChallenge(CHALLENGE_BREWMASTER) && GetDrunkenstateByValue(GetDrunkValue()) != DRUNKEN_SMASHED)
         return;
@@ -3467,6 +3797,7 @@ void Player::GiveLevel(uint32 level)
     }
 
     RewardChallengesAtLevel(level);
+    HandleHardcoreLevelUp(level);
 
     // leave lower level bg queue on levelup
     for (int queueSlot = 0; queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES; ++queueSlot)
@@ -4944,6 +5275,18 @@ void Player::BuildPlayerRepop()
 
     ApplyGhostForm();
 
+    // TortoiseWoW: a hardcore character leaves no corpse and stays where it died.
+    if (IsHardcore())
+    {
+        SetHealth(1);
+        SetRooted(true);
+        RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SKINNABLE);
+        InterruptSpellsCastedOnMe(false, true);
+        m_deathTimer = 0;
+        SetDeathState(DEAD);
+        return;
+    }
+
     // the player cannot have a corpse already, only bones which are not returned by GetCorpse
     Corpse* corpse;
     if (corpse = GetCorpse())
@@ -4986,8 +5329,12 @@ void Player::BuildPlayerRepop()
     SetDeathState(DEAD);
 }
 
-void Player::ResurrectPlayer(float restore_percent, bool applySickness)
+void Player::ResurrectPlayer(float restore_percent, bool applySickness, bool forceHardcore)
 {
+    // TortoiseWoW: a hardcore character has only one life.
+    if (IsHardcore() && !forceHardcore)
+        return;
+
     // Interrupt resurrect spells
     InterruptSpellsCastedOnMe(false, true);
 
@@ -5049,11 +5396,15 @@ void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 
 void Player::KillPlayer()
 {
+    bool const justDied = m_deathState == JUST_DIED;
     SetDeathState(CORPSE);
     //SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_IN_PVP);
 
     SetUInt32Value(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_NONE);
-    ApplyModByteFlag(PLAYER_FIELD_BYTES, PLAYER_FIELD_BYTES_OFFSET_FLAGS, PLAYER_FIELD_BYTE_RELEASE_TIMER, !sMapStorage.LookupEntry<MapEntry>(GetMapId())->Instanceable());
+    if (IsHardcore())
+        ApplyModByteFlag(PLAYER_FIELD_BYTES, PLAYER_FIELD_BYTES_OFFSET_FLAGS, PLAYER_FIELD_BYTE_NO_RELEASE_WINDOW, true);
+    else
+        ApplyModByteFlag(PLAYER_FIELD_BYTES, PLAYER_FIELD_BYTES_OFFSET_FLAGS, PLAYER_FIELD_BYTE_RELEASE_TIMER, !sMapStorage.LookupEntry<MapEntry>(GetMapId())->Instanceable());
 
     // 6 minutes until repop at graveyard
     m_deathTimer = CORPSE_REPOP_TIME;
@@ -5065,6 +5416,13 @@ void Player::KillPlayer()
 
     // update visibility
     UpdateObjectVisibility();
+
+    if (justDied)
+    {
+        ++m_totalDeaths;
+        if (IsHardcore() && m_hardcoreStatus != HARDCORE_MODE_STATUS_DEAD)
+            HandleHardcoreDeath();
+    }
 }
 
 Corpse* Player::CreateCorpse()
@@ -13147,7 +13505,26 @@ bool Player::CanTakeQuest(Quest const* pQuest, bool msg, bool skipStatusCheck /*
            SatisfyQuestPreviousQuest(pQuest, msg) && SatisfyQuestTimed(pQuest, msg) &&
            SatisfyQuestNextChain(pQuest, msg) && SatisfyQuestPrevChain(pQuest, msg) &&
            SatisfyQuestBreadcrumbQuest(pQuest, msg) && SatisfyQuestDependentBreadcrumbQuests(pQuest, msg) &&
-           pQuest->IsActive();
+           SatisfyQuestHardcore(pQuest, msg) && pQuest->IsActive();
+}
+
+bool Player::SatisfyQuestHardcore(Quest const* qInfo, bool msg) const
+{
+    if (qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_HARDCORE_ONLY) && !IsHardcore())
+    {
+        if (msg)
+            GetSession()->SendNotification("You are not Hardcore.");
+        return false;
+    }
+
+    if (qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_NOT_HARDCORE) && IsHardcore())
+    {
+        if (msg)
+            GetSession()->SendNotification("Hardcore characters cannot complete this quest.");
+        return false;
+    }
+
+    return true;
 }
 
 bool Player::CanAddQuest(Quest const* pQuest, bool msg) const
@@ -13443,8 +13820,8 @@ void Player::AddQuest(Quest const* pQuest, Object* questGiver)
     else
         questStatusData.m_timer = 0;
 
-    // Set PvP flag for PvP quests
-    if (pQuest->GetType() == QUEST_TYPE_PVP)
+    // Set PvP flag for PvP quests (TortoiseWoW: not for hardcore characters)
+    if (pQuest->GetType() == QUEST_TYPE_PVP && !IsHardcore())
         UpdatePvP(true, true);
 
     SetQuestSlot(log_slot, questId, qtime);
@@ -13725,6 +14102,8 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
     // at least three levels higher, Turtle Mode ignores the rate and War Mode
     // gains 20% more.
     if (HasChallenge(CHALLENGE_HEROIC) && (GetLevel() >= HEROIC_CHALLENGE_MAX_LEVEL || GetQuestLevelForPlayer(pQuest) < GetLevel() + 3))
+        xp = 0;
+    if (IsHardcoreInBattleGround())
         xp = 0;
     if (!HasChallenge(CHALLENGE_SLOW_AND_STEADY))
         xp = uint32(xp * sWorld.getConfig(CONFIG_FLOAT_RATE_XP_QUEST));
@@ -15254,6 +15633,9 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
 
     m_xpGain = fields[58].GetBool();
     m_ignoreTitles = fields[59].GetBool();
+    m_hardcoreStatus = fields[60].GetUInt8();
+    m_totalDeaths = fields[61].GetUInt32();
+    m_customFlags = fields[62].GetUInt32();
 
     // overwrite some data fields
     SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_RACE, fields[3].GetUInt8()); // race
@@ -17012,7 +17394,7 @@ void Player::SaveToDB(bool online, bool force)
                               "`extra_flags`, `stable_slots`, `zone`, `death_expire_time`,"
                               "`honor_rank_points`, `honor_highest_rank`, `honor_standing`, `honor_last_week_hk`, `honor_last_week_cp`, `honor_stored_hk`, `honor_stored_dk`, "
                               "`watched_faction`, `drunk`, `health`, `power1`, `power2`, `power3`, `power4`, `power5`, "
-                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`, `ignore_titles`) "
+                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`, `ignore_titles`, `mortality_status`, `total_deaths`, `custom_flags`) "
                               "VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, "
                                "?, ?, ?, ?, ?, "
@@ -17021,7 +17403,7 @@ void Player::SaveToDB(bool online, bool force)
                               "?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, ?, "
-                              "?, ?, ?, ?, ?, ?)");
+                              "?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
     uberInsert.addUInt32(GetGUIDLow());
     uberInsert.addUInt32(GetSession()->GetAccountId());
@@ -17142,6 +17524,9 @@ void Player::SaveToDB(bool online, bool force)
     uberInsert.addUInt64(uint64(m_createTime));
     uberInsert.addUInt8(m_xpGain ? 1 : 0);
     uberInsert.addUInt8(m_ignoreTitles ? 1 : 0);
+    uberInsert.addUInt8(m_hardcoreStatus);
+    uberInsert.addUInt32(m_totalDeaths);
+    uberInsert.addUInt32(m_customFlags);
     uberInsert.Execute();
 
     _SaveBGData();
@@ -21368,6 +21753,14 @@ void Player::_LoadVariables(std::unique_ptr<QueryResult> result)
         m_variables[static_cast<PlayerVariables>(fields[0].GetUInt32())] = fields[1].GetCppString();
     }
     while (result->NextRow());
+
+    UpdateHardcoreMessageLevel();
+}
+
+void Player::UpdateHardcoreMessageLevel()
+{
+    auto const itr = m_variables.find(PlayerVariables::HardcoreMessageLevel);
+    m_hardcoreMessageLevel = itr == m_variables.end() ? -1 : int32(std::strtoul(itr->second.c_str(), nullptr, 10));
 }
 
 void Player::_SaveVariables()
@@ -21592,6 +21985,10 @@ void Player::HandleFall(MovementInfo const& movementInfo)
                 // Prevent fall damage from being more than the player maximum health
                 if (damage > GetMaxHealth())
                     damage = GetMaxHealth();
+
+                // TortoiseWoW: a tenth for hardcore characters
+                if (IsHardcore())
+                    damage /= 10;
 
                 EnvironmentalDamage(DAMAGE_FALL, damage);
             }

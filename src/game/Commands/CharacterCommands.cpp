@@ -176,6 +176,55 @@ bool ChatHandler::HandleXPCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: from which level on hardcore announcements are shown (in steps of ten).
+bool ChatHandler::HandleHCMessagesCommand(char* args)
+{
+    int32 minLevel = -1;
+    if (!*args || !ExtractInt32(&args, minLevel))
+    {
+        SendSysMessage("Syntax: .hcmessages <minlevel>");
+        return false;
+    }
+
+    if (minLevel > 100 || minLevel <= 0)
+    {
+        SendSysMessage("Enter a valid level.");
+        return false;
+    }
+
+    minLevel = std::max(1, minLevel / 10 * 10);
+
+    PSendSysMessage("Minimum level for Hardcore messages is now: %d", minLevel);
+    m_session->GetPlayer()->SetPlayerVariable(PlayerVariables::HardcoreMessageLevel, std::to_string(minLevel));
+    return true;
+}
+
+// TortoiseWoW: the hardcore chat on or off.
+bool ChatHandler::HandleHCChatCommand(char* /*args*/)
+{
+    Player* pPlayer = m_session->GetPlayer();
+    pPlayer->SetHCChat(!pPlayer->IsHCChat());
+    PSendSysMessage("HC Chat is now %s", pPlayer->IsHCChat() ? "on" : "off");
+    return true;
+}
+
+// TortoiseWoW: Inferno mode on or off for the selected player.
+bool ChatHandler::HandleToggleInfernoCommand(char* /*args*/)
+{
+    Player* pPlayer = GetSelectedPlayer();
+    if (!pPlayer)
+    {
+        SendSysMessage(LANG_NO_CHAR_SELECTED);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    bool const isInferno = pPlayer->IsHC60();
+    pPlayer->SetHardcoreStatus(isInferno ? (pPlayer->GetLevel() == PLAYER_MAX_LEVEL ? HARDCORE_MODE_STATUS_IMMORTAL : HARDCORE_MODE_STATUS_ALIVE) : HARDCORE_MODE_STATUS_HC60);
+    PSendSysMessage("Inferno mode is now %s", isInferno ? "OFF" : "ON");
+    return true;
+}
+
 bool ChatHandler::HandleCheatFlyCommand(char* args)
 {
     bool value;

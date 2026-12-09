@@ -153,6 +153,38 @@ bool GossipSelect_glyph_master(Player* pPlayer, Creature* pCreature, uint32 /*ui
     return true;
 }
 
+/*
+ * npc_mysterious_stranger (81030): his quest "Stay awhile and listen..."
+ * (80388) starts hardcore mode.
+ */
+
+enum
+{
+    QUEST_STAY_AWHILE_AND_LISTEN = 80388,
+};
+
+bool QuestAccept_npc_mysterious_stranger(Player* pPlayer, Creature* pQuestGiver, Quest const* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_STAY_AWHILE_AND_LISTEN)
+    {
+        pQuestGiver->HandleEmote(EMOTE_ONESHOT_LAUGH);
+        pQuestGiver->MonsterSay("What would misery, frustration, and pain bring you? Fame? Glory?", LANG_UNIVERSAL, pPlayer);
+        ChatHandler(pPlayer).SendSysMessage("If you complete this quest you will become mortal. In this mode you only have one life and can only trade and group up with other mortal players. Your bag, bank and mail items will be destroyed.");
+    }
+    return false;
+}
+
+bool QuestRewarded_npc_mysterious_stranger(Player* pPlayer, Creature* pQuestGiver, Quest const* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_STAY_AWHILE_AND_LISTEN)
+    {
+        pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
+        pQuestGiver->MonsterSay("You are aware this won't be easy, now go and stay safe on your journey.", LANG_UNIVERSAL, pPlayer);
+        return pPlayer->SetupHardcoreMode();
+    }
+    return false;
+}
+
 void AddSC_turtle_npcs()
 {
     Script* newscript;
@@ -167,5 +199,11 @@ void AddSC_turtle_npcs()
     newscript->Name = "glyph_master";
     newscript->pGossipHello = &GossipHello_glyph_master;
     newscript->pGossipSelect = &GossipSelect_glyph_master;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_mysterious_stranger";
+    newscript->pQuestAcceptNPC = &QuestAccept_npc_mysterious_stranger;
+    newscript->pQuestRewardedNPC = &QuestRewarded_npc_mysterious_stranger;
     newscript->RegisterSelf();
 }

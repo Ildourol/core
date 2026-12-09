@@ -40,6 +40,7 @@
 #include "PlayerTaxi.h"
 #include "MirrorTimer.h"
 
+#include <atomic>
 #include <string>
 #include <utility>
 #include <vector>
@@ -686,6 +687,27 @@ enum ChallengeSpells
 // The Heroic challenge stops leveling here.
 #define HEROIC_CHALLENGE_MAX_LEVEL 58
 
+// TortoiseWoW: `characters`.`mortality_status`
+enum HardcoreStatus : uint8
+{
+    HARDCORE_MODE_STATUS_NONE     = 0,
+    HARDCORE_MODE_STATUS_ALIVE    = 1,
+    HARDCORE_MODE_STATUS_IMMORTAL = 2,                      // reached 60 without dying
+    HARDCORE_MODE_STATUS_DEAD     = 3,
+    HARDCORE_MODE_STATUS_HC60     = 4,                      // Inferno: hardcore for good, also at 60
+};
+
+inline bool IsHardcoreStatus(uint8 status)
+{
+    return status == HARDCORE_MODE_STATUS_ALIVE || status == HARDCORE_MODE_STATUS_DEAD || status == HARDCORE_MODE_STATUS_HC60;
+}
+
+// TortoiseWoW: `characters`.`custom_flags` (Turtle's customFlags values)
+enum CustomPlayerFlags : uint32
+{
+    CUSTOM_PLAYER_FLAG_HC_SENT_INFERNO_INVITE = 0x02,
+};
+
 enum PlayerTitles : uint8
 {
     TITLE_NONE                              = 0,
@@ -1272,6 +1294,7 @@ class Player final: public Unit
         bool SatisfyQuestExclusiveGroup(Quest const* qInfo, bool msg) const;
         bool SatisfyQuestNextChain(Quest const* qInfo, bool msg) const;
         bool SatisfyQuestPrevChain(Quest const* qInfo, bool msg) const;
+        bool SatisfyQuestHardcore(Quest const* qInfo, bool msg) const;
         bool TakeOrReplaceQuestStartItems(uint32 questId, bool msg, bool giveQuestStartItem);
         bool GetQuestRewardStatus(uint32 questId) const;
         QuestStatusData const* GetQuestStatusData(uint32 questId) const;
@@ -1597,6 +1620,7 @@ class Player final: public Unit
         void SetXPGain(bool value) { m_xpGain = value; }
         void GiveXP(uint32 xp, Unit const* victim);
         void GiveNegativeXP(uint32 percent, Unit const* victim);
+        bool IsHardcoreInBattleGround() const { return IsHardcore() && InBattleGround(); }
         static uint32 GetChallengeSpell(Challenges challenge);
         bool HasChallenge(Challenges challenge) const { uint32 spellId = GetChallengeSpell(challenge); return spellId && HasSpell(spellId); }
         void GiveLevel(uint32 level);
@@ -1698,6 +1722,18 @@ class Player final: public Unit
         uint8 m_activeTitle = TITLE_NONE;
         bool m_ignoreTitles = false;
         void _LoadTitles(std::unique_ptr<QueryResult> result);
+        uint8 m_hardcoreStatus = HARDCORE_MODE_STATUS_NONE;
+        uint32 m_totalDeaths = 0;
+        uint32 m_customFlags = 0;
+        uint32 m_hardcoreKickTimer = 0;
+        uint32 m_hardcoreSaveItemsTimer = 0;
+        mutable time_t m_hardcoreImmunityTime = 0;
+        // A copy of the HardcoreMessageLevel variable, negative while it is
+        // unset. Hardcore announcements go out on the map thread of the
+        // player they are about and ask every other player for it, and
+        // m_variables belongs to its owner's thread.
+        std::atomic<int32> m_hardcoreMessageLevel{-1};
+        void UpdateHardcoreMessageLevel();
     public:
         nonstd::optional<std::string> GetPlayerVariable(PlayerVariables variable) const
         {
@@ -1706,7 +1742,18 @@ class Player final: public Unit
                 return nonstd::nullopt;
             return itr->second;
         }
-        void SetPlayerVariable(PlayerVariables variable, std::string value) { m_variables[variable] = std::move(value); }
+        void SetPlayerVariable(PlayerVariables variable, std::string value)
+        {
+            m_variables[variable] = std::move(value);
+            if (variable == PlayerVariables::HardcoreMessageLevel)
+                UpdateHardcoreMessageLevel();
+        }
+        // From which level of the character concerned this player sees hardcore announcements. Safe from any thread.
+        uint32 GetHardcoreMessageLevel(uint32 defaultLevel) const
+        {
+            int32 const level = m_hardcoreMessageLevel.load();
+            return level < 0 ? defaultLevel : uint32(level);
+        }
     public:
         uint32 GetFreePrimaryProfessionPoints() const { return GetUInt32Value(PLAYER_CHARACTER_POINTS2); }
         void SetFreePrimaryProfessions(uint16 profs) { SetUInt32Value(PLAYER_CHARACTER_POINTS2, profs); }
@@ -2251,7 +2298,7 @@ class Player final: public Unit
         void SetResurrectionSpellId(uint32 resurrectionSpellId) { m_resurrectionSpellId = resurrectionSpellId; }
 #endif
         uint32 SelectResurrectionSpellId() const;
-        void ResurrectPlayer(float restore_percent, bool applySickness = false);
+        void ResurrectPlayer(float restore_percent, bool applySickness = false, bool forceHardcore = false);
         void BuildPlayerRepop();
         void RepopAtGraveyard();
         void ApplyGhostForm();
@@ -2408,6 +2455,36 @@ class Player final: public Unit
         bool HasAllZonesExplored() const;
         bool IsIgnoringTitles() const { return m_ignoreTitles; }
         void SetIgnoringTitles(bool ignore) { m_ignoreTitles = ignore; }
+
+        // TortoiseWoW's hardcore mode
+        enum class HardcoreInteractionResult
+        {
+            Allowed = 1,
+            NotHardcore,
+            TargetNotHardcore,
+            LevelLimitExceeded
+        };
+        uint8 GetHardcoreStatus() const { return m_hardcoreStatus; }
+        void SetHardcoreStatus(uint8 status);
+        bool IsHardcore() const { return IsHardcoreStatus(m_hardcoreStatus); }
+        bool IsHC60() const { return m_hardcoreStatus == HARDCORE_MODE_STATUS_HC60; }
+        bool SetupHardcoreMode();
+        void HandleHardcoreLevelUp(uint32 level);
+        void HandleHardcoreDeath();
+        void AnnounceHardcoreDeath(Unit const* pKiller);
+        void LogHardcoreDeath() const;
+        void CheckInfernoInvite();
+        HardcoreInteractionResult HandleHardcoreInteraction(Player const* target, bool checkLevelDiff) const;
+        static char const* HardcoreResultToString(HardcoreInteractionResult result);
+        bool HasHCImmunity() const final;
+        void SetHCImmunityTimer(uint32 secs) { m_hardcoreImmunityTime = time(nullptr) + secs; }
+        void ScheduleHardcoreItemSave() { if (!m_hardcoreSaveItemsTimer) m_hardcoreSaveItemsTimer = 1 * IN_MILLISECONDS; }
+        uint32 GetTotalDeaths() const { return m_totalDeaths; }
+        bool HasCustomFlag(CustomPlayerFlags flag) const { return (m_customFlags & flag) == flag; }
+        void SetCustomFlag(CustomPlayerFlags flag) { m_customFlags |= flag; }
+        bool IsHCChat() const { return !(m_ExtraFlags & PLAYER_EXTRA_DISABLE_HC_CHAT); }
+        void SetHCChat(bool on) { if (!on) m_ExtraFlags |= PLAYER_EXTRA_DISABLE_HC_CHAT; else m_ExtraFlags &= ~PLAYER_EXTRA_DISABLE_HC_CHAT; }
+        bool IsMirrorTimerActive(MirrorTimer::Type timer) const { return m_mirrorTimers[timer].IsActive(); }
 
         // The 1.18.1 client's addons talk to the server through addon
         // messages in guild chat: "<prefix>\t<message>", from this player or from another one.

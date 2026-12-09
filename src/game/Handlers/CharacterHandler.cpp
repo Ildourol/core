@@ -81,7 +81,7 @@ bool LoginQueryHolder::Initialize()
                      "`reset_talents_time`, `transport_guid`, `transport_x`, `transport_y`, `transport_z`, `transport_o`, `extra_flags`, `stable_slots`, `death_expire_time`, `current_taxi_path`, "
                      "`honor_rank_points`, `honor_highest_rank`, `honor_standing`, `honor_last_week_hk`, `honor_last_week_cp`, `honor_stored_hk`, `honor_stored_dk`, "
                      "`watched_faction`, `drunk`, `health`, `power1`, `power2`, `power3`, `power4`, `power5`, `explored_zones`, `ammo_id`, `action_bars`, "
-                     "`world_phase_mask`, `create_time`, `instance`, `xp_gain`, `ignore_titles` FROM `characters` WHERE `guid` = '%u'", m_guid.GetCounter());
+                     "`world_phase_mask`, `create_time`, `instance`, `xp_gain`, `ignore_titles`, `mortality_status`, `total_deaths`, `custom_flags` FROM `characters` WHERE `guid` = '%u'", m_guid.GetCounter());
     res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADGROUP,           "SELECT `group_id` FROM `group_member` WHERE `member_guid` ='%u'", m_guid.GetCounter());
     res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADBOUNDINSTANCES,  "SELECT `id`, `permanent`, `map`, `reset_time` FROM `character_instance` LEFT JOIN `instance` ON `instance` = `id` WHERE `guid` = '%u'", m_guid.GetCounter());
     res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADAURAS,           "SELECT `caster_guid`, `item_guid`, `spell`, `stacks`, `charges`, `base_points0`, `base_points1`, `base_points2`, `periodic_time0`, `periodic_time1`, `periodic_time2`, `max_duration`, `duration`, `effect_index_mask` FROM `character_aura` WHERE `guid` = '%u'", m_guid.GetCounter());
@@ -176,7 +176,7 @@ void WorldSession::HandleCharEnumOpcode(NullClientPacket const& /*packet*/)
                                   //    11                   12                  13                         14                         15                         16                         17
                                   "`characters`.`zone`, `characters`.`map`, `characters`.`position_x`, `characters`.`position_y`, `characters`.`position_z`, `guild_member`.`guild_id`, `characters`.`character_flags`, "
                                   //    18                                19                       20                            21                       22
-                                  "`characters`.`played_time_total`, `character_pet`.`entry`, `character_pet`.`display_id`, `character_pet`.`level`, `characters`.`equipment_cache` "
+                                  "`characters`.`played_time_total`, `character_pet`.`entry`, `character_pet`.`display_id`, `character_pet`.`level`, `characters`.`equipment_cache`, `characters`.`mortality_status` "
                                   "FROM `characters` LEFT JOIN `character_pet` ON `characters`.`guid`=`character_pet`.`owner_guid` AND `character_pet`.`slot`='%u' "
                                   "LEFT JOIN `guild_member` ON `characters`.`guid` = `guild_member`.`guid` "
                                   "WHERE `characters`.`account` = '%u' ORDER BY `characters`.`create_time`, `characters`.`guid` "
@@ -669,8 +669,7 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         pCurrChar->LoadPet();
     }
 
-    // TortoiseWoW: learn the challenges picked on the create screen. Hardcore
-    // (bit 0) is only learned until hardcore mode itself is ported.
+    // TortoiseWoW: learn the challenges picked on the create screen.
     auto maskVar = pCurrChar->GetPlayerVariable(PlayerVariables::PendingChallengeMask);
     if (maskVar && *maskVar != "0")
     {
@@ -695,11 +694,19 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
             if (challengeMask & (1u << i))
                 pCurrChar->LearnSpell(challengeSpells[i], false);
 
+        if (challengeMask & 0x1)
+            pCurrChar->SetupHardcoreMode();
+
         pCurrChar->SetPlayerVariable(PlayerVariables::PendingChallengeMask, "0");
     }
 
     if (pCurrChar->HasChallenge(CHALLENGE_WAR_MODE))
         pCurrChar->SetPvP(true);
+
+    // TortoiseWoW: hardcore characters are safe for a moment after login.
+    if (pCurrChar->IsHardcore())
+        pCurrChar->SetHCImmunityTimer(20);
+    pCurrChar->CheckInfernoInvite();
 
     if (pCurrChar->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_CONTESTED_PVP))
         pCurrChar->UpdatePvPContested(true);

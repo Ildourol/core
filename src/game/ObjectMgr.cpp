@@ -685,14 +685,14 @@ void ObjectMgr::LoadPlayerCacheData(uint32 lowGuid)
 
         result = CharacterDatabase.Query(
             //       0       1       2        3         4          5       6        7          8      9             10            11            12             13
-            "SELECT `guid`, `race`, `class`, `gender`, `account`, `name`, `level`, `zone`, `map`, `position_x`, `position_y`, `position_z`, `orientation`, `current_taxi_path` FROM `characters`;");
+            "SELECT `guid`, `race`, `class`, `gender`, `account`, `name`, `level`, `zone`, `map`, `position_x`, `position_y`, `position_z`, `orientation`, `current_taxi_path`, `mortality_status` FROM `characters`;");
     }
     else
     {
         // load a single character (likely just restored)
         result = CharacterDatabase.PQuery(
             //       0       1       2        3         4          5       6        7          8      9             10            11            12             13
-            "SELECT `guid`, `race`, `class`, `gender`, `account`, `name`, `level`, `zone`, `map`, `position_x`, `position_y`, `position_z`, `orientation`, `current_taxi_path` FROM `characters` WHERE `guid`=%u;", lowGuid);
+            "SELECT `guid`, `race`, `class`, `gender`, `account`, `name`, `level`, `zone`, `map`, `position_x`, `position_y`, `position_z`, `orientation`, `current_taxi_path`, `mortality_status` FROM `characters` WHERE `guid`=%u;", lowGuid);
     }
 
     uint32 totalCount = 0;
@@ -726,6 +726,7 @@ void ObjectMgr::LoadPlayerCacheData(uint32 lowGuid)
 
             UpdatePlayerCachedPosition(data, fields[8].GetUInt32(), fields[9].GetFloat(), fields[10].GetFloat(),
                 fields[11].GetFloat(), fields[12].GetFloat(), !fields[13].GetCppString().empty());
+            data->uiHardcoreStatus = fields[14].GetUInt8();
         }
         ++totalCount;
     }
@@ -893,6 +894,7 @@ void ObjectMgr::UpdatePlayerCache(Player* pPlayer)
         return;
     if (pPlayer->GetSession())
         UpdatePlayerCache(data, pPlayer->GetRace(), pPlayer->GetClass(), pPlayer->GetGender(), pPlayer->GetSession()->GetAccountId(), pPlayer->GetName(), pPlayer->GetLevel(), pPlayer->GetCachedZoneId());
+    data->uiHardcoreStatus = pPlayer->GetHardcoreStatus();
 
     UpdatePlayerCachedPosition(data, pPlayer->GetMapId(), pPlayer->GetPositionX(), pPlayer->GetPositionY(), pPlayer->GetPositionZ(), pPlayer->GetOrientation(), pPlayer->IsTaxiFlying());
 }

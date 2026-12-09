@@ -503,6 +503,14 @@ bool ChatHandler::HandleKickPlayerCommand(char *args)
     if (HasLowerSecurity(target))
         return false;
 
+    // TortoiseWoW: a kick in a fight would kill a hardcore character; "force" after the name does it anyway.
+    if (target->IsHardcore() && !(args && strstr(args, "force")))
+    {
+        SendSysMessage("Cannot kick a Hardcore Character.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
     // send before target pointer invalidate
     PSendSysMessage(LANG_COMMAND_KICKMESSAGE, GetNameLink(target).c_str());
     // First kick: close socket but keep player online

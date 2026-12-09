@@ -34,6 +34,7 @@
 #include "WorldPacket.h"
 #include "Weather.h"
 #include "Player.h"
+#include "SocialMgr.h"
 #include "TransactionLog.h"
 #include "Group.h"
 #include "AccountMgr.h"
@@ -2278,6 +2279,51 @@ void World::SendWorldText(int32 string_id, ...)
     }
 
     va_end(ap);
+}
+
+void World::SendHardcoreWorldText(int32 string_id, uint32 level, uint32 defaultMinLevel, ...)
+{
+    va_list ap;
+    va_start(ap, defaultMinLevel);
+
+    MaNGOS::WorldWorldTextBuilder wt_builder(string_id, &ap);
+    MaNGOS::LocalizedPacketListDo<MaNGOS::WorldWorldTextBuilder> wt_do(wt_builder);
+    for (const auto& itr : m_sessions)
+    {
+        WorldSession* session = itr.second;
+        Player* player = session ? session->GetPlayer() : nullptr;
+        if (!player || !player->IsInWorld())
+            continue;
+
+        // Not the player's variables: this runs on the map thread of the
+        // character the text is about, and they belong to their owner's.
+        if (player->GetHardcoreMessageLevel(defaultMinLevel) <= level)
+            wt_do(player);
+    }
+
+    va_end(ap);
+}
+
+void World::SendHardcoreMessage(WorldPacket const* packet, WorldSession* self)
+{
+    for (const auto& itr : m_sessions)
+    {
+        WorldSession* session = itr.second;
+        if (!session)
+            continue;
+
+        if (session == self)
+        {
+            session->SendPacket(packet);
+            continue;
+        }
+
+        Player* player = session->GetPlayer();
+        if (player && player->IsInWorld() && player->IsHCChat() &&
+            (player->IsHardcore() || player->IsHC60() || session->GetSecurity() > SEC_PLAYER) &&
+            !(player->GetSocial() && player->GetSocial()->HasIgnore(self->GetPlayer()->GetObjectGuid())))
+            session->SendPacket(packet);
+    }
 }
 
 // Send a System Message to all players in the same battleground or queue (except self if mentioned)

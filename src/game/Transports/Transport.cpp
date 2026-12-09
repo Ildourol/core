@@ -173,6 +173,10 @@ bool ShipTransport::TeleportTransport(uint32 newMapid, float x, float y, float z
                 if (!player->IsAlive())
                     player->ResurrectPlayer(1.0f);
 
+                // TortoiseWoW: no fall damage right after the transport's teleport
+                if (player->IsHardcore())
+                    player->SetHCImmunityTimer(20);
+
                 player->RemoveSpellsCausingAura(SPELL_AURA_MOD_CONFUSE);
                 player->RemoveSpellsCausingAura(SPELL_AURA_MOD_FEAR);
                 player->CombatStopWithPets(true);

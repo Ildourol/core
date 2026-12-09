@@ -229,6 +229,8 @@ class Group
 
         // properties accessories
         uint32 GetId() const { return m_Id; }
+        // TortoiseWoW: hardcore characters group only with each other, at most five levels apart
+        bool HandleHardcoreInteraction(Player const* invitee) const;
         bool IsFull() const { return (m_groupType==GROUPTYPE_NORMAL) ? (m_memberSlots.size()>=MAX_GROUP_SIZE) : (m_memberSlots.size()>=MAX_RAID_SIZE); }
         bool isRaidGroup() const { return m_groupType==GROUPTYPE_RAID; }
         bool isBGGroup()   const { return m_bgGroup != nullptr; }

@@ -2379,6 +2379,32 @@ static void RewardGroupAtKill_helper(Player* pGroupGuy, Unit* pVictim, uint32 co
     }
 }
 
+bool Group::HandleHardcoreInteraction(Player const* invitee) const
+{
+    for (auto const& slot : m_memberSlots)
+    {
+        if (Player const* member = sObjectMgr.GetPlayer(slot.guid))
+        {
+            if (member->HandleHardcoreInteraction(invitee, true) != Player::HardcoreInteractionResult::Allowed)
+                return false;
+            continue;
+        }
+
+        PlayerCacheData const* pCache = sObjectMgr.GetPlayerDataByGUID(slot.guid.GetCounter());
+        if (!pCache)
+            continue;
+
+        if (!IsHardcoreStatus(pCache->uiHardcoreStatus))
+        {
+            if (invitee->IsHardcore())
+                return false;
+        }
+        else if (!invitee->IsHardcore() || std::abs(int32(invitee->GetLevel()) - int32(pCache->uiLevel)) > 5)
+            return false;
+    }
+    return true;
+}
+
 /** Provide rewards to group members at unit kill
  *
  * @param pVictim       Killed unit

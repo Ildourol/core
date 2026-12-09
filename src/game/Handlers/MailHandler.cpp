@@ -201,6 +201,25 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail const& packet)
         return;
     }
 
+    // TortoiseWoW: mail of hardcore characters carries no money nor items
+    if (req->money || req->COD || !req->itemGuid.IsEmpty())
+    {
+        if (GetPlayer() && GetPlayer()->IsHardcore())
+        {
+            SendMailResult(0, MAIL_SEND, MAIL_ERR_DISABLED_FOR_TRIAL_ACC);
+            SendNotification("Hardcore characters can use mail, but with no attachments.");
+            return;
+        }
+
+        PlayerCacheData const* pCache = sObjectMgr.GetPlayerDataByGUID(req->receiver.GetCounter());
+        if (pCache && IsHardcoreStatus(pCache->uiHardcoreStatus))
+        {
+            SendMailResult(0, MAIL_SEND, MAIL_ERR_RECIPIENT_NOT_FOUND);
+            SendNotification("Hardcore characters can not receive attachments and gold in mail.");
+            return;
+        }
+    }
+
     req->receiverPtr = sObjectMgr.GetPlayer(req->receiver);
 
     // release ownership now cause we need to pass it to the query callback

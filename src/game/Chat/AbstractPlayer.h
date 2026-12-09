@@ -21,7 +21,8 @@ enum PlayerExtraFlags
     // other states
     PLAYER_EXTRA_PVP_DEATH          = 0x0100,               // store PvP death status until corpse creating.
     PLAYER_EXTRA_WHISP_RESTRICTION  = 0x0200,
-    PLAYER_EXTRA_CITY_PROTECTOR     = 0x0400
+    PLAYER_EXTRA_CITY_PROTECTOR     = 0x0400,
+    PLAYER_EXTRA_DISABLE_HC_CHAT    = 0x1000,               // TortoiseWoW: hardcore chat off (Turtle's value)
 };
 
 class MasterPlayer;
