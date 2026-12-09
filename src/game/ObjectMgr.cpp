@@ -9169,6 +9169,44 @@ void ObjectMgr::DeleteCorpseCellData(uint32 mapid, uint32 cellid, uint32 player_
     cell_guids.corpses.erase(player_guid);
 }
 
+void ObjectMgr::LoadCartographerAreas()
+{
+    m_cartographerExploreMask.assign(PLAYER_EXPLORED_ZONES_SIZE, 0);
+
+    std::unique_ptr<QueryResult> result = WorldDatabase.Query("SELECT `area_id` FROM `cartographer`");
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 cartographer areas.");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const entry = fields[0].GetUInt32();
+
+        AreaEntry const* pArea = AreaEntry::GetById(entry);
+        if (!pArea)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `cartographer` has data for nonexistent area %u, skipped.", entry);
+            continue;
+        }
+
+        if (!pArea->ExploreFlag || pArea->ExploreFlag == 0xFFFF || pArea->ExploreFlag / 32 >= PLAYER_EXPLORED_ZONES_SIZE)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `cartographer` has area %u with no valid explore flag (%u), skipped.", entry, pArea->ExploreFlag);
+            continue;
+        }
+
+        m_cartographerExploreMask[pArea->ExploreFlag / 32] |= uint32(1) << (pArea->ExploreFlag % 32);
+        ++count;
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u cartographer areas.", count);
+}
+
 void ObjectMgr::LoadQuestSpellCastObjectives()
 {
     m_questSpellCastObjectives.clear();

@@ -876,6 +876,9 @@ class ObjectMgr
         void LoadGroups();
         void LoadQuests();
         void LoadQuestSpellCastObjectives();
+        // TortoiseWoW: the areas the Cartographer title needs, as an explored zones mask.
+        void LoadCartographerAreas();
+        std::vector<uint32> const& GetCartographerExplorationMask() const { return m_cartographerExploreMask; }
         std::vector<QuestSpellCastObjective> const* GetQuestCastObjectivesForSpell(uint32 spellId) const
         {
             auto itr = m_questSpellCastObjectives.find(spellId);
@@ -1507,6 +1510,7 @@ class ObjectMgr
 
         QuestMap            m_QuestTemplatesMap;
         std::unordered_map<uint32 /*spell id*/, std::vector<QuestSpellCastObjective>> m_questSpellCastObjectives;
+        std::vector<uint32> m_cartographerExploreMask;
 
         typedef std::unordered_map<uint32, uint32> QuestAreaTriggerMap;
         typedef std::unordered_map<uint32, std::string> ItemTextMap;

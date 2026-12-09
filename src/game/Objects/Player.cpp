@@ -1173,8 +1173,10 @@ bool Player::HasEarnedTitle(uint8 title) const
         }
         case TITLE_BLOODTHIRSTY:
             return GetHonorMgr().GetStoredHK() >= 250000;
+        case TITLE_CARTOGRAPHER:
+            return HasAllZonesExplored();
         default:
-            // The challenge titles come with the challenges, the cartographer with its areas.
+            // The challenge titles come with the challenges.
             return false;
     }
 }
@@ -1260,6 +1262,18 @@ void Player::MailCityProtectorMedallion()
     MailDraft("City Protector", "Defend the weak, protect both young and old, never desert your friends. Give justice to all, be fearless in battle and always ready to defend the right.")
         .AddItem(item)
         .SendMailTo(this, MailSender(MAIL_CREATURE, uint32(4968), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+}
+
+bool Player::HasAllZonesExplored() const
+{
+    std::vector<uint32> const& mask = sObjectMgr.GetCartographerExplorationMask();
+    if (mask.empty() || std::all_of(mask.begin(), mask.end(), [](uint32 bits) { return bits == 0; }))
+        return false;
+
+    for (uint32 i = 0; i < mask.size(); ++i)
+        if ((GetUInt32Value(PLAYER_EXPLORED_ZONES_1 + i) & mask[i]) != mask[i])
+            return false;
+    return true;
 }
 
 uint32 Player::GetTotalQuestCount() const
@@ -6389,6 +6403,9 @@ void Player::CheckAreaExploreAndOutdoor()
     if (!(currFields & val))
     {
         SetUInt32Value(PLAYER_EXPLORED_ZONES_1 + offset, (uint32)(currFields | val));
+
+        if (HasEarnedTitle(TITLE_CARTOGRAPHER))
+            AwardTitle(TITLE_CARTOGRAPHER);
 
         const auto* p = AreaEntry::GetByAreaFlagAndMap(areaFlag, GetMapId());
         if (!p)

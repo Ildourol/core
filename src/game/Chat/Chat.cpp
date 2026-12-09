@@ -1268,6 +1268,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "banlist",        SEC_TICKETMASTER,   true, nullptr,                                         "", banlistCommandTable  },
         { "start",          SEC_PLAYER,         false, &ChatHandler::HandleStartCommand,               "", nullptr },
         { "xp",             SEC_PLAYER,         false, &ChatHandler::HandleXPCommand,                  "", nullptr },
+        { "cartographer",   SEC_PLAYER,         false, &ChatHandler::HandleCartographerCommand,        "", nullptr },
         { "unstuck",        SEC_PLAYER,         false, &ChatHandler::HandleUnstuckCommand,             "", nullptr },
         { "taxicheat",      SEC_TICKETMASTER,   false, &ChatHandler::HandleTaxiCheatCommand,           "", nullptr },
         { "linkgrave",      SEC_DEVELOPER,      false, &ChatHandler::HandleLinkGraveCommand,           "", nullptr },

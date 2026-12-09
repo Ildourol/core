@@ -2367,6 +2367,7 @@ class Player final: public Unit
         void CheckEarnedTitles();
         void MailCityProtectorMedallion();
         uint32 GetTotalQuestCount() const;
+        bool HasAllZonesExplored() const;
         bool IsIgnoringTitles() const { return m_ignoreTitles; }
         void SetIgnoringTitles(bool ignore) { m_ignoreTitles = ignore; }
 

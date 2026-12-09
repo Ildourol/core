@@ -116,6 +116,49 @@ bool ChatHandler::HandleModifyTitleCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: how many of the Cartographer title's areas are left, and one of them.
+bool ChatHandler::HandleCartographerCommand(char* /*args*/)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    uint32 count = 0;
+    uint32 lastFlag = 0;
+    std::vector<uint32> const& mask = sObjectMgr.GetCartographerExplorationMask();
+    for (uint32 i = 0; i < mask.size(); ++i)
+    {
+        for (uint32 j = 0; j < 32; ++j)
+        {
+            uint32 const flag = uint32(1) << j;
+            if ((mask[i] & flag) && !pPlayer->HasFlag(PLAYER_EXPLORED_ZONES_1 + i, flag))
+            {
+                ++count;
+                lastFlag = i * 32 + j;
+            }
+        }
+    }
+
+    if (!count)
+    {
+        SendSysMessage("You have explored all areas.");
+        return true;
+    }
+
+    PSendSysMessage("You have %u areas left to explore.", count);
+    for (auto itr = sAreaStorage.begin<AreaEntry>(); itr < sAreaStorage.end<AreaEntry>(); ++itr)
+    {
+        if (itr->ExploreFlag != lastFlag)
+            continue;
+
+        AreaEntry const* pZone = itr->ZoneId ? AreaEntry::GetById(itr->ZoneId) : nullptr;
+        if (pZone)
+            PSendSysMessage("Next: %s (%s)", itr->Name, pZone->Name);
+        else
+            PSendSysMessage("Next: %s", itr->Name);
+        break;
+    }
+    return true;
+}
+
 // TortoiseWoW: any player can turn their own experience gain off and on again.
 bool ChatHandler::HandleXPCommand(char* args)
 {
