@@ -634,12 +634,16 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_FORGOTTEN_SKILLS,
     PLAYER_LOGIN_QUERY_VARIABLES,
     PLAYER_LOGIN_QUERY_TITLES,
+    PLAYER_LOGIN_QUERY_SAVED_SPECS,
 
     MAX_PLAYER_LOGIN_QUERY
 };
 
 // TortoiseWoW's per character values, saved in `character_variables`. The
 // numbers are Turtle's; each one is used by the system it belongs to.
+// TortoiseWoW: talent specs a character can save (two, plus two bought tabs).
+#define MAX_SAVED_TALENT_SPECS 4
+
 enum class PlayerVariables : uint32
 {
     HardcoreMessagesEnabled = 1,
@@ -1567,7 +1571,23 @@ class Player final: public Unit
         void UpdateResetTalentsMultiplier() const;
         uint32 CalculateTalentsPoints() const;
         void SendTalentWipeConfirm(ObjectGuid trainerGuid) const;
+        // TortoiseWoW: talent points beyond the level's, and free resets
+        // (PlayerVariables::FreeTalentResets) that ResetTalents uses first.
+        uint32 m_extraBonusTalentCount = 0;
+        uint32 GetFreeTalentResets() const;
+        // TortoiseWoW: the talent specs saved at the Goblin Brainwashing
+        // Device, spec 1 to 4 at index 0 to 3 (character_spell_dual_spec).
+        std::array<std::vector<uint32>, MAX_SAVED_TALENT_SPECS> m_savedSpecSpells;
+        void CountTalentsSpentInSavedSpec(uint32 specIndex, uint32 (&treeTalents)[3]) const;
     public:
+        uint32 GetBonusTalentCount() const { return m_extraBonusTalentCount; }
+        void SetBonusTalentCount(uint32 count) { m_extraBonusTalentCount = count; UpdateFreeTalentPoints(); }
+        bool HasSavedTalentSpec(uint8 spec) const;
+        std::string SpecTalentPoints(uint8 spec) const;
+        bool SaveTalentSpec(uint8 spec);
+        bool ActivateTalentSpec(uint8 spec);
+        uint32 GetUnlockedSpecTabs();
+        void SetUnlockedSpecTabs(uint32 tabs) { SetPlayerVariable(PlayerVariables::UnlockedSpecTabs, std::to_string(tabs)); }
         uint32 GetFreeTalentPoints() const { return GetUInt32Value(PLAYER_CHARACTER_POINTS1); }
         void SetFreeTalentPoints(uint32 points) { SetUInt32Value(PLAYER_CHARACTER_POINTS1, points); }
         bool ResetTalents(bool noCost = false);
@@ -1722,6 +1742,7 @@ class Player final: public Unit
         uint8 m_activeTitle = TITLE_NONE;
         bool m_ignoreTitles = false;
         void _LoadTitles(std::unique_ptr<QueryResult> result);
+        void _LoadSavedSpecs(std::unique_ptr<QueryResult> result);
         uint8 m_hardcoreStatus = HARDCORE_MODE_STATUS_NONE;
         uint32 m_totalDeaths = 0;
         uint32 m_customFlags = 0;

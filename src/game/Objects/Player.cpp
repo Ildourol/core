@@ -4716,8 +4716,28 @@ void Player::UpdateResetTalentsMultiplier() const
     }
 }
 
+uint32 Player::GetFreeTalentResets() const
+{
+    auto const value = GetPlayerVariable(PlayerVariables::FreeTalentResets);
+    if (!value)
+        return 0;
+    try
+    {
+        int32 const amount = std::stoi(*value);
+        return amount > 0 ? uint32(amount) : 0;
+    }
+    catch (...)
+    {
+        return 0;
+    }
+}
+
 uint32 Player::GetResetTalentsCost() const
 {
+    // TortoiseWoW: free resets come first.
+    if (GetFreeTalentResets())
+        return 0;
+
     // decay respec cost
     if (!sWorld.getConfig(CONFIG_BOOL_NO_RESPEC_PRICE_DECAY) || (sWorld.GetWowPatch() >= WOW_PATCH_111))
         UpdateResetTalentsMultiplier();
@@ -4747,6 +4767,16 @@ bool Player::ResetTalents(bool noCost)
     {
         UpdateFreeTalentPoints(false);                      // for fix if need counter
         return false;
+    }
+
+    // TortoiseWoW: a paid reset uses up one free reset instead.
+    if (!noCost)
+    {
+        if (uint32 const freeResets = GetFreeTalentResets())
+        {
+            noCost = true;
+            SetPlayerVariable(PlayerVariables::FreeTalentResets, std::to_string(freeResets - 1));
+        }
     }
 
     uint32 cost = 0;
@@ -5148,6 +5178,7 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             CharacterDatabase.PExecute("DELETE FROM `character_forgotten_skills` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_variables` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_titles` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_spell_dual_spec` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell_cooldown` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_stats` WHERE `guid` = '%u'", lowGuid);
@@ -15636,6 +15667,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     m_hardcoreStatus = fields[60].GetUInt8();
     m_totalDeaths = fields[61].GetUInt32();
     m_customFlags = fields[62].GetUInt32();
+    m_extraBonusTalentCount = fields[63].GetUInt32();
 
     // overwrite some data fields
     SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_RACE, fields[3].GetUInt8()); // race
@@ -16156,6 +16188,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
         SetWhisperRestriction(true);
 
     _LoadTitles(holder->TakeResult(PLAYER_LOGIN_QUERY_TITLES));
+    _LoadSavedSpecs(holder->TakeResult(PLAYER_LOGIN_QUERY_SAVED_SPECS));
 
     // The weekly city protector holds the title of their race until the next maintenance.
     if ((extraflags & PLAYER_EXTRA_CITY_PROTECTOR) && sWorld.getConfig(CONFIG_BOOL_ENABLE_CITY_PROTECTOR))
@@ -17394,7 +17427,7 @@ void Player::SaveToDB(bool online, bool force)
                               "`extra_flags`, `stable_slots`, `zone`, `death_expire_time`,"
                               "`honor_rank_points`, `honor_highest_rank`, `honor_standing`, `honor_last_week_hk`, `honor_last_week_cp`, `honor_stored_hk`, `honor_stored_dk`, "
                               "`watched_faction`, `drunk`, `health`, `power1`, `power2`, `power3`, `power4`, `power5`, "
-                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`, `ignore_titles`, `mortality_status`, `total_deaths`, `custom_flags`) "
+                              "`explored_zones`, `equipment_cache`, `ammo_id`, `action_bars`, `world_phase_mask`, `create_time`, `xp_gain`, `ignore_titles`, `mortality_status`, `total_deaths`, `custom_flags`, `extra_bonus_talent_count`) "
                               "VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, "
                                "?, ?, ?, ?, ?, "
@@ -17403,7 +17436,7 @@ void Player::SaveToDB(bool online, bool force)
                               "?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, "
                               "?, ?, ?, ?, ?, ?, ?, ?, "
-                              "?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                              "?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
     uberInsert.addUInt32(GetGUIDLow());
     uberInsert.addUInt32(GetSession()->GetAccountId());
@@ -17527,6 +17560,7 @@ void Player::SaveToDB(bool online, bool force)
     uberInsert.addUInt8(m_hardcoreStatus);
     uberInsert.addUInt32(m_totalDeaths);
     uberInsert.addUInt32(m_customFlags);
+    uberInsert.addUInt32(m_extraBonusTalentCount);
     uberInsert.Execute();
 
     _SaveBGData();
@@ -21581,7 +21615,182 @@ void Player::AutoStoreLoot(Loot& loot, bool broadcast, uint8 bag, uint8 slot)
 uint32 Player::CalculateTalentsPoints() const
 {
     uint32 talentPointsForLevel = GetLevel() < 10 ? 0 : GetLevel() - 9;
+    talentPointsForLevel += m_extraBonusTalentCount;
     return uint32(talentPointsForLevel * sWorld.getConfig(CONFIG_FLOAT_RATE_TALENT));
+}
+
+// TortoiseWoW: saved talent specs.
+void Player::_LoadSavedSpecs(std::unique_ptr<QueryResult> result)
+{
+    //                                                        0        1
+    // SetPQuery(PLAYER_LOGIN_QUERY_SAVED_SPECS, "SELECT `spell`, `spec` FROM `character_spell_dual_spec` WHERE `guid` = '%u'", ...);
+    for (auto& spec : m_savedSpecSpells)
+        spec.clear();
+
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const spellId = fields[0].GetUInt32();
+            uint32 const spec = fields[1].GetUInt8();
+            if (spec < 1 || spec > MAX_SAVED_TALENT_SPECS)
+                continue;
+            m_savedSpecSpells[spec - 1].push_back(spellId);
+        }
+        while (result->NextRow());
+    }
+
+    // A spec saved before the character had all its points is dropped at
+    // the maximum level, as on Turtle.
+    if (GetLevel() < PLAYER_MAX_LEVEL)
+        return;
+
+    for (uint32 i = 0; i < MAX_SAVED_TALENT_SPECS; ++i)
+    {
+        uint32 treeTalents[3] = { 0, 0, 0 };
+        CountTalentsSpentInSavedSpec(i, treeTalents);
+        uint32 const spent = treeTalents[0] + treeTalents[1] + treeTalents[2];
+        if (spent > 0 && spent < CalculateTalentsPoints())
+        {
+            CharacterDatabase.PExecute("DELETE FROM `character_spell_dual_spec` WHERE `guid` = '%u' AND `spec` = '%u'", GetGUIDLow(), i + 1);
+            m_savedSpecSpells[i].clear();
+            m_Events.AddLambdaEventAtOffset([this]()
+            {
+                if (IsInWorld())
+                    ChatHandler(this).SendSysMessage("Your saved dual spec has been reset.");
+            }, 500);
+        }
+    }
+}
+
+void Player::CountTalentsSpentInSavedSpec(uint32 specIndex, uint32 (&treeTalents)[3]) const
+{
+    for (uint32 spellId : m_savedSpecSpells[specIndex])
+    {
+        for (uint32 i = 0; i < sTalentStore.GetNumRows(); ++i)
+        {
+            TalentEntry const* talentInfo = sTalentStore.LookupEntry(i);
+            if (!talentInfo)
+                continue;
+
+            TalentTabEntry const* talentTabInfo = sTalentTabStore.LookupEntry(talentInfo->TalentTab);
+            if (!talentTabInfo || (GetClassMask() & talentTabInfo->ClassMask) == 0 || talentTabInfo->tabpage >= 3)
+                continue;
+
+            for (uint8 j = 0; j < MAX_TALENT_RANK; ++j)
+                if (talentInfo->RankID[j] && talentInfo->RankID[j] == spellId)
+                    treeTalents[talentTabInfo->tabpage] += j + 1;
+        }
+    }
+}
+
+bool Player::HasSavedTalentSpec(uint8 spec) const
+{
+    return spec >= 1 && spec <= MAX_SAVED_TALENT_SPECS && !m_savedSpecSpells[spec - 1].empty();
+}
+
+// The points spent in each tree, as "(21/30/0)".
+std::string Player::SpecTalentPoints(uint8 spec) const
+{
+    if (!HasSavedTalentSpec(spec))
+        return "";
+
+    uint32 treeTalents[3] = { 0, 0, 0 };
+    CountTalentsSpentInSavedSpec(spec - 1, treeTalents);
+    return "(" + std::to_string(treeTalents[0]) + "/" + std::to_string(treeTalents[1]) + "/" + std::to_string(treeTalents[2]) + ")";
+}
+
+bool Player::SaveTalentSpec(uint8 spec)
+{
+    if (spec < 1 || spec > MAX_SAVED_TALENT_SPECS)
+        return false;
+
+    if (m_usedTalentCount == 0)
+    {
+        ChatHandler(this).SendSysMessage("No learned talents found.");
+        return false;
+    }
+
+    auto& savedSpec = m_savedSpecSpells[spec - 1];
+    savedSpec.clear();
+
+    CharacterDatabase.BeginTransaction();
+    CharacterDatabase.PExecute("DELETE FROM `character_spell_dual_spec` WHERE `guid` = '%u' AND `spec` = '%u'", GetGUIDLow(), spec);
+
+    for (uint32 i = 0; i < sTalentStore.GetNumRows(); ++i)
+    {
+        TalentEntry const* talentInfo = sTalentStore.LookupEntry(i);
+        if (!talentInfo)
+            continue;
+
+        TalentTabEntry const* talentTabInfo = sTalentTabStore.LookupEntry(talentInfo->TalentTab);
+        if (!talentTabInfo || (GetClassMask() & talentTabInfo->ClassMask) == 0)
+            continue;
+
+        for (uint8 j = 0; j < MAX_TALENT_RANK; ++j)
+        {
+            if (talentInfo->RankID[j] && HasSpell(talentInfo->RankID[j]))
+            {
+                savedSpec.push_back(talentInfo->RankID[j]);
+                CharacterDatabase.PExecute("REPLACE INTO `character_spell_dual_spec` (`guid`, `spell`, `spec`) VALUES ('%u', '%u', '%u')", GetGUIDLow(), talentInfo->RankID[j], spec);
+            }
+        }
+    }
+
+    CharacterDatabase.CommitTransaction();
+
+    if (spec == 1)
+        ChatHandler(this).SendSysMessage("Primary Specialization Saved.");
+    else if (spec == 2)
+        ChatHandler(this).SendSysMessage("Secondary Specialization Saved.");
+
+    CastSpell(this, 14867, true);                           // visual
+    return true;
+}
+
+bool Player::ActivateTalentSpec(uint8 spec)
+{
+    if (!HasSavedTalentSpec(spec))
+    {
+        ChatHandler(this).SendSysMessage("Specialization not saved.");
+        return false;
+    }
+
+    ResetTalents(true);
+
+    for (uint32 spellId : m_savedSpecSpells[spec - 1])
+        LearnSpell(spellId, false, true);
+
+    if (spec == 1)
+        ChatHandler(this).SendSysMessage("Primary Specialization Activated.");
+    else if (spec == 2)
+        ChatHandler(this).SendSysMessage("Secondary Specialization Activated.");
+
+    if (GetPowerType() == POWER_RAGE || GetPowerType() == POWER_MANA)
+        SetPower(GetPowerType(), 0);
+
+    AddAura(27880);                                         // short stun
+    SaveToDB();
+    return true;
+}
+
+// Spec tabs the character can save to: two, or the third and fourth bought
+// at the device.
+uint32 Player::GetUnlockedSpecTabs()
+{
+    uint32 tabs = 2;
+    if (auto const value = GetPlayerVariable(PlayerVariables::UnlockedSpecTabs))
+    {
+        try
+        {
+            tabs = std::stoul(*value);
+        }
+        catch (...) {}
+    }
+    else
+        SetUnlockedSpecTabs(tabs);
+    return tabs;
 }
 
 struct DoPlayerLearnSpell

@@ -185,6 +185,114 @@ bool QuestRewarded_npc_mysterious_stranger(Player* pPlayer, Creature* pQuestGive
     return false;
 }
 
+// TortoiseWoW: the Goblin Brainwashing Device (gameobject 1000333, summoned
+// with spell 46002) resets talents and saves and activates up to four specs;
+// the third and fourth tabs are bought for 100 and 200 gold.
+enum
+{
+    GOSSIP_BRAINWASHING_DEVICE  = 90350,
+    BCT_RESET_TALENTS           = 66833,
+    BCT_SAVE_PRIMARY_SPEC       = 66834,
+    BCT_SAVE_SECONDARY_SPEC     = 66835,
+    SPELL_BRAINWASHING_DEVICE   = 46002,
+    SPELL_TALENT_RESET_STUN     = 27880,
+
+    ACTION_RESET_TALENTS        = GOSSIP_ACTION_INFO_DEF + 1,
+    // Spec n (1 to 4): activate at INFO_DEF + 2n, save at INFO_DEF + 2n + 1.
+    ACTION_BUY_THIRD_TAB        = GOSSIP_ACTION_INFO_DEF + 10,
+    ACTION_BUY_FOURTH_TAB       = GOSSIP_ACTION_INFO_DEF + 11,
+};
+
+bool GOHello_go_brainwashing_device(Player* pPlayer, GameObject* pGo)
+{
+    if (pPlayer->GetLevel() >= 10 && pPlayer->HasSpell(SPELL_BRAINWASHING_DEVICE))
+    {
+        if (pPlayer->IsInCombat())
+        {
+            pPlayer->GetSession()->SendNotification("You're in combat.");
+            return false;
+        }
+
+        uint32 const tabs = pPlayer->GetUnlockedSpecTabs();
+        static char const* const ordinals[MAX_SAVED_TALENT_SPECS] = { "1st", "2nd", "3rd", "4th" };
+
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TRAINER, int32(BCT_RESET_TALENTS), GOSSIP_SENDER_MAIN, ACTION_RESET_TALENTS);
+        for (uint8 spec = 1; spec <= MAX_SAVED_TALENT_SPECS && spec <= tabs; ++spec)
+        {
+            if (pPlayer->HasSavedTalentSpec(spec))
+            {
+                std::string const text = std::string("Activate ") + ordinals[spec - 1] + " Specialization " + pPlayer->SpecTalentPoints(spec);
+                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_INTERACT_1, text.c_str(), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2 * spec);
+            }
+            if (spec == 1)
+                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TRAINER, int32(BCT_SAVE_PRIMARY_SPEC), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+            else if (spec == 2)
+                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TRAINER, int32(BCT_SAVE_SECONDARY_SPEC), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+            else
+            {
+                std::string const text = std::string("Save ") + ordinals[spec - 1] + " Specialization.";
+                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TRAINER, text.c_str(), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2 * spec + 1);
+            }
+        }
+
+        if (tabs < 3)
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_MONEY_BAG, "Buy 3rd Specialization tab for 100 gold.", GOSSIP_SENDER_MAIN, ACTION_BUY_THIRD_TAB);
+        else if (tabs < 4)
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_MONEY_BAG, "Buy 4th Specialization tab for 200 gold.", GOSSIP_SENDER_MAIN, ACTION_BUY_FOURTH_TAB);
+    }
+
+    pPlayer->SEND_GOSSIP_MENU(GOSSIP_BRAINWASHING_DEVICE, pGo->GetGUID());
+    return true;
+}
+
+bool GOSelect_go_brainwashing_device(Player* pPlayer, GameObject* /*pGo*/, uint32 /*uiSender*/, uint32 uiAction)
+{
+    if (uiAction == ACTION_RESET_TALENTS)
+    {
+        pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_DISARM);
+        if (pPlayer->ResetTalents(false))
+            pPlayer->AddAura(SPELL_TALENT_RESET_STUN);
+    }
+    else if (uiAction >= GOSSIP_ACTION_INFO_DEF + 2 && uiAction <= GOSSIP_ACTION_INFO_DEF + 2 * MAX_SAVED_TALENT_SPECS + 1)
+    {
+        uint8 const spec = (uiAction - GOSSIP_ACTION_INFO_DEF) / 2;
+        bool const save = (uiAction - GOSSIP_ACTION_INFO_DEF) % 2;
+        if (spec > pPlayer->GetUnlockedSpecTabs())
+        {
+            // a tab the character has not bought
+        }
+        else if (!save)
+        {
+            pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_DISARM);
+            pPlayer->ActivateTalentSpec(spec);
+        }
+        else if (pPlayer->GetFreeTalentPoints())
+            pPlayer->GetSession()->SendNotification("You have unspent talent points.");
+        else
+            pPlayer->SaveTalentSpec(spec);
+    }
+    else if (uiAction == ACTION_BUY_THIRD_TAB || uiAction == ACTION_BUY_FOURTH_TAB)
+    {
+        uint32 const cost = (uiAction == ACTION_BUY_THIRD_TAB ? 100 : 200) * GOLD;
+        uint32 const tab = uiAction == ACTION_BUY_THIRD_TAB ? 3 : 4;
+        // Only the next tab can be bought.
+        if (tab == pPlayer->GetUnlockedSpecTabs() + 1)
+        {
+            if (pPlayer->GetMoney() < cost)
+                pPlayer->GetSession()->SendNotification("Not enough money.");
+            else
+            {
+                pPlayer->LogModifyMoney(-int32(cost), "Spec Machine");
+                pPlayer->SetUnlockedSpecTabs(tab);
+                ChatHandler(pPlayer).SendSysMessage("Specialization tab bought.");
+            }
+        }
+    }
+
+    pPlayer->CLOSE_GOSSIP_MENU();
+    return true;
+}
+
 void AddSC_turtle_npcs()
 {
     Script* newscript;
@@ -205,5 +313,11 @@ void AddSC_turtle_npcs()
     newscript->Name = "npc_mysterious_stranger";
     newscript->pQuestAcceptNPC = &QuestAccept_npc_mysterious_stranger;
     newscript->pQuestRewardedNPC = &QuestRewarded_npc_mysterious_stranger;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_brainwashing_device";
+    newscript->pGOHello = &GOHello_go_brainwashing_device;
+    newscript->pGOGossipSelect = &GOSelect_go_brainwashing_device;
     newscript->RegisterSelf();
 }
