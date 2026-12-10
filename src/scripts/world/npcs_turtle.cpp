@@ -19,6 +19,7 @@
 
 #include "scriptPCH.h"
 #include "ShopMgr.h"
+#include "BattleGroundMgr.h"
 #include <mutex>
 
 /*
@@ -377,9 +378,42 @@ bool GossipSelect_npc_shop_refund(Player* pPlayer, Creature* pCreature, uint32 /
     return true;
 }
 
+// TortoiseWoW's Blood Ring arena master (Tortoise's arena_master): solo or as a
+// group of three. The queue join runs on the world thread.
+enum
+{
+    TEXT_ARENA_MASTER_SOLO   = 66862,
+    TEXT_ARENA_MASTER_GROUP  = 66863,
+    GOSSIP_TEXT_ARENA_MASTER = 195007,
+};
+
+bool GossipHello_arena_master(Player* pPlayer, Creature* pCreature)
+{
+    pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_BATTLE, TEXT_ARENA_MASTER_SOLO, GOSSIP_SENDER_MAIN, 1);
+    if (pPlayer->GetGroup())
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_BATTLE, TEXT_ARENA_MASTER_GROUP, GOSSIP_SENDER_MAIN, 2);
+    pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXT_ARENA_MASTER, pCreature->GetGUID());
+    return true;
+}
+
+bool GossipSelect_arena_master(Player* pPlayer, Creature* /*pCreature*/, uint32 /*uiSender*/, uint32 uiAction)
+{
+    if (uiAction == 1 || uiAction == 2)
+        sBattleGroundMgr.ScheduleArenaQueueJoin(pPlayer->GetObjectGuid(), uiAction == 2);
+
+    pPlayer->CLOSE_GOSSIP_MENU();
+    return true;
+}
+
 void AddSC_turtle_npcs()
 {
     Script* newscript;
+
+    newscript = new Script;
+    newscript->Name = "arena_master";
+    newscript->pGossipHello = &GossipHello_arena_master;
+    newscript->pGossipSelect = &GossipSelect_arena_master;
+    newscript->RegisterSelf();
 
     newscript = new Script;
     newscript->Name = "title_masker";

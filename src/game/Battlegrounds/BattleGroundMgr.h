@@ -23,6 +23,7 @@
 #define MANGOS_BATTLEGROUNDMGR_H
 
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "Common.h"
@@ -253,6 +254,7 @@ class BattleGroundMgr
         BgFreeSlotQueueType m_bgFreeSlotQueue[MAX_BATTLEGROUND_TYPE_ID];
 
         void ScheduleQueueUpdate(BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId);
+        void ScheduleArenaQueueJoin(ObjectGuid playerGuid, bool asGroup); // TortoiseWoW: any thread
         uint32 GetPrematureFinishTime() const;
 
         void ToggleTesting();
@@ -309,6 +311,9 @@ class BattleGroundMgr
         void PlayerLoggedIn(Player* player);
         void PlayerLoggedOut(Player* player);
     private:
+        void ProcessArenaQueueJoin(ObjectGuid playerGuid, bool asGroup);
+        std::mutex m_arenaJoinLock;
+        std::vector<std::pair<ObjectGuid, bool>> m_arenaJoinRequests;
         //std::mutex    schedulerLock;
         BattleMastersMap    m_battleMastersMap;
         CreatureBattleEventIndexesMap m_creatureBattleEventIndexMap;

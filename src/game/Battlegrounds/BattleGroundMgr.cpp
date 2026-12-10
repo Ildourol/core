@@ -1040,8 +1040,120 @@ void BattleGroundMgr::DeleteAllBattleGrounds()
 }
 
 // used to update running battlegrounds, and delete finished ones
+// TortoiseWoW: the Blood Ring's arena master queues on a map thread; the queues
+// belong to the world thread, so the request waits for BattleGroundMgr::Update.
+void BattleGroundMgr::ScheduleArenaQueueJoin(ObjectGuid playerGuid, bool asGroup)
+{
+    std::lock_guard<std::mutex> guard(m_arenaJoinLock);
+    for (auto const& request : m_arenaJoinRequests)
+        if (request.first == playerGuid)
+            return;
+    m_arenaJoinRequests.emplace_back(playerGuid, asGroup);
+}
+
+void BattleGroundMgr::ProcessArenaQueueJoin(ObjectGuid playerGuid, bool asGroup)
+{
+    Player* player = ObjectAccessor::FindPlayerNotInWorld(playerGuid);
+    if (!player || !player->IsInWorld() || !player->IsAlive())
+        return;
+
+    // only max level
+    if (player->GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+        return;
+
+    if (!player->CanJoinToBattleground())
+    {
+        player->GetSession()->SendNotification("Unable to queue while you are marked as Deserter");
+        return;
+    }
+
+    BattleGround* bg = GetBattleGroundTemplate(BATTLEGROUND_BR);
+    if (!bg)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Battleground: template BG (all arenas) not found");
+        return;
+    }
+
+    BattleGroundQueueTypeId const bgQueueTypeId = BgQueueTypeId(BATTLEGROUND_BR);
+    BattleGroundBracketId const bgBracketId = player->GetBattleGroundBracketIdFromLevel(BATTLEGROUND_BR);
+    if (bgBracketId == BG_BRACKET_ID_NONE || player->InBattleGround())
+        return;
+
+    if (player->GetBattleGroundQueueIndex(bgQueueTypeId) < PLAYER_MAX_BATTLEGROUND_QUEUES)
+        return;
+
+    if (!player->HasFreeBattleGroundQueueId())
+    {
+        player->GetSession()->SendBattleGroundJoinError(BG_JOIN_ERR_ALL_QUEUES_USED);
+        return;
+    }
+
+    // A group joins with three members (Tortoise's CanJoinArenaQueue checks the same).
+    Group* grp = asGroup ? player->GetGroup() : nullptr;
+    if (grp)
+    {
+        // Like a battlemaster's group join, only the leader queues the group (Tortoise let anyone).
+        if (!grp->IsLeader(player->GetObjectGuid()))
+        {
+            player->GetSession()->SendNotification("Only the group leader can queue the group.");
+            return;
+        }
+
+        uint32 err = grp->CanJoinBattleGroundQueue(BATTLEGROUND_BR, bgQueueTypeId, 3, 3, sObjectMgr.GetPlayer(grp->GetLeaderGuid()), nullptr);
+        if (err != BG_JOIN_ERR_OK)
+        {
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_4_2
+            if (err == BG_JOIN_ERR_GROUP_DESERTER)
+                player->GetSession()->SendPacket(BuildGroupJoinedBattlegroundPacket(BG_GROUPJOIN_DESERTERS));
+#endif
+            player->GetSession()->SendBattleGroundJoinError(err);
+            return;
+        }
+    }
+
+    BattleGroundQueue& bgQueue = m_battleGroundQueues[bgQueueTypeId];
+    GroupQueueInfo* ginfo = bgQueue.AddGroup(player, grp, BATTLEGROUND_BR, bgBracketId, false, 0, nullptr);
+    uint32 const avgTime = bgQueue.GetAverageQueueWaitTime(ginfo, bgBracketId);
+
+    auto addToQueue = [&](Player* member)
+    {
+        uint32 queueSlot = member->AddBattleGroundQueueId(bgQueueTypeId);
+        member->SetBattleGroundEntryPoint(player, false);
+        member->SetSoulShardCountBeforeBgJoin(member->GetItemCount(ITEM_SOUL_SHARD));
+        member->GetSession()->SendPacket(BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_WAIT_QUEUE, avgTime, 0));
+    };
+
+    if (grp)
+    {
+        for (GroupReference* itr = grp->GetFirstMember(); itr != nullptr; itr = itr->next())
+        {
+            if (Player* member = itr->getSource())
+            {
+                addToQueue(member);
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_4_2
+                if (grp->GetMembersCount() > 1)
+                    member->GetSession()->SendPacket(BuildGroupJoinedBattlegroundPacket(bg->GetMapId()));
+#endif
+            }
+        }
+    }
+    else
+        addToQueue(player);
+
+    ScheduleQueueUpdate(bgQueueTypeId, BATTLEGROUND_BR, bgBracketId);
+}
+
 void BattleGroundMgr::Update(uint32 diff)
 {
+    // TortoiseWoW: arena joins requested on map threads
+    std::vector<std::pair<ObjectGuid, bool>> arenaJoins;
+    {
+        std::lock_guard<std::mutex> guard(m_arenaJoinLock);
+        arenaJoins.swap(m_arenaJoinRequests);
+    }
+    for (auto const& request : arenaJoins)
+        ProcessArenaQueueJoin(request.first, request.second);
+
     // update scheduled queues
     if (!m_queueUpdateScheduler.empty())
     {
@@ -1421,6 +1533,13 @@ void BattleGroundMgr::CreateInitialBattleGrounds()
             AStartLoc[2] = start->z;
             AStartLoc[3] = sObjectMgr.GetWorldSafeLocFacing(start->ID);
         }
+        else if (start1 == 9000)                            // TortoiseWoW: the Blood Ring arena, not in the DBC
+        {
+            AStartLoc[0] = 15682.37f;
+            AStartLoc[1] = 16796.68f;
+            AStartLoc[2] = 3.317f;
+            AStartLoc[3] = 6.23f;
+        }
         else
         {
             sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `battleground_template` for id %u have nonexistent WorldSafeLocs.dbc id %u in field `AllianceStartLoc`. BG not created.", bgTypeID, start1);
@@ -1436,6 +1555,13 @@ void BattleGroundMgr::CreateInitialBattleGrounds()
             HStartLoc[1] = start->y;
             HStartLoc[2] = start->z;
             HStartLoc[3] = sObjectMgr.GetWorldSafeLocFacing(start->ID);
+        }
+        else if (start2 == 9001)                            // TortoiseWoW: the Blood Ring arena
+        {
+            HStartLoc[0] = 15792.27f;
+            HStartLoc[1] = 16747.01f;
+            HStartLoc[2] = 3.284f;
+            HStartLoc[3] = 3.17f;
         }
         else
         {
@@ -1457,7 +1583,7 @@ void BattleGroundMgr::CreateInitialBattleGrounds()
         char const* name;
 
         if (MapEntry const* mapEntry = sMapStorage.LookupEntry<MapEntry>(mapId))
-            name = mapEntry->name;
+            name = mapId == MAP_BLOOD_RING ? "Blood Ring" : mapEntry->name; // TortoiseWoW: a prettier name
         else
         {
             sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `battleground_template` for id %u associated with nonexistent map id %u.", bgTypeID, mapId);

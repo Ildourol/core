@@ -506,6 +506,8 @@ struct spell_item_chronoboon_displacer_base : public SpellScript
         if (!player)
             return false;
 
+        // The script swaps the items itself: destroying the cast item would interrupt the spell.
+        spell->ClearCastItem();
         if (!(Restore ? player->RestoreSuspendedWorldBuffs() : player->SuspendWorldBuffs()))
             player->m_Events.AddEvent(new ChronoboonCooldownResetEvent(*player, spell->m_spellInfo),
                 player->m_Events.CalculateTime(1500));
