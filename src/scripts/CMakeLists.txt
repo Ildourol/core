@@ -385,6 +385,7 @@ set (SCRIPTS_SRCS
     world/jewelcrafting.cpp
     world/random_scripts_1.cpp
     world/random_scripts_2.cpp
+    world/random_scripts_3.cpp
     kalimdor/tanaris/black_morass/black_morass.h
     kalimdor/tanaris/black_morass/black_morass_trash.cpp
     kalimdor/tanaris/black_morass/black_morass_trash.hpp
