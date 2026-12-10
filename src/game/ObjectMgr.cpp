@@ -20,6 +20,7 @@
  */
 
 #include "ObjectMgr.h"
+#include <unordered_set>
 #include "Database/DatabaseEnv.h"
 #include "Database/DatabaseImpl.h"
 #include "Database/SQLStorageImpl.h"
@@ -12560,4 +12561,417 @@ void ObjectMgr::ApplyPremadeSpecTemplateToPlayer(uint32 entry, Player* pPlayer) 
             pPlayer->LearnSpell(spellId, false, (firstRankId == spellId && GetTalentSpellPos(firstRankId)));
         }
     }
+}
+
+// TortoiseWoW: transmog replicas.
+void ObjectMgr::LoadItemTransmogrifyTemplates()
+{
+    m_itemTransmogs.clear();
+    m_transmogIdBase = 0;
+    for (auto const& itr : m_itemPrototypesMap)
+        m_transmogIdBase = std::max(m_transmogIdBase, itr.first);
+    m_lastTransmogId = m_transmogIdBase;
+
+    std::unique_ptr<QueryResult> result = CharacterDatabase.Query("SELECT `ID`, `ItemID`, `DisplayID`, `SourceID` FROM `item_transmogs` ORDER BY `ID`");
+    if (!result)
+        return;
+
+    struct Replica
+    {
+        uint32 id;
+        uint32 destItemId;
+        uint32 displayId;
+        uint32 sourceItemId;
+    };
+
+    auto addReplica = [this](Replica const& replica, ItemPrototype const* base)
+    {
+        std::unique_ptr<ItemPrototype> copy(new ItemPrototype(*base));
+        copy->ItemId = replica.id;
+        copy->DisplayInfoID = replica.displayId;
+        copy->DestItemId = replica.destItemId;
+        copy->SourceItemId = replica.sourceItemId;
+        copy->Bonding = BIND_WHEN_PICKED_UP;
+        m_itemTransmogs[replica.id] = std::move(copy);
+        m_lastTransmogId = std::max(m_lastTransmogId, replica.id);
+    };
+
+    // An id up to the highest item entry is read as an item, not as a replica.
+    // Replicas that the world's items have grown past (an update added item
+    // entries above them) are collected here and renumbered below.
+    std::vector<Replica> displaced;
+
+    do
+    {
+        Field* fields = result->Fetch();
+        Replica const replica = { fields[0].GetUInt32(), fields[1].GetUInt32(), fields[2].GetUInt32(), fields[3].GetUInt32() };
+        ItemPrototype const* base = GetItemPrototype(replica.destItemId);
+        if (!base)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `item_transmogs` has replica %u of item %u, which does not exist; skipped.", replica.id, replica.destItemId);
+            continue;
+        }
+
+        if (replica.id <= m_transmogIdBase)
+            displaced.push_back(replica);
+        else
+            addReplica(replica, base);
+    }
+    while (result->NextRow());
+
+    // The displaced replicas get new ids above everything, in the order of
+    // their old ones, and the items wearing them follow. Items first: a start
+    // that dies in between finds the same replicas displaced again and gives
+    // them the same new ids.
+    size_t const chunkSize = 200;
+    for (size_t first = 0; first < displaced.size(); first += chunkSize)
+    {
+        size_t const end = std::min(displaced.size(), first + chunkSize);
+        std::ostringstream cases;
+        std::ostringstream oldIds;
+        uint32 newId = m_lastTransmogId;
+        for (size_t i = first; i < end; ++i)
+        {
+            cases << " WHEN " << displaced[i].id << " THEN " << ++newId;
+            oldIds << (i > first ? "," : "") << displaced[i].id;
+        }
+
+        if (!CharacterDatabase.DirectPExecute("UPDATE `item_instance` SET `transmogrify_id` = CASE `transmogrify_id`%s END WHERE `transmogrify_id` IN (%s)", cases.str().c_str(), oldIds.str().c_str()) ||
+            !CharacterDatabase.DirectPExecute("UPDATE `item_transmogs` SET `ID` = CASE `ID`%s END WHERE `ID` IN (%s)", cases.str().c_str(), oldIds.str().c_str()))
+        {
+            // The ids stay reserved for this run: some items may have moved to them already.
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `item_transmogs`: replicas from %u on are not above the item entries and could not be renumbered; skipped.", displaced[first].id);
+            m_lastTransmogId = newId;
+            return;
+        }
+
+        for (size_t i = first; i < end; ++i)
+        {
+            Replica replica = displaced[i];
+            replica.id = m_lastTransmogId + 1;
+            addReplica(replica, GetItemPrototype(replica.destItemId));
+        }
+    }
+
+    if (!displaced.empty())
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Renumbered %u transmog replicas that the item entries had grown past (now up to %u).", uint32(displaced.size()), m_lastTransmogId);
+}
+
+uint32 ObjectMgr::CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displayId, uint32 sourceItemId)
+{
+    auto iter = m_itemPrototypesMap.find(destItemId);
+    if (iter == m_itemPrototypesMap.end())
+        return 0;
+
+    std::unique_ptr<ItemPrototype> copy(new ItemPrototype(iter->second));
+    copy->DisplayInfoID = displayId;
+    copy->DestItemId = destItemId;
+    copy->SourceItemId = sourceItemId;
+    copy->Bonding = BIND_WHEN_PICKED_UP;
+
+    uint32 id;
+    {
+        std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+        id = ++m_lastTransmogId;
+        copy->ItemId = id;
+        m_itemTransmogs[id] = std::move(copy);
+    }
+
+    CharacterDatabase.PExecute("INSERT INTO `item_transmogs` (`ID`, `ItemID`, `DisplayID`, `SourceID`) VALUES ('%u', '%u', '%u', '%u')",
+        id, destItemId, displayId, sourceItemId);
+    return id;
+}
+
+void ObjectMgr::DeleteItemTransmogrifyTemplate(uint32 transmogrifyId)
+{
+    if (!transmogrifyId)
+        return;
+
+    {
+        std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+        auto itr = m_itemTransmogs.find(transmogrifyId);
+        if (itr == m_itemTransmogs.end())
+            return;
+        m_deletedItemTransmogs.push_back(std::move(itr->second));
+        m_itemTransmogs.erase(itr);
+    }
+
+    CharacterDatabase.PExecute("DELETE FROM `item_transmogs` WHERE `ID` = '%u'", transmogrifyId);
+}
+
+ItemPrototype const* ObjectMgr::GetItemTransmogrifyTemplate(uint32 transmogrifyId) const
+{
+    if (!transmogrifyId)
+        return nullptr;
+
+    std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+    auto itr = m_itemTransmogs.find(transmogrifyId);
+    return itr == m_itemTransmogs.end() ? nullptr : itr->second.get();
+}
+
+bool ObjectMgr::IsItemTypeTransmoggable(uint32 invType)
+{
+    switch (invType)
+    {
+        case INVTYPE_HEAD:
+        case INVTYPE_SHOULDERS:
+        case INVTYPE_BODY:
+        case INVTYPE_CHEST:
+        case INVTYPE_WAIST:
+        case INVTYPE_LEGS:
+        case INVTYPE_FEET:
+        case INVTYPE_WRISTS:
+        case INVTYPE_HANDS:
+        case INVTYPE_WEAPON:
+        case INVTYPE_SHIELD:
+        case INVTYPE_RANGED:
+        case INVTYPE_CLOAK:
+        case INVTYPE_2HWEAPON:
+        case INVTYPE_ROBE:
+        case INVTYPE_WEAPONMAINHAND:
+        case INVTYPE_WEAPONOFFHAND:
+        case INVTYPE_HOLDABLE:
+        case INVTYPE_THROWN:
+        case INVTYPE_RANGEDRIGHT:
+        case INVTYPE_TABARD:
+            return true;
+    }
+    return false;
+}
+
+// Turtle checks the subclass against the weapon subclasses even for armor,
+// whose subclass numbers (0 to 6) all fall among them.
+bool ObjectMgr::IsItemSubClassTransmoggable(uint32 subClass)
+{
+    switch (subClass)
+    {
+        case ITEM_SUBCLASS_WEAPON_AXE:
+        case ITEM_SUBCLASS_WEAPON_AXE2:
+        case ITEM_SUBCLASS_WEAPON_BOW:
+        case ITEM_SUBCLASS_WEAPON_GUN:
+        case ITEM_SUBCLASS_WEAPON_MACE:
+        case ITEM_SUBCLASS_WEAPON_MACE2:
+        case ITEM_SUBCLASS_WEAPON_POLEARM:
+        case ITEM_SUBCLASS_WEAPON_SWORD:
+        case ITEM_SUBCLASS_WEAPON_SWORD2:
+        case ITEM_SUBCLASS_WEAPON_STAFF:
+        case ITEM_SUBCLASS_WEAPON_FIST:
+        case ITEM_SUBCLASS_WEAPON_MISC:
+        case ITEM_SUBCLASS_WEAPON_DAGGER:
+        case ITEM_SUBCLASS_WEAPON_CROSSBOW:
+        case ITEM_SUBCLASS_WEAPON_WAND:
+            return true;
+    }
+    return false;
+}
+
+static uint64 TransmogLookKey(uint32 itemClass, uint32 itemSubClass, uint32 invType)
+{
+    return (uint64(itemClass) << 40) | (uint64(itemSubClass) << 20) | uint64(invType);
+}
+
+void ObjectMgr::FillPossibleTransmogs()
+{
+    std::unordered_map<uint64, std::unordered_set<uint32>> looks;
+    for (auto const& itr : m_itemPrototypesMap)
+    {
+        ItemPrototype const& proto = itr.second;
+        if (proto.Name1 && (strstr(proto.Name1, "Monster - ") || strstr(proto.Name1, "OLDMonster - ")))
+            continue;
+        if (!IsItemTypeTransmoggable(proto.InventoryType) || !IsItemSubClassTransmoggable(proto.SubClass))
+            continue;
+        looks[TransmogLookKey(proto.Class, proto.SubClass, proto.InventoryType)].insert(proto.DisplayInfoID);
+    }
+
+    m_transmogLookCounts.clear();
+    for (auto const& itr : looks)
+        m_transmogLookCounts[itr.first] = itr.second.size();
+}
+
+uint32 ObjectMgr::CountTransmogLooks(uint32 itemClass, uint32 itemSubClass, uint32 invType) const
+{
+    auto itr = m_transmogLookCounts.find(TransmogLookKey(itemClass, itemSubClass, invType));
+    return itr == m_transmogLookCounts.end() ? 0 : itr->second;
+}
+
+// How many looks the transmog frame says exist for an item: the class may wear
+// lower armor types, and weapons count the kinds IsValidTransmogForDest takes.
+uint32 ObjectMgr::GetPossibleTransmogs(uint8 pClass, uint32 itemClass, uint32 itemSubClass, uint32 invType) const
+{
+    uint32 numItems = 0;
+
+    if (itemClass == ITEM_CLASS_ARMOR && (invType == INVTYPE_BODY || invType == INVTYPE_TABARD))
+        return CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MISC, invType);
+
+    if (itemClass == ITEM_CLASS_ARMOR && itemSubClass != ITEM_SUBCLASS_ARMOR_SHIELD)
+    {
+        if (pClass == CLASS_PRIEST || pClass == CLASS_WARLOCK || pClass == CLASS_MAGE)
+        {
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, invType);
+        }
+
+        if (pClass == CLASS_DRUID || pClass == CLASS_ROGUE)
+        {
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, invType);
+
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, invType);
+
+        }
+
+        if (pClass == CLASS_HUNTER || pClass == CLASS_SHAMAN)
+        {
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, invType);
+
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, invType);
+
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, invType);
+
+        }
+            
+        if (pClass == CLASS_WARRIOR || pClass == CLASS_PALADIN)
+        {
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_CLOTH, invType);
+
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_LEATHER, invType);
+
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_MAIL, invType);
+
+            // no plate robes so far, but who knows what we'll add in the future
+            if (invType == INVTYPE_ROBE || invType == INVTYPE_CHEST) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_PLATE, INVTYPE_ROBE);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_PLATE, INVTYPE_CHEST);
+            }
+            else
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_ARMOR_PLATE, invType);
+
+        }
+    }
+
+    if (itemClass == ITEM_CLASS_ARMOR && itemSubClass == ITEM_SUBCLASS_ARMOR_SHIELD)
+    {
+        if (pClass == CLASS_SHAMAN || pClass == CLASS_PALADIN || pClass == CLASS_WARRIOR)
+            numItems += CountTransmogLooks(itemClass, itemSubClass, invType);
+    }
+
+    if (itemClass == ITEM_CLASS_WEAPON)
+    {
+        // 1h axe/mace/sword
+        if (itemSubClass == ITEM_SUBCLASS_WEAPON_AXE || itemSubClass == ITEM_SUBCLASS_WEAPON_MACE || itemSubClass == ITEM_SUBCLASS_WEAPON_SWORD)
+        {
+            if (invType == INVTYPE_WEAPON)
+            {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONOFFHAND);
+            }
+            if (invType == INVTYPE_WEAPONMAINHAND)
+            {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONOFFHAND);
+            }
+            if (invType == INVTYPE_WEAPONOFFHAND) {
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE, INVTYPE_WEAPONOFFHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPON);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONMAINHAND);
+                numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD, INVTYPE_WEAPONOFFHAND);
+            }
+        }
+
+        // 2h axe/mace/sword
+        if (invType == INVTYPE_2HWEAPON && (itemSubClass == ITEM_SUBCLASS_WEAPON_AXE2 || itemSubClass == ITEM_SUBCLASS_WEAPON_MACE2 || itemSubClass == ITEM_SUBCLASS_WEAPON_SWORD2))
+        {
+            numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_AXE2, INVTYPE_2HWEAPON);
+            numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_MACE2, INVTYPE_2HWEAPON);
+            numItems += CountTransmogLooks(itemClass, ITEM_SUBCLASS_WEAPON_SWORD2, INVTYPE_2HWEAPON);
+        }
+
+        // fists
+        if (itemSubClass == ITEM_SUBCLASS_WEAPON_FIST && (invType == INVTYPE_WEAPON || invType == INVTYPE_WEAPONMAINHAND))
+        {
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPON);
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPONMAINHAND);
+        }
+        if (itemSubClass == ITEM_SUBCLASS_WEAPON_FIST && (invType == INVTYPE_WEAPONOFFHAND))
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPONOFFHAND);
+            
+        // daggers
+        if (itemSubClass == ITEM_SUBCLASS_WEAPON_DAGGER && (invType == INVTYPE_WEAPON || invType == INVTYPE_WEAPONMAINHAND || invType == INVTYPE_WEAPONOFFHAND))
+        {
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPON);
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPONMAINHAND);
+            numItems += CountTransmogLooks(itemClass, itemSubClass, INVTYPE_WEAPONOFFHAND);
+        }
+
+        // staff polearm wand bow gun crossbow misc
+        if (itemSubClass == ITEM_SUBCLASS_WEAPON_STAFF || itemSubClass == ITEM_SUBCLASS_WEAPON_POLEARM || 
+            itemSubClass == ITEM_SUBCLASS_WEAPON_WAND ||
+            itemSubClass == ITEM_SUBCLASS_WEAPON_BOW || itemSubClass == ITEM_SUBCLASS_WEAPON_GUN ||
+            itemSubClass == ITEM_SUBCLASS_WEAPON_CROSSBOW || itemSubClass == ITEM_SUBCLASS_WEAPON_MISC)
+            numItems += CountTransmogLooks(itemClass, itemSubClass, invType);
+    }
+
+    return numItems;
 }

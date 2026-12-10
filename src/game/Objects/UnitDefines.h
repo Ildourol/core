@@ -615,6 +615,7 @@ enum NPCFlags
     UNIT_NPC_FLAG_AUCTIONEER            = 0x00001000,       // 100%
     UNIT_NPC_FLAG_STABLEMASTER          = 0x00002000,       // 100%
     UNIT_NPC_FLAG_REPAIR                = 0x00004000,       // 100%
+    UNIT_NPC_FLAG_TRANSMOG              = 0x10000000,       // TortoiseWoW: fashion NPC, server side only
 };
 
 static char const* NPCFlagToString(uint32 flag)

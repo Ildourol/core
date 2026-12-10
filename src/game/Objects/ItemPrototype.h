@@ -503,6 +503,11 @@ struct ItemPrototype
     mutable uint32 SourceQuestClasses = 0;                  // allowed classes of quest that rewards this item
     mutable bool Discovered = false;                        // has item been discovered by players
 
+    // TortoiseWoW: set in transmog replicas (ObjectMgr::CreateItemTransmogrifyTemplate),
+    // the item the replica stands for and the item whose look it shows.
+    uint32 DestItemId = 0;
+    uint32 SourceItemId = 0;
+
     // helpers
     bool CanChangeEquipStateInCombat() const
     {

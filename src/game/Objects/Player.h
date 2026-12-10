@@ -46,6 +46,7 @@
 #include <vector>
 #include <functional>
 #include "nonstd/shared_mutex.hpp"
+#include "TransmogMgr.h"
 
 struct Mail;
 struct ItemPrototype;
@@ -635,6 +636,7 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_VARIABLES,
     PLAYER_LOGIN_QUERY_TITLES,
     PLAYER_LOGIN_QUERY_SAVED_SPECS,
+    PLAYER_LOGIN_QUERY_TRANSMOGS,
 
     MAX_PLAYER_LOGIN_QUERY
 };
@@ -1030,6 +1032,7 @@ class Player final: public Unit
         void QuickEquipItem(uint16 pos, Item* pItem);
         void VisualizeItem(uint8 slot, Item* pItem);
         void SetVisibleItemSlot(uint8 slot, Item const* pItem);
+        void UpdateItemDurability(Item* pItem, uint32 durability);
         // in trade, guild bank, mail....
         void RemoveItemDependentAurasAndCasts(Item const* pItem);
         void UpdateEnchantTime(uint32 time);
@@ -2783,6 +2786,12 @@ class Player final: public Unit
         static uint32 GetRankFromDB(ObjectGuid guid);
         int GetGuildIdInvited() const { return m_guildIdInvited; }
         static void RemovePetitionsAndSigns(ObjectGuid guid, uint32 exceptPetitionId = 0);
+
+        // TortoiseWoW: transmogrification (TransmogMgr.h).
+        TransmogMgr* GetTransmogMgr() { return m_transmogMgr.get(); }
+        void TransmogSetVisibleItemSlot(uint8 slot, Item const* pItem) { SetVisibleItemSlot(slot, pItem); }
+    private:
+        std::unique_ptr<TransmogMgr> m_transmogMgr;
 };
 
 inline Player* Object::ToPlayer()

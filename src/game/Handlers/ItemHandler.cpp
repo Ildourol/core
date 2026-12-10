@@ -302,7 +302,8 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPackets::Item::QueryItem con
     int loc_idx = GetSessionDbLocaleIndex();
     if (loc_idx >= 0)
     {
-        ItemLocale const* il = sObjectMgr.GetItemLocale(pProto->ItemId);
+        // A transmog replica reads the locale of the item it stands for.
+        ItemLocale const* il = sObjectMgr.GetItemLocale(pProto->DestItemId ? pProto->DestItemId : pProto->ItemId);
         if (il)
         {
             if (il->Name.size() > size_t(loc_idx) && !il->Name[loc_idx].empty())

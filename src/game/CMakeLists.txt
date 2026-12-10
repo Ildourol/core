@@ -44,6 +44,7 @@ set (game_SRCS
     SniffFile.cpp
     SocialMgr.cpp
     StatSystem.cpp
+    TransmogMgr.cpp
     UnitAuraProcHandler.cpp
     Weather.cpp
     World.cpp
@@ -285,6 +286,7 @@ set (game_SRCS
     SharedDefines.h
     SniffFile.h
     SocialMgr.h
+    TransmogMgr.h
     UnitEvents.h
     Weather.h
     World.h

@@ -225,6 +225,27 @@ bool ChatHandler::HandleToggleInfernoCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: .tmogdelete <item> [player] takes a look out of a transmog collection.
+bool ChatHandler::HandleDeleteTransmogCollectionCommand(char* args)
+{
+    uint32 itemId;
+    if (!ExtractUInt32(&args, itemId))
+        return false;
+
+    Player* player;
+    ObjectGuid playerGuid;
+    if (!ExtractPlayerTarget(&args, &player, &playerGuid))
+        return false;
+
+    if (player)
+        player->GetTransmogMgr()->RemoveFromCollection(itemId);
+    else
+        CharacterDatabase.PExecute("DELETE FROM `character_transmogs` WHERE `guid` = '%u' AND `itemId` = '%u'", playerGuid.GetCounter(), itemId);
+
+    PSendSysMessage("Deleted item %u from player's collection.", itemId);
+    return true;
+}
+
 bool ChatHandler::HandleCheatFlyCommand(char* args)
 {
     bool value;

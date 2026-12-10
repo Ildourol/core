@@ -111,7 +111,7 @@ static uint32 copseReclaimDelay[MAX_DEATH_COUNT] = { 30, 60, 120 };
 Player::Player(WorldSession* session) : Unit(),
     m_mover(this), m_camera(this), m_reputationMgr(this), m_saveDisabled(false), m_enableInstanceSwitch(true),
     m_currentTicketCounter(0), m_repopAtGraveyardPending(false), m_knownLanguagesMask(0),
-    m_honorMgr(this), m_personalXpRate(-1.0f), m_isStandUpScheduled(false)
+    m_honorMgr(this), m_personalXpRate(-1.0f), m_isStandUpScheduled(false), m_transmogMgr(new TransmogMgr(this))
 {
     m_objectType |= TYPEMASK_PLAYER;
     m_objectTypeId = TYPEID_PLAYER;
@@ -5102,7 +5102,7 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
                     if (hasItems)
                     {
                         // data needs to be at first place for Item::LoadFromDB      0               1                    2        3                      5        6               7                     8             9       10                           11         12
-                        std::unique_ptr<QueryResult> resultItems = CharacterDatabase.PQuery("SELECT `creator_guid`, `gift_creator_guid`, `count`, `duration`, `charges`, `flags`, `enchantments`, `random_property_id`, `durability`, `text`, `item_guid`, `item_instance`.`item_id`, `generated_loot` FROM `mail_items` JOIN `item_instance` ON `item_guid` = `guid` WHERE `mail_id`='%u'", mailId);
+                        std::unique_ptr<QueryResult> resultItems = CharacterDatabase.PQuery("SELECT `creator_guid`, `gift_creator_guid`, `count`, `duration`, `charges`, `flags`, `enchantments`, `random_property_id`, `durability`, `text`, `item_guid`, `item_instance`.`item_id`, `generated_loot`, `transmogrify_id` FROM `mail_items` JOIN `item_instance` ON `item_guid` = `guid` WHERE `mail_id`='%u'", mailId);
                         if (resultItems)
                         {
                             do
@@ -5120,6 +5120,7 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
                                 }
 
                                 Item* pItem = NewItemOrBag(itemProto);
+                                pItem->LoadTransmogrification(fields2[13].GetUInt32());
                                 if (!pItem->LoadFromDB(itemGuidLow, playerGuid, fields2, itemId))
                                 {
                                     pItem->FSetState(ITEM_REMOVED);
@@ -5179,6 +5180,8 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             CharacterDatabase.PExecute("DELETE FROM `character_variables` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_titles` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell_dual_spec` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_transmogs` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE `item_transmogs` FROM `item_transmogs` JOIN `item_instance` ON `item_instance`.`transmogrify_id` = `item_transmogs`.`ID` WHERE `item_instance`.`owner_guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_spell_cooldown` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_stats` WHERE `guid` = '%u'", lowGuid);
@@ -5623,7 +5626,7 @@ void Player::DurabilityPointsLoss(Item* item, int32 points)
         if (pNewDurability == 0 && pOldDurability > 0 && item->IsEquipped())
             _ApplyItemMods(item, item->GetSlot(), false);
 
-        item->SetUInt32Value(ITEM_FIELD_DURABILITY, pNewDurability);
+        UpdateItemDurability(item, pNewDurability);
         item->ApplyModFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BROKEN, item->IsBroken());
 
         // modify item stats _after_ restore durability to pass _ApplyItemMods internal check
@@ -5710,7 +5713,7 @@ uint32 Player::DurabilityRepair(uint16 pos, bool cost, float discountMod)
         }
     }
 
-    pItem->SetUInt32Value(ITEM_FIELD_DURABILITY, maxDurability);
+    UpdateItemDurability(pItem, maxDurability);
     pItem->ApplyModFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BROKEN, pItem->IsBroken());
     pItem->SetState(ITEM_CHANGED, this);
 
@@ -11273,6 +11276,9 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
     AddEnchantmentDurations(pItem);
     AddItemDurations(pItem);
 
+    // TortoiseWoW: an equipped item's look joins the transmog collection.
+    m_transmogMgr->AddToCollection(pItem->GetEntry());
+
     uint8 bag = pos >> 8;
     uint8 slot = pos & 255;
 
@@ -11384,6 +11390,25 @@ void Player::QuickEquipItem(uint16 pos, Item* pItem)
     }
 }
 
+// TortoiseWoW: the client shows an equipped item's own look again when its
+// durability changes, so a transmogged one has its look sent around it.
+void Player::UpdateItemDurability(Item* pItem, uint32 durability)
+{
+    if (pItem->GetTransmogrification() && pItem->IsEquipped())
+    {
+        uint32 const index = PLAYER_VISIBLE_ITEM_1_0 + (pItem->GetSlot() * MAX_VISIBLE_ITEM_OFFSET);
+        m_uint32Values[index] = 0;
+        DirectSendPublicValueUpdate(index);
+
+        pItem->SendDurabilityUpdate(durability, this);
+
+        m_uint32Values[index] = pItem->GetVisibleEntry();
+        DirectSendPublicValueUpdate(index);
+    }
+    else
+        pItem->SetUInt32Value(ITEM_FIELD_DURABILITY, durability);
+}
+
 void Player::SetVisibleItemSlot(uint8 slot, Item const* pItem)
 {
     if (pItem)
@@ -11391,7 +11416,7 @@ void Player::SetVisibleItemSlot(uint8 slot, Item const* pItem)
         SetGuidValue(PLAYER_VISIBLE_ITEM_1_CREATOR + (slot * MAX_VISIBLE_ITEM_OFFSET), pItem->GetGuidValue(ITEM_FIELD_CREATOR));
 
         int VisibleBase = PLAYER_VISIBLE_ITEM_1_0 + (slot * MAX_VISIBLE_ITEM_OFFSET);
-        SetUInt32Value(VisibleBase + 0, pItem->GetEntry());
+        SetUInt32Value(VisibleBase + 0, pItem->GetVisibleEntry());
 
         for (int i = 0; i < MAX_INSPECTED_ENCHANTMENT_SLOT; ++i)
             SetUInt32Value(VisibleBase + 1 + i, pItem->GetEnchantmentId(EnchantmentSlot(i)));
@@ -16189,6 +16214,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
 
     _LoadTitles(holder->TakeResult(PLAYER_LOGIN_QUERY_TITLES));
     _LoadSavedSpecs(holder->TakeResult(PLAYER_LOGIN_QUERY_SAVED_SPECS));
+    m_transmogMgr->LoadFromDB(holder->TakeResult(PLAYER_LOGIN_QUERY_TRANSMOGS));
 
     // The weekly city protector holds the title of their race until the next maintenance.
     if ((extraflags & PLAYER_EXTRA_CITY_PROTECTOR) && sWorld.getConfig(CONFIG_BOOL_ENABLE_CITY_PROTECTOR))
@@ -16546,6 +16572,7 @@ bool Player::_LoadInventory(std::unique_ptr<QueryResult> result, uint32 timediff
              * so I don't need to fix the mess of queries and probably break something until a later date
              */
             item->SetGeneratedLoot(fields[14].GetBool());
+            item->LoadTransmogrification(fields[15].GetUInt32());
 
             if (!item->LoadFromDB(item_lowguid, GetObjectGuid(), fields, item_id))
             {

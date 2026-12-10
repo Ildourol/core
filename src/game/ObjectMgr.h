@@ -38,6 +38,8 @@
 #include <string>
 #include <map>
 #include <limits>
+#include <memory>
+#include <mutex>
 #include "nonstd/shared_mutex.hpp"
 
 class Group;
@@ -695,10 +697,21 @@ class ObjectMgr
         {
             auto iter = m_itemPrototypesMap.find(id);
             if (iter == m_itemPrototypesMap.end())
-                return nullptr;
+                return id > m_transmogIdBase ? GetItemTransmogrifyTemplate(id) : nullptr;
 
             return &iter->second;
         }
+
+        // TortoiseWoW: transmog replicas, copies of an item's template with
+        // another item's look, numbered above every item entry (item_transmogs).
+        void LoadItemTransmogrifyTemplates();
+        uint32 CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displayId, uint32 sourceItemId);
+        void DeleteItemTransmogrifyTemplate(uint32 transmogrifyId);
+        ItemPrototype const* GetItemTransmogrifyTemplate(uint32 transmogrifyId) const;
+        static bool IsItemTypeTransmoggable(uint32 invType);
+        static bool IsItemSubClassTransmoggable(uint32 subClass);
+        void FillPossibleTransmogs();
+        uint32 GetPossibleTransmogs(uint8 pClass, uint32 itemClass, uint32 itemSubClass, uint32 invType) const;
 
         ItemPrototypeMap const& GetItemPrototypeMap() const
         {
@@ -1649,6 +1662,17 @@ class ObjectMgr
         CreatureInfoMap m_creatureInfoMap;
         GameObjectInfoMap m_gameObjectInfoMap;
         ItemPrototypeMap m_itemPrototypesMap;
+
+        // TortoiseWoW: transmog replicas. A deleted one is kept in memory, as
+        // a caller may still hold it; ids are never given out twice.
+        mutable std::mutex m_itemTransmogsMutex;
+        std::unordered_map<uint32, std::unique_ptr<ItemPrototype>> m_itemTransmogs;
+        std::vector<std::unique_ptr<ItemPrototype>> m_deletedItemTransmogs;
+        uint32 m_transmogIdBase = std::numeric_limits<uint32>::max();
+        uint32 m_lastTransmogId = 0;
+        // Distinct looks per item class, subclass and inventory type.
+        std::unordered_map<uint64, uint32> m_transmogLookCounts;
+        uint32 CountTransmogLooks(uint32 itemClass, uint32 itemSubClass, uint32 invType) const;
 
         typedef std::vector<std::unique_ptr<SkillLineAbilityEntry>> SkillLineAbiilityStore;
         SkillLineAbiilityStore m_SkillLineAbilities;

@@ -1488,6 +1488,10 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Item Texts...");
     sObjectMgr.LoadItemTexts();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading transmogrification templates...");
+    sObjectMgr.LoadItemTransmogrifyTemplates();
+    sObjectMgr.FillPossibleTransmogs();
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Creature Display Info Addon...");
     sObjectMgr.LoadCreatureDisplayInfoAddon();
 

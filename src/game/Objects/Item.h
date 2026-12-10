@@ -156,6 +156,16 @@ class Item : public Object
         bool HasGeneratedLootSecondary() const {  return generatedLoot; } // todo, remove and add condition to HasGeneratedLoot
 
         bool IsCharter() const { return GetEntry() == 5863u; }
+
+        // TortoiseWoW: the transmog replica whose look the item shows (0 for
+        // its own), saved in item_instance.transmogrify_id.
+        uint32 GetTransmogrification() const { return m_transmogrifyId; }
+        void SetTransmogrification(uint32 transmogrifyId) { m_transmogrifyId = transmogrifyId; }
+        // After LoadFromDB: takes the saved replica if it still exists.
+        void LoadTransmogrification(uint32 transmogrifyId);
+        uint32 GetVisibleEntry() const { return m_transmogrifyId ? m_transmogrifyId : GetEntry(); }
+        // Sets the durability and sends it to the owner at once.
+        void SendDurabilityUpdate(uint32 durability, Player* owner);
         static void GetLocalizedNameWithSuffix(std::string& name, ItemPrototype const* proto, ItemRandomPropertiesEntry const* randomProp, int dbLocale, LocaleConstant dbcLocale);
 
     private:
@@ -166,6 +176,7 @@ class Item : public Object
         int16 uQueuePos;
         bool mb_in_trade;                                   // true if item is currently in trade-window
         ItemLootUpdateState m_lootState;
+        uint32 m_transmogrifyId = 0;
 };
 
 #endif

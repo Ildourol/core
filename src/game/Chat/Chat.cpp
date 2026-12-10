@@ -1272,6 +1272,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "hcmessages",     SEC_PLAYER,         false, &ChatHandler::HandleHCMessagesCommand,          "", nullptr },
         { "hcchat",         SEC_PLAYER,         false, &ChatHandler::HandleHCChatCommand,              "", nullptr },
         { "toggleinferno",  SEC_DEVELOPER,      false, &ChatHandler::HandleToggleInfernoCommand,       "", nullptr },
+        { "tmogdelete",     SEC_DEVELOPER,      false, &ChatHandler::HandleDeleteTransmogCollectionCommand, "", nullptr },
         { "unstuck",        SEC_PLAYER,         false, &ChatHandler::HandleUnstuckCommand,             "", nullptr },
         { "taxicheat",      SEC_TICKETMASTER,   false, &ChatHandler::HandleTaxiCheatCommand,           "", nullptr },
         { "linkgrave",      SEC_DEVELOPER,      false, &ChatHandler::HandleLinkGraveCommand,           "", nullptr },

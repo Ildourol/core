@@ -813,6 +813,14 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
         return true;
     }
 
+    // The transmog frame works only next to a fashion NPC.
+    if (HasAddonPrefix(msg, "TW_TRANSMOG"))
+    {
+        if (_player->FindNearestInteractableNpcWithFlag(UNIT_NPC_FLAG_TRANSMOG))
+            _player->GetTransmogMgr()->HandleAddonMessage(msg);
+        return true;
+    }
+
     return false;
 }
 

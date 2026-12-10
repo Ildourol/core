@@ -254,6 +254,7 @@ void MasterPlayer::LoadMailedItems(std::unique_ptr<QueryResult> result)
          * so I don't need to fix the mess of queries and probably break something until a later date
          */
         item->SetGeneratedLoot(fields[13].GetBool());
+        item->LoadTransmogrification(fields[14].GetUInt32());
 
         if (!item->LoadFromDB(itemGuidLow, GetObjectGuid(), fields, itemId))
         {
