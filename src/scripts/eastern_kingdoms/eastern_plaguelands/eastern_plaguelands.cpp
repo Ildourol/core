@@ -196,17 +196,24 @@ struct npc_eris_havenfireAI : public ScriptedAI
 
     void MoveInLineOfSight(Unit* who) override
     {
-        if ((who->GetTypeId() == TYPEID_PLAYER || who->IsPet()) && !m_cleanerSpawn && m_questStarted)
+        // Turtle: only moving, living intruders and their owners; game masters are ignored,
+        // and the Cleaner appears next to the intruder
+        if (!who->IsMoving() || !who->IsAlive())
+            return;
+
+        if (!m_cleanerSpawn && m_questStarted && who->GetGUID() != m_playerGUID)
         {
-            if (who->GetGUID() != m_playerGUID || who->IsPet())
+            if (Player* pPlayer = who->GetCharmerOrOwnerPlayerOrPlayerItself())
             {
-                if (Creature* pCleaner = m_creature->SummonCreature(NPC_CLEANER, 3358.1096f, -3049.8063f, 166.226f, 1.87f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 1000))
+                if (pPlayer->GetGUID() != m_playerGUID && !pPlayer->IsGameMaster())
                 {
-                    pCleaner->SetInCombatWith(who);
-                    pCleaner->GetMotionMaster()->MoveChase(who);
-                    m_questStarted = false;
-                    m_cleanerSpawn = true;
-                    FailEvent(GetPlayer(), false);
+                    if (Creature* pCleaner = m_creature->SummonCreature(NPC_CLEANER, pPlayer->GetPositionX(), pPlayer->GetPositionY(), pPlayer->GetPositionZ(), 1.87f, TEMPSUMMON_TIMED_COMBAT_OR_DEAD_DESPAWN, MINUTE * IN_MILLISECONDS))
+                    {
+                        pCleaner->AI()->AttackStart(pPlayer);
+                        m_questStarted = false;
+                        m_cleanerSpawn = true;
+                        FailEvent(GetPlayer(), false);
+                    }
                 }
             }
         }

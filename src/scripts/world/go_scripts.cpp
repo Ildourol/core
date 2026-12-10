@@ -23,25 +23,212 @@ EndScriptData */
 
 /* ContentData
 go_cat_figurine (the "trap" version of GO, two different exist)
+go_northern_crystal_pylon
+go_eastern_crystal_pylon
+go_western_crystal_pylon
 go_field_repair_bot_74A
 go_resonite_cask
 go_silithyste
+go_Hive_Regal_Glyphed_Crystal
+go_Hive_Ashi_Glyphed_Crystal
+go_Hive_Zora_Glyphed_Crystal
 go_bells
 go_darkmoon_faire_music
 EndContentData */
 
 #include "scriptPCH.h"
 #include "Utilities/EventMap.h"
+#include "Language.h"
 
+/*######
+## go_cat_figurine
+######*/
+
+enum
+{
+    SPELL_SUMMON_GHOST_SABER    = 5968,
+};
+
+bool GOHello_go_cat_figurine(Player* pPlayer, GameObject* /*pGo*/)
+{
+    if (pPlayer)
+    {
+        pPlayer->CastSpell(pPlayer, SPELL_SUMMON_GHOST_SABER, true);
+    }
+
+    return true;
+}
+
+/*######
+## go_crystal_pylons (3x)
+######*/
+
+
+bool GOHello_go_eastern_crystal_pylon(Player* pPlayer, GameObject* pGo)
+{
+    if (!pPlayer || !pGo)
+        return true;
+
+    if (pGo->GetGoType() == GAMEOBJECT_TYPE_QUESTGIVER)
+    {
+        pPlayer->PrepareQuestMenu(pGo->GetGUID());
+        pPlayer->SendPreparedQuest(pGo->GetGUID());
+    }
+
+    if (pPlayer->GetQuestStatus(4287) == QUEST_STATUS_INCOMPLETE)
+    {
+        pPlayer->AreaExploredOrEventHappens(4287);
+    }
+
+    return true;
+}
+
+bool GOHello_go_western_crystal_pylon(Player* pPlayer, GameObject* pGo)
+{
+    if (!pPlayer || !pGo)
+        return true;
+
+    if (pGo->GetGoType() == GAMEOBJECT_TYPE_QUESTGIVER)
+    {
+        pPlayer->PrepareQuestMenu(pGo->GetGUID());
+        pPlayer->SendPreparedQuest(pGo->GetGUID());
+    }
+
+    if (pPlayer->GetQuestStatus(4288) == QUEST_STATUS_INCOMPLETE)
+    {
+        pPlayer->AreaExploredOrEventHappens(4288);
+    }
+
+    return true;
+}
+
+bool GOHello_go_northern_crystal_pylon(Player* pPlayer, GameObject* pGo)
+{
+    if (!pPlayer || !pGo)
+        return true;
+
+    if (pGo->GetGoType() == GAMEOBJECT_TYPE_QUESTGIVER)
+    {
+        pPlayer->PrepareQuestMenu(pGo->GetGUID());
+        pPlayer->SendPreparedQuest(pGo->GetGUID());
+    }
+
+    if (pPlayer->GetQuestStatus(4285) == QUEST_STATUS_INCOMPLETE)
+    {
+        pPlayer->AreaExploredOrEventHappens(4285);
+    }
+
+    return true;
+}
+
+/*######
+## go_greater_moonlight
+######*/
+
+bool GOHello_go_greater_moonlight(Player* pPlayer, GameObject* pGo)
+{
+    if (!pPlayer || !pGo)
+        return true;
+
+    const uint32 zone = pPlayer->GetZoneId();
+
+    if (zone == 493) // Moonglade
+    {
+        sLog.outError("Zone %d Team %d GO %d", zone, pPlayer->GetTeamId(), pGo->GetGUIDLow());
+        if (pPlayer->GetTeamId() == TEAM_ALLIANCE)
+        {
+            switch (pGo->GetGUIDLow())
+            {
+                case 3998422: // Darnassus
+                {
+                    pPlayer->TeleportTo(WorldLocation(1, 10150.45f, 2602.12f, 1330.82f, 5.03f));
+                    break;
+                }
+                case 3998424: // Stormwind
+                {
+                    pPlayer->TeleportTo(WorldLocation(0, -8748.27f, 1074.27f, 90.52f, 4.17f));
+                    break;
+                }
+                case 3998425: // Ironforge
+                {
+                    pPlayer->TeleportTo(WorldLocation(0, -4663.39f, -956.23f, 500.37f, 5.73f));
+                    break;
+                }
+                default:
+                {
+                    return true;
+                }
+            }
+        }
+        else
+        {
+            switch(pGo->GetGUID())
+            {
+                case 3998423: // Thunderbluff
+                {
+                    pPlayer->TeleportTo(WorldLocation(1, -1031.73f, -230.42f, 160.18f, 3.12f));
+                    break;
+                }
+                case 3998426: // Undercity
+                {
+                    pPlayer->TeleportTo(WorldLocation(0, 1642.41f, 239.9f, 62.59f, 3.01f));
+                    break;
+                }
+                case 3998427: // Orgrimmar
+                {
+                    pPlayer->TeleportTo(WorldLocation(1, 1971.18f, -4259.45f, 32.21f, 4.0f));
+                    break;
+                }
+                default:
+                {
+                    return true;
+                }
+            }
+        }
+
+    } else {
+        pPlayer->TeleportTo(WorldLocation(1, 7577.0f, -2188.9f, 475.3f, 5.03f));
+    }
+
+    return true;
+}
 
 /*######
 ## go_field_repair_bot_74A
 ######*/
 
-bool GOHello_go_field_repair_bot_74A(Player* pPlayer, GameObject* pGo)
+bool GOHello_go_field_repair_bot_74A(Player* pPlayer, GameObject* /*pGo*/)
 {
+    if (!pPlayer)
+        return true;
+
     if (pPlayer->HasSkill(SKILL_ENGINEERING) && pPlayer->GetSkillValueBase(SKILL_ENGINEERING) >= 300 && !pPlayer->HasSpell(22704))
+    {
         pPlayer->CastSpell(pPlayer, 22864, false);
+    }
+
+    return true;
+}
+
+/*######
+## go_orb_of_command
+######*/
+
+bool GOHello_go_orb_of_command(Player* pPlayer, GameObject* /*pGo*/)
+{
+    if (!pPlayer)
+        return true;
+
+    // Turtle's content phase 2 is VMaNGOS's patch 1.9
+    if (sWorld.GetWowPatch() < WOW_PATCH_109)
+    {
+        pPlayer->GetSession()->SendAreaTriggerMessage("This instance is not available yet.");
+        return true;
+    }
+
+    if (pPlayer->GetQuestRewardStatus(7761))
+        pPlayer->TeleportTo(469, -7664.76f, -1100.87f, 399.679f, 0.561981f);
+
     return true;
 }
 
@@ -49,25 +236,41 @@ bool GOHello_go_field_repair_bot_74A(Player* pPlayer, GameObject* pGo)
 ## go_resonite_cask
 ######*/
 
-enum
-{
-    NPC_GOGGEROC    = 11920
-};
-
 bool GOHello_go_resonite_cask(Player* pPlayer, GameObject* pGO)
 {
-    if (pGO->GetGoType() == GAMEOBJECT_TYPE_GOOBER)
-        pGO->SummonCreature(NPC_GOGGEROC, 0.0f, 0.0f, 0.0f, 0.0f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 300000);
+    if (!pGO)
+        return true;
 
-    return false;
+    if (pGO->GetGoType() == GAMEOBJECT_TYPE_GOOBER)
+    {
+        if (pPlayer->GetQuestStatus(6481) == QUEST_STATUS_INCOMPLETE)
+        {
+            if (Creature* pCreature = pPlayer->FindNearestCreature(11920, 30.0f))
+            {
+                pCreature->AI()->AttackStart(pPlayer);
+                return false;
+            }
+            else
+            {
+                if (Creature* pCreature = pGO->SummonCreature(11920, 2.49f, 426.78f, 103.66f, 4.55f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 300000))
+                    pCreature->AI()->AttackStart(pPlayer);
+            }
+        }
+    }
+
+    return true;
 }
 
 // go_silithyste
 bool GOHello_go_silithyste(Player* pPlayer, GameObject* pGo)
 {
-    // Histoire de pas recaster, car dans ce cas ca annule l'ancien buff, et ca spawn un autre monticule ...
-    if (pPlayer->HasAura(29519, EFFECT_INDEX_0))
+    if (!pPlayer || !pGo)
         return true;
+
+    if (pPlayer->HasAura(29519, EFFECT_INDEX_0))
+    {
+        return true;
+    }
 
     pPlayer->CastSpell(pPlayer, 29519, true);
 
@@ -248,7 +451,7 @@ struct go_bells : public GameObjectAI
                     break;
                 }
                 case EVENT_RING_BELL:
-                    me->PlayDirectSound(_soundId);
+                    me->PlayDistanceSound(_soundId);
                     break;
                 default:
                     break;
@@ -282,8 +485,9 @@ enum DarkmoonFaireMusicEvents
     GAME_EVENT_DARKMOON_FAIRE_THUNDER = 5
 };
 
-struct go_darkmoon_faire_music : public GameObjectAI
+class go_darkmoon_faire_music : public GameObjectAI
 {
+public:
     go_darkmoon_faire_music(GameObject* gobj) : GameObjectAI(gobj)
     {
         m_events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(1));
@@ -297,13 +501,19 @@ struct go_darkmoon_faire_music : public GameObjectAI
             switch (eventId)
             {
                 case EVENT_DFM_START_MUSIC:
+                {
                     if (sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_ELWYNN) || sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_THUNDER))
-                        me->PlayDirectMusic(MUSIC_DARKMOON_FAIRE_MUSIC);
+                    {
+                        me->PlayDistanceSound(MUSIC_DARKMOON_FAIRE_MUSIC);
+                    }
 
-                    m_events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(5));  // Every 5 second's SMSG_PLAY_MUSIC packet (PlayDirectMusic) is pushed to the client (sniffed value)
+                    m_events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(300)); // Turtle: every 5 minutes (sniffed: every 5 seconds)
                     break;
+                }
                 default:
+                {
                     break;
+                }
             }
         }
     }
@@ -314,6 +524,46 @@ private:
 GameObjectAI* GetAI_go_darkmoon_faire_music(GameObject* gameobject)
 {
     return new go_darkmoon_faire_music(gameobject);
+}
+
+/*####
+## go_roleplay_event
+####*/
+
+struct go_roleplay_event : public GameObjectAI
+{
+    go_roleplay_event(GameObject* go) : GameObjectAI(go), m_warnTimer(0)
+    {
+    }
+
+    uint32 m_warnTimer;
+    static std::set<uint32> m_warnedPlayers;
+
+    void UpdateAI(uint32 const diff)
+    {
+        if (diff >= m_warnTimer)
+        {
+            if (Player* pPlayer = me->FindNearestPlayer(10.0f))
+            {
+                uint32 guid = pPlayer->GetGUIDLow();
+                if (m_warnedPlayers.find(guid) == m_warnedPlayers.end())
+                {
+                    pPlayer->GetSession()->SendNotification("You are entering an active roleplay event area!");
+                    m_warnedPlayers.insert(guid);
+                }
+            }
+            m_warnTimer = 5000;
+        }
+        else
+            m_warnTimer -= diff;
+    }
+};
+
+std::set<uint32> go_roleplay_event::m_warnedPlayers;
+
+GameObjectAI* GetAI_go_roleplay_event(GameObject* gameobject)
+{
+    return new go_roleplay_event(gameobject);
 }
 
 /*####
@@ -496,5 +746,34 @@ void AddSC_go_scripts()
     newscript = new Script;
     newscript->Name = "go_containment_coffer";
     newscript->GOGetAI = &GetAI_go_containment_coffer;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_greater_moonlight";
+    newscript->pGOHello = &GOHello_go_greater_moonlight;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_cat_figurine";
+    newscript->pGOHello = &GOHello_go_cat_figurine;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_eastern_crystal_pylon";
+    newscript->pGOHello = &GOHello_go_eastern_crystal_pylon;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_northern_crystal_pylon";
+    newscript->pGOHello = &GOHello_go_northern_crystal_pylon;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_western_crystal_pylon";
+    newscript->pGOHello = &GOHello_go_western_crystal_pylon;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_orb_of_command";
+    newscript->pGOHello = &GOHello_go_orb_of_command;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "go_roleplay_event";
+    newscript->GOGetAI = &GetAI_go_roleplay_event;
     newscript->RegisterSelf();
 }
