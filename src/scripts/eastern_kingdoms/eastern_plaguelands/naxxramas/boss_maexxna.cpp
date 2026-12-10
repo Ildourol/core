@@ -156,6 +156,7 @@ struct boss_maexxnaAI : public ScriptedAI
     uint32 m_uiPoisonShockTimer;
     uint32 m_uiNecroticPoisonTimer;
     uint32 m_uiSummonSpiderlingTimer;
+    uint32 m_uiCheckExploitTimer; // Turtle
     bool m_bEnraged;
     std::random_device m_randDevice;
     std::mt19937 m_random { m_randDevice() };
@@ -184,6 +185,7 @@ struct boss_maexxnaAI : public ScriptedAI
         m_uiPoisonShockTimer = PoisonShockCooldown(true);
         m_uiNecroticPoisonTimer = NecroticPoisonCooldown(true);
         m_uiSummonSpiderlingTimer = SummonSpiderlingsCooldown(true);
+        m_uiCheckExploitTimer = 500;
         m_bEnraged = false;
         wraps.clear();
         wraps2.clear();
@@ -204,6 +206,10 @@ struct boss_maexxnaAI : public ScriptedAI
     void MoveInLineOfSight(Unit* pWho) override
     {
         if (!m_creature->IsWithinDistInMap(pWho, 40.0f))
+            return;
+
+        // Turtle: players only, not feigning death or unattackable
+        if (pWho->GetTypeId() != TYPEID_PLAYER || pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH) || pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
             return;
 
         if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature) && m_creature->IsHostileTo(pWho))
@@ -238,10 +244,13 @@ struct boss_maexxnaAI : public ScriptedAI
             return false;
 
         std::list<Player*> candidates;
-        ThreatList::const_iterator it = tList.begin();
-        ++it;
-        for (; it != tList.end(); ++it)
+        // Turtle: skip the current victim rather than the top of the threat list
+        Unit* pVictim = m_creature->GetVictim();
+        for (ThreatList::const_iterator it = tList.begin(); it != tList.end(); ++it)
         {
+            if ((*it)->getTarget() == pVictim)
+                continue;
+
             Player* pPlayer = (*it)->getTarget()->ToPlayer();
             if (!pPlayer) continue;
 
@@ -416,6 +425,22 @@ struct boss_maexxnaAI : public ScriptedAI
                 DoScriptText(EMOTE_BOSS_GENERIC_ENRAGE, m_creature);
             }
         }
+
+        // Turtle: hit everyone hard with Web Spray if Maexxna is pulled more than 55 yards from home
+        if (m_uiCheckExploitTimer < uiDiff)
+        {
+            if (m_creature->GetDistance(m_creature->GetHomePosition()) > 55.0f)
+            {
+                for (auto const& pRef : m_creature->GetThreatManager().getThreatList())
+                {
+                    if (Player* pPlayer = pRef->getTarget()->ToPlayer())
+                        m_creature->CastCustomSpell(pPlayer, SPELL_WEBSPRAY, 2000, 25000, {}, false);
+                }
+            }
+            m_uiCheckExploitTimer = 500;
+        }
+        else
+            m_uiCheckExploitTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
     }

@@ -69,10 +69,12 @@ struct mob_rottingMaggotAI : public ScriptedAI
         ScriptedAI(pCreature),
         isDiseased(isDiseased)
     {
+        m_pInstance = (instance_naxxramas*)pCreature->GetInstanceData();
         m_creature->SetNoCallAssistance(true);
         Reset();
     }
 
+    instance_naxxramas* m_pInstance;
     bool const isDiseased;
     WorldLocation aggroPossition;
     static constexpr uint32 SPELL_RETCHING_PLAGUE = 30079;
@@ -83,6 +85,10 @@ struct mob_rottingMaggotAI : public ScriptedAI
     {
         // Custom, tiny aggro radius
         if (!m_creature->IsWithinDistInMap(pWho, 1.5f))
+            return;
+
+        // Turtle: players only, not feigning death or unattackable
+        if (pWho->GetTypeId() != TYPEID_PLAYER || pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH) || pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
             return;
 
         if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature) && m_creature->IsHostileTo(pWho))
@@ -110,6 +116,13 @@ struct mob_rottingMaggotAI : public ScriptedAI
 
     void UpdateAI(uint32 const uiDiff) override
     {
+        // Turtle: despawn once Heigan is dead
+        if (m_pInstance && m_pInstance->GetData(TYPE_HEIGAN) == DONE)
+        {
+            m_creature->ForcedDespawn();
+            return;
+        }
+
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
         if (isDiseased)
@@ -133,6 +146,7 @@ struct mob_eyeStalkAI : public ScriptedAI
     mob_eyeStalkAI(Creature* pCreature) :
         ScriptedAI(pCreature)
     {
+        m_pInstance = (instance_naxxramas*)pCreature->GetInstanceData();
         m_creature->SetNoCallAssistance(true);
         SetCombatMovement(false);
         timeSinceSpawn = 0;
@@ -140,6 +154,7 @@ struct mob_eyeStalkAI : public ScriptedAI
         haveCastSubmerge = false;
     }
 
+    instance_naxxramas* m_pInstance;
     uint32 timeSinceSpawn;
     bool haveSubmerged;
     bool haveCastSubmerge;
@@ -161,6 +176,10 @@ struct mob_eyeStalkAI : public ScriptedAI
         if (!m_creature->IsWithinDistInMap(pWho, 19.0f))
             return;
 
+        // Turtle: players only, not feigning death or unattackable
+        if (pWho->GetTypeId() != TYPEID_PLAYER || pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH) || pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+            return;
+
         if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature) && m_creature->IsHostileTo(pWho))
         {
             if (pWho->IsInAccessablePlaceFor(m_creature) && m_creature->IsWithinLOSInMap(pWho))
@@ -179,6 +198,13 @@ struct mob_eyeStalkAI : public ScriptedAI
 
     void UpdateAI(uint32 const uiDiff) override
     {
+        // Turtle: despawn once Heigan is dead
+        if (m_pInstance && m_pInstance->GetData(TYPE_HEIGAN) == DONE)
+        {
+            m_creature->ForcedDespawn();
+            return;
+        }
+
         m_creature->SetNoCallAssistance(true);
         timeSinceSpawn += std::min(uiDiff, std::numeric_limits<uint32>::max() - timeSinceSpawn);
 
@@ -426,7 +452,9 @@ struct boss_loathebAI : public ScriptedAI
 
     void UpdateAI(uint32 const uiDiff) override
     {
-        WhackAStalk(uiDiff);
+        // Turtle: no more eye stalks once Heigan is dead
+        if (m_pInstance->GetData(TYPE_HEIGAN) != DONE)
+            WhackAStalk(uiDiff);
 
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;

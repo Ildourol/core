@@ -58,7 +58,7 @@ enum eGrobbulusEvents
     EVENT_BERSERK
 };
 
-static uint32 POISONCLOUD_CD() { return 15000; } //return urand(20000, 25000); }
+static uint32 POISONCLOUD_CD() { return 16000; } // Turtle (VMaNGOS: 15000)
 static uint32 SLIMESPRAY_CD(bool initial) { return initial ? urand(20000, 30000): urand(30000,35000); }
 static constexpr uint32 BERSERK_TIMER = 12 * 60 * 1000; // 12 minute enrage
 
@@ -91,7 +91,7 @@ struct boss_grobbulusAI : public ScriptedAI
     void Reset() override
     {
         m_events.Reset();
-        m_uiSlimeStreamTimer = 5000; // allowing tank 5 sec to get to grobbulus on pull
+        m_uiSlimeStreamTimer = 3000; // Turtle (VMaNGOS: 5000, allowing tank 5 sec to get to grobbulus on pull)
     }
 
     void Aggro(Unit* pWho) override

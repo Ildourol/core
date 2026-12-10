@@ -204,7 +204,7 @@ struct npc_tesla_coilAI : public Scripted_NoMovementAI
                 m_creature->SetInCombatWithZone();
             }
 
-            if (m_creature->GetDistance2d(add) > 60.0f)
+            if (m_creature->GetDistance2d(add) > 65.0f) // Turtle (VMaNGOS: 60)
             {
                 m_creature->InterruptNonMeleeSpells(true);
                 //if (add->HasAura(m_bToFeugen ? SPELL_FEUGEN_CHAIN : SPELL_STALAGG_CHAIN))
@@ -766,9 +766,9 @@ struct boss_thaddiusAI : public ScriptedAI
                 // 3:28 +10 tesla coil overloads emote (link dissapears, GO still animating)
                 // 3:31 +3  tesla coils shoots beam thing at thaddius. SPELL_THADIUS_SPAWN removed
                 // 3:33 +2  thaddius engage. GO stops animating
-                m_events.ScheduleEvent(EVENT_TRANSITION_1, 10000);
-                m_events.ScheduleEvent(EVENT_TRANSITION_2, 13000);
-                m_events.ScheduleEvent(EVENT_TRANSITION_3, 14000);
+                m_events.ScheduleEvent(EVENT_TRANSITION_1, 11000); // Turtle: 11, 14, 15 s (VMaNGOS: 10, 13, 14 s)
+                m_events.ScheduleEvent(EVENT_TRANSITION_2, 14000);
+                m_events.ScheduleEvent(EVENT_TRANSITION_3, 15000);
                 break;
             case ThaddiusPhase::THAD_PHASE2:
                 DoResetThreat();

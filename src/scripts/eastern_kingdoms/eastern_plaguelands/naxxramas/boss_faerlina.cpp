@@ -117,8 +117,15 @@ struct boss_faerlinaAI : public ScriptedAI
 
     void MoveInLineOfSight(Unit* pWho) override
     {
-        //todo aggro range
-        if (m_creature->IsWithinDistInMap(pWho, 60.0f)) { }
+        // Turtle: 30 yard aggro radius
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 30.0f)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+        {
+            AttackStart(pWho);
+        }
 
         ScriptedAI::MoveInLineOfSight(pWho);
     }
@@ -203,6 +210,87 @@ struct boss_faerlinaAI : public ScriptedAI
     }
 };
 
+struct mob_faerlina_rp : public ScriptedAI
+{
+    enum eEvents
+    {
+        EVENT_KNEEL = 1,
+        EVENT_CAST,
+        EVENT_STAND,
+        EVENT_UNAURA
+    };
+
+    EventMap events;
+
+    mob_faerlina_rp(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    void Reset() override
+    {
+        events.Reset();
+        events.ScheduleEvent(EVENT_KNEEL, Seconds(urand(5, 10)));
+    }
+
+    std::list<Creature*> getGroup()
+    {
+        std::list<Creature*> creatures;
+        GetCreatureListWithEntryInGrid(creatures, m_creature, { NPC_NaxxramasAcolyte, NPC_NaxxramasCultist }, 11.0f);
+        return creatures;
+    }
+
+    void UpdateAI(uint32 const diff) override
+    {
+        events.Update(diff);
+        while (uint32 eventId = events.ExecuteEvent())
+        {
+            std::list<Creature*> creatures = getGroup();
+            if (creatures.empty())
+            {
+                Reset();
+                break;
+            }
+            if ((*creatures.begin())->IsInCombat())
+            {
+                Reset();
+                break;
+            }
+
+            for (auto it = creatures.begin(); it != creatures.end();)
+            {
+                if ((*it)->IsDead())
+                    it = creatures.erase(it);
+                else
+                    ++it;
+            }
+
+            switch (eventId)
+            {
+            case EVENT_KNEEL:
+                for (Creature* pC : creatures)
+                    pC->SetStandState(UNIT_STAND_STATE_KNEEL);
+                events.ScheduleEvent(EVENT_CAST, Seconds(urand(10, 90)));
+                break;
+            case EVENT_CAST:
+                for (Creature* pC : creatures)
+                    pC->CastSpell(pC, 21157, true);
+                events.ScheduleEvent(EVENT_STAND, Seconds(1));
+                break;
+            case EVENT_STAND:
+                for (Creature* pC : creatures)
+                    pC->SetStandState(UNIT_STAND_STATE_STAND);
+                events.ScheduleEvent(EVENT_UNAURA, Seconds(urand(10, 30)));
+                break;
+            case EVENT_UNAURA:
+                for (Creature* pC : creatures)
+                    pC->RemoveAurasDueToSpell(21157);
+                events.ScheduleEvent(EVENT_KNEEL, Seconds(urand(2, 10)));
+                break;
+            }
+        }
+    }
+};
 
 CreatureAI* GetAI_boss_faerlina(Creature* pCreature)
 {
@@ -223,6 +311,11 @@ SpellScript* GetScript_FaerlinaPoisonBoltVolley(SpellEntry const*)
     return new FaerlinaPoisonBoltVolleyScript();
 }
 
+CreatureAI* GetAI_mob_faerlina_rp(Creature* pCreature)
+{
+    return new mob_faerlina_rp(pCreature);
+}
+
 void AddSC_boss_faerlina()
 {
     Script* pNewScript;
@@ -235,5 +328,10 @@ void AddSC_boss_faerlina()
     pNewScript = new Script;
     pNewScript->Name = "spell_faerlina_poison_bolt_volley";
     pNewScript->GetSpellScript = &GetScript_FaerlinaPoisonBoltVolley;
+    pNewScript->RegisterSelf();
+
+    pNewScript = new Script;
+    pNewScript->Name = "mob_faerlina_rp";
+    pNewScript->GetAI = &GetAI_mob_faerlina_rp;
     pNewScript->RegisterSelf();
 }

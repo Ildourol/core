@@ -110,9 +110,6 @@ uint8 instance_naxxramas::GetNumEndbossDead()
     return ret;
 }
 
-static const G3D::Vector2 DK_DOOR_A(2600.15f, -3008.61f);
-static const G3D::Vector2 DK_DOOR_B(2579.34f, -3029.44f);
-
 bool instance_naxxramas::HandleEvadeOutOfHome(Creature* pWho)
 {
     if (pWho->IsInEvadeMode())
@@ -1222,6 +1219,12 @@ void instance_naxxramas::OnPlayerDeath(Player* p)
         // be called, thus we need to do it here.
         if (Creature* pAnub = GetSingleCreatureFromStorage(NPC_ANUB_REKHAN))
         {
+            // No need to spawn more than 100 scarabs...
+            std::list<Creature*> scarabs;
+            GetCreatureListWithEntryInGrid(scarabs, pAnub, 16698, 300.0f);
+            if (scarabs.size() > 100)
+                return;
+
             //pAnub->AI()->DoCast(p, 29105, true);
             pAnub->SendSpellGo(p, 28864);
             for (int i = 0; i < 5; i++)

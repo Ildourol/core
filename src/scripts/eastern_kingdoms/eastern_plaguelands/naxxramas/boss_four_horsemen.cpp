@@ -197,6 +197,10 @@ struct boss_four_horsemen_shared : public ScriptedAI
         if (!m_creature->IsWithinDistInMap(pWho, 75.0f))
             return;
 
+        // Turtle: players only, not feigning death or unattackable
+        if (pWho->GetTypeId() != TYPEID_PLAYER || pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH) || pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+            return;
+
         if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature) && m_creature->IsHostileTo(pWho))
         {
             if (pWho->IsInAccessablePlaceFor(m_creature) && m_creature->IsWithinLOSInMap(pWho))
@@ -344,8 +348,40 @@ struct boss_four_horsemen_shared : public ScriptedAI
         {
             if (Unit* pVictim = m_creature->GetVictim())
             {
-                if (!m_creature->IsWithinDistInMap(pVictim, VISIBILITY_DISTANCE_NORMAL))
+                // Turtle: attack the owner if pulled by a pet
+                if (Unit* pOwner = pVictim->GetOwner())
+                {
+                    if (m_creature->IsValidAttackTarget(pOwner))
+                    {
+                        m_creature->GetThreatManager().modifyThreatPercent(pVictim, -100);
+                        m_creature->GetThreatManager().addThreat(pOwner, 100);
+                        AttackStart(pOwner);
+                        pVictim = pOwner;
+                    }
+                }
+
+                // Turtle: summon the victim if it is far away or behind the Death Knight wing door
+                if (!m_creature->IsWithinDistInMap(pVictim, VISIBILITY_DISTANCE_NORMAL * 2) ||
+                    (Geometry::IsPointLeftOfLine(DK_DOOR_A, DK_DOOR_B, pVictim->GetPosition()) &&
+                    !Geometry::IsPointLeftOfLine(DK_DOOR_A, DK_DOOR_B, m_creature->GetPosition())))
                     m_creature->CastSpell(pVictim, SPELL_SUMMON_PLAYER, true);
+
+                // Turtle: the other horsemen join the fight against the same target
+                if (m_pInstance)
+                {
+                    static uint32 const horsemen[4] = { NPC_BLAUMEUX, NPC_MOGRAINE, NPC_ZELIEK, NPC_THANE };
+                    for (uint32 creatureId : horsemen)
+                    {
+                        if (creatureId == m_creature->GetEntry())
+                            continue;
+
+                        Creature* pOther = m_pInstance->GetSingleCreatureFromStorage(creatureId);
+                        if (!pOther || pOther->IsDead() || pOther->IsInCombat())
+                            continue;
+
+                        pOther->AI()->AttackStart(pVictim);
+                    }
+                }
             }
         }
 
@@ -395,6 +431,14 @@ struct boss_four_horsemen_shared : public ScriptedAI
 
 struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
 {
+    // Turtle: the void zone target is shown as the boss's target for a moment,
+    // and the real void zone appears 1 s after a harmless one
+    uint32 m_uiRestoreTargetTimer;
+    ObjectGuid m_tankGuid;
+    bool m_bVoidZonePending;
+    uint32 m_uiVoidZoneTimer;
+    float m_fVoidZoneX, m_fVoidZoneY, m_fVoidZoneZ;
+
     boss_lady_blaumeuxAI(Creature* pCreature) : boss_four_horsemen_shared(pCreature, SPELL_MARK_OF_BLAUMEUX, SPELL_SPIRIT_OF_BLAUMEUX)
     {
         Reset();
@@ -410,6 +454,11 @@ struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
                 m_uiMarkTimer = static_cast<boss_lady_blaumeuxAI*>(pC->AI())->m_uiMarkTimer;
             }
         }
+        m_uiRestoreTargetTimer = 0;
+        m_tankGuid.Clear();
+        m_bVoidZonePending = false;
+        m_uiVoidZoneTimer = 0;
+        m_fVoidZoneX = m_fVoidZoneY = m_fVoidZoneZ = 0.0f;
     }
 
     void Aggro(Unit *who) override
@@ -420,7 +469,7 @@ struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
         boss_four_horsemen_shared::Aggro(who);
         DoScriptText(SAY_BLAU_AGGRO, m_creature);
 
-        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(12));
+        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(15)); // Turtle (VMaNGOS: 12 s)
     }
 
     void KilledUnit(Unit* Victim) override
@@ -472,15 +521,29 @@ struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
 
                 if (Unit* pTarget = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0, SPELL_VOIDZONE, SELECT_FLAG_IN_LOS | SELECT_FLAG_PLAYER))
                 {
+                    // Turtle: the boss targets the void zone's victim for 500 ms, so boss mods can warn it
+                    if (!m_tankGuid)
+                        m_tankGuid = m_creature->GetVictim()->GetObjectGuid();
+                    m_creature->SetTargetGuid(pTarget->GetObjectGuid());
+                    m_uiRestoreTargetTimer = 500;
+
                     float height = m_pInstance->GetMap()->GetHeight(pTarget->GetPositionX(), pTarget->GetPositionY(), pTarget->GetPositionZ(), true, 5.0f) + 0.2f;
                     if (height < 241.35f)
                         height = 241.35f;
-                    if (Creature* pVZ = m_creature->SummonCreature(16697, pTarget->GetPositionX(), pTarget->GetPositionY(), height, 0, TEMPSUMMON_TIMED_DESPAWN, 90000))
+                    // Turtle: a harmless void zone (15904) first, the real one (16697) 1 s later
+                    // https://www.youtube.com/watch?v=UjIniZEPtAI&t=430s
+                    if (Creature* pVZ = m_creature->SummonCreature(15904, pTarget->GetPositionX(), pTarget->GetPositionY(), height, 0, TEMPSUMMON_TIMED_DESPAWN, 2000))
                     {
                         pVZ->SetWanderDistance(0.1f);
                         pVZ->SetSpeedRate(UnitMoveType::MOVE_RUN, 0.1f);
                         pVZ->SetSpeedRate(UnitMoveType::MOVE_WALK, 0.1f);
                         pVZ->GetMotionMaster()->MoveRandom();
+
+                        m_bVoidZonePending = true;
+                        m_uiVoidZoneTimer = 1000;
+                        m_fVoidZoneX = pTarget->GetPositionX();
+                        m_fVoidZoneY = pTarget->GetPositionY();
+                        m_fVoidZoneZ = height;
 
                         DoScriptText(SAY_BLAU_SPECIAL, m_creature);
                         m_events.Repeat(Seconds(12));
@@ -490,6 +553,36 @@ struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
                 m_events.Repeat(Milliseconds(100));
                 break;
             }
+        }
+
+        if (m_bVoidZonePending)
+        {
+            if (m_uiVoidZoneTimer <= uiDiff)
+            {
+                m_bVoidZonePending = false;
+                if (Creature* pVZ = m_creature->SummonCreature(16697, m_fVoidZoneX, m_fVoidZoneY, m_fVoidZoneZ, 0, TEMPSUMMON_TIMED_DESPAWN, 90000))
+                {
+                    pVZ->SetWanderDistance(0.1f);
+                    pVZ->SetSpeedRate(UnitMoveType::MOVE_RUN, 0.1f);
+                    pVZ->SetSpeedRate(UnitMoveType::MOVE_WALK, 0.1f);
+                    pVZ->GetMotionMaster()->MoveRandom();
+                }
+            }
+            else
+                m_uiVoidZoneTimer -= uiDiff;
+        }
+
+        if (m_uiRestoreTargetTimer)
+        {
+            if (m_uiRestoreTargetTimer <= uiDiff)
+            {
+                m_uiRestoreTargetTimer = 0;
+                if (Unit* pTank = m_creature->GetMap()->GetUnit(m_tankGuid))
+                    m_creature->SetTargetGuid(pTank->GetObjectGuid());
+                m_tankGuid.Clear();
+            }
+            else
+                m_uiRestoreTargetTimer -= uiDiff;
         }
 
         DoMeleeAttackIfReady();
@@ -632,7 +725,7 @@ struct boss_thane_korthazzAI : public boss_four_horsemen_shared
         m_events.ScheduleEvent(EVENT_AGGRO_TEXT, Seconds(4)); 
         
         // unknown if it should be this long for initial cast. Might be right to get in possition
-        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(30));
+        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(20)); // Turtle (VMaNGOS: 30 s)
     }
 
     void KilledUnit(Unit* Victim) override
@@ -733,7 +826,7 @@ struct boss_sir_zeliekAI : public boss_four_horsemen_shared
 
         boss_four_horsemen_shared::Aggro(who);
         m_events.ScheduleEvent(EVENT_AGGRO_TEXT, Seconds(2));
-        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(12));
+        m_events.ScheduleEvent(EVENT_BOSS_ABILITY, Seconds(20)); // Turtle (VMaNGOS: 12 s)
     }
 
     void KilledUnit(Unit* Victim) override

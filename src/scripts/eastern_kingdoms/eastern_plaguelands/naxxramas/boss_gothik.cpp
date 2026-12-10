@@ -164,7 +164,11 @@ struct boss_gothikAI : public ScriptedAI
     void KilledUnit(Unit* pVictim) override
     {
         if (pVictim->GetTypeId() == TYPEID_PLAYER)
-            DoScriptText(SAY_KILL, m_creature);
+        {
+            // Turtle: only every other kill
+            if (urand(0, 1))
+                DoScriptText(SAY_KILL, m_creature);
+        }
     }
 
     void JustDied(Unit* pKiller) override
@@ -370,7 +374,7 @@ struct boss_gothikAI : public ScriptedAI
         // "everyone is on the same side". That to avoid the whole raid afking on spectral
         // side, waiting for gothik to TP down, in which case they have 40 sec to kill him
         // before the gates would ordinarily open.
-        return (numLeft < count || numRight < count);
+        return (numLeft <= count || numRight <= count); // Turtle (VMaNGOS: <)
     }
 
     void UpdateAI(uint32 const uiDiff) override
@@ -430,6 +434,13 @@ struct boss_gothikAI : public ScriptedAI
             {
                 if (m_uiSummonTimer < uiDiff)
                 {
+                    // Turtle: abort the balcony phase if not enough players per side
+                    if (HasLessPlayersPerSide(10))
+                    {
+                        EnterEvadeMode();
+                        return;
+                    }
+
                     if (m_uiSummonCount >= MAX_WAVES)
                     {
                         DoScriptText(SAY_TELEPORT, m_creature);
@@ -480,7 +491,12 @@ struct boss_gothikAI : public ScriptedAI
                     if (auiSummonData[m_uiSummonCount][2])
                         SummonAdds(true, auiSummonData[m_uiSummonCount][2]);
 
-                    m_uiSummonTimer += auiSummonData[m_uiSummonCount][3] - uiDiff;
+                    m_uiSummonTimer += auiSummonData[m_uiSummonCount][3];
+                    if (m_uiSummonTimer <= uiDiff)
+                        m_uiSummonTimer = 0;
+                    else
+                        m_uiSummonTimer -= uiDiff;
+
                     ++m_uiSummonCount;
                 }
                 else

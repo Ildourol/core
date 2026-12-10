@@ -60,7 +60,8 @@ enum KelthuzadData
     SPELL_FROST_BLAST                   = 27808,
     SPELL_BERSERK                       = 28498,
 
-    SPELL_DISPELL_SHACKLES              = 28471             // not used, doing it "manually"
+    SPELL_DISPELL_SHACKLES              = 28471,            // not used, doing it "manually"
+    SPELL_SUMMON_PLAYER                 = 25104,            // Turtle
 };
 
 enum AddSpells
@@ -69,7 +70,9 @@ enum AddSpells
     SPELL_BLOOD_TAP = 28470, 
 
     // Abomination
-    SPELL_MORTAL_WOUND = 28467
+    // Turtle: 25646 instead of 28467, which does 6k damage on plate due to the abominations'
+    // high damage; Classic videos show about 55 damage. https://youtu.be/pV-56SakQnA?t=302
+    SPELL_MORTAL_WOUND = 25646
 };
 
 enum Events
@@ -98,6 +101,9 @@ enum Events
 
 // the shiny thing in center that despawns after pull
 static constexpr float pullPortal[3] = { 3716.379883f, -5106.779785f, 132.9f };
+// Turtle: players outside this room radius are pulled in at the start of the fight
+static constexpr float ROOM_RADIUS = 82.0f;
+static constexpr float ROOM_FLOOR_Z = 142.0f;
 
 // Center position of each alcove
 static constexpr uint32 NUM_ALCOVES = 7;
@@ -188,6 +194,7 @@ static constexpr uint32 abominationSpawnMs[NUM_UNDEAD_SPAWNS] =
 // milliseconds since pull for each soulweaver spawn
 static constexpr uint32 soulweaverSpawnMs[NUM_UNDEAD_SPAWNS] =
 {
+    14000, // Turtle (and no spawn at 294000)
     44000,
     68000,
     97000,
@@ -200,7 +207,6 @@ static constexpr uint32 soulweaverSpawnMs[NUM_UNDEAD_SPAWNS] =
     256000,
     271000,
     285000,
-    294000,
     300000,
 };
 
@@ -216,12 +222,37 @@ static constexpr float windowPortals[NUM_WINDOW_PORTALS][2] =
 //todo: no idea what the pull range should be
 static constexpr float ALCOVE_ADD_PULL_RADIUS = 30.0f;
 
+// Turtle: Blood Tap is added as an aura (Classic logs show it does almost no damage,
+// the spell would deal 200 % weapon damage); every player death gives each guardian a stack.
+// https://vanilla.warcraftlogs.com/reports/cJ8XpmBW4MzxK6Aj#fight=52&type=damage&hostility=1&target=208.2&view=events
+static void AddBloodTapToGuardians(Creature* pSource)
+{
+    std::list<Creature*> guardians;
+    GetCreatureListWithEntryInGrid(guardians, pSource, NPC_GUARDIAN, 130.0f);
+    for (Creature* pC : guardians)
+        pC->AddAura(SPELL_BLOOD_TAP);
+}
+
 struct kt_p1AddAI : public ScriptedAI
 {
     kt_p1AddAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
         me->SetNoSearchAssistance(true);
         hasAggroed = false;
+    }
+
+    // Turtle: summon a victim that stands out of reach above the add (no line of sight)
+    void SummonUnreachableVictim()
+    {
+        if (Player* pPlayer = m_creature->GetVictim()->ToPlayer())
+        {
+            if (!m_creature->CanReachWithMeleeAutoAttack(pPlayer) &&
+                (pPlayer->GetPositionZ() - m_creature->GetPositionZ() > 5.0f) &&
+                !pPlayer->IsBeingTeleported() && !m_creature->IsWithinLOSInMap(pPlayer))
+            {
+                m_creature->CastSpell(pPlayer, SPELL_SUMMON_PLAYER, true);
+            }
+        }
     }
 
     bool hasAggroed;
@@ -257,7 +288,12 @@ struct kt_p1AddAI : public ScriptedAI
         {
             ScriptedAI::MoveInLineOfSight(pWho);
         }
-        else if (m_creature->IsHostileTo(pWho) && m_creature->GetDistance2d(pWho) < ALCOVE_ADD_PULL_RADIUS) //todo: no idea what the pull range should be
+        // Turtle: players only, in line of sight, not feigning death or unattackable
+        else if (pWho->GetTypeId() == TYPEID_PLAYER
+            && m_creature->IsWithinDistInMap(pWho, ALCOVE_ADD_PULL_RADIUS)
+            && m_creature->IsWithinLOSInMap(pWho)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             ScriptedAI::MoveInLineOfSight(pWho);
         }
@@ -348,6 +384,8 @@ struct boss_kelthuzadAI : public ScriptedAI
             DoScriptText(urand(0, 1) ? SAY_SLAY1 : EMOTE_SLAY, m_creature);
             killSayTimer = 5000;
         }
+
+        AddBloodTapToGuardians(m_creature);
     }
 
     void JustDied(Unit* pKiller) override
@@ -357,6 +395,12 @@ struct boss_kelthuzadAI : public ScriptedAI
             m_pInstance->SetData(TYPE_KELTHUZAD, DONE);
         
         EvadeAllGuardians();
+
+        // Turtle: remove the ghost gates (180322)
+        std::list<GameObject*> targets;
+        m_creature->GetGameObjectListWithEntryInGrid(targets, 180322, 100.0f);
+        for (auto const& pGo : targets)
+            pGo->AddObjectToRemoveList();
     }
 
     void MoveInLineOfSight(Unit* /*pWho*/) override { }
@@ -455,6 +499,19 @@ struct boss_kelthuzadAI : public ScriptedAI
             events.ScheduleEvent(EVENT_ABOMINATION, i);
         for (uint32 i : soulweaverSpawnMs)
             events.ScheduleEvent(EVENT_SOUL_WEAVER, i);
+
+        // Turtle: pull players outside the room into it
+        for (auto const& itr : m_creature->GetMap()->GetPlayers())
+        {
+            if (Player* pPlayer = itr.getSource())
+            {
+                if (pPlayer->IsAlive() && !pPlayer->IsGameMaster() &&
+                    pPlayer->GetDistance3dToCenter(pullPortal[0], pullPortal[1], ROOM_FLOOR_Z) > ROOM_RADIUS)
+                {
+                    pPlayer->NearTeleportTo(pullPortal[0], pullPortal[1], ROOM_FLOOR_Z, pPlayer->GetOrientation());
+                }
+            }
+        }
 
         m_pInstance->DoUseDoorOrButton(pullPortalGuid);
 
@@ -634,8 +691,7 @@ struct boss_kelthuzadAI : public ScriptedAI
         DoScriptText(urand(0, 1) ? SAY_CHAIN1 : SAY_CHAIN2, m_creature);
         // Wowwiki the useless has this on 60sec cd,
         // but sampling a random vanilla video, the shortest cd was 60sec, with one as high as 142sec.
-        // Setting this to 60-75 as a slight buff
-        events.Repeat(Seconds(urand(60, 75)));
+        events.Repeat(Seconds(urand(60, 90))); // Turtle (VMaNGOS: 60-75 s as a slight buff)
     }
 
     void UpdateP2P3(uint32 diff)
@@ -704,7 +760,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                     }
                     if (DoCastSpellIfCan(m_creature, SPELL_FROST_BOLT_NOVA) == CAST_OK)
                     {
-                        events.Repeat(Seconds(urand(15, 17)));
+                        events.Repeat(Seconds(urand(15, 45))); // Turtle, from Naxx sniffs (VMaNGOS: 15-17 s)
                         timeSinceLastAEFrostBolt = 0;
                     }
                     else
@@ -747,7 +803,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                 }
                 case EVENT_FROSTBOLT:
                 {
-                    events.Repeat(Seconds(urand(5, 7))); // todo: this is guesswork
+                    events.Repeat(Seconds(urand(5, 20))); // Turtle, from Naxx sniffs (VMaNGOS: 5-7 s, guesswork)
                     DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FROST_BOLT);
                     break;
                 }
@@ -772,7 +828,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                     {
                         if (DoCastSpellIfCan(pUnit, SPELL_SHADOW_FISSURE) == CAST_OK)
                         {
-                            events.Repeat(Seconds(urand(10, 20)));
+                            events.Repeat(Seconds(urand(10, 30))); // Turtle, from Naxx sniffs (VMaNGOS: 10-20 s)
                             timeSinceLastShadowFissure = 0;
                         }
                         else
@@ -790,7 +846,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                         break;
                     }
 
-                    events.Repeat(Seconds(urand(20,25)));
+                    events.Repeat(Seconds(urand(20, 30))); // Turtle, from Naxx sniffs (VMaNGOS: 20-25 s)
 
                     if(Unit* pUnit = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0, SPELL_MANA_DETONATION, SELECT_FLAG_POWER_MANA|SELECT_FLAG_PLAYER))
                     {
@@ -874,6 +930,8 @@ struct mob_abomAI : public kt_p1AddAI
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
 
+        SummonUnreachableVictim();
+
         if (mortalWoundTimer < diff)
         {
             if(m_creature->GetVictim() && m_creature->CanReachWithMeleeAutoAttack(m_creature->GetVictim()))
@@ -915,6 +973,8 @@ struct mob_soldierAI : public kt_p1AddAI
             }
         }
 
+        SummonUnreachableVictim();
+
         DoMeleeAttackIfReady();
     }
 };
@@ -950,6 +1010,8 @@ struct mob_soulweaverAI : public kt_p1AddAI
             }
         }
 
+        SummonUnreachableVictim();
+
         DoMeleeAttackIfReady();
     }
 };
@@ -967,9 +1029,8 @@ struct mob_guardian_icecrownAI : public ScriptedAI
 
     void Reset() override
     {
-        // Not sure if this was 18 or 15sec cd in vanilla, was 15 in wotlk. But making it 15 as we already
-        // overpower last phase anyway
-        bloodTapTimer = 15000;
+        bloodTapTimer = 18000; // Turtle, from Classic logs (VMaNGOS: 15000)
+        m_creature->AddUnitState(UNIT_STATE_IGNORE_PATHFINDING); // Turtle
     }
 
     void JustReachedHome() override
@@ -1024,6 +1085,11 @@ struct mob_guardian_icecrownAI : public ScriptedAI
         }
     }
 
+    void KilledUnit(Unit* /*pVictim*/) override
+    {
+        AddBloodTapToGuardians(m_creature);
+    }
+
     void UpdateAI(uint32 const diff) override
     {
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
@@ -1031,8 +1097,8 @@ struct mob_guardian_icecrownAI : public ScriptedAI
 
         if (bloodTapTimer < diff)
         {
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_BLOOD_TAP) == CAST_OK)
-                bloodTapTimer = 15000;
+            m_creature->AddAura(SPELL_BLOOD_TAP);
+            bloodTapTimer = 18000;
         }
         else bloodTapTimer -= diff;
 

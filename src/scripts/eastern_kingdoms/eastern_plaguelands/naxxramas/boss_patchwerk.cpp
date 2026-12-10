@@ -144,6 +144,9 @@ struct boss_patchwerkAI : public ScriptedAI
         uint32 uiHighestHP = 0;
         uint8 threatListPosition = 0;
 
+        // Turtle: every possible Hateful Strike target (soakers and main tank) gains 500 threat per strike
+        std::vector<Unit*> extraThreatTargets;
+
         ThreatList const& tList = m_creature->GetThreatManager().getThreatList();
         for (const auto iter : tList)
         {
@@ -163,6 +166,8 @@ struct boss_patchwerkAI : public ScriptedAI
 
             if (pTempTarget->IsImmuneToSpell(pHatefulStrike, false))
                 continue;
+
+            extraThreatTargets.push_back(pTempTarget);
 
             // Skipping maintank, only using him if there is no other viable target
             // todo: not sure if this is correct. Should we target the MT over the offtanks, if the offtanks have less hp?
@@ -200,7 +205,11 @@ struct boss_patchwerkAI : public ScriptedAI
             }
         }
         else
+        {
             m_failedStrikes = 0;
+            for (Unit* pSoakerOrMT : extraThreatTargets)
+                m_creature->GetThreatManager().addThreatDirectly(pSoakerOrMT, 500);
+        }
     }
 
     bool CustomGetTarget()

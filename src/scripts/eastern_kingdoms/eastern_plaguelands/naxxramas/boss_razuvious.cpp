@@ -127,6 +127,7 @@ struct boss_razuviousAI : public ScriptedAI
 
     instance_naxxramas* m_pInstance;
     std::vector<ObjectGuid> summonedAdds;
+    std::set<ObjectGuid> charmedAdds; // Turtle
     EventMap events;
 
     EventMap rpEvents;
@@ -173,6 +174,7 @@ struct boss_razuviousAI : public ScriptedAI
             }
             it = summonedAdds.erase(it);
         }
+        charmedAdds.clear();
 
         // respawn all 4 adds
         for (int i = 0; i < 4; i++)
@@ -337,6 +339,23 @@ struct boss_razuviousAI : public ScriptedAI
                     DoScriptText(urand(SAY_COMMAND1, SAY_COMMAND4), m_creature);
                     events.Repeat(Seconds(urand(30,60)));
                     break;
+            }
+        }
+
+        // Turtle: reset an understudy's threat when mind control ends (the core casts Mind Exhaustion)
+        // https://github.com/slowtorta/turtlewow-bug-tracker/issues/105
+        for (ObjectGuid const& guid : summonedAdds)
+        {
+            Creature* pAdd = m_pInstance->GetCreature(guid);
+            if (!pAdd || !pAdd->IsAlive())
+                continue;
+
+            if (pAdd->IsCharmed())
+                charmedAdds.insert(guid);
+            else if (charmedAdds.erase(guid))
+            {
+                if (ScriptedAI* pAddAI = dynamic_cast<ScriptedAI*>(pAdd->AI()))
+                    pAddAI->DoResetThreat();
             }
         }
 

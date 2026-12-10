@@ -78,12 +78,14 @@ struct boss_gluthAI : public ScriptedAI
         m_pInstance = (instance_naxxramas*)pCreature->GetInstanceData();
         Reset();
         five_percent = uint32(m_creature->GetMaxHealth() * 0.05f);
+        decimate_hit = false;
     }
 
     instance_naxxramas* m_pInstance;
     EventMap m_events;
 
     uint32 five_percent;
+    bool decimate_hit;
 
     void Reset() override
     {
@@ -185,7 +187,15 @@ struct boss_gluthAI : public ScriptedAI
                     // all the decimate logic is handled in SpellHit, so we dont put any players on
                     // 5% hp until we know the boss has received his stun etc
                     if (DoCastSpellIfCan(m_creature, SPELL_DECIMATE) == CAST_OK)
+                    {
+                        // Turtle: no zombies for 15 s after Decimate, then three at once
+                        // https://github.com/slowtorta/turtlewow-bug-tracker/issues/207
+                        m_events.CancelEvent(EVENT_SUMMON);
+                        m_events.ScheduleEvent(EVENT_SUMMON, 15000);
+                        decimate_hit = true;
+
                         m_events.Repeat(DECIMATE_CD);
+                    }
                     else
                         m_events.Repeat(100);
                     break;
@@ -260,7 +270,7 @@ struct boss_gluthAI : public ScriptedAI
     void DoSearchZombieChow()
     {
         std::list<Creature*> chowableZombies;
-        GetCreatureListWithEntryInGrid(chowableZombies, m_creature, NPC_ZOMBIE_CHOW, 15.0f);
+        GetCreatureListWithEntryInGrid(chowableZombies, m_creature, NPC_ZOMBIE_CHOW, 10.0f);
         if (chowableZombies.empty())
             return;
 
@@ -270,7 +280,7 @@ struct boss_gluthAI : public ScriptedAI
                 continue;
 
             // Using 2d distance, should do fine
-            if (chowableZombie->GetDistance2d(m_creature) < 15.0f) // distance based on dbc for spellid 289236
+            if (chowableZombie->GetDistance2d(m_creature) < 10.0f) // Turtle (VMaNGOS: 15 yards, based on dbc for spellid 289236)
             {
                 m_creature->SetFacingToObject(chowableZombie);
                 m_creature->DealDamage(chowableZombie, chowableZombie->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
@@ -283,6 +293,26 @@ struct boss_gluthAI : public ScriptedAI
 
     void SummonAdd()
     {
+        // Turtle: spawn 3 adds 15 s after Decimate
+        if (decimate_hit)
+        {
+            decimate_hit = false;
+            for (int i = 0; i <= 2; i++)
+            {
+                float x = aZombieSummonLoc[i][0] + frand(-7.0f, 7.0f);
+                float y = aZombieSummonLoc[i][1] + frand(-7.0f, 7.0f);
+                float z = aZombieSummonLoc[i][2];
+
+                if (Creature* pZombie = m_creature->SummonCreature(NPC_ZOMBIE_CHOW, x, y, z, 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 300000))
+                {
+                    pZombie->SetInCombatWithZone();
+                    if (Unit* pTarget = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0))
+                        pZombie->AI()->AttackStart(pTarget);
+                }
+            }
+            return;
+        }
+
         int idx = urand(0, 2);
         float x = aZombieSummonLoc[idx][0] + frand(-7.0f, 7.0f);
         float y = aZombieSummonLoc[idx][1] + frand(-7.0f, 7.0f);
