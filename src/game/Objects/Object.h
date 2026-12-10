@@ -707,6 +707,9 @@ class WorldObject : public Object
         void MonsterYell(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterTextEmote(char const* text, Unit const* target = nullptr, bool IsBossEmote = false) const;
         void MonsterWhisper(char const* text, Unit const* target = nullptr, bool IsBossWhisper = false) const;
+        // TortoiseWoW script API: a say that only the target player sees
+        void MonsterSayToPlayer(char const* text, Unit const* target) const;
+        void MonsterSayToPlayer(int32 textId, Unit const* target) const;
         void MonsterSay(int32 textId, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterYell(int32 textId, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterTextEmote(int32 textId, Unit const* target = nullptr, bool IsBossEmote = false) const;
