@@ -200,9 +200,12 @@ struct boss_mandokirAI : public ScriptedAI
     {
         if (pVictim->GetTypeId() == TYPEID_PLAYER)
         {
-            DoCastSpellIfCan(m_creature, SPELL_LEVEL_UP, true);
-            m_creature->SetLevel(m_creature->GetLevel() + 1);
-            m_uiPlayerToRez = pVictim->GetGUID();
+            // Turtle: only when the level up is cast
+            if (DoCastSpellIfCan(m_creature, SPELL_LEVEL_UP, true) == CAST_OK)
+            {
+                m_creature->SetLevel(m_creature->GetLevel() + 1);
+                m_uiPlayerToRez = pVictim->GetGUID();
+            }
 
             DoScriptText(SAY_DING_KILL, m_creature);
 
@@ -302,7 +305,7 @@ struct boss_mandokirAI : public ScriptedAI
                     }
 
                     // Ni attaquer.
-                    if ((!m_bTargetActed) && (m_creature->GetThreatManager().getThreat(pWatchTarget) > m_fTargetThreat))
+                    if ((!m_bTargetActed) && (m_creature->GetThreatManager().getThreat(pWatchTarget) > m_fTargetThreat + 500.0f)) // Turtle: a small leeway
                         m_bTargetActed = true;
                 }
                 // Le debuff est termine
@@ -673,7 +676,15 @@ struct mob_ohganAI : public ScriptedAI
     void UpdateAI(uint32 const diff) override
     {
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
+        {
+            // Turtle: join Mandokir's fight
+            Creature* pMandokir = m_creature->IsAlive() ? m_creature->FindNearestCreature(NPC_MANDOKIR, 100.0f) : nullptr;
+            if (!pMandokir || !pMandokir->IsAlive() || !pMandokir->GetVictim())
+                return;
+            AttackStart(pMandokir->GetVictim());
+            if (!m_creature->GetVictim())
+                return;
+        }
 
         // SunderArmor_Timer
         if (SunderArmor_Timer <= diff)
