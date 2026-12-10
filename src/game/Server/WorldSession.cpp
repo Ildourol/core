@@ -43,6 +43,7 @@
 #include "MasterPlayer.h"
 #include "PlayerBroadcaster.h"
 #include "Crypto/Hash/MD5.h"
+#include "LFTMgr.h"
 
 #include <limits>
 
@@ -783,6 +784,8 @@ void WorldSession::LogoutPlayer(bool Save)
 
             guild->BroadcastEvent(GE_SIGNED_OFF, _player->GetObjectGuid(), _player->GetName());
         }
+
+        sLFTMgr.OnPlayerLogout(_player->GetObjectGuid());
 
         // Remove pet
         _player->RemovePet(PET_SAVE_AS_CURRENT);

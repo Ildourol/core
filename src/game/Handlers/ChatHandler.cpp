@@ -43,6 +43,7 @@
 #include "AccountMgr.h"
 #include "CustomMerchantMgr.h"
 #include "ShopMgr.h"
+#include "LFTMgr.h"
 
 bool WorldSession::SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType)
 {
@@ -798,6 +799,15 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
 {
     if (msg.empty())
         return false;
+
+    // Turtle's group finder (TW_LFG); its party role answers go on to the party.
+    if (sLFTMgr.HandleAddonMessage(_player, type, msg))
+        return true;
+
+    // Hardcore characters' LFT addon chatter is not passed on, so that it does
+    // not reach the groups of normal characters looking for a dungeon.
+    if (HasAddonPrefix(msg, "LFT") && _player->IsHardcore())
+        return true;
 
     if (HasAddonPrefix(msg, "TW_TITLES"))
     {

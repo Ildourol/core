@@ -89,6 +89,7 @@
 #include "CustomMerchantMgr.h"
 #include "CollectionMgr.h"
 #include "ShopMgr.h"
+#include "LFTMgr.h"
 #include "IO/Multithreading/CreateThread.h"
 
 #include <chrono>
@@ -2090,6 +2091,7 @@ void World::Update(uint32 diff)
 
     sMapMgr.Update(diff);
     sBattleGroundMgr.Update(diff);
+    sLFTMgr.Update(diff);
     sGuardMgr.Update(diff);
     sZoneScriptMgr.Update(diff);
 
