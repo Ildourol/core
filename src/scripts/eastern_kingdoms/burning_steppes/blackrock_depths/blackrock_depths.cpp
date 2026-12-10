@@ -168,8 +168,9 @@ struct npc_grimstoneAI : public npc_escortAI
         if (Creature* tmp = m_creature->SummonCreature(RingMob[MobSpawnId], 608.960f, -235.322f, -53.907f, 1.857f, TEMPSUMMON_DEAD_DESPAWN, 0))
         {
             RingMobGUID[MobCount] = tmp->GetGUID();
-            tmp->GetMotionMaster()->MovePoint(1, 596.285156f, -188.698944f, -54.132176f);
             tmp->SetHomePosition(596.285156f, -188.698944f, -54.132176f, 0);
+            tmp->AttackStop(); // Turtle
+            tmp->GetMotionMaster()->MovePoint(1, 596.285156f, -188.698944f, -54.132176f);
             tmp->SetInCombatWithZone();
 
             ++MobCount;
@@ -210,20 +211,12 @@ struct npc_grimstoneAI : public npc_escortAI
             // The last three are DPS. Can both be ranged, both melee or one from each.
             // https://web.archive.org/web/20060523124717/http://wow.allakhazam.com:80/db/quest.html?wquest=9015&mid=114423967727961
 
-            uint32 HealerEntries[2];
-            uint32 DPSEntries[6];
+            uint32 const HealerEntries[2] = { 16053, 16055 };
+            // Turtle: each DPS at most once
+            std::vector<uint32> DPSEntries = { 16058, 16051, 16052, 16049, 16050, 16054 };
 
-            HealerEntries[0] = 16053;
-            HealerEntries[1] = 16055;
-
-            DPSEntries[0] = 16058;
-            DPSEntries[1] = 16051;
-            DPSEntries[2] = 16052;
-            DPSEntries[3] = 16049;
-            DPSEntries[4] = 16050;
-            DPSEntries[5] = 16054;
             // Offset spawns slightly so the NPCs aren't stacked
-            if (Creature *healer = m_creature->SummonCreature(HealerEntries[rand() % 2], spawnX+3, spawnY-1, spawnZ-1, spawnO, TEMPSUMMON_DEAD_DESPAWN, 0))
+            if (Creature *healer = m_creature->SummonCreature(HealerEntries[urand(0, 1)], spawnX+3, spawnY-1, spawnZ-1, spawnO, TEMPSUMMON_DEAD_DESPAWN, 0))
             {
                 healer->GetMotionMaster()->MovePoint(1, spawnX, spawnY, spawnZ);
                 healer->SetHomePosition(homeX, homeY, homeZ, homeO);
@@ -240,7 +233,11 @@ struct npc_grimstoneAI : public npc_escortAI
                 y = spawnY - 3 + 3 * i;
                 z = spawnZ;
 
-                if (Creature *dps = m_creature->SummonCreature(DPSEntries[rand() % 6], x, y, z, spawnO, TEMPSUMMON_DEAD_DESPAWN, 0))
+                uint32 const dpsIndex = urand(0, DPSEntries.size() - 1);
+                uint32 const dpsEntry = DPSEntries[dpsIndex];
+                DPSEntries.erase(DPSEntries.begin() + dpsIndex);
+
+                if (Creature *dps = m_creature->SummonCreature(dpsEntry, x, y, z, spawnO, TEMPSUMMON_DEAD_DESPAWN, 0))
                 {
                     dps->GetMotionMaster()->MovePoint(1, spawnX, spawnY, spawnZ);
                     dps->SetHomePosition(homeX, homeY, homeZ, homeO);
@@ -690,6 +687,93 @@ struct mob_phalanxAI : public ScriptedAI
 CreatureAI* GetAI_mob_phalanx(Creature* pCreature)
 {
     return new mob_phalanxAI(pCreature);
+}
+
+// Turtle keeps Kharan's gossip in the core (VMaNGOS moved it into its DB in 2020).
+/*######
+## npc_kharan_mighthammer
+######*/
+
+#define QUEST_4001      4001
+#define QUEST_4342      4342
+
+#define GOSSIP_ITEM_KHARAN_1    "I need to know where the princess are, Kharan!"
+#define GOSSIP_ITEM_KHARAN_2    "All is not lost, Kharan!"
+
+#define GOSSIP_ITEM_KHARAN_3    "Gor'shak is my friend, you can trust me."
+#define GOSSIP_ITEM_KHARAN_4    "Not enough, you need to tell me more."
+#define GOSSIP_ITEM_KHARAN_5    "So what happened?"
+#define GOSSIP_ITEM_KHARAN_6    "Continue..."
+#define GOSSIP_ITEM_KHARAN_7    "So you suspect that someone on the inside was involved? That they were tipped off?"
+#define GOSSIP_ITEM_KHARAN_8    "Continue with your story please."
+#define GOSSIP_ITEM_KHARAN_9    "Indeed."
+#define GOSSIP_ITEM_KHARAN_10   "The door is open, Kharan. You are a free man."
+
+bool GossipHello_npc_kharan_mighthammer(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->GetQuestStatus(QUEST_4001) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+
+    if (pPlayer->GetQuestStatus(4342) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+
+    if (pPlayer->GetTeam() == HORDE)
+        pPlayer->SEND_GOSSIP_MENU(2473, pCreature->GetGUID());
+    else
+        pPlayer->SEND_GOSSIP_MENU(2474, pCreature->GetGUID());
+
+    return true;
+}
+
+bool GossipSelect_npc_kharan_mighthammer(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF+1:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_3, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+            pPlayer->SEND_GOSSIP_MENU(2475, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+2:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_4, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+            pPlayer->SEND_GOSSIP_MENU(2476, pCreature->GetGUID());
+            break;
+
+        case GOSSIP_ACTION_INFO_DEF+3:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_5, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
+            pPlayer->SEND_GOSSIP_MENU(2477, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+4:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_6, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+            pPlayer->SEND_GOSSIP_MENU(2478, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+5:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_7, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 6);
+            pPlayer->SEND_GOSSIP_MENU(2479, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+6:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_8, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 7);
+            pPlayer->SEND_GOSSIP_MENU(2480, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+7:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_9, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 8);
+            pPlayer->SEND_GOSSIP_MENU(2481, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+8:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KHARAN_10, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 9);
+            pPlayer->SEND_GOSSIP_MENU(2482, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+9:
+            pPlayer->CLOSE_GOSSIP_MENU();
+            if (pPlayer->GetTeam() == HORDE)
+                pPlayer->AreaExploredOrEventHappens(QUEST_4001);
+            else
+                pPlayer->AreaExploredOrEventHappens(QUEST_4342);
+            break;
+    }
+    return true;
 }
 
 /*######
@@ -1195,6 +1279,13 @@ enum
 {
     NPC_HURLEY             = 9537,
     NPC_HURLEY_CRONY       = 9541,
+
+    // Turtle's world DB has no waypoints or EventAI for Hurley (VMaNGOS added them in
+    // 2021), so he keeps the old scripted path and AI.
+    YELL_HURLEY_SPAWN      = -1230069,
+    SAY_HURLEY_AGGRO       = -1230070,
+
+    SPELL_FLAME_BREATH     = 9573
 };
 
 bool GOHello_go_thunderbrew_laguer_keg(Player* pPlayer, GameObject* pGo)
@@ -1218,9 +1309,9 @@ bool GOHello_go_thunderbrew_laguer_keg(Player* pPlayer, GameObject* pGo)
         if (!pHurley)
             return true;
 
+        DoScriptText(YELL_HURLEY_SPAWN, pHurley);
         pHurley->SetWalk(false);
-        pHurley->GetMotionMaster()->Clear(false, true);
-        pHurley->GetMotionMaster()->MoveWaypoint(0, 0, 1000, 0, 0, false);
+        pHurley->GetMotionMaster()->MovePoint(0, 886.652f, -152.042f, -49.76f);
 
         // Summon cronies around Hurley
         for (uint8 i = 0; i < 4; ++i)
@@ -1235,6 +1326,82 @@ bool GOHello_go_thunderbrew_laguer_keg(Player* pPlayer, GameObject* pGo)
     }
 
     return false;
+}
+
+/*######
+## npc_hurley_blackbreath
+######*/
+
+struct npc_hurley_blackbreathAI : public ScriptedAI
+{
+    npc_hurley_blackbreathAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        m_pInstance = (ScriptedInstance*)pCreature->GetInstanceData();
+        Reset();
+    }
+
+    ScriptedInstance* m_pInstance;
+
+    uint32 uiFlameBreathTimer;
+    uint32 m_uiEventTimer;
+    bool   bIsEnraged;
+
+    void Reset() override
+    {
+        uiFlameBreathTimer = 5000;
+        bIsEnraged = false;
+    }
+
+    void MovementInform(uint32 uiType, uint32 uiPointId) override
+    {
+        if (uiType != POINT_MOTION_TYPE)
+            return;
+
+        switch (uiPointId)
+        {
+            case 0:
+                m_creature->GetMotionMaster()->MovePoint(1, 902.31f, -140.33f, -49.75f);
+                break;
+            case 1:
+                m_creature->GetMotionMaster()->MovePoint(2, 910.31f, -156.713f, -49.759f);
+                break;
+            case 2:
+                m_creature->GetMotionMaster()->MoveTargetedHome();
+                break;
+        }
+    }
+
+    void Aggro(Unit* pWho) override
+    {
+        DoScriptText(SAY_HURLEY_AGGRO, m_creature);
+    }
+
+    void UpdateAI(uint32 const uiDiff) override
+    {
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (uiFlameBreathTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FLAME_BREATH) == CAST_OK)
+                uiFlameBreathTimer = urand(8000, 12000);
+        }
+        else
+            uiFlameBreathTimer -= uiDiff;
+
+        if (m_creature->GetHealthPercent() <= 30.0f && !bIsEnraged)
+        {
+            if (DoCastSpellIfCan(m_creature, SPELL_DRUNKEN_RAGE) == CAST_OK)
+                bIsEnraged = true;
+        }
+
+        DoMeleeAttackIfReady();
+    }
+};
+
+CreatureAI* GetAI_npc_hurley_blackbreath(Creature* pCreature)
+{
+    return new npc_hurley_blackbreathAI(pCreature);
 }
 
 /*######
@@ -2130,7 +2297,10 @@ struct npc_marshal_windsorAI : npc_escortAI
                     {
                         pTemp->SetFactionTemplateId(11);
                         m_pInstance->SetData(TYPE_JAIL_SUPPLY_ROOM, DONE);
-                        pEscortAI->Start(false, GetPlayerForEscort()->GetObjectGuid());
+                        if (Player* pPlayer = GetPlayerForEscort()) // Turtle: the player may be gone
+                            pEscortAI->Start(false, pPlayer->GetObjectGuid());
+                        else
+                            sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "npc_marshal_windsor: escort player not found at waypoint 19.");
                     }                    
                 }                    
                 break;
@@ -2371,6 +2541,17 @@ void AddSC_blackrock_depths()
     newscript = new Script;
     newscript->Name = "go_thunderbrew_laguer_keg";
     newscript->pGOHello = &GOHello_go_thunderbrew_laguer_keg;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_hurley_blackbreath";
+    newscript->GetAI = &GetAI_npc_hurley_blackbreath;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_kharan_mighthammer";
+    newscript->pGossipHello =  &GossipHello_npc_kharan_mighthammer;
+    newscript->pGossipSelect = &GossipSelect_npc_kharan_mighthammer;
     newscript->RegisterSelf();
 
     newscript = new Script;
