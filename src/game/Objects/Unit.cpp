@@ -10217,6 +10217,10 @@ void Unit::AddPetAura(PetAura const* petSpell)
     m_petAuras.insert(petSpell);
     if (Pet* pet = GetPet())
         pet->CastPetAura(petSpell);
+
+    Unit* demon = GetCharm();
+    if (IsWarlockEnslavedDemon(demon))
+        CastPetAuraOnUnit(petSpell, demon);
 }
 
 void Unit::RemovePetAura(PetAura const* petSpell)
@@ -10224,6 +10228,87 @@ void Unit::RemovePetAura(PetAura const* petSpell)
     m_petAuras.erase(petSpell);
     if (Pet* pet = GetPet())
         pet->RemoveAurasDueToSpell(petSpell->GetAura(pet->GetEntry()));
+
+    Unit* demon = GetCharm();
+    if (IsWarlockEnslavedDemon(demon))
+        if (uint32 auraId = petSpell->GetAura(demon->GetEntry()))
+            demon->RemoveAurasDueToSpell(auraId);
+}
+
+bool Unit::IsWarlockEnslavedDemon(Unit const* demon) const
+{
+    if (!IsPlayer() || GetClass() != CLASS_WARLOCK || !demon || GetCharm() != demon)
+        return false;
+
+    Creature const* creature = demon->ToCreature();
+    CreatureInfo const* creatureInfo = creature ? creature->GetCreatureInfo() : nullptr;
+    return creature && creature->IsAlive() && creatureInfo && creatureInfo->type == CREATURE_TYPE_DEMON;
+}
+
+void Unit::CastPetAuraOnUnit(PetAura const* petAura, Unit* target) const
+{
+    uint32 const auraId = petAura->GetAura(target->GetEntry());
+    if (!auraId)
+        return;
+
+    if (auraId == 35696)                                    // Demonic Knowledge
+    {
+        int32 basePoints = int32(petAura->GetDamage() * (target->GetStat(STAT_STAMINA) + target->GetStat(STAT_INTELLECT)) / 100);
+        target->CastCustomSpell(target, auraId, &basePoints, nullptr, nullptr, true);
+    }
+    else
+        target->CastSpell(target, auraId, true);
+}
+
+void Unit::CastEnslavedDemonPetAuras()
+{
+    Unit* demon = GetCharm();
+    if (!IsWarlockEnslavedDemon(demon))
+        return;
+
+    for (PetAura const* petAura : m_petAuras)
+        CastPetAuraOnUnit(petAura, demon);
+}
+
+void Unit::RemoveEnslavedDemonPetAuras()
+{
+    Unit* demon = GetCharm();
+    if (!IsWarlockEnslavedDemon(demon))
+        return;
+
+    for (PetAura const* petAura : m_petAuras)
+        if (uint32 auraId = petAura->GetAura(demon->GetEntry()))
+            demon->RemoveAurasDueToSpell(auraId);
+}
+
+// A charmed creature keeps its own stat formulas: the owner's share (Fel Stamina,
+// Fel Intellect) is added on top here, as Pet::UpdateStats does for a pet.
+void Unit::UpdateEnslavedDemonPetStats()
+{
+    Unit* demon = GetCharm();
+    if (!IsWarlockEnslavedDemon(demon))
+        return;
+
+    for (Stats stat : { STAT_STAMINA, STAT_INTELLECT })
+    {
+        float bonusValue = 0.0f;
+        for (Aura const* aura : demon->GetAurasByType(SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER))
+            if (aura->GetModifier()->m_miscvalue == int32(stat))
+                bonusValue += GetStat(stat) * aura->GetModifier()->m_amount / 100.0f;
+        for (Aura const* aura : GetAurasByType(SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER))
+            if (aura->GetModifier()->m_miscvalue == int32(stat))
+                bonusValue += GetStat(stat) * aura->GetModifier()->m_amount / 100.0f;
+
+        demon->SetStat(stat, int32(demon->GetTotalStatValue(stat) + bonusValue));
+
+        if (stat == STAT_STAMINA)
+            demon->SetMaxHealth(std::max(1, int32(demon->GetTotalAuraModValue(UNIT_MOD_HEALTH) + bonusValue * 10.0f)));
+        else
+            demon->SetMaxPower(POWER_MANA, uint32(demon->GetTotalAuraModValue(UnitMods(UNIT_MOD_POWER_START + POWER_MANA)) + bonusValue * 15.0f));
+    }
+
+    if (demon->GetMaxPower(POWER_MANA))
+        demon->UpdateManaRegen();
 }
 
 void Unit::RemoveAurasAtMechanicImmunity(uint32 mechMask, uint32 exceptSpellId, bool non_positive /*= false*/)

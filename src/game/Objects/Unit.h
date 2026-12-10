@@ -690,6 +690,13 @@ class Unit : public SpellCaster
         void AddPetAura(PetAura const* petSpell);
         void RemovePetAura(PetAura const* petSpell);
 
+        // TortoiseWoW: a warlock's enslaved demon gets the pet auras and stats of a summoned one.
+        bool IsWarlockEnslavedDemon(Unit const* demon) const;
+        void CastPetAuraOnUnit(PetAura const* petAura, Unit* target) const;
+        void CastEnslavedDemonPetAuras();
+        void RemoveEnslavedDemonPetAuras();
+        void UpdateEnslavedDemonPetStats();
+
         // Apply SpellEffects::EffectSummonPet after ressurecting in BG.
         ObjectGuid EffectSummonPet(uint32 spellId, uint32 petEntry, uint32 petLevel);
         void ModPossess(Unit* target, bool apply, AuraRemoveMode removeMode = AURA_REMOVE_BY_DEFAULT, SpellEntry const* pSpellProto = nullptr);

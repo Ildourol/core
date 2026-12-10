@@ -752,6 +752,26 @@ void AreaAura::Update(uint32 diff)
                         if (pet->IsAlive() && caster->IsWithinDistInMap(pet, m_radius))
                             targets.push_back(pet);
                     }
+                    switch (GetId())
+                    {
+                        // TortoiseWoW: Fel Intellect and Fel Stamina also reach an enslaved demon
+                        case 18731:
+                        case 18743:
+                        case 18744:
+                        case 18748:
+                        case 18749:
+                        case 18750:
+                        case 18751:
+                        case 18752:
+                        {
+                            Unit* charm = caster->GetCharm();
+                            if (caster->IsWarlockEnslavedDemon(charm) && caster->IsWithinDistInMap(charm, m_radius))
+                                targets.push_back(charm);
+                            break;
+                        }
+                        default:
+                            break;
+                    }
                     break;
                 }
                 case AREA_AURA_PET:
@@ -3444,6 +3464,7 @@ void Aura::HandleModCharm(bool apply, bool Real)
         else
             target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED);
 
+        caster->CastEnslavedDemonPetAuras();
         NotifyAuraScripts({ caster, target }, [&](AuraScript* script, Aura* aura) { script->OnCharmStateChanged(aura, caster, target, true); });
     }
     else
@@ -3453,6 +3474,8 @@ void Aura::HandleModCharm(bool apply, bool Real)
 
         Unit* charmCaster = caster ? caster : target->GetCharmer();
         NotifyAuraScripts({ charmCaster, target }, [&](AuraScript* script, Aura* aura) { script->OnCharmStateChanged(aura, charmCaster, target, false); });
+        if (charmCaster)
+            charmCaster->RemoveEnslavedDemonPetAuras();
 
         target->SetCharmerGuid(ObjectGuid());
 
@@ -4179,6 +4202,11 @@ void Aura::HandleAuraModPetStatsFromOwner(bool /*apply*/, bool /*Real*/)
 
     if (pet)
         pet->UpdateAllStats();
+
+    if (target->IsPlayer())
+        target->UpdateEnslavedDemonPetStats();
+    else if (Unit* charmer = target->GetCharmer())
+        charmer->UpdateEnslavedDemonPetStats();
 }
 
 void Aura::HandleModHealingFromArmor(bool /*apply*/, bool /*Real*/)
