@@ -464,6 +464,14 @@ ChatCommand * ChatHandler::getCommandTable()
         { nullptr,           0,                 false, nullptr,                                        "", nullptr }
     };
 
+    static ChatCommand shopCommandTable[] =
+    {
+        { "log",            SEC_DEVELOPER,      false, &ChatHandler::HandleShopLogCommand,             "", nullptr },
+        { "refund",         SEC_DEVELOPER,      false, &ChatHandler::HandleShopRefundCommand,          "", nullptr },
+        { "coins",          SEC_ADMINISTRATOR,  false, &ChatHandler::HandleShopCoinsCommand,           "", nullptr },
+        { nullptr,          0,                  false, nullptr,                                        "", nullptr }
+    };
+
     static ChatCommand honorCommandTable[] =
     {
         { "add",            SEC_BASIC_ADMIN,    false, &ChatHandler::HandleHonorAddCommand,            "", nullptr },
@@ -1273,6 +1281,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "hcchat",         SEC_PLAYER,         false, &ChatHandler::HandleHCChatCommand,              "", nullptr },
         { "toggleinferno",  SEC_DEVELOPER,      false, &ChatHandler::HandleToggleInfernoCommand,       "", nullptr },
         { "tmogdelete",     SEC_DEVELOPER,      false, &ChatHandler::HandleDeleteTransmogCollectionCommand, "", nullptr },
+        { "shop",           SEC_DEVELOPER,      false, nullptr,                                        "", shopCommandTable },
         { "unstuck",        SEC_PLAYER,         false, &ChatHandler::HandleUnstuckCommand,             "", nullptr },
         { "taxicheat",      SEC_TICKETMASTER,   false, &ChatHandler::HandleTaxiCheatCommand,           "", nullptr },
         { "linkgrave",      SEC_DEVELOPER,      false, &ChatHandler::HandleLinkGraveCommand,           "", nullptr },

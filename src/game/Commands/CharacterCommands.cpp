@@ -34,6 +34,7 @@
 #include "PlayerDump.h"
 #include "CharacterDatabaseCache.h"
 #include "Config/Config.h"
+#include "ShopMgr.h"
 
 #include <regex>
 #include <iterator>
@@ -6032,5 +6033,72 @@ bool ChatHandler::HandleListVisibleGuidsCommand(char* args)
     for (auto const& guid : pPlayer->m_visibleGUIDs)
         PSendSysMessage("- %s", guid.GetString().c_str());
 
+    return true;
+}
+
+// TortoiseWoW's shop: the account's tokens and purchases.
+bool ChatHandler::HandleShopLogCommand(char* args)
+{
+    std::string accountName;
+    Player* target = nullptr;
+    uint32 const accountId = ExtractAccountId(&args, &accountName, &target);
+    if (!accountId)
+        return false;
+
+    PSendSysMessage("Shop tokens of account %s: %i", accountName.c_str(), sShopMgr.GetBalance(accountId));
+    std::vector<ShopLogEntry> const* logs = sShopMgr.GetLogEntries(accountId);
+    if (!logs || logs->empty())
+    {
+        PSendSysMessage("No purchases for account %s (id %u).", accountName.c_str(), accountId);
+        return true;
+    }
+    for (ShopLogEntry const& log : *logs)
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(log.itemEntry);
+        PSendSysMessage("%u: %s character %u item %u (%s) for %u%s", log.id, log.date.c_str(), log.charGuid, log.itemEntry,
+            proto && proto->Name1 ? proto->Name1 : "?", log.price, log.refunded ? ", refunded" : "");
+    }
+    return true;
+}
+
+bool ChatHandler::HandleShopRefundCommand(char* args)
+{
+    uint32 id;
+    if (!ExtractUInt32(&args, id))
+        return false;
+
+    ShopLogEntry const* log = sShopMgr.GetLogEntry(id);
+    if (!log)
+    {
+        PSendSysMessage("No shop purchase %u.", id);
+        SetSentErrorMessage(true);
+        return false;
+    }
+    if (!sShopMgr.MarkRefunded(id))
+    {
+        PSendSysMessage("Shop purchase %u is already refunded.", id);
+        SetSentErrorMessage(true);
+        return false;
+    }
+    PSendSysMessage("Shop purchase %u of character %u marked as refunded. Remove the item or give the tokens back if needed.", id, log->charGuid);
+    return true;
+}
+
+// Not in Tortoise (its tokens come from the website): gives an account tokens.
+bool ChatHandler::HandleShopCoinsCommand(char* args)
+{
+    char* accountArg = ExtractOptNotLastArg(&args);
+    std::string accountName;
+    Player* target = nullptr;
+    uint32 const accountId = ExtractAccountId(&accountArg, &accountName, &target);
+    if (!accountId)
+        return false;
+
+    int32 amount;
+    if (!ExtractInt32(&args, amount))
+        return false;
+
+    sShopMgr.ModifyBalance(accountId, amount);
+    PSendSysMessage("Shop tokens of account %s: %i", accountName.c_str(), sShopMgr.GetBalance(accountId));
     return true;
 }

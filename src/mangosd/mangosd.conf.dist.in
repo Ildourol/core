@@ -1077,6 +1077,11 @@ PerformanceLog.SlowPacketBroadcast = 0
 #        earn each week. Rank points are still awarded after this cap.
 #        Default: 20000
 #
+#    Shop.RefundWindow
+#        TortoiseWoW: seconds after a shop purchase in which the refund NPC
+#        takes it back.
+#        Default: 172800 (two days)
+#
 #    RpDecay
 #        Determines the percentage of rank points (RP) decay per week
 #        If set to 0 there will be no decay
@@ -1316,6 +1321,7 @@ StartPlayerLevel = 1
 StartPlayerMoney = 0
 MinHonorKills = 0
 WeeklyHonorCap = 20000
+Shop.RefundWindow = 172800
 RpDecay = 0.2
 MaintenanceDay = 3
 InstantLogout = 1

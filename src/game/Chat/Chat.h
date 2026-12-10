@@ -1000,6 +1000,9 @@ class ChatHandler
         bool HandleHCChatCommand(char* args);
         bool HandleToggleInfernoCommand(char* args);
         bool HandleDeleteTransmogCollectionCommand(char* args);
+        bool HandleShopLogCommand(char* args);
+        bool HandleShopRefundCommand(char* args);
+        bool HandleShopCoinsCommand(char* args);
         bool HandleLevelUpCommand(char* args);
         bool HandleShowAreaCommand(char* args);
         bool HandleHideAreaCommand(char* args);

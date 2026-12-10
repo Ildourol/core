@@ -88,6 +88,7 @@
 #include "RealmZone.h"
 #include "CustomMerchantMgr.h"
 #include "CollectionMgr.h"
+#include "ShopMgr.h"
 #include "IO/Multithreading/CreateThread.h"
 
 #include <chrono>
@@ -644,6 +645,7 @@ void World::LoadConfigSettings(bool reload)
     setConfigMinMax(CONFIG_UINT32_START_PLAYER_MONEY, "StartPlayerMoney", 0, 0, MAX_MONEY_AMOUNT);
     setConfig(CONFIG_UINT32_MIN_HONOR_KILLS, "MinHonorKills", 0);
     setConfig(CONFIG_UINT32_WEEKLY_HONOR_CAP, "WeeklyHonorCap", 20000);
+    setConfig(CONFIG_UINT32_SHOP_REFUND_WINDOW, "Shop.RefundWindow", DAY * 2);
 
     // If min honor kills is at 0, decide based on patch.
     if (getConfig(CONFIG_UINT32_MIN_HONOR_KILLS) == 0)
@@ -1690,6 +1692,8 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Custom Merchants...");
     sCustomMerchantMgr.Load();
     sCollectionMgr.Load();
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Shop...");
+    sShopMgr.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Trainers...");
     sObjectMgr.LoadTrainerTemplates();                      // must be after load CreatureTemplate

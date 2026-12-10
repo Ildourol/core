@@ -41,6 +41,7 @@
 #include "Anticheat.h"
 #include "AccountMgr.h"
 #include "CustomMerchantMgr.h"
+#include "ShopMgr.h"
 
 bool WorldSession::SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType)
 {
@@ -822,6 +823,9 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
     }
 
     if (sCustomMerchantMgr.HandleAddonMessage(this, _player, msg))
+        return true;
+
+    if (sShopMgr.HandleAddonMessage(_player, msg))
         return true;
 
     // The transmog frame works only next to a fashion NPC.

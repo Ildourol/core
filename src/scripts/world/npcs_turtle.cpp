@@ -18,6 +18,8 @@
 // TortoiseWoW's random_scripts.
 
 #include "scriptPCH.h"
+#include "ShopMgr.h"
+#include <mutex>
 
 /*
  * title_masker: Clyde "The Shaddy" (50073) and Bustus "The Rascal" (50074)
@@ -293,6 +295,88 @@ bool GOSelect_go_brainwashing_device(Player* pPlayer, GameObject* /*pGo*/, uint3
     return true;
 }
 
+/*######
+## npc_shop_refund: takes back shop purchases of the last days (ShopMgr)
+######*/
+
+enum
+{
+    GOSSIP_SHOP_WHICH_ITEM     = 61905,
+    GOSSIP_SHOP_CONFIRM_REFUND = 61906,
+};
+
+// The purchase each character picked, until it says yes or no. Baron Bobby
+// stands on both continents, whose maps update on different threads.
+static std::unordered_map<uint32, uint32> g_shopRefundChoice;
+static std::mutex g_shopRefundChoiceMutex;
+
+bool GossipHello_npc_shop_refund(Player* pPlayer, Creature* pCreature)
+{
+    {
+        std::lock_guard<std::mutex> lock(g_shopRefundChoiceMutex);
+        g_shopRefundChoice.erase(pPlayer->GetGUIDLow());
+    }
+
+    uint32 count = 0;
+    for (ShopLogEntry const* log : sShopMgr.GetRefundable(pPlayer))
+    {
+        ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(log->itemEntry);
+        if (!pProto)
+            continue;
+
+        std::string name = pProto->Name1 ? pProto->Name1 : "";
+        int const locIdx = pPlayer->GetSession()->GetSessionDbLocaleIndex();
+        if (locIdx >= 0)
+            if (ItemLocale const* il = sObjectMgr.GetItemLocale(pProto->ItemId))
+                if (il->Name.size() > size_t(locIdx) && !il->Name[locIdx].empty())
+                    name = il->Name[locIdx];
+
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_INTERACT_2, name.c_str(), GOSSIP_SENDER_MAIN, log->id);
+        if (++count >= GOSSIP_MAX_MENU_ITEMS)
+            break;
+    }
+
+    pPlayer->SEND_GOSSIP_MENU(GOSSIP_SHOP_WHICH_ITEM, pCreature->GetGUID());
+    return true;
+}
+
+bool GossipSelect_npc_shop_refund(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
+{
+    uint32 shopId = 0;
+    {
+        std::lock_guard<std::mutex> lock(g_shopRefundChoiceMutex);
+        auto itr = g_shopRefundChoice.find(pPlayer->GetGUIDLow());
+        if (itr == g_shopRefundChoice.end())
+            g_shopRefundChoice[pPlayer->GetGUIDLow()] = uiAction;
+        else
+        {
+            shopId = itr->second;
+            g_shopRefundChoice.erase(itr);
+        }
+    }
+
+    if (!shopId)
+    {
+        // A purchase was picked: ask before taking it back.
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "No", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 0);
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Yes", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_SHOP_CONFIRM_REFUND, pCreature->GetGUID());
+        return true;
+    }
+
+    if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+    {
+        if (!sShopMgr.GetLogEntry(shopId))
+            ChatHandler(pPlayer).PSendSysMessage("Shop item %u not found.", shopId);
+        else if (!sShopMgr.CanRefund(*sShopMgr.GetLogEntry(shopId), pPlayer))
+            ChatHandler(pPlayer).SendSysMessage("This shop item is not eligible for refund.");
+        else
+            sShopMgr.Refund(shopId, pPlayer);
+    }
+    pPlayer->CLOSE_GOSSIP_MENU();
+    return true;
+}
+
 void AddSC_turtle_npcs()
 {
     Script* newscript;
@@ -319,5 +403,11 @@ void AddSC_turtle_npcs()
     newscript->Name = "go_brainwashing_device";
     newscript->pGOHello = &GOHello_go_brainwashing_device;
     newscript->pGOGossipSelect = &GOSelect_go_brainwashing_device;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_shop_refund";
+    newscript->pGossipHello = &GossipHello_npc_shop_refund;
+    newscript->pGossipSelect = &GossipSelect_npc_shop_refund;
     newscript->RegisterSelf();
 }
