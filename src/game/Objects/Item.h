@@ -55,7 +55,8 @@ class Item : public Object
         Player* GetOwner() const;
 
         void SetBinding(bool val) { ApplyModFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOUND, val); }
-        bool IsSoulBound() const { return HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOUND); }
+        bool IsSoulBound() const { return HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOUND) || HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA); }
+        bool IsAccountBound() const { return HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA); }
         bool IsBindedNotWith(Player const* player) const;
         bool IsBoundByEnchant() const;
         virtual void SaveToDB();
@@ -81,7 +82,9 @@ class Item : public Object
 
         bool IsBag() const { return GetProto()->InventoryType == INVTYPE_BAG; }
         bool IsBroken() const { return GetUInt32Value(ITEM_FIELD_MAXDURABILITY) > 0 && GetUInt32Value(ITEM_FIELD_DURABILITY) == 0; }
-        bool CanBeTraded() const;
+        // ignoreAccountBinding: account-bound items count as tradeable (mail
+        // between characters of one account).
+        bool CanBeTraded(bool ignoreAccountBinding = false) const;
         void SetInTrade(bool b = true) { mb_in_trade = b; }
         bool IsInTrade() const { return mb_in_trade; }
 
@@ -164,8 +167,24 @@ class Item : public Object
         // After LoadFromDB: takes the saved replica if it still exists.
         void LoadTransmogrification(uint32 transmogrifyId);
         uint32 GetVisibleEntry() const { return m_transmogrifyId ? m_transmogrifyId : GetEntry(); }
+        // TortoiseWoW: destroyed items of this kind can be bought back.
+        static bool CanBeRestored(ItemPrototype const* proto);
+        // For how many seconds after it was destroyed.
+        static uint32 const RESTORE_TIME = 30 * DAY;
         // Sets the durability and sends it to the owner at once.
         void SendDurabilityUpdate(uint32 durability, Player* owner);
+
+        // TortoiseWoW: soulbound raid loot may be traded for a while to the
+        // group members who were in the instance when it dropped.
+        uint32 GetOriginMapId() const { return m_obtainedFromMapId; }
+        void SetCanTradeWithRaidUntil(time_t tradeUntil, uint32 mapId) { m_tradeAllowedUntil = tradeUntil; m_obtainedFromMapId = mapId; }
+        bool CanBeTradedEvenIfSoulBound() const;
+        void AddPlayerToAllowedTradeList(ObjectGuid guid) { m_canBeTradedWithPlayers.insert(guid); }
+        bool CanTradeSoulBoundToPlayer(ObjectGuid guid) const { return m_canBeTradedWithPlayers.find(guid) != m_canBeTradedWithPlayers.end(); }
+        void ResetSoulBoundTradeData();
+        // The window is saved on its own, at once, and read back at login.
+        void SaveSoulBoundTradeData() const;
+        void LoadSoulBoundTradeData(time_t tradeUntil, uint32 mapId, std::string const& players);
         static void GetLocalizedNameWithSuffix(std::string& name, ItemPrototype const* proto, ItemRandomPropertiesEntry const* randomProp, int dbLocale, LocaleConstant dbcLocale);
 
     private:
@@ -177,6 +196,9 @@ class Item : public Object
         bool mb_in_trade;                                   // true if item is currently in trade-window
         ItemLootUpdateState m_lootState;
         uint32 m_transmogrifyId = 0;
+        time_t m_tradeAllowedUntil = 0;
+        uint32 m_obtainedFromMapId = 0;
+        ObjectGuidSet m_canBeTradedWithPlayers;
 };
 
 #endif

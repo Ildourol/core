@@ -28,6 +28,9 @@
 #include "Database/DatabaseEnv.h"
 #include "ItemEnchantmentMgr.h"
 #include "GuildMgr.h"
+#include "World.h"
+
+#include <sstream>
 
 void AddItemsSetItem(Player* player, Item* item)
 {
@@ -231,12 +234,17 @@ bool Item::Create(uint32 guidlow, uint32 itemid, ObjectGuid ownerGuid)
 
     SetUInt32Value(ITEM_FIELD_STACK_COUNT, 1);
     SetUInt32Value(ITEM_FIELD_MAXDURABILITY, itemProto->MaxDurability);
-    SetUInt32Value(ITEM_FIELD_DURABILITY, itemProto->MaxDurability);
+    SetUInt32Value(ITEM_FIELD_DURABILITY, (itemProto->ExtraFlags & ITEM_EXTRA_CREATE_BROKEN) ? 0 : itemProto->MaxDurability);
+    ApplyModFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BROKEN, IsBroken());
 
     for (int i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
         SetSpellCharges(i, itemProto->Spells[i].SpellCharges);
 
     SetUInt32Value(ITEM_FIELD_DURATION, itemProto->Duration);
+
+    // TortoiseWoW: account-bound items carry the flag from the start.
+    if (itemProto->Bonding == BIND_ACCOUNT)
+        SetFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA);
 
     itemProto->Discovered = true;
 
@@ -454,6 +462,13 @@ bool Item::LoadFromDB(uint32 guidLow, ObjectGuid ownerGuid, Field* fields, uint3
     }
     ApplyModFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BROKEN, IsBroken());
 
+    // TortoiseWoW: keep the account binding in step with the template.
+    if (proto->Bonding == BIND_ACCOUNT && !HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA))
+    {
+        SetFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA);
+        need_save = true;
+    }
+
     SetUInt32Value(ITEM_FIELD_ITEM_TEXT_ID, fields[9].GetUInt32());
 
     // set correct wrapped state
@@ -519,6 +534,22 @@ void Item::DeleteAllFromDB()
         stmt = CharacterDatabase.CreateStatement(delLoot, "DELETE FROM `item_loot` WHERE `guid` = ?");
         stmt.PExecute(GetGUIDLow());
     }
+}
+
+// Rare and better items and quest starters, but nothing timed, with
+// charges, bound to a map or zone, or a quest item (Tortoise marks quest
+// loot while loading loot; the item's class and bond stand in for it here).
+bool Item::CanBeRestored(ItemPrototype const* proto)
+{
+    for (auto const& spell : proto->Spells)
+        if (spell.SpellId && spell.SpellCharges > 0)
+            return false;
+
+    if (proto->Duration || proto->Class == ITEM_CLASS_QUEST || proto->Bonding == BIND_QUEST_ITEM || proto->Map || proto->Area ||
+        proto->DisplayInfoID == 33537)                      // Signet Ring of the Bronze Dragonflight
+        return false;
+
+    return proto->Quality >= ITEM_QUALITY_RARE || proto->StartQuest;
 }
 
 void Item::SendDurabilityUpdate(uint32 durability, Player* owner)
@@ -959,9 +990,51 @@ bool Item::IsEquipped() const
     return !IsInBag() && m_slot < EQUIPMENT_SLOT_END;
 }
 
-bool Item::CanBeTraded() const
+void Item::SaveSoulBoundTradeData() const
 {
-    if (IsSoulBound())
+    std::ostringstream players;
+    for (ObjectGuid const& guid : m_canBeTradedWithPlayers)
+        players << guid.GetCounter() << ' ';
+
+    CharacterDatabase.PExecute("REPLACE INTO `item_raid_trade` (`item_guid`, `trade_until`, `map_id`, `players`) VALUES ('%u', '" UI64FMTD "', '%u', '%s')",
+        GetGUIDLow(), uint64(m_tradeAllowedUntil), m_obtainedFromMapId, players.str().c_str());
+}
+
+void Item::LoadSoulBoundTradeData(time_t tradeUntil, uint32 mapId, std::string const& players)
+{
+    m_tradeAllowedUntil = tradeUntil;
+    m_obtainedFromMapId = mapId;
+    m_canBeTradedWithPlayers.clear();
+
+    std::istringstream stream(players);
+    uint32 lowGuid;
+    while (stream >> lowGuid)
+        m_canBeTradedWithPlayers.insert(ObjectGuid(HIGHGUID_PLAYER, lowGuid));
+}
+
+void Item::ResetSoulBoundTradeData()
+{
+    if (m_tradeAllowedUntil)
+        CharacterDatabase.PExecute("DELETE FROM `item_raid_trade` WHERE `item_guid` = '%u'", GetGUIDLow());
+
+    m_tradeAllowedUntil = 0;
+    m_obtainedFromMapId = 0;
+    m_canBeTradedWithPlayers.clear();
+    ForceValuesUpdateAtIndex(ITEM_FIELD_FLAGS);
+    if (Player* owner = GetOwner())
+        SendCreateUpdateToPlayer(owner);
+}
+
+bool Item::CanBeTradedEvenIfSoulBound() const
+{
+    return m_tradeAllowedUntil > sWorld.GetGameTime();
+}
+
+bool Item::CanBeTraded(bool ignoreAccountBinding) const
+{
+    if (HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOUND) && !CanBeTradedEvenIfSoulBound())
+        return false;
+    if (IsAccountBound() && !ignoreAccountBinding)
         return false;
     if (IsBag() && (Player::IsBagPos(GetPos()) || !((Bag const*)this)->IsEmpty()))
         return false;
@@ -1187,7 +1260,7 @@ bool Item::IsBindedNotWith(Player const* player) const
         return true;
 
     // not binded item
-    if (!IsSoulBound())
+    if (!IsSoulBound() || CanBeTradedEvenIfSoulBound())
         return false;
 
     return true;

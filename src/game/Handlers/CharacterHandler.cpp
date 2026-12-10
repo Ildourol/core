@@ -106,6 +106,8 @@ bool LoginQueryHolder::Initialize()
     res &= SetPQuery(PLAYER_LOGIN_QUERY_TITLES,              "SELECT `title`, `active` FROM `character_titles` WHERE `guid` = '%u'", m_guid.GetCounter());
     res &= SetPQuery(PLAYER_LOGIN_QUERY_SAVED_SPECS,         "SELECT `spell`, `spec` FROM `character_spell_dual_spec` WHERE `guid` = '%u'", m_guid.GetCounter());
     res &= SetPQuery(PLAYER_LOGIN_QUERY_TRANSMOGS,           "SELECT `itemId` FROM `character_transmogs` WHERE `guid` = '%u'", m_guid.GetCounter());
+    res &= SetPQuery(PLAYER_LOGIN_QUERY_PVP_CURRENCY,        "SELECT `honor`, `conquest`, `weekly_honor`, `week_begin_day` FROM `character_pvp_currency` WHERE `guid` = '%u'", m_guid.GetCounter());
+    res &= SetPQuery(PLAYER_LOGIN_QUERY_RAID_TRADE,          "SELECT `item_raid_trade`.`item_guid`, `trade_until`, `map_id`, `players` FROM `item_raid_trade` JOIN `character_inventory` ON `character_inventory`.`item_guid` = `item_raid_trade`.`item_guid` WHERE `character_inventory`.`guid` = '%u'", m_guid.GetCounter());
 
     return res;
 }

@@ -232,6 +232,7 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
         sLog.Player(this, LOG_LOOTS, LOG_LVL_MINIMAL, "%s loots %ux%u [loot from %s]", _player->GetShortDescription().c_str(), item->count, item->itemid, lguid.GetString().c_str());
         player->SendNewItem(newitem, uint32(item->count), false, false, true);
         player->OnReceivedItem(newitem);
+        player->AllowRaidLootTrade(newitem, *item, loot->GetLootTarget());
     }
     else
         player->SendEquipError(msg, nullptr, nullptr, 0, item->itemid);
@@ -742,6 +743,7 @@ void WorldSession::HandleLootMasterGiveOpcode(WorldPackets::Loot::LootMasterGive
             target->GetShortDescription().c_str(), packet.lootGuid.GetString().c_str());
         target->SendNewItem(newitem, uint32(item.count), false, false, true);
         target->OnReceivedItem(newitem);
+        target->AllowRaidLootTrade(newitem, item, pLoot->GetLootTarget());
     }
 
     // mark as looted

@@ -275,6 +275,12 @@ void WorldSession::HandleDestroyItemOpcode(WorldPackets::Item::DestroyItem const
         return;
     }
 
+    // TortoiseWoW: destroyed rare items (and quest starters) can be bought
+    // back for 30 days at an item restore NPC.
+    if (Item::CanBeRestored(pItem->GetProto()) && packet.count <= pItem->GetCount())
+        CharacterDatabase.PExecute("INSERT INTO `character_destroyed_items` (`player_guid`, `item_entry`, `stack_count`, `time`) VALUES (%u, %u, %u, " UI64FMTD ")",
+            _player->GetGUIDLow(), pItem->GetEntry(), packet.count ? uint32(packet.count) : pItem->GetCount(), uint64(sWorld.GetGameTime()));
+
     if (packet.count)
     {
         uint32 i_count = packet.count;
@@ -721,9 +727,60 @@ void WorldSession::HandleListInventoryOpcode(WorldPackets::Item::ListInventory c
     SendListInventory(packet.guid);
 }
 
+void WorldSession::SendRestoreItemList(ObjectGuid vendorguid)
+{
+    std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT `item_entry`, `stack_count` FROM `character_destroyed_items` WHERE `player_guid` = %u AND `time` >= (UNIX_TIMESTAMP() - %u) ORDER BY `time` DESC LIMIT 128", _player->GetGUIDLow(), uint32(Item::RESTORE_TIME));
+    if (!result)
+    {
+        SendNotification("You do not have any items that can be restored.");
+        return;
+    }
+
+    WorldPacket data(SMSG_LIST_INVENTORY, 8 + 1 + MAX_VENDOR_ITEMS * 7 * 4);
+    data << ObjectGuid(vendorguid);
+    size_t const countPos = data.wpos();
+    uint8 count = 0;
+    data << uint8(count);
+
+    // A purchase names only the item, so each item is listed once, with its
+    // newest destroyed stack: that is the one Player::BuyBackDestroyedItem
+    // gives back. An older stack of it shows up once the newer one is bought.
+    std::set<uint32> listedItems;
+
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const itemId = fields[0].GetUInt32();
+        uint32 const stackCount = fields[1].GetUInt32();
+        ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(itemId);
+        if (!pProto || !Item::CanBeRestored(pProto) || !listedItems.insert(itemId).second)
+            continue;
+
+        ++count;
+        data << uint32(count);
+        data << uint32(itemId);
+        data << uint32(pProto->DisplayInfoID);
+        data << uint32(1);
+        data << uint32(pProto->BuyPrice * stackCount);
+        data << uint32(pProto->MaxDurability);
+        data << uint32(stackCount);
+    }
+    while (result->NextRow() && count < MAX_VENDOR_ITEMS);
+
+    data.put<uint8>(countPos, count);
+    SendPacket(&data);
+}
+
 void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
 {
     Creature* pCreature = GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_VENDOR);
+
+    // TortoiseWoW: the item restore NPC lists the character's destroyed items.
+    if (!pCreature && GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_ITEMRESTORE))
+    {
+        SendRestoreItemList(vendorguid);
+        return;
+    }
 
     if (!pCreature)
     {

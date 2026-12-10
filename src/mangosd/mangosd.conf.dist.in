@@ -1072,6 +1072,11 @@ PerformanceLog.SlowPacketBroadcast = 0
 #        Min kills that players must obtain to enter in weekly honor calculation
 #        Default: 0 (auto select based on patch)
 #
+#    WeeklyHonorCap
+#        TortoiseWoW: the most spendable honor (PvP currency) a character can
+#        earn each week. Rank points are still awarded after this cap.
+#        Default: 20000
+#
 #    RpDecay
 #        Determines the percentage of rank points (RP) decay per week
 #        If set to 0 there will be no decay
@@ -1310,6 +1315,7 @@ MaxPlayerLevel = 60
 StartPlayerLevel = 1
 StartPlayerMoney = 0
 MinHonorKills = 0
+WeeklyHonorCap = 20000
 RpDecay = 0.2
 MaintenanceDay = 3
 InstantLogout = 1

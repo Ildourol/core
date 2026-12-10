@@ -5170,6 +5170,8 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             CharacterDatabase.PExecute("DELETE FROM `character_gifts` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_homebind` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_honor_cp` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_pvp_currency` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_destroyed_items` WHERE `player_guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_instance` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `group_instance` WHERE `leader_guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_inventory` WHERE `guid` = '%u'", lowGuid);
@@ -15820,6 +15822,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     m_honorMgr.SetStoredDK(fields[43].GetUInt32());
 
     m_honorMgr.Load(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADHONORCP));
+    m_honorMgr.LoadCurrency(holder->TakeResult(PLAYER_LOGIN_QUERY_PVP_CURRENCY));
     _LoadBoundInstances(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADBOUNDINSTANCES));
     _LoadBGData(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADBGDATA));
 
@@ -16051,6 +16054,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
 
     bool hasEpicMount = false; // Needed for riding skill replacement in patch 1.12.
     bool hasItems = _LoadInventory(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADINVENTORY), timeDiff, hasEpicMount);
+    _LoadRaidTradeItems(holder->TakeResult(PLAYER_LOGIN_QUERY_RAID_TRADE));
 
     if (!hasItems && m_playedTime[PLAYED_TIME_TOTAL] == 0)
         AddStartingItems();
@@ -19451,6 +19455,43 @@ bool Player::IsVendorItemVisible(Creature* vendor, VendorItem const* vendorItem,
 }
 
 // Return true is the bought item has a max count to force refresh of window by caller
+bool Player::BuyBackDestroyedItem(Creature* pRestorer, ItemPrototype const* pProto)
+{
+    // The client names only the item: of several destroyed stacks of it, the
+    // newest is the one the list shows.
+    std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT `stack_count`, `time` FROM `character_destroyed_items` WHERE `player_guid` = %u AND `item_entry` = %u AND `time` >= (UNIX_TIMESTAMP() - %u) ORDER BY `time` DESC LIMIT 1", GetGUIDLow(), pProto->ItemId, uint32(Item::RESTORE_TIME));
+    if (result)
+    {
+        Field* fields = result->Fetch();
+        uint32 const stackCount = fields[0].GetUInt32();
+        uint64 const timestamp = fields[1].GetUInt64();
+        uint32 const price = pProto->BuyPrice * stackCount;
+        if (GetMoney() < price)
+        {
+            SendBuyError(BUY_ERR_NOT_ENOUGHT_MONEY, pRestorer, pProto->ItemId, 0);
+            return false;
+        }
+
+        if (Item* pItem = StoreNewItemInInventorySlot(pProto->ItemId, stackCount))
+        {
+            // A restored item is soulbound, so that an equipped item does not
+            // come back tradeable. Stackable items keep the binding of their
+            // template: the new ones may have joined a stack the player had,
+            // and binding that stack would bind items never destroyed.
+            if (pProto->GetMaxStackSize() == 1)
+                pItem->SetBinding(true);
+            SendNewItem(pItem, stackCount, true, false);
+            LogModifyMoney(-int32(price), "BuyItem", pRestorer->GetObjectGuid(), pProto->ItemId);
+            // Not queued: a second purchase in the same update would find the row again.
+            CharacterDatabase.DirectPExecute("DELETE FROM `character_destroyed_items` WHERE `player_guid` = %u AND `item_entry` = %u AND `stack_count` = %u AND `time` = " UI64FMTD " LIMIT 1", GetGUIDLow(), pProto->ItemId, stackCount, timestamp);
+            return true;
+        }
+    }
+
+    SendBuyError(BUY_ERR_CANT_FIND_ITEM, pRestorer, pProto->ItemId, 0);
+    return false;
+}
+
 bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, uint8 bag, uint8 slot)
 {
     // cheating attempt
@@ -19467,6 +19508,12 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
     }
 
     Creature* pCreature = GetNPCIfCanInteractWith(vendorGuid, UNIT_NPC_FLAG_VENDOR);
+
+    // TortoiseWoW: buying back a destroyed item at the item restore NPC.
+    if (!pCreature)
+        if (Creature* pRestorer = GetNPCIfCanInteractWith(vendorGuid, UNIT_NPC_FLAG_ITEMRESTORE))
+            return BuyBackDestroyedItem(pRestorer, pProto);
+
     if (!pCreature)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: BuyItemFromVendor - %s not found or you can't interact with him.", vendorGuid.GetString().c_str());
@@ -23290,6 +23337,62 @@ void Player::RewardHonorOnDeath()
     }
 
     m_damageTakenHistory.clear();
+}
+
+void Player::AllowRaidLootTrade(Item* newItem, LootItem const& lootItem, WorldObject const* lootSource)
+{
+    if (!newItem || !lootSource || !GetMap()->IsRaid() || lootItem.freeforall)
+        return;
+
+    ItemPrototype const* proto = newItem->GetProto();
+    if (!proto || proto->Stackable > 1)
+        return;
+
+    bool canBeTraded = false;
+    if (lootSource->IsGameObject())
+        canBeTraded = proto->Quality >= ITEM_QUALITY_RARE;
+    else if (Creature const* creature = lootSource->ToCreature())
+        canBeTraded = !creature->IsAlive() && (creature->IsWorldBoss() || proto->Quality >= ITEM_QUALITY_RARE);
+
+    if (!canBeTraded)
+        return;
+
+    Group* group = GetGroup();
+    if (!group)
+        return;
+
+    // Tortoise allows only the members present at the creature's death; this
+    // core does not track that, so every member in the same instance counts.
+    newItem->SetCanTradeWithRaidUntil(sWorld.GetGameTime() + 10 * MINUTE, GetMapId());
+    for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+    {
+        if (Player* member = itr->getSource())
+            if (member->GetMapId() == GetMapId() && member->GetInstanceId() == GetInstanceId())
+                newItem->AddPlayerToAllowedTradeList(member->GetObjectGuid());
+    }
+
+    newItem->SaveSoulBoundTradeData();
+
+    // The bound flag is hidden while the item can be traded.
+    newItem->SendCreateUpdateToPlayer(this);
+}
+
+void Player::_LoadRaidTradeItems(std::unique_ptr<QueryResult> result)
+{
+    if (!result)
+        return;
+
+    do
+    {
+        Field* fields = result->Fetch();
+        time_t const tradeUntil = time_t(fields[1].GetUInt64());
+        if (tradeUntil <= sWorld.GetGameTime())
+            continue;
+
+        if (Item* item = GetItemByGuid(ObjectGuid(HIGHGUID_ITEM, fields[0].GetUInt32())))
+            item->LoadSoulBoundTradeData(tradeUntil, fields[2].GetUInt32(), fields[3].GetCppString());
+    }
+    while (result->NextRow());
 }
 
 void Player::OnReceivedItem(Item const* item)

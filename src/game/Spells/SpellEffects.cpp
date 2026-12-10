@@ -3175,6 +3175,10 @@ void Spell::EffectEnchantItemPerm(SpellEffectIndex effIdx)
     if (!pItemOwner)
         return;
 
+    // TortoiseWoW: raid loot that can still be traded is not enchanted.
+    if (itemTarget->CanBeTradedEvenIfSoulBound())
+        return;
+
     // TortoiseWoW: the Vagrant challenge cannot enchant equipped items.
     if (pItemOwner->HasChallenge(CHALLENGE_VAGRANT_MODE) && pItemOwner->GetLevel() < PLAYER_MAX_LEVEL && itemTarget->IsEquipped())
     {
@@ -3231,6 +3235,10 @@ void Spell::EffectEnchantItemTmp(SpellEffectIndex effIdx)
     // item can be in trade slot and have owner diff. from caster
     Player* pItemOwner = itemTarget->GetOwner();
     if (!pItemOwner)
+        return;
+
+    // TortoiseWoW: raid loot that can still be traded is not enchanted.
+    if (itemTarget->CanBeTradedEvenIfSoulBound())
         return;
 
     if (!sWorld.getConfig(CONFIG_BOOL_GM_ALLOW_TRADES) && pCaster->GetSession()->GetSecurity() > SEC_PLAYER)
@@ -5181,6 +5189,10 @@ void Spell::EffectEnchantHeldItem(SpellEffectIndex effIdx)
 
     // must be equipped
     if (!item ->IsEquipped())
+        return;
+
+    // TortoiseWoW: raid loot that can still be traded is not enchanted.
+    if (item->CanBeTradedEvenIfSoulBound())
         return;
 
     // TortoiseWoW: Flametongue and Windfury Totem pass the shaman's Improved Weapon Totems

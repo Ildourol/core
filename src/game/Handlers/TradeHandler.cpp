@@ -33,6 +33,26 @@
 #include "Map.h"
 #include "TradeData.h"
 #include "TransactionLog.h"
+#include "Chat.h"
+
+// TortoiseWoW: a soulbound raid item traded on loses its trade window, and
+// the raid is told who got it.
+static void EndSoulBoundTrade(Player* from, Player* to, Item* item)
+{
+    if (!item->IsSoulBound() || !item->CanBeTradedEvenIfSoulBound())
+        return;
+
+    item->ResetSoulBoundTradeData();
+
+    ItemPrototype const* proto = item->GetProto();
+    if (!proto || !proto->Name1 || !*proto->Name1)
+        return;
+
+    std::string announce = std::string(from->GetName()) + " trades item " + proto->Name1 + " to " + to->GetName() + ".";
+    WorldPacket data;
+    ChatHandler::BuildChatPacket(data, CHAT_MSG_SYSTEM, announce.c_str());
+    from->GetMap()->SendToPlayers(&data);
+}
 
 void WorldSession::SendTradeStatus(TradeStatus status)
 {
@@ -139,6 +159,8 @@ void WorldSession::MoveItems(Item* myItems[], Item* hisItems[])
                     myItems[i]->DeleteAllFromDB();
                 }
 
+                EndSoulBoundTrade(_player, trader, myItems[i]);
+
                 // store
                 trader->MoveItemToInventory(traderDst, myItems[i], true, true);
 
@@ -164,6 +186,8 @@ void WorldSession::MoveItems(Item* myItems[], Item* hisItems[])
                     hisItems[i]->DeleteFromInventoryDB();
                     hisItems[i]->DeleteAllFromDB();
                 }
+
+                EndSoulBoundTrade(trader, _player, hisItems[i]);
 
                 // store
                 _player->MoveItemToInventory(playerDst, hisItems[i], true, true);
@@ -715,6 +739,16 @@ void WorldSession::HandleSetTradeItemOpcode(WorldPackets::Trade::SetTradeItem co
     // check cheating, can't fail with correct client operations
     Item* item = _player->GetItemByPos(packet.bag, packet.slot);
     if (!item || (packet.tradeSlot != TRADE_SLOT_NONTRADED && !item->CanBeTraded()))
+    {
+        SendTradeStatus(TRADE_STATUS_TRADE_CANCELED);
+        return;
+    }
+
+    // TortoiseWoW: soulbound raid loot goes only to the raid members it may
+    if (packet.tradeSlot != TRADE_SLOT_NONTRADED && item->IsSoulBound() &&
+        (_player->GetMapId() != item->GetOriginMapId() ||
+         _player->GetGroup() != my_trade->GetTrader()->GetGroup() ||
+         !item->CanTradeSoulBoundToPlayer(my_trade->GetTrader()->GetObjectGuid())))
     {
         SendTradeStatus(TRADE_STATUS_TRADE_CANCELED);
         return;

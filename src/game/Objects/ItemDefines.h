@@ -202,6 +202,7 @@ enum ItemDynFlags
     ITEM_DYNFLAG_UNLOCKED                     = 0x00000004, // has meaning only for item with proto->LockId, if not set shown as "Locked, req. lockpicking N"
     ITEM_DYNFLAG_WRAPPED                      = 0x00000008, // mark item as wrapped into wrapper container
     ITEM_DYNFLAG_BROKEN                       = 0x00000010, // if equipped it shows the broken alert on the durability figure, the client's spell checks for an equipped item and its inventory searches skip the item as if broken
+    ITEM_DYNFLAG_BOA                          = 0x00040000, // TortoiseWoW: server-side, bound to the account
 };
 
 enum ItemRequiredTargetType

@@ -86,6 +86,7 @@
 #include "GuardMgr.h"
 #include "TransportMgr.h"
 #include "RealmZone.h"
+#include "CustomMerchantMgr.h"
 #include "IO/Multithreading/CreateThread.h"
 
 #include <chrono>
@@ -641,6 +642,7 @@ void World::LoadConfigSettings(bool reload)
     setConfigMinMax(CONFIG_UINT32_START_PLAYER_LEVEL, "StartPlayerLevel", 1, 1, getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL));
     setConfigMinMax(CONFIG_UINT32_START_PLAYER_MONEY, "StartPlayerMoney", 0, 0, MAX_MONEY_AMOUNT);
     setConfig(CONFIG_UINT32_MIN_HONOR_KILLS, "MinHonorKills", 0);
+    setConfig(CONFIG_UINT32_WEEKLY_HONOR_CAP, "WeeklyHonorCap", 20000);
 
     // If min honor kills is at 0, decide based on patch.
     if (getConfig(CONFIG_UINT32_MIN_HONOR_KILLS) == 0)
@@ -1361,6 +1363,10 @@ void World::SetInitialWorldSettings()
 
     // Remove the bones (they should not exist in DB though) and old corpses after a restart
     CharacterDatabase.PExecute("DELETE FROM `corpse` WHERE `corpse_type` = '0' OR `time` < (UNIX_TIMESTAMP()-'%u')", 3 * DAY);
+    // TortoiseWoW: destroyed items can be bought back for 30 days.
+    CharacterDatabase.PExecute("DELETE FROM `character_destroyed_items` WHERE `time` < (UNIX_TIMESTAMP()-'%u')", uint32(Item::RESTORE_TIME));
+    // TortoiseWoW: raid loot trade windows that have run out.
+    CharacterDatabase.Execute("DELETE FROM `item_raid_trade` WHERE `trade_until` < UNIX_TIMESTAMP()");
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Script Names...");
     sScriptMgr.LoadScriptNames();
@@ -1679,6 +1685,9 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Vendors...");
     sObjectMgr.LoadVendorTemplates();                       // must be after load ItemTemplate
     sObjectMgr.LoadVendors();                               // must be after load CreatureTemplate, VendorTemplate, and ItemTemplate
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Custom Merchants...");
+    sCustomMerchantMgr.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Trainers...");
     sObjectMgr.LoadTrainerTemplates();                      // must be after load CreatureTemplate

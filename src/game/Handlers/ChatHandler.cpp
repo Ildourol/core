@@ -40,6 +40,7 @@
 #include "CellImpl.h"
 #include "Anticheat.h"
 #include "AccountMgr.h"
+#include "CustomMerchantMgr.h"
 
 bool WorldSession::SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType)
 {
@@ -812,6 +813,16 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
             _player->SendEarnedTitles();
         return true;
     }
+
+    // The honor frame asks for the spendable honor.
+    if (msg == "TW_HONOR\tC2S_HONOR_REQUEST")
+    {
+        _player->GetHonorMgr().SendHonorCurrencyUpdate();
+        return true;
+    }
+
+    if (sCustomMerchantMgr.HandleAddonMessage(this, _player, msg))
+        return true;
 
     // The transmog frame works only next to a fashion NPC.
     if (HasAddonPrefix(msg, "TW_TRANSMOG"))

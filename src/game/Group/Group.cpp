@@ -1111,7 +1111,10 @@ void Group::CountSingleLooterRoll(Roll* roll)
             sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins need roll for %ux%u [loot from %s]",
                 player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
             if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
+            {
                 player->OnReceivedItem(newItem);
+                player->AllowRaidLootTrade(newItem, *item, roll->getLoot()->GetLootTarget());
+            }
             if (roll->getLoot()->isLooted())
                 player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
         }
@@ -1174,7 +1177,10 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                     sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins need roll for %ux%u [loot from %s]",
                              player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
                     if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
+                    {
                         player->OnReceivedItem(newItem);
+                        player->AllowRaidLootTrade(newItem, *item, roll->getLoot()->GetLootTarget());
+                    }
                     if (roll->getLoot()->isLooted())
                         player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }
@@ -1227,7 +1233,10 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                     sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins greed roll for %ux%u [loot from %s]",
                              player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
                     if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
+                    {
                         player->OnReceivedItem(newItem);
+                        player->AllowRaidLootTrade(newItem, *item, roll->getLoot()->GetLootTarget());
+                    }
                     if (roll->getLoot()->isLooted())
                         player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }

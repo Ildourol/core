@@ -50,6 +50,7 @@
 
 struct Mail;
 struct ItemPrototype;
+struct LootItem;
 struct AuraSaveStruct;
 struct SpellModifier;
 class Group;
@@ -637,6 +638,8 @@ enum PlayerLoginQueryIndex
     PLAYER_LOGIN_QUERY_TITLES,
     PLAYER_LOGIN_QUERY_SAVED_SPECS,
     PLAYER_LOGIN_QUERY_TRANSMOGS,
+    PLAYER_LOGIN_QUERY_PVP_CURRENCY,
+    PLAYER_LOGIN_QUERY_RAID_TRADE,
 
     MAX_PLAYER_LOGIN_QUERY
 };
@@ -1033,6 +1036,7 @@ class Player final: public Unit
         void VisualizeItem(uint8 slot, Item* pItem);
         void SetVisibleItemSlot(uint8 slot, Item const* pItem);
         void UpdateItemDurability(Item* pItem, uint32 durability);
+        bool BuyBackDestroyedItem(Creature* pRestorer, ItemPrototype const* pProto);
         // in trade, guild bank, mail....
         void RemoveItemDependentAurasAndCasts(Item const* pItem);
         void UpdateEnchantTime(uint32 time);
@@ -1166,6 +1170,9 @@ class Player final: public Unit
         void SendNewItem(Item const* item, uint32 count, bool received, bool created, bool broadcast = false, bool showInChat = true);
         bool BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, uint8 bag, uint8 slot);
         void OnReceivedItem(Item const* item);
+        // TortoiseWoW: lets soulbound raid loot be traded for 10 minutes to
+        // the group members in the same instance.
+        void AllowRaidLootTrade(Item* newItem, LootItem const& lootItem, WorldObject const* lootSource);
 
         float GetReputationPriceDiscount(Creature const* pCreature, bool taxi = false) const;
 
@@ -1372,6 +1379,7 @@ class Player final: public Unit
         void _LoadAuras(std::unique_ptr<QueryResult> result, uint32 timediff);
         void _LoadBoundInstances(std::unique_ptr<QueryResult> result);
         bool _LoadInventory(std::unique_ptr<QueryResult> result, uint32 timediff, bool& hasEpicMount);
+        void _LoadRaidTradeItems(std::unique_ptr<QueryResult> result);
         void _LoadItemLoot(std::unique_ptr<QueryResult> result);
         void _LoadQuestStatus(std::unique_ptr<QueryResult> result);
         void _LoadGroup(std::unique_ptr<QueryResult> result);

@@ -317,7 +317,9 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
             return;
         }
 
-        if (!item->CanBeTraded())
+        // TortoiseWoW: account-bound items go only to the same account, and
+        // soulbound raid loot still tradeable in the raid is not mailed.
+        if (!item->CanBeTraded(receiverAccount == GetAccountId()) || item->HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOUND))
         {
             SendMailResult(0, MAIL_SEND, MAIL_ERR_INTERNAL_ERROR);
             return;

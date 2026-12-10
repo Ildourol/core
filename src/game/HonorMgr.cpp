@@ -790,6 +790,7 @@ void HonorMgr::Save()
     m_honorCP.clear();
     m_honorCP = tempCP;
     tempCP.clear();
+    SaveCurrency();
 
     // Static data, used for armory
     /*CharacterDatabase.PExecute("DELETE FROM `character_honor_static` WHERE `guid` = %u", m_owner->GetGUIDLow());
@@ -847,6 +848,118 @@ void HonorMgr::Load(std::unique_ptr<QueryResult> result)
     }
 }
 
+void HonorMgr::LoadCurrency(std::unique_ptr<QueryResult> result)
+{
+    // SELECT `honor`, `conquest`, `weekly_honor`, `week_begin_day` FROM `character_pvp_currency` WHERE `guid` = '%u'
+    m_spendableHonor = 0;
+    m_conquestPoints = 0;
+    m_weeklySpendableHonor = 0;
+    m_currencyWeekBeginDay = sHonorMaintenancer.GetWeekBeginDay();
+
+    if (result)
+    {
+        Field* fields = result->Fetch();
+        m_spendableHonor = fields[0].GetUInt32();
+        m_conquestPoints = fields[1].GetUInt32();
+        m_weeklySpendableHonor = fields[2].GetUInt32();
+        m_currencyWeekBeginDay = fields[3].GetUInt32();
+    }
+
+    ResetCurrencyWeekIfNeeded();
+}
+
+void HonorMgr::SaveCurrency()
+{
+    if (!m_owner)
+        return;
+
+    ResetCurrencyWeekIfNeeded();
+    CharacterDatabase.PExecute("REPLACE INTO `character_pvp_currency` (`guid`, `honor`, `conquest`, `weekly_honor`, `week_begin_day`) "
+        "VALUES (%u, %u, %u, %u, %u)", m_owner->GetGUIDLow(), m_spendableHonor, m_conquestPoints, m_weeklySpendableHonor, m_currencyWeekBeginDay);
+}
+
+// The client's honor frame shows the spendable honor (TW_HONOR addon message).
+void HonorMgr::SendHonorCurrencyUpdate() const
+{
+    if (m_owner)
+        m_owner->SendAddonMessage("TW_HONOR", "S2C_HONOR_RESPONSE;" + std::to_string(m_spendableHonor));
+}
+
+// The weekly cap starts again with each honor week.
+void HonorMgr::ResetCurrencyWeekIfNeeded()
+{
+    uint32 weekBeginDay = sHonorMaintenancer.GetWeekBeginDay();
+    if (!weekBeginDay)
+        weekBeginDay = sWorld.GetGameDay();
+
+    if (m_currencyWeekBeginDay != weekBeginDay)
+    {
+        m_weeklySpendableHonor = 0;
+        m_currencyWeekBeginDay = weekBeginDay;
+    }
+}
+
+uint32 HonorMgr::AddSpendableHonor(uint32 amount)
+{
+    if (!amount)
+        return 0;
+
+    ResetCurrencyWeekIfNeeded();
+
+    uint32 const weeklyHonorCap = sWorld.getConfig(CONFIG_UINT32_WEEKLY_HONOR_CAP);
+    if (m_weeklySpendableHonor >= weeklyHonorCap)
+        return 0;
+
+    uint32 const amountToAdd = std::min(amount, weeklyHonorCap - m_weeklySpendableHonor);
+    m_spendableHonor += amountToAdd;
+    m_weeklySpendableHonor += amountToAdd;
+    SendHonorCurrencyUpdate();
+    return amountToAdd;
+}
+
+// Outside the weekly cap: GM changes and refunds.
+uint32 HonorMgr::ModifySpendableHonor(int32 amount)
+{
+    ResetCurrencyWeekIfNeeded();
+
+    if (amount > 0)
+    {
+        uint32 const amountToAdd = uint32(std::min<int64>(amount, int64(std::numeric_limits<uint32>::max() - m_spendableHonor)));
+        m_spendableHonor += amountToAdd;
+        SendHonorCurrencyUpdate();
+        return amountToAdd;
+    }
+
+    if (amount == 0)
+        return 0;
+
+    uint32 const amountToRemove = uint32(std::min<int64>(m_spendableHonor, -int64(amount)));
+    m_spendableHonor -= amountToRemove;
+    SendHonorCurrencyUpdate();
+    return amountToRemove;
+}
+
+bool HonorMgr::SpendSpendableHonor(uint32 amount)
+{
+    ResetCurrencyWeekIfNeeded();
+
+    if (amount > m_spendableHonor)
+        return false;
+
+    m_spendableHonor -= amount;
+    SendHonorCurrencyUpdate();
+    return true;
+}
+
+bool HonorMgr::SpendConquestPoints(uint32 amount)
+{
+    if (amount > m_conquestPoints)
+        return false;
+
+    m_conquestPoints -= amount;
+    return true;
+}
+
 bool HonorMgr::Add(float cp, uint8 type, Unit const* source)
 {
     // Prevent give fake records to db with 0 honor
@@ -891,6 +1004,10 @@ bool HonorMgr::Add(float cp, uint8 type, Unit const* source)
     }
 
     m_honorCP.push_back(honorCP);
+
+    // TortoiseWoW: honor earned is also spendable currency.
+    if (type != DISHONORABLE)
+        AddSpendableHonor(uint32(std::max(1.0f, std::ceil(cp))));
 
     SendPVPCredit(realSource, honor);
 

@@ -1237,6 +1237,9 @@ void Aura::TriggerSpell()
                         Item* item = ((Player*)triggerTarget)->GetWeaponForAttack(BASE_ATTACK);
                         if (!item)
                             return;
+                        // TortoiseWoW: raid loot that can still be traded is not enchanted.
+                        if (item->CanBeTradedEvenIfSoulBound())
+                            return;
                         uint32 enchant_id = 0;
                         switch (GetId())
                         {

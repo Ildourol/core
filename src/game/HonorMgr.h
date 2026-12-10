@@ -162,6 +162,20 @@ class HonorMgr
         void SaveStoredData();
         void Load(std::unique_ptr<QueryResult> result);
 
+        // TortoiseWoW's PvP currency: spendable honor (earned with honor,
+        // up to WeeklyHonorCap a week) and conquest points, spent at the
+        // custom merchants (character_pvp_currency).
+        void LoadCurrency(std::unique_ptr<QueryResult> result);
+        void SaveCurrency();
+        void SendHonorCurrencyUpdate() const;
+        uint32 GetSpendableHonor() const { return m_spendableHonor; }
+        uint32 GetConquestPoints() const { return m_conquestPoints; }
+        uint32 AddSpendableHonor(uint32 amount);
+        uint32 ModifySpendableHonor(int32 amount);
+        bool SpendSpendableHonor(uint32 amount);
+        void AddConquestPoints(uint32 amount) { m_conquestPoints += amount; }
+        bool SpendConquestPoints(uint32 amount);
+
         bool Add(float CP, uint8 type, Unit const* source = nullptr);
         void Update();
         void Reset();
@@ -230,6 +244,12 @@ class HonorMgr
 
         static uint32 m_mostHkYesterdayGuid;
         static uint32 m_mostDkYesterdayGuid;
+
+        void ResetCurrencyWeekIfNeeded();
+        uint32 m_spendableHonor = 0;
+        uint32 m_conquestPoints = 0;
+        uint32 m_weeklySpendableHonor = 0;
+        uint32 m_currencyWeekBeginDay = 0;
 };
 
 #define QUEST_DAILY_MOST_HK 39981

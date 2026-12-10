@@ -744,6 +744,12 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
                                 }
                             }
                         }
+
+                        if (appendValue & UNIT_NPC_FLAG_ITEMRESTORE)
+                        {
+                            appendValue &= ~UNIT_NPC_FLAG_ITEMRESTORE;
+                            appendValue |= UNIT_NPC_FLAG_VENDOR;
+                        }
                     }
 
                     *data << uint32(appendValue);
@@ -982,6 +988,28 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
                     else
                         *data << uint16(0);
                     *data << uint16(m_uint32Values[index]);
+                }
+                else
+                    // send in current format (float as float, uint32 as uint32)
+                    *data << m_uint32Values[index];
+            }
+        }
+    }
+#else
+    else if (IsType(TYPEMASK_ITEM))
+    {
+        for (uint16 index = 0; index < m_valuesCount; ++index)
+        {
+            if (updateMask->GetBit(index))
+            {
+                // TortoiseWoW: raid loot that can still be traded does not
+                // show as soulbound.
+                if (index == ITEM_FIELD_FLAGS)
+                {
+                    uint32 dynFlags = m_uint32Values[ITEM_FIELD_FLAGS];
+                    if ((dynFlags & ITEM_DYNFLAG_BOUND) && static_cast<Item const*>(this)->CanBeTradedEvenIfSoulBound())
+                        dynFlags &= ~ITEM_DYNFLAG_BOUND;
+                    *data << dynFlags;
                 }
                 else
                     // send in current format (float as float, uint32 as uint32)
