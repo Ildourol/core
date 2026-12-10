@@ -3367,3 +3367,57 @@ DynamicRespawn.AffectLevelBelow = 0
 DynamicRespawn.PlayersThreshold = 0
 DynamicRespawn.PlayersMaxLevelDiff = 0
 
+
+###################################################################################################################
+# TURTLE WOW: LIMITS AND MAINTENANCE
+#
+#    PvP.OpenWorldHonorMultiplier
+#        Honor of kills on Eastern Kingdoms and Kalimdor is multiplied by this value.
+#        Default:     1.5
+#
+#    MailMaxPerHour
+#        Mails an hour that an account without a character of Account.HighLevelCharacter may send.
+#        Default:     3
+#
+#    Account.HighLevelCharacter
+#        Level from which a character frees its account of MailMaxPerHour.
+#        Default:     30
+#
+#    WhisperTargets.MaxTargets
+#        Different players an account may whisper within WhisperTargets.DecayTime (0: no limit).
+#        Accounts with a character of WhisperTargets.BypassLevel are not limited.
+#        The targets are kept in memory until the server restarts.
+#        Default:     15
+#
+#    WhisperTargets.DecayTime
+#        Seconds after which a whisper target stops counting.
+#        Default:     1800
+#
+#    WhisperTargets.BypassLevel
+#        Default:     40
+#
+#    AutoRestart.MaxServerUptime
+#        Seconds of uptime after which the server restarts (15 minutes warning) once the local
+#        hour is between AutoRestart.HourMin and AutoRestart.HourMax, but not on the day of the
+#        weekly honor maintenance. The process exits with the restart code (2), like
+#        ".server restart": it needs a restart policy (Docker "unless-stopped" or "on-failure")
+#        or a start script that runs it again to come back. TortoiseWoW uses 259200 (3 days), 4 and 6.
+#        Default:     0 (disabled)
+#
+#    AutoRestart.HourMin
+#        Default:     4
+#
+#    AutoRestart.HourMax
+#        Default:     6
+#
+###################################################################################################################
+
+PvP.OpenWorldHonorMultiplier = 1.5
+MailMaxPerHour = 3
+Account.HighLevelCharacter = 30
+WhisperTargets.MaxTargets = 15
+WhisperTargets.DecayTime = 1800
+WhisperTargets.BypassLevel = 40
+AutoRestart.MaxServerUptime = 0
+AutoRestart.HourMin = 4
+AutoRestart.HourMax = 6

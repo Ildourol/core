@@ -44,6 +44,7 @@
 #include "CustomMerchantMgr.h"
 #include "ShopMgr.h"
 #include "LFTMgr.h"
+#include "GMTicketMgr.h"
 
 bool WorldSession::SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType)
 {
@@ -445,6 +446,15 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                 if (/*player->GetZoneId() != masterPlr->GetZoneId() && */masterPlr->GetLevel() < sWorld.getConfig(CONFIG_UINT32_WHISP_DIFF_ZONE_MIN_LEVEL))
                 {
                     ChatHandler(this).SendSysMessage("You cannot whisper yet.");
+                    return;
+                }
+
+                // TortoiseWoW: WhisperTargets.MaxTargets different targets per DecayTime below BypassLevel
+                if (player->GetSession()->GetPlayer() &&
+                    !sWorld.CanWhisperTarget(GetAccountId(), GetAccountMaxLevel(), player->GetObjectGuid().GetCounter()))
+                {
+                    ChatHandler(this).SendSysMessage("You have whispered too many different players too quickly.");
+                    ChatHandler(this).SendSysMessage("Please wait a while before whispering any additional players.");
                     return;
                 }
             }
@@ -885,6 +895,18 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
             guild->GetBank(inferno)->HandleAddonMessages(msg, _player);
         else
             _player->SendAddonMessage("TW_GUILDBANK", "Player:Unguilded");
+        return true;
+    }
+
+    // TortoiseWoW's GM addon
+    if (GetSecurity() > SEC_PLAYER && HasAddonPrefix(msg, "GM_ADDON"))
+    {
+        if (msg.find("GET_TICKETS") != std::string::npos)
+            sTicketMgr->SendTicketsInAddonMessage(_player);
+        else if (msg.find("GET_TEMPLATES") != std::string::npos)
+            sTicketMgr->SendTicketTemplatesInAddonMessage(_player);
+        else if (msg.find("PLAYER_INFO:") != std::string::npos)
+            TicketMgr::SendPlayerInfoInAddonMessage(msg.c_str() + msg.find("PLAYER_INFO:") + strlen("PLAYER_INFO:"), _player);
         return true;
     }
 

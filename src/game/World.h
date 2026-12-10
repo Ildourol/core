@@ -202,6 +202,14 @@ enum eConfigUInt32Values
     CONFIG_UINT32_MIN_HONOR_KILLS,
     CONFIG_UINT32_WEEKLY_HONOR_CAP,
     CONFIG_UINT32_SHOP_REFUND_WINDOW,
+    CONFIG_UINT32_MAIL_MAX_PER_HOUR,                        // Turtle: limits and maintenance
+    CONFIG_UINT32_HIGH_LEVEL_CHARACTER,
+    CONFIG_UINT32_WHISPER_TARGETS_MAX,
+    CONFIG_UINT32_WHISPER_TARGETS_DECAY,
+    CONFIG_UINT32_WHISPER_TARGETS_BYPASS_LEVEL,
+    CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME,
+    CONFIG_UINT32_AUTO_RESTART_HOUR_MIN,
+    CONFIG_UINT32_AUTO_RESTART_HOUR_MAX,
     CONFIG_UINT32_BG_SV_SPARK_MAX_COUNT,
     CONFIG_UINT32_INSTANCE_RESET_TIME_HOUR,
     CONFIG_UINT32_INSTANCE_UNLOAD_DELAY,
@@ -472,6 +480,7 @@ enum eConfigFloatValues
     CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_WS,
     CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_AB,
     CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_SV,
+    CONFIG_FLOAT_OPEN_WORLD_HONOR_MULTIPLIER,               // Turtle: honor of kills in the open world
     CONFIG_FLOAT_VALUE_COUNT
 };
 
@@ -911,6 +920,12 @@ class World
         Messager<World>& GetMessager() { return m_messager; }
 
         LFGQueue& GetLFGQueue() { return m_lfgQueue; }
+
+        // TortoiseWoW's limits for accounts without a character of
+        // Account.HighLevelCharacter: mails per hour, different whisper targets.
+        bool CanSendMailThisHour(uint32 accountId, uint32 accountMaxLevel);
+        void CountSentMail(uint32 accountId);
+        bool CanWhisperTarget(uint32 accountId, uint32 accountMaxLevel, uint32 targetLowGuid);
     protected:
         void _UpdateGameTime();
         // callback for UpdateRealmCharacters
@@ -975,6 +990,13 @@ class World
         // Housing this here but logically it is completely asynchronous - TODO: Separate this and unify with BG queue
         LFGQueue m_lfgQueue;
         std::unique_ptr<std::thread> m_lfgQueueThread;
+
+        // TortoiseWoW's limits (see CanSendMailThisHour); any thread
+        std::mutex m_turtleLimitsMutex;
+        std::unordered_map<uint32, uint32> m_sentMailCounts;             // account: mails this hour
+        std::unordered_map<uint32, std::unordered_map<uint32, time_t>> m_whisperTargets; // account: target, first whisper
+        uint32 m_sentMailResetTimer = HOUR * IN_MILLISECONDS;
+        void UpdateTurtleLimitsAndRestart(uint32 diff);
 
         // This thread handles packets while the world sessions update is not running
         std::unique_ptr<std::thread> m_asyncPacketsThread;

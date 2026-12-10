@@ -144,6 +144,7 @@ public:
     std::string FormatMessageString(ChatHandler& handler, bool detailed = false) const;
     std::string FormatMessageString(ChatHandler& handler, char const* szClosedName, char const* szAssignedToName, char const* szUnassignedName, char const* szDeletedName, char const* szCompletedName) const;
     char const* GetTicketCategoryName(TicketType category) const;
+    std::string FormatAddonMessage() const;                 // TortoiseWoW: GM_ADDON
 
     void SetChatLog(std::list<uint32> time, std::string const& log);
     std::string const& GetChatLog() const { return m_chatLog; }
@@ -266,11 +267,19 @@ public:
     void ShowEscalatedList(ChatHandler& handler) const;
 
     void SendTicket(WorldSession* session, GmTicket const* ticket) const;
+
+    // TortoiseWoW's GM addon (GM_ADDON addon messages of GMs): open tickets,
+    // ticket answer templates (world table gm_ticket_template), player info.
+    void LoadTicketTemplates();
+    void SendTicketsInAddonMessage(Player* player) const;
+    void SendTicketTemplatesInAddonMessage(Player* player) const;
+    static void SendPlayerInfoInAddonMessage(char const* playerName, Player* player);
     void ReloadTicket(uint32 ticketId);
     void ReloadTicketCallback(std::unique_ptr<QueryResult> result);
 
 protected:
     GmTicketList _ticketList;
+    std::map<uint32, std::pair<std::string, std::string>> m_ticketTemplates; // id: name, text
 
     bool   _status;
     uint32 _lastTicketId;

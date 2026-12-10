@@ -140,6 +140,14 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail const& packet)
         return;
     }
 
+    // TortoiseWoW: accounts without a character of Account.HighLevelCharacter send MailMaxPerHour mails an hour
+    if (!sWorld.CanSendMailThisHour(GetAccountId(), GetAccountMaxLevel()))
+    {
+        SendMailResult(0, MAIL_SEND, MAIL_ERR_RECIPIENT_CAP_REACHED);
+        ChatHandler(this).SendSysMessage("You have sent too many mails recently. Please try again at a later time.");
+        return;
+    }
+
     std::unique_ptr<WorldSession::AsyncMailSendRequest> req = std::make_unique<WorldSession::AsyncMailSendRequest>();
     req->accountId = GetAccountId();
     req->senderGuid = GetMasterPlayer()->GetObjectGuid();
@@ -368,6 +376,7 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
         return;
     }
     data.JustMailed(receiverAccount);
+    sWorld.CountSentMail(GetAccountId());
 
     SendMailResult(0, MAIL_SEND, MAIL_OK);
 

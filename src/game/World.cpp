@@ -648,6 +648,17 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_UINT32_WEEKLY_HONOR_CAP, "WeeklyHonorCap", 20000);
     setConfig(CONFIG_UINT32_SHOP_REFUND_WINDOW, "Shop.RefundWindow", DAY * 2);
 
+    // TortoiseWoW: limits and maintenance
+    setConfig(CONFIG_FLOAT_OPEN_WORLD_HONOR_MULTIPLIER, "PvP.OpenWorldHonorMultiplier", 1.5f);
+    setConfig(CONFIG_UINT32_MAIL_MAX_PER_HOUR, "MailMaxPerHour", 3);
+    setConfig(CONFIG_UINT32_HIGH_LEVEL_CHARACTER, "Account.HighLevelCharacter", 30);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_MAX, "WhisperTargets.MaxTargets", 15);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_DECAY, "WhisperTargets.DecayTime", 1800);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_BYPASS_LEVEL, "WhisperTargets.BypassLevel", 40);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME, "AutoRestart.MaxServerUptime", 0);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MIN, "AutoRestart.HourMin", 4);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MAX, "AutoRestart.HourMax", 6);
+
     // If min honor kills is at 0, decide based on patch.
     if (getConfig(CONFIG_UINT32_MIN_HONOR_KILLS) == 0)
     {
@@ -1774,6 +1785,7 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading GM tickets and surveys...");
     sTicketMgr->Initialize();
     sTicketMgr->LoadTickets();
+    sTicketMgr->LoadTicketTemplates();
     sTicketMgr->LoadSurveys();
 
     // Handle outdated emails (delete/return)
@@ -2105,6 +2117,7 @@ void World::Update(uint32 diff)
     sMapMgr.Update(diff);
     sBattleGroundMgr.Update(diff);
     sLFTMgr.Update(diff);
+    UpdateTurtleLimitsAndRestart(diff);
     sGuardMgr.Update(diff);
     sZoneScriptMgr.Update(diff);
 
@@ -3334,4 +3347,81 @@ uint32 World::GetDelayUntilNextSpellBatchingInterval()
         return 0;
 
     return (getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY) - (WorldTimer::getMSTime() % getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY)));
+}
+
+bool World::CanSendMailThisHour(uint32 accountId, uint32 accountMaxLevel)
+{
+    if (accountMaxLevel >= getConfig(CONFIG_UINT32_HIGH_LEVEL_CHARACTER))
+        return true;
+
+    std::lock_guard<std::mutex> lock(m_turtleLimitsMutex);
+    auto itr = m_sentMailCounts.find(accountId);
+    return itr == m_sentMailCounts.end() || itr->second < getConfig(CONFIG_UINT32_MAIL_MAX_PER_HOUR);
+}
+
+void World::CountSentMail(uint32 accountId)
+{
+    std::lock_guard<std::mutex> lock(m_turtleLimitsMutex);
+    ++m_sentMailCounts[accountId];
+}
+
+// Tortoise kept the targets in `whisper_targets`, but its save never wrote them (the
+// callback ran after the session was gone): here they last until the server restarts.
+bool World::CanWhisperTarget(uint32 accountId, uint32 accountMaxLevel, uint32 targetLowGuid)
+{
+    uint32 const maxTargets = getConfig(CONFIG_UINT32_WHISPER_TARGETS_MAX);
+    if (!maxTargets || accountMaxLevel >= getConfig(CONFIG_UINT32_WHISPER_TARGETS_BYPASS_LEVEL))
+        return true;
+
+    std::lock_guard<std::mutex> lock(m_turtleLimitsMutex);
+    auto& targets = m_whisperTargets[accountId];
+    if (targets.find(targetLowGuid) != targets.end())
+        return true;
+
+    time_t const now = time(nullptr);
+    if (targets.size() >= maxTargets)
+    {
+        for (auto itr = targets.begin(); itr != targets.end();)
+        {
+            if (uint32(now - itr->second) >= getConfig(CONFIG_UINT32_WHISPER_TARGETS_DECAY))
+                itr = targets.erase(itr);
+            else
+                ++itr;
+        }
+    }
+
+    if (targets.size() >= maxTargets)
+        return false;
+
+    targets[targetLowGuid] = now;
+    return true;
+}
+
+void World::UpdateTurtleLimitsAndRestart(uint32 diff)
+{
+    if (diff >= m_sentMailResetTimer)
+    {
+        std::lock_guard<std::mutex> lock(m_turtleLimitsMutex);
+        m_sentMailCounts.clear();
+        m_sentMailResetTimer = HOUR * IN_MILLISECONDS;
+    }
+    else
+        m_sentMailResetTimer -= diff;
+
+    // TortoiseWoW: restart after AutoRestart.MaxServerUptime, between HourMin and HourMax,
+    // not on the day of the weekly honor maintenance. The process ends with the restart
+    // exit code, like ".server restart" and the honor maintenance: the container's
+    // restart policy (or the script that runs mangosd) brings it back.
+    uint32 const maxUptime = getConfig(CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME);
+    if (maxUptime && !m_ShutdownTimer && !m_stopEvent && maxUptime < GetUptime() &&
+        GetGameDay() != sHonorMaintenancer.GetNextMaintenanceDay())
+    {
+        time_t const gameTime = m_gameTime;
+        struct tm* tmStruct = localtime(&gameTime);
+        if (tmStruct->tm_hour >= int(getConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MIN)) && tmStruct->tm_hour <= int(getConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MAX)))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Restarting server due to exceeding maximum uptime.");
+            ShutdownServ(900, SHUTDOWN_MASK_RESTART, RESTART_EXIT_CODE);
+        }
+    }
 }

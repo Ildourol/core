@@ -158,6 +158,22 @@ void GmTicket::SendResponse(WorldSession* session) const
     ChatHandler(session).SendSysMessage(LANG_YOUR_TICKET_RESPONDED);
 }
 
+std::string GmTicket::FormatAddonMessage() const
+{
+    // tickets;;id;;name;;online|offline;;assigned GM or 0;;creation time;;text
+    std::ostringstream ss;
+    ss << "tickets;;" << m_id << ";;" << m_playerName << ";;" << (GetPlayer() ? "online" : "offline") << ";;";
+
+    std::string name;
+    if (!m_assignedTo.IsEmpty() && sObjectMgr.GetPlayerNameByGUID(m_assignedTo, name))
+        ss << name << ";;";
+    else
+        ss << "0;;";
+
+    ss << m_createTime << ";;" << m_message;
+    return ss.str();
+}
+
 std::string GmTicket::FormatMessageString(ChatHandler& handler, bool detailed) const
 {
     time_t curTime = time(nullptr);
@@ -515,4 +531,66 @@ void TicketMgr::ReloadTicket(uint32 ticketId)
         return;
     _reloadTicketsSet.insert(ticketId);
     CharacterDatabase.AsyncPQueryUnsafe(this, &TicketMgr::ReloadTicketCallback, "SELECT " TICKET_TABLE_FIELDS " FROM `gm_tickets` WHERE `ticket_id` = '%u'", ticketId);
+}
+
+void TicketMgr::LoadTicketTemplates()
+{
+    m_ticketTemplates.clear();
+
+    std::unique_ptr<QueryResult> result = WorldDatabase.Query("SELECT `id`, `name`, `text` FROM `gm_ticket_template`");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            m_ticketTemplates[fields[0].GetUInt32()] = std::make_pair(fields[1].GetCppString(), fields[2].GetCppString());
+        } while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u GM ticket templates", uint32(m_ticketTemplates.size()));
+}
+
+void TicketMgr::SendTicketsInAddonMessage(Player* player) const
+{
+    player->SendAddonMessage("GM_ADDON", "tickets;;start");
+    for (auto const& itr : _ticketList)
+        if (itr.second && !itr.second->IsClosed() && !itr.second->IsCompleted())
+            player->SendAddonMessage("GM_ADDON", itr.second->FormatAddonMessage());
+    player->SendAddonMessage("GM_ADDON", "tickets;;end");
+}
+
+void TicketMgr::SendTicketTemplatesInAddonMessage(Player* player) const
+{
+    // Tortoise sent only the templates without a name (an inverted check).
+    player->SendAddonMessage("GM_ADDON", "tickets;;start");
+    for (auto const& itr : m_ticketTemplates)
+        if (!itr.second.first.empty())
+            player->SendAddonMessage("GM_ADDON", "tickets;;" + std::to_string(itr.first) + ";;" + itr.second.first + ";;" + itr.second.second);
+    player->SendAddonMessage("GM_ADDON", "tickets;;end");
+}
+
+void TicketMgr::SendPlayerInfoInAddonMessage(char const* playerName, Player* player)
+{
+    ObjectGuid guid = sObjectMgr.GetPlayerGuidByName(playerName);
+    if (guid.IsEmpty())
+        return;
+
+    PlayerCacheData const* data = sObjectMgr.GetPlayerDataByGUID(guid.GetCounter());
+    if (!data)
+        return;
+
+    std::string accountName, ip, email;
+    if (std::unique_ptr<QueryResult> result = LoginDatabase.PQuery("SELECT `username`, `last_ip`, `email` FROM `account` WHERE `id` = %u", data->uiAccount))
+    {
+        Field* fields = result->Fetch();
+        accountName = fields[0].GetCppString();
+        ip = fields[1].GetCppString();
+        email = fields[2].GetCppString();
+    }
+
+    // playerinfo;;guid;;account;;ip;;level;;email;;forum name (none here);;race;;class
+    std::ostringstream ss;
+    ss << "playerinfo;;" << guid.GetCounter() << ";;" << accountName << ";;" << ip << ";;" << data->uiLevel << ";;"
+       << email << ";;;;" << data->uiRace << ";;" << data->uiClass;
+    player->SendAddonMessage("GM_ADDON", ss.str());
 }
