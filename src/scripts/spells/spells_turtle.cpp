@@ -17,6 +17,7 @@
 #include "scriptPCH.h"
 #include "Pet.h"
 #include "CollectionMgr.h"
+#include "Bag.h"
 
 namespace
 {
@@ -474,6 +475,236 @@ struct spell_item_ritual_table : public SpellScript
             default:
                 break;
         }
+    }
+};
+
+// TortoiseWoW's Chronoboon Displacer and its supercharged form (Tortoise's item
+// scripts item_chronoboon_displacer and item_supercharged_chronoboon_displacer).
+// When nothing happened, the item's cooldown is taken back after the cast.
+class ChronoboonCooldownResetEvent : public BasicEvent
+{
+public:
+    ChronoboonCooldownResetEvent(Player& player, SpellEntry const* spellInfo) : m_player(player), m_spellInfo(spellInfo) {}
+
+    bool Execute(uint64 /*time*/, uint32 /*diff*/) override
+    {
+        m_player.RemoveSpellCooldown(m_spellInfo, true);
+        return true;
+    }
+
+private:
+    Player& m_player;
+    SpellEntry const* m_spellInfo;
+};
+
+template <bool Restore>
+struct spell_item_chronoboon_displacer_base : public SpellScript
+{
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player)
+            return false;
+
+        if (!(Restore ? player->RestoreSuspendedWorldBuffs() : player->SuspendWorldBuffs()))
+            player->m_Events.AddEvent(new ChronoboonCooldownResetEvent(*player, spell->m_spellInfo),
+                player->m_Events.CalculateTime(1500));
+
+        return false;
+    }
+};
+
+using spell_item_chronoboon_displacer = spell_item_chronoboon_displacer_base<false>;
+using spell_item_supercharged_chronoboon_displacer = spell_item_chronoboon_displacer_base<true>;
+
+// TortoiseWoW's character tokens on spell 1575 (Tortoise's item scripts
+// item_character_rename and shop_racechange): the name change token and the
+// race change tokens of the shop.
+class CharacterTokenKickEvent : public BasicEvent
+{
+public:
+    explicit CharacterTokenKickEvent(Player& player) : m_player(player) {}
+
+    bool Execute(uint64 /*time*/, uint32 /*diff*/) override
+    {
+        m_player.GetSession()->KickPlayer();
+        return true;
+    }
+
+private:
+    Player& m_player;
+};
+
+struct spell_item_turtle_character_token : public SpellScript
+{
+    static constexpr uint32 ITEM_CHARACTER_NAME_CHANGE = 50000;
+    static constexpr uint32 ITEM_APPEARANCE_CHANGE_TOKEN = 80699;
+
+    static uint32 CountFreeBagSlots(Player* player)
+    {
+        uint32 freeSlots = 0;
+        for (int i = INVENTORY_SLOT_ITEM_START; i < INVENTORY_SLOT_ITEM_END; ++i)
+            if (!player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+                ++freeSlots;
+
+        for (int i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END; ++i)
+            if (Bag* bag = (Bag*)player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+                for (uint32 j = 0; j < bag->GetBagSize(); ++j)
+                    if (!player->GetItemByPos(i, j))
+                        ++freeSlots;
+
+        return freeSlots;
+    }
+
+    static void Rename(Player* player)
+    {
+        player->SetCharacterFlag(CHARACTER_FLAG_RENAME, true);
+        CharacterDatabase.PExecute("UPDATE `characters` SET `character_flags` = `character_flags` | '%u' WHERE `guid` = '%u'", uint32(CHARACTER_FLAG_RENAME), player->GetGUIDLow());
+        player->GetSession()->SendNotification("Please choose a new name.\nYou will be disconnected in 5 seconds.");
+        player->m_Events.AddEvent(new CharacterTokenKickEvent(*player), player->m_Events.CalculateTime(5 * IN_MILLISECONDS));
+    }
+
+    static void ChangeRace(Spell* spell, Player* player, Item* token)
+    {
+        if (player->IsInCombat() || player->IsBeingTeleported() || player->GetDeathState() == CORPSE)
+        {
+            player->GetSession()->SendNotification("Can't change race at this moment!");
+            return;
+        }
+
+        uint32 race = player->GetRace();
+        uint32 bytes = player->GetUInt32Value(PLAYER_BYTES);
+        uint32 bytes2 = player->GetUInt32Value(PLAYER_BYTES_2);
+
+        switch (token->GetEntry())
+        {
+            case 50603: // Human
+                if (player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_SHAMAN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 101058307 : 100730885;
+                race = RACE_HUMAN;
+                break;
+            case 50604: // Gnome
+                if (player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_PRIEST || player->GetClass() == CLASS_PALADIN || player->GetClass() == CLASS_SHAMAN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 67372546 : 131076;
+                race = RACE_GNOME;
+                break;
+            case 50605: // Dwarf
+                if (player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_WARLOCK || player->GetClass() == CLASS_SHAMAN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 50528773 : 34406912;
+                race = RACE_DWARF;
+                break;
+            case 50606: // Night Elf
+                if (player->GetClass() == CLASS_MAGE || player->GetClass() == CLASS_WARLOCK || player->GetClass() == CLASS_PALADIN || player->GetClass() == CLASS_SHAMAN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 132615 : 67503620;
+                race = RACE_NIGHTELF;
+                break;
+            case 50607: // Orc
+                if (player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_PRIEST || player->GetClass() == CLASS_PALADIN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 84214788 : 84214788;
+                race = RACE_ORC;
+                break;
+            case 50608: // Troll
+                if (player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_PALADIN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 33751041 : 131587;
+                race = RACE_TROLL;
+                break;
+            case 50609: // Tauren
+                if (player->GetClass() == CLASS_PRIEST || player->GetClass() == CLASS_MAGE || player->GetClass() == CLASS_ROGUE || player->GetClass() == CLASS_PALADIN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 17105153 : 393736;
+                race = RACE_TAUREN;
+                break;
+            case 50610: // Undead
+                if (player->GetClass() == CLASS_PALADIN || player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_SHAMAN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 117703426 : 151126786;
+                race = RACE_UNDEAD;
+                break;
+            case 50612: // High Elf
+                if (player->GetClass() == CLASS_WARLOCK || player->GetClass() == CLASS_SHAMAN || player->GetClass() == CLASS_DRUID)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 132873 : 117768707;
+                race = RACE_HIGH_ELF;
+                break;
+            case 50613: // Goblin
+                if (player->GetClass() == CLASS_PRIEST || player->GetClass() == CLASS_SHAMAN || player->GetClass() == CLASS_DRUID || player->GetClass() == CLASS_PALADIN)
+                {
+                    player->GetSession()->SendNotification("This race does not support your class.");
+                    return;
+                }
+                bytes = player->GetGender() == GENDER_MALE ? 16843522 : 2;
+                race = RACE_GOBLIN;
+                break;
+        }
+
+        if (CountFreeBagSlots(player) < 5)
+        {
+            player->GetSession()->SendNotification("You need at least 5 free bag slots.");
+            return;
+        }
+
+        // The token goes in the save of the changed character, so the spell lets go of it.
+        spell->ClearCastItem();
+        bytes2 |= (player->GetUInt32Value(PLAYER_BYTES_2) & 0xFFFFFF00);
+        if (!player->ChangeRace(race, player->GetGender(), bytes, bytes2, [player, token]()
+            {
+                uint32 count = 1;
+                player->DestroyItemCount(token, count, true);
+                player->AddItem(ITEM_APPEARANCE_CHANGE_TOKEN, 1); // the token's slot is free now
+            }))
+        {
+            // A failed change may have changed the character in memory: disconnect without saving.
+            player->GetSession()->SendNotification("Race change failed. You will be disconnected.");
+            player->GetSession()->KickPlayer();
+        }
+    }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        Item* token = spell->m_CastItem;
+        if (!player || !token)
+            return false;
+
+        if (token->GetEntry() == ITEM_CHARACTER_NAME_CHANGE)
+            Rename(player);
+        else
+            ChangeRace(spell, player, token);
+
+        return false;
     }
 };
 
@@ -962,5 +1193,8 @@ void AddSC_turtle_spell_scripts()
     RegisterSpellScript("spell_item_trick_or_treat", &GetSpellScript<spell_item_trick_or_treat>);
     RegisterSpellScript("spell_reindeer_transformation", &GetSpellScript<spell_reindeer_transformation>);
     RegisterSpellScript("spell_turtle_glyph_of_the_beastkeeper", &GetSpellScript<spell_turtle_glyph_of_the_beastkeeper>);
+    RegisterSpellScript("spell_item_turtle_character_token", &GetSpellScript<spell_item_turtle_character_token>);
+    RegisterSpellScript("spell_item_chronoboon_displacer", &GetSpellScript<spell_item_chronoboon_displacer>);
+    RegisterSpellScript("spell_item_supercharged_chronoboon_displacer", &GetSpellScript<spell_item_supercharged_chronoboon_displacer>);
     RegisterAuraScript("spell_turtle_taming_quest_credit", &GetAuraScript<spell_turtle_taming_quest_credit>);
 }

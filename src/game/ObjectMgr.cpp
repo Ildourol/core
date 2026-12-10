@@ -7352,7 +7352,7 @@ void ObjectMgr::LoadBattlegroundEntranceTriggers()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u battleground entrance area trigger definitions", count);
 }
 
-uint32 ObjectMgr::GetNearestTaxiNode(float x, float y, float z, uint32 mapid, Team team)
+uint32 ObjectMgr::GetNearestTaxiNode(float x, float y, float z, uint32 mapid, Team team, std::function<bool(TaxiNodesEntry const*)> const& pred)
 {
     bool found = false;
     float dist = 0.0f;
@@ -7369,6 +7369,9 @@ uint32 ObjectMgr::GetNearestTaxiNode(float x, float y, float z, uint32 mapid, Te
 
         // skip not taxi network nodes
         if ((sTaxiNodesMask[field] & submask) == 0)
+            continue;
+
+        if (pred && !pred(node))                            // TortoiseWoW: race change picks nodes in a zone
             continue;
 
         float dist2 = (node->x - x) * (node->x - x) + (node->y - y) * (node->y - y) + (node->z - z) * (node->z - z);

@@ -2427,7 +2427,9 @@ class Player final: public Unit
         void SetTemporaryAtWarWithFaction(uint32 factionId) { m_temporaryAtWarFactions.insert(factionId); }
         void ClearTemporaryWarWithFactions();
 
-        bool ChangeRace(uint8 newRace);
+        // TortoiseWoW: see Player.cpp
+        bool ChangeRace(uint8 newRace, uint8 newGender = 255, uint32 playerBytes = 0, uint32 playerBytes2 = 0, std::function<void()> const& beforeSave = nullptr);
+        void RemoveTransmogsToItem(uint32 itemId);          // TortoiseWoW: the item's look leaves the collection and every item showing it
         bool ChangeItemsForRace(uint8 oldRace, uint8 newRace);
         bool ChangeReputationsForRace(uint8 oldRace, uint8 newRace);
         bool ChangeQuestsForRace(uint8 oldRace, uint8 newRace);
@@ -2487,6 +2489,13 @@ class Player final: public Unit
         bool HasAllZonesExplored() const;
         bool IsIgnoringTitles() const { return m_ignoreTitles; }
         void SetIgnoringTitles(bool ignore) { m_ignoreTitles = ignore; }
+
+        // TortoiseWoW's Chronoboon Displacer: world buffs put aside and brought back
+        bool SuspendWorldBuffs();
+        bool RestoreSuspendedWorldBuffs();
+        void RemoveWorldBuffsIfAlreadySuspended();
+        bool CanUseChronoboonHere(bool restoring) const;
+        uint32 m_worldBuffCheckTimer = 0;
 
         // TortoiseWoW's hardcore mode
         enum class HardcoreInteractionResult

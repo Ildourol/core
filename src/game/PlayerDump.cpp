@@ -44,6 +44,7 @@ static DumpTable dumpTables[] =
     { "characters",                       DTT_CHARACTER  }, // -> guid, must be first for name check
     { "character_action",                 DTT_CHAR_TABLE },
     { "character_aura",                   DTT_CHAR_TABLE },
+    { "character_aura_suspended",         DTT_CHAR_TABLE },
     { "character_homebind",               DTT_CHAR_TABLE },
     { "character_honor_cp",               DTT_CHAR_TABLE },
     { "character_inventory",              DTT_INVENTORY  }, // -> item guids

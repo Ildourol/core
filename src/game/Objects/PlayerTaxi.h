@@ -53,6 +53,11 @@ public:
         else
             return false;
     }
+    void SetTaximaskNodeMasked(uint8 field, uint32 submask) // TortoiseWoW: race change
+    {
+        if (field < TaxiMaskSize)
+            m_taximask[field] |= submask;
+    }
     void AppendTaximaskTo(ByteBuffer& data, bool all);
     TaxiMask const& GetTaxiMask() const { return m_taximask; }
 

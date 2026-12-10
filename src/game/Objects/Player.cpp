@@ -51,6 +51,7 @@
 #include "Group.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "PlayerDump.h"
 #include "Pet.h"
 #include "Util.h"
 #include "Transport.h"
@@ -1660,6 +1661,204 @@ void Player::RewardChallengesAtLevel(uint32 level)
     }
 }
 
+// TortoiseWoW's Chronoboon Displacer (item 83000): suspends the world buffs into
+// character_aura_suspended; the Supercharged Chronoboon Displacer (83001) it
+// leaves behind brings them back with the time they had left.
+static constexpr uint32 ITEM_CHRONOBOON_DISPLACER = 83000;
+static constexpr uint32 ITEM_SUPERCHARGED_CHRONOBOON_DISPLACER = 83001;
+static constexpr uint32 SPELL_CHRONOBOON_VISUAL = 14867;
+static constexpr uint32 SPELL_SAYGES_DARK_FORTUNE_OF_DAMAGE = 23768;
+static constexpr uint32 SuspendableWorldBuffs[] =
+{
+    22888, // Rallying Cry of the Dragonslayer
+    24425, // Spirit of Zandalar
+    22818, // Mol'dar's Moxie
+    22817, // Fengus' Ferocity
+    22820, // Slip'kik's Savvy
+    15366, // Songflower Serenade
+    23768, // Sayge's Dark Fortune of Damage (basepoints0 = % damage)
+    23736, // Sayge's Dark Fortune of Agility
+    23767, // Sayge's Dark Fortune of Armor
+    23766, // Sayge's Dark Fortune of Intelligence
+    23769, // Sayge's Dark Fortune of Resistance
+    23738, // Sayge's Dark Fortune of Spirit
+    23737, // Sayge's Dark Fortune of Stamina
+    23735, // Sayge's Dark Fortune of Strength
+    16609, // Warchief's Blessing
+};
+
+static bool IsSuspendableWorldBuff(uint32 spellId)
+{
+    return std::find(std::begin(SuspendableWorldBuffs), std::end(SuspendableWorldBuffs), spellId) != std::end(SuspendableWorldBuffs);
+}
+
+static std::string DescribeSuspendedWorldBuff(AuraSaveStruct const& s)
+{
+    std::string text;
+    if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(s.spellId))
+        text = spellInfo->SpellName[0];
+    if (s.spellId == SPELL_SAYGES_DARK_FORTUNE_OF_DAMAGE)
+        text += " " + std::to_string(int32(s.damage[0])) + "%";
+    text += " (" + std::to_string((s.duration + MINUTE * IN_MILLISECONDS / 2) / (MINUTE * IN_MILLISECONDS)) + "m)";
+    return text;
+}
+
+bool Player::CanUseChronoboonHere(bool restoring) const
+{
+    BattleGround const* bg = GetBattleGround();
+    if (IsInCombat())
+        GetSession()->SendNotification("You can't use that while in combat.");
+    else if (bg && bg->IsArena())
+        GetSession()->SendNotification("You can't use that while in the Arena.");
+    else if (InBattleGround())
+        GetSession()->SendNotification("You can't use that while in a Battleground.");
+    else if (restoring && GetMap() && GetMap()->IsRaid())
+        GetSession()->SendNotification("You can't use that in raid dungeons.");
+    else
+        return true;
+    return false;
+}
+
+bool Player::SuspendWorldBuffs()
+{
+    if (HasItemCount(ITEM_SUPERCHARGED_CHRONOBOON_DISPLACER, 1, true))
+    {
+        ChatHandler(this).SendSysMessage("You already have suspended world effects.");
+        return false;
+    }
+
+    if (!CanUseChronoboonHere(false))
+        return false;
+
+    std::vector<AuraSaveStruct> buffs;
+    for (auto const& itr : GetSpellAuraHolderMap())
+    {
+        AuraSaveStruct s;
+        if (IsSuspendableWorldBuff(itr.second->GetId()) && SaveAura(itr.second, s))
+            buffs.push_back(s);
+    }
+
+    if (buffs.empty())
+    {
+        ChatHandler(this).SendSysMessage("No world effects found.");
+        return false;
+    }
+
+    CharacterDatabase.BeginTransaction();
+    CharacterDatabase.PExecute("DELETE FROM `character_aura_suspended` WHERE `guid` = '%u'", GetGUIDLow());
+
+    static SqlStatementID insertSuspended;
+    SqlStatement stmt = CharacterDatabase.CreateStatement(insertSuspended, "INSERT INTO `character_aura_suspended` (`guid`, `caster_guid`, `item_guid`, `spell`, `stacks`, `charges`, "
+        "`base_points0`, `base_points1`, `base_points2`, `periodic_time0`, `periodic_time1`, `periodic_time2`, `max_duration`, `duration`, `effect_index_mask`) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+    std::string suspendMessage;
+    for (AuraSaveStruct const& s : buffs)
+    {
+        stmt.addUInt32(GetGUIDLow());
+        stmt.addUInt64(s.casterGuid.GetRawValue());
+        stmt.addUInt32(s.itemLowGuid);
+        stmt.addUInt32(s.spellId);
+        stmt.addUInt32(s.stacks);
+        stmt.addUInt32(s.charges);
+        for (float damage : s.damage)
+            stmt.addFloat(damage);
+        for (uint32 periodicTime : s.periodicTime)
+            stmt.addUInt32(periodicTime);
+        stmt.addInt32(s.maxDuration);
+        stmt.addInt32(s.duration);
+        stmt.addUInt8(s.effIndexMask);
+        stmt.Execute();
+
+        suspendMessage += "Suspended " + DescribeSuspendedWorldBuff(s) + ".\n";
+    }
+    CharacterDatabase.CommitTransaction();
+
+    for (uint32 spellId : SuspendableWorldBuffs)
+        RemoveAurasDueToSpell(spellId);
+
+    ChatHandler(this).SendSysMessage("All previously suspended world effects have been cleared.");
+    ChatHandler(this).SendSysMessage(suspendMessage.c_str());
+    ChatHandler(this).SendSysMessage("While a world effect is suspended, you cannot benefit from it.");
+
+    DestroyItemCount(ITEM_CHRONOBOON_DISPLACER, 1, true);
+    AddItem(ITEM_SUPERCHARGED_CHRONOBOON_DISPLACER);
+    SaveInventoryAndGoldToDB();
+
+    CastSpell(this, SPELL_CHRONOBOON_VISUAL, true);
+    return true;
+}
+
+bool Player::RestoreSuspendedWorldBuffs()
+{
+    if (!CanUseChronoboonHere(true))
+        return false;
+
+    std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT `caster_guid`, `item_guid`, `spell`, `stacks`, `charges`, `base_points0`, `base_points1`, "
+        "`base_points2`, `periodic_time0`, `periodic_time1`, `periodic_time2`, `max_duration`, `duration`, `effect_index_mask` "
+        "FROM `character_aura_suspended` WHERE `guid` = '%u'", GetGUIDLow());
+
+    if (!result)
+        ChatHandler(this).SendSysMessage("No suspended world effects found.");
+    else
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            AuraSaveStruct s;
+            s.casterGuid = ObjectGuid(fields[0].GetUInt64());
+            s.itemLowGuid = fields[1].GetUInt32();
+            s.spellId = fields[2].GetUInt32();
+            s.stacks = fields[3].GetUInt32();
+            s.charges = fields[4].GetUInt32();
+            for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+            {
+                s.damage[i] = fields[i + 5].GetFloat();
+                s.periodicTime[i] = fields[i + 8].GetUInt32();
+            }
+            s.maxDuration = fields[11].GetInt32();
+            s.duration = fields[12].GetInt32();
+            s.effIndexMask = fields[13].GetUInt8();
+
+            // The time left was saved as it was: nothing passes while suspended.
+            std::string const description = DescribeSuspendedWorldBuff(s);
+            LoadAura(s, 0);
+            ChatHandler(this).PSendSysMessage("Restored %s.", description.c_str());
+        } while (result->NextRow());
+
+        // Tortoise deleted by the caster's guid here and so kept the rows.
+        CharacterDatabase.PExecute("DELETE FROM `character_aura_suspended` WHERE `guid` = '%u'", GetGUIDLow());
+        CastSpell(this, SPELL_CHRONOBOON_VISUAL, true);
+    }
+
+    DestroyItemCount(ITEM_SUPERCHARGED_CHRONOBOON_DISPLACER, 1, true);
+    SaveInventoryAndGoldToDB();
+    return true;
+}
+
+void Player::RemoveWorldBuffsIfAlreadySuspended()
+{
+    // Only while the character holds the item that restores them.
+    if (!HasItemCount(ITEM_SUPERCHARGED_CHRONOBOON_DISPLACER, 1, true))
+        return;
+
+    std::vector<uint32> present;
+    for (auto const& itr : GetSpellAuraHolderMap())
+        if (IsSuspendableWorldBuff(itr.second->GetId()) &&
+            std::find(present.begin(), present.end(), itr.second->GetId()) == present.end())
+            present.push_back(itr.second->GetId());
+
+    for (uint32 spellId : present)
+    {
+        if (!CharacterDatabase.PQuery("SELECT 1 FROM `character_aura_suspended` WHERE `guid` = '%u' AND `spell` = '%u'", GetGUIDLow(), spellId))
+            continue;
+
+        RemoveAurasDueToSpell(spellId);
+        if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellId))
+            ChatHandler(this).PSendSysMessage("Cannot benefit from %s, world effect already suspended.", spellInfo->SpellName[0].c_str());
+    }
+}
+
 bool Player::HasAllZonesExplored() const
 {
     std::vector<uint32> const& mask = sObjectMgr.GetCartographerExplorationMask();
@@ -1862,6 +2061,18 @@ void Player::Update(uint32 update_diff, uint32 p_time)
     {
         m_regenTimer -= update_diff;
         RegenerateAll();
+
+        // TortoiseWoW: no world buff that is suspended by a Chronoboon Displacer
+        if (IsInWorld())
+        {
+            if (update_diff >= m_worldBuffCheckTimer)
+            {
+                RemoveWorldBuffsIfAlreadySuspended();
+                m_worldBuffCheckTimer = 3 * MINUTE * IN_MILLISECONDS;
+            }
+            else
+                m_worldBuffCheckTimer -= update_diff;
+        }
     }
     else
     {
@@ -5165,6 +5376,7 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             CharacterDatabase.PExecute("DELETE FROM `character_account_data` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_action` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_aura` WHERE `guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `character_aura_suspended` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_battleground_data` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_deleted_items` WHERE `player_guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_gifts` WHERE `guid` = '%u'", lowGuid);
@@ -22598,7 +22810,12 @@ void Player::SetControlledBy(Unit* pWho)
 #define CHANGERACE_LOG(format, ...) sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[RaceChanger/Log] " format, ##__VA_ARGS__)
 #define CHANGERACE_ERR(format, ...) sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[RaceChanger/Err] " format, ##__VA_ARGS__)
 
-bool Player::ChangeRace(uint8 newRace)
+// TortoiseWoW's race change (TortoiseWoW's version, used by the shop's race
+// change tokens and .character changerace). newGender 255 and playerBytes 0
+// keep the look. beforeSave runs just before the one save of the changed
+// character (the token's script swaps its items there). The character is
+// disconnected afterwards; nothing is saved when the change fails.
+bool Player::ChangeRace(uint8 newRace, uint8 newGender, uint32 playerBytes, uint32 playerBytes2, std::function<void()> const& beforeSave)
 {
     if (IsSavingDisabled() || IsBot())
     {
@@ -22610,8 +22827,35 @@ bool Player::ChangeRace(uint8 newRace)
     if (!info)
         return false;
 
-    uint8 oldRace = GetRace();
-    bool bChangeTeam = (TeamForRace(oldRace) != TeamForRace(newRace));
+    uint8 const oldRace = GetRace();
+    bool const bChangeTeam = (TeamForRace(oldRace) != TeamForRace(newRace));
+
+    if (bChangeTeam && !sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_GUILD) && GetGuildId())
+    {
+        if (Guild* guild = sGuildMgr.GetGuildById(GetGuildId()))
+        {
+            if (guild->GetLeaderGuid() == GetObjectGuid())
+            {
+                CHANGERACE_ERR("Impossible because target is a guild leader.");
+                GetSession()->SendNotification("You cannot change your faction if you are a guild leader.");
+                return false;
+            }
+        }
+    }
+
+    RemoveFromGroup();
+
+    // A dump of the character as it was, in case things go south.
+    PlayerDumpWriter().WriteDump(sLog.GetLogsDir() + "racechange_" + std::to_string(GetGUIDLow()) + "_" + std::to_string(time(nullptr)) + ".sql", GetGUIDLow());
+
+    // Same faction: reputations keep their totals although the base values follow the race.
+    std::unordered_map<uint32, int32> baseFactions;
+    if (!bChangeTeam)
+    {
+        for (auto const& pair : GetReputationMgr().GetStateList())
+            if (FactionEntry const* factionEntry = sObjectMgr.GetFactionEntry(pair.second.ID))
+                baseFactions[factionEntry->ID] = GetReputationMgr().GetBaseReputation(factionEntry);
+    }
 
     m_saveDisabled = true;
     if (!ChangeSpellsForRace(oldRace, newRace))
@@ -22619,13 +22863,6 @@ bool Player::ChangeRace(uint8 newRace)
         CHANGERACE_ERR("Cannot change spells.");
         return false;
     }
-
-    // Change the race
-    SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_RACE, newRace);
-    LearnDefaultSpells();
-
-    SetFactionForRace(newRace);
-
     if (!ChangeReputationsForRace(oldRace, newRace))
     {
         CHANGERACE_ERR("Cannot change reputations.");
@@ -22642,8 +22879,97 @@ bool Player::ChangeRace(uint8 newRace)
         return false;
     }
 
+    SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_RACE, newRace);
+
+    if (newGender != 255)
+    {
+        SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_GENDER, newGender);
+        SetUInt16Value(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_GENDER_AND_INEBRIATION, uint16(newGender) | (GetDrunkValue() & 0xFFFE));
+    }
+
+    if (playerBytes)
+    {
+        CHANGERACE_LOG("New look: skin %u, face %u, hair style %u, hair color %u", playerBytes & 0xFF, (playerBytes >> 8) & 0xFF, (playerBytes >> 16) & 0xFF, playerBytes >> 24);
+        SetUInt32Value(PLAYER_BYTES, playerBytes);
+    }
+
+    if (playerBytes2)
+        SetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_FACIAL_STYLE, playerBytes2 & 0xFF);
+
+    LearnDefaultSpells();
+
+    // Changing faction: the known flight paths become the new faction's nearest ones in the
+    // same zone, plus the starting paths of all its races.
+    if (bChangeTeam)
+    {
+        Team const newTeam = TeamForRace(newRace);
+        std::vector<uint32> learnableNodes;
+        std::vector<uint32> learnableNodeMasks;
+
+        for (uint32 race = 1; race < sChrRacesStore.GetNumRows(); ++race)
+            if (ChrRacesEntry const* raceEntry = sChrRacesStore.LookupEntry(race))
+                if (TeamForRace(raceEntry->RaceID) == newTeam)
+                    learnableNodeMasks.push_back(raceEntry->startingTaxiMask);
+
+        for (uint32 i = 1; i < sObjectMgr.GetMaxTaxiNodeId(); ++i)
+        {
+            TaxiNodesEntry const* node = sObjectMgr.GetTaxiNodeEntry(i);
+            if (!node || !m_taxi.IsTaximaskNodeKnown(node->ID))
+                continue;
+
+            Map* map = sMapMgr.FindMap(node->map_id, sMapMgr.GetContinentInstanceId(node->map_id, node->x, node->y));
+            if (!map)
+                continue;
+
+            uint32 const zoneId = map->GetTerrain()->GetZoneId(node->x, node->y, node->z);
+            if (uint32 newNode = sObjectMgr.GetNearestTaxiNode(node->x, node->y, node->z, node->map_id, newTeam,
+                [map, zoneId](TaxiNodesEntry const* targetNode) { return map->GetTerrain()->GetZoneId(targetNode->x, targetNode->y, targetNode->z) == zoneId; }))
+                learnableNodes.push_back(newNode);
+        }
+
+        InitTaxiNodes();
+        for (uint32 node : learnableNodes)
+            m_taxi.SetTaximaskNode(node);
+        for (uint32 mask : learnableNodeMasks)
+            m_taxi.SetTaximaskNodeMasked(0, mask);
+    }
+
+    SetFactionForRace(newRace);
+
+    for (auto const& pair : baseFactions)
+    {
+        FactionEntry const* factionEntry = sObjectMgr.GetFactionEntry(pair.first);
+        if (!factionEntry)
+            continue;
+
+        FactionState const* state = GetReputationMgr().GetState(factionEntry);
+        if (!state || state->Standing == 0)
+            continue;
+
+        int32 const newBase = GetReputationMgr().GetBaseReputation(factionEntry);
+        if (newBase == pair.second)
+            continue;
+
+        CHANGERACE_LOG("Keeping reputation with %s (%u): %i", factionEntry->name[0].c_str(), factionEntry->ID, pair.second - newBase);
+        GetReputationMgr().ModifyReputation(factionEntry, pair.second - newBase, true);
+    }
+
     // Unmount in case of faction specific mount
     RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
+
+    if (bChangeTeam)
+    {
+        m_honorMgr.ClearHonorCP();
+
+        // Change home location to capital city
+        if (TeamForRace(newRace) == ALLIANCE)
+            SetHomebindToLocation(WorldLocation(0, -8867.68f, 673.373f, 97.9034f, 0.0f), 1519);
+        else
+            SetHomebindToLocation(WorldLocation(1, 1633.33f, -4439.11f, 15.7588f, 0.0f), 1637);
+    }
+
+    if (beforeSave)
+        beforeSave();
 
     // Save with the new race
     m_saveDisabled = false;
@@ -22652,41 +22978,44 @@ bool Player::ChangeRace(uint8 newRace)
 
     if (bChangeTeam)
     {
-        // Change home location to capital city
         if (TeamForRace(newRace) == ALLIANCE)
-        {
             SavePositionInDB(GetObjectGuid(), 0, -8867.68f, 673.373f, 97.9034f, 0.0f, 1519);
-            SetHomebindToLocation(WorldLocation(0, -8867.68f, 673.373f, 97.9034f, 0.0f), 1519);
-        }
         else
-        {
             SavePositionInDB(GetObjectGuid(), 1, 1633.33f, -4439.11f, 15.7588f, 0.0f, 1637);
-            SetHomebindToLocation(WorldLocation(1, 1633.33f, -4439.11f, 15.7588f, 0.0f), 1637);
-        }
     }
 
-    ObjectGuid guid = GetObjectGuid();
+    if (PlayerCacheData* data = sObjectMgr.GetPlayerDataByGUID(GetGUIDLow()))
+        data->uiRace = newRace;
 
-    m_session->LogoutPlayer(false);
-    sWorld.InvalidatePlayerDataToAllClient(guid);
+    // Saving stays disabled: the logout must not write the old position back.
+    GetSession()->KickPlayer();
+    sWorld.InvalidatePlayerDataToAllClient(GetObjectGuid());
 
     return true;
 }
 
-uint32 GetPriestSpellForRace(uint8 race)
+std::array<uint32, 2> GetPriestSpellsForRace(uint8 race)
 {
     switch (race)
     {
-        case RACE_HUMAN:
-            return 19243; // Desperate Prayer
-        case RACE_UNDEAD:
-            return 19280; // Devouring Plague
-        case RACE_DWARF:
-            return 6346; // Fear Ward
-        case RACE_NIGHTELF:
-            return 2651; // Elune's Grace
-        default:
-            return 0;
+        case RACE_HUMAN:    return { { 13908, 13896 } }; // Desperate Prayer, Feedback
+        case RACE_UNDEAD:   return { { 2652, 2944 } };   // Touch of Weakness, Devouring Plague
+        case RACE_DWARF:    return { { 13908, 6346 } };  // Desperate Prayer, Fear Ward
+        case RACE_NIGHTELF: return { { 10797, 2651 } };  // Starshards, Elune's Grace
+        case RACE_TROLL:    return { { 9035, 18137 } };  // Hex of Weakness, Shadowguard
+        case RACE_HIGH_ELF: return { { 46042, 46043 } }; // TortoiseWoW
+        default:            return { { 0, 0 } };
+    }
+}
+
+uint32 GetShamanSpellForRace(uint8 race)
+{
+    switch (race)
+    {
+        case RACE_TAUREN: return 45500; // TortoiseWoW's shaman racials
+        case RACE_TROLL:  return 45504;
+        case RACE_ORC:    return 45505;
+        default:          return 0;
     }
 }
 
@@ -22755,18 +23084,47 @@ bool Player::ChangeSpellsForRace(uint8 oldRace, uint8 newRace)
     {
         case CLASS_PRIEST:
         {
-            uint32 removeSpell = GetPriestSpellForRace(oldRace);
-            uint32 newSpell = GetPriestSpellForRace(newRace);
-            ConvertSpell(removeSpell, newSpell);
+            auto const removeSpells = GetPriestSpellsForRace(oldRace);
+            auto const newSpells = GetPriestSpellsForRace(newRace);
+            for (size_t i = 0; i < removeSpells.size(); ++i)
+                if (removeSpells[i])
+                    ConvertSpell(removeSpells[i], newSpells[i]);
+            break;
+        }
+
+        case CLASS_SHAMAN:
+        {
+            uint32 removeSpell = GetShamanSpellForRace(oldRace);
+            uint32 newSpell = GetShamanSpellForRace(newRace);
+            if (removeSpell)
+                ConvertSpell(removeSpell, newSpell);
             break;
         }
     }
 
-    PlayerInfo const* info = sObjectMgr.GetPlayerInfo(oldRace, GetClass());
+    PlayerInfo const *info = sObjectMgr.GetPlayerInfo(oldRace, GetClass());
     ASSERT(info);
-    for (const auto spell : info->spell)
+    for (const uint32 spell : info->spell)
     {
-        ConvertSpell(spell, 0);
+        //Skip weapon skills from being unlearned.
+        bool skip = false;
+        SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spell);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+        {
+            SkillLineAbilityEntry const* skillAbility = itr->second;
+            SkillLineEntry const* skill = sSkillLineStore.LookupEntry(skillAbility->skillId);
+            if (!skill)
+                continue;
+
+            if (skill->categoryId == SKILL_CATEGORY_WEAPON || skill->categoryId == SKILL_CATEGORY_ARMOR)
+            {
+                skip = true;
+                break;
+            }
+        }
+
+        if (!skip)
+            ConvertSpell(spell, 0);
     }
     // Spell conversion
     for (std::map<uint32, uint32>::const_iterator it = sObjectMgr.factionchange_spells.begin(); it != sObjectMgr.factionchange_spells.end(); ++it)
@@ -22775,94 +23133,151 @@ bool Player::ChangeSpellsForRace(uint8 oldRace, uint8 newRace)
         uint32 myNewSpellId = oldTeam == ALLIANCE ? it->second : it->first;
         ConvertSpell(myOldSpellId, myNewSpellId);
     }
-    CHANGERACE_LOG("Spell transfer [OK]");
+    CHANGERACE_LOG("Spell convert [OK]");
     return true;
 }
 
 bool Player::ChangeItemsForRace(uint8 oldRace, uint8 newRace)
 {
     Team newTeam = TeamForRace(newRace);
-    // 1- Mount changes
+    // 1 - Change of mounts
     for (int i = PLAYER_SLOT_START; i < PLAYER_SLOT_END; ++i)
     {
-        // A mount
-        Item* item = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
-        if (item && item->GetProto()->Class == ITEM_CLASS_JUNK && item->GetProto()->RequiredSkill == 762)
+        auto ChangeItem = [&](Item* item)
         {
-            Races currMountRace;
-            uint8 currRaceNum   = 0;
-            if (!sObjectMgr.GetMountDataByEntry(item->GetEntry(), currMountRace, currRaceNum))
+            if (item && item->GetProto()->Class == ITEM_CLASS_JUNK && item->GetProto()->RequiredSkill == 762)
             {
-                CHANGERACE_ERR("Mount %u not listed in `player_factionchange_mounts`.", item->GetEntry());
-                continue;
+                Races currMountRace;
+                uint8 currRaceNum = 0;
+                if (!sObjectMgr.GetMountDataByEntry(item->GetEntry(), currMountRace, currRaceNum))
+                {
+                    CHANGERACE_ERR("Mount %u not specified in `player_factionchange_mounts`.", item->GetEntry());
+                    return;
+                }
+
+                // Either:
+                // - mount of my old race  -> Translate to new breed
+                // - mount of another race -> Translate into the opposite race
+                Races mountNewRace = (currMountRace == oldRace) ? Races(newRace) : sObjectMgr.GetOppositeRace(currMountRace);
+                uint32 newMountId = sObjectMgr.GetMountItemEntry(mountNewRace, currRaceNum);
+
+                // If not found, a random mount of the opposite race will suffice.
+                if (!newMountId)
+                    newMountId = sObjectMgr.GetRandomMountForRace(mountNewRace);
+
+                // Otherwise well done.
+                if (!newMountId)
+                {
+                    CHANGERACE_ERR("No mount for race %u in `player_factionchange_mounts` to transfer %u.", mountNewRace, item->GetEntry());
+                    return;
+                }
+
+                ItemPrototype const* pNewMountProto = sObjectMgr.GetItemPrototype(newMountId);
+                CHANGERACE_LOG("Changed mount %u to %u.", item->GetEntry(), newMountId);
+                if (!pNewMountProto || !item->ChangeEntry(pNewMountProto))
+                {
+                    CHANGERACE_ERR("Unable to change item %u.", item->GetEntry());
+                    return;
+                }
             }
-            // Either:
-            // - mount of my old race    -> Convert to new race
-            // - mount of another race   -> Convert to the opposite race
-            Races mountNewRace = (currMountRace == oldRace) ? Races(newRace) : sObjectMgr.GetOppositeRace(currMountRace);
-            uint32 newMountId = sObjectMgr.GetMountItemEntry(mountNewRace, currRaceNum);
-            // If not found, a random mount of the opposite race will do.
-            if (!newMountId)
-                newMountId = sObjectMgr.GetRandomMountForRace(mountNewRace);
-            // Otherwise too bad.
-            if (!newMountId)
+        };
+
+        if (i >= INVENTORY_SLOT_BAG_START && i < INVENTORY_SLOT_BAG_END ||
+            i >= BANK_SLOT_BAG_START && i < BANK_SLOT_BAG_END)
+        {
+            if (Bag* pBag = (Bag*)GetItemByPos(INVENTORY_SLOT_BAG_0, i))
             {
-                CHANGERACE_ERR("No mount for race %u in `player_factionchange_mounts` to transfer %u.", mountNewRace, item->GetEntry());
-                continue;
-            }
-            ItemPrototype const* pNewMountProto  = sObjectMgr.GetItemPrototype(newMountId);
-            CHANGERACE_LOG("Changing mount %u to %u.", item->GetEntry(), newMountId);
-            if (!pNewMountProto || !item->ChangeEntry(pNewMountProto))
-            {
-                CHANGERACE_ERR("Unable to change item %u.", item->GetEntry());
-                return false;
+                for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                {
+                    Item* pItem = GetItemByPos(i, j);
+                    ChangeItem(pItem);
+                }
             }
         }
-        //else if (m_items[i])
-        //    CHANGERACE_LOG("Item %u pas une monture. Class %u != %u. RequiredSkill = %u", item->GetEntry(), item->GetProto()->Class, ITEM_CLASS_JUNK, m_items[i]->GetProto()->RequiredSkill);
+        else
+        {
+            Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
+            ChangeItem(pItem);
+        }
     }
 
-    // 2- Items to swap
+
+    CharacterDatabase.PExecute("DELETE FROM `character_destroyed_items` WHERE `player_guid`=%u", GetGUIDLow());
+
+    // 2 - Items to reverse
     for (std::map<uint32, uint32>::const_iterator it = sObjectMgr.factionchange_items.begin(); it != sObjectMgr.factionchange_items.end(); ++it)
     {
         ItemPrototype const* pNewItemProto    = sObjectMgr.GetItemPrototype(newTeam == ALLIANCE ? it->first : it->second);
         if (!pNewItemProto)
             continue;
+
         uint32 removeItemId = newTeam == ALLIANCE ? it->second : it->first;
-        for (int i = PLAYER_SLOT_START; i < PLAYER_SLOT_END; ++i)
+
+        // update current items in inventory
+        auto ChangeItem = [&](Item* item)
         {
-            Item* item = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
             if (item && item->GetEntry() == removeItemId)
             {
-                CHANGERACE_LOG("Item change %u -> %u.", removeItemId, pNewItemProto->ItemId);
+                CHANGERACE_LOG("Change item %u -> %u.", removeItemId, pNewItemProto->ItemId);
                 if (!item->ChangeEntry(pNewItemProto))
                 {
-                    CHANGERACE_ERR("Unable to change %u to %u.", removeItemId, pNewItemProto->ItemId);
-                    return false;
+                    CHANGERACE_ERR("Cannot change %u to %u.", removeItemId, pNewItemProto->ItemId);
+                    return;
                 }
+                else
+                {
+                    //Remove old mogs with old item id.
+                    //Remove old item id from xmog collection.
+                    //Add new item id to collection.
+                    RemoveTransmogsToItem(removeItemId);
+                    GetTransmogMgr()->AddToCollection(pNewItemProto->ItemId);
+                }
+            }
+        };
+        
+        for (int i = PLAYER_SLOT_START; i < PLAYER_SLOT_END; ++i)
+        {
+            if (i >= INVENTORY_SLOT_BAG_START && i < INVENTORY_SLOT_BAG_END ||
+                i >= BANK_SLOT_BAG_START && i < BANK_SLOT_BAG_END)
+            {
+                if (Bag* pBag = (Bag*)GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+                {
+                    for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                    {
+                        Item* pItem = GetItemByPos(i, j);
+                        ChangeItem(pItem);
+                    }
+                }
+            }
+            else
+            {
+                Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
+                ChangeItem(pItem);
             }
         }
     }
 
-    // 3- Finally check if there are remaining unequippable items
-    //std::map<uint32, uint32> addItems;
-    for (int i = PLAYER_SLOT_START; i < PLAYER_SLOT_END; ++i)
+    // 3 - And we finally check if there are still non-equipable items
     {
-        if (Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+        auto ChangeItem = [&](Item* pItem)
         {
-            // Item already handled? (ObjectMgr)
+            if (!pItem)
+                return;
+
+            // Also, don't wear it ? (ObjectMgr)
             bool previouslyHandled = false;
             for (std::map<uint32, uint32>::const_iterator it2 = sObjectMgr.factionchange_items.begin(); it2 != sObjectMgr.factionchange_items.end(); ++it2)
             {
                 if ((it2->first == pItem->GetEntry()) || (pItem->GetEntry() == it2->second))
                 {
                     previouslyHandled = true;
-                    CHANGERACE_LOG("Item %u already handled.", pItem->GetEntry());
+                   // CHANGERACE_LOG("Item %u is already running.", pItem->GetEntry());
                     break;
                 }
             }
+
             if (previouslyHandled)
-                continue;
+                return;
 
             ItemPrototype const* pProto = pItem->GetProto();
 
@@ -22875,12 +23290,34 @@ bool Player::ChangeItemsForRace(uint8 oldRace, uint8 newRace)
 
             if (!canEquip)
             {
-                CHANGERACE_ERR("Item %u not handled! Add to player_factionchange_items.", pProto->ItemId);
+                CHANGERACE_ERR("Object %u not managed! To be added in player_factionchange_items.", pProto->ItemId);
                 //DestroyItem(pItem->GetBagSlot(), pItem->GetSlot(), true);
+            }
+        };
+
+        for (int i = PLAYER_SLOT_START; i < PLAYER_SLOT_END; ++i)
+        {
+            if (i >= INVENTORY_SLOT_BAG_START && i < INVENTORY_SLOT_BAG_END ||
+                i >= BANK_SLOT_BAG_START && i < BANK_SLOT_BAG_END)
+            {
+                if (Bag* pBag = (Bag*)GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+                {
+                    for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                    {
+                        Item* pItem = GetItemByPos(i, j);
+                        ChangeItem(pItem);
+                    }
+                }
+            }
+            else
+            {
+                Item* pItem = GetItemByPos(INVENTORY_SLOT_BAG_0, i);
+                ChangeItem(pItem);
             }
         }
     }
-    CHANGERACE_LOG("Item changes [OK]");
+
+    CHANGERACE_LOG("Change of items [OK]");
     return true;
 }
 
@@ -22889,40 +23326,12 @@ bool Player::ChangeReputationsForRace(uint8 oldRace, uint8 newRace)
     bool changeTeam = (TeamForRace(oldRace) != TeamForRace(newRace));
     uint32 oldRaceMask = 1 << (oldRace - 1);
     uint32 newRaceMask = 1 << (newRace - 1);
-    uint32 newCapitalId = GetCapitalReputationForRace(newRace);
-    FactionEntry const* oldCapitalFaction = sObjectMgr.GetFactionEntry(GetCapitalReputationForRace(oldRace));
-    FactionEntry const* newCapitalFaction = sObjectMgr.GetFactionEntry(newCapitalId);
+	FactionStateList const& stateList = GetReputationMgr().GetStateList();
 
-    if (!newCapitalFaction || !oldCapitalFaction)
-        return false;
-    if (newCapitalFaction->reputationListID < 0 || oldCapitalFaction->reputationListID < 0)
-        return false;
-
-    FactionState const* pStateAtCapital = GetReputationMgr().GetState(oldCapitalFaction);
-    FactionState const* pStateAtOldCapital = GetReputationMgr().GetState(newCapitalId);
-
-    int32 standingAtCapital = pStateAtCapital ? pStateAtCapital->Standing : 0;
-    int32 standingAtOldCapital  = pStateAtOldCapital ? pStateAtOldCapital->Standing : 0;
-    FactionStateList const& stateList = GetReputationMgr().GetStateList();
-
-    // Capital city handling
-    if (changeTeam)
-    {
-        GetReputationMgr().SetReputation(oldCapitalFaction, -standingAtOldCapital + GetReputationMgr().GetBaseReputation(oldCapitalFaction));
-        GetReputationMgr().SetReputation(newCapitalFaction, -standingAtCapital + GetReputationMgr().GetBaseReputation(newCapitalFaction));
-    }
-    else
-    {
-        GetReputationMgr().SetReputation(oldCapitalFaction, standingAtOldCapital + GetReputationMgr().GetBaseReputation(oldCapitalFaction));
-        GetReputationMgr().SetReputation(newCapitalFaction, standingAtCapital + GetReputationMgr().GetBaseReputation(newCapitalFaction));
-    }
     // The rest in a generic manner
     for (FactionStateList::const_iterator it = stateList.begin(); it != stateList.end(); ++it)
     {
-        // Already done above.
-        if (it->second.ID == oldCapitalFaction->ID || it->second.ID == newCapitalFaction->ID)
-            continue;
-        // Or handled later with sObjectMgr
+        // Or manage it later with sObjectMgr
         bool found = false;
         for (std::map<uint32, uint32>::const_iterator it2 = sObjectMgr.factionchange_reputations.begin(); it2 != sObjectMgr.factionchange_reputations.end(); ++it2)
         {
@@ -22948,16 +23357,18 @@ bool Player::ChangeReputationsForRace(uint8 oldRace, uint8 newRace)
         // Different sign and non-zero.
         if (newBaseRep * oldBaseRep < 0)
         {
-            CHANGERACE_LOG("Inverting standing of %u (%i)", it->second.ID, pState->Standing);
+            CHANGERACE_LOG("Set reputation for %s (%u) to standing (%i)", pFactionEntry->name[0].c_str(), it->second.ID, pState->Standing);
             pState->Standing = -pState->Standing;
             GetReputationMgr().SendState(pState);
             pState->needSave = true;
         }
     }
+
     if (!changeTeam)
         return true;
+
     Team newTeam = TeamForRace(newRace);
-    // Some reputations to swap
+    // Inverse some reputations
     for (std::map<uint32, uint32>::const_iterator it = sObjectMgr.factionchange_reputations.begin(); it != sObjectMgr.factionchange_reputations.end(); ++it)
     {
         FactionEntry const* my_new_reputation = sObjectMgr.GetFactionEntry(newTeam == ALLIANCE ? it->first : it->second);
@@ -22969,7 +23380,8 @@ bool Player::ChangeReputationsForRace(uint8 oldRace, uint8 newRace)
 
         if (!pNew || !pOld)
             continue;
-        CHANGERACE_LOG("Reputation change %u (%i) <-> %u (%i)", my_new_reputation->ID, pNew->Standing, my_old_reputation->ID, pOld->Standing);
+
+
         std::swap(pNew->Flags, pOld->Flags);
         std::swap(pNew->Standing, pOld->Standing);
         pOld->needSave = true;
@@ -22977,14 +23389,15 @@ bool Player::ChangeReputationsForRace(uint8 oldRace, uint8 newRace)
         GetReputationMgr().SendState(pOld);
         GetReputationMgr().SendState(pNew);
     }
-    CHANGERACE_LOG("Reputation changes OK");
+
+    CHANGERACE_LOG("Changing reputation OK");
     return true;
 }
 
 bool Player::ChangeQuestsForRace(uint8 oldRace, uint8 newRace)
 {
     Team newTeam = TeamForRace(newRace);
-    // 1 - Quests to swap (player_factionchange_quests)
+    // 1 - Quests to reverse (player_factionchange_quests)
     for (std::map<uint32, uint32>::const_iterator it = sObjectMgr.factionchange_quests.begin(); it != sObjectMgr.factionchange_quests.end(); ++it)
     {
         if (it->first == it->second)
@@ -23015,15 +23428,15 @@ bool Player::ChangeQuestsForRace(uint8 oldRace, uint8 newRace)
                     // And take the new one
                     if (!CanAddQuest(pNewQuest, true))
                     {
-                        CHANGERACE_ERR("Unable to add quest %u!", pNewQuest->GetQuestId());
+                        CHANGERACE_ERR("Can't add new quest %s (%u) !", pNewQuest->GetTitle().c_str(), pNewQuest->GetQuestId());
                         return false;
                     }
-                    CHANGERACE_LOG("Quest change %u -> %u (In progress)", pRemoveQuest->GetQuestId(), pNewQuest->GetQuestId());
+                    CHANGERACE_LOG("Convert quest from %s (%u) to %s (%u)", pRemoveQuest->GetTitle().c_str(), pRemoveQuest->GetQuestId(), pNewQuest->GetTitle().c_str(), pNewQuest->GetQuestId());
                     AddQuest(pNewQuest, nullptr);
                 }
                 else // Don't reset. Just change the ID.
                 {
-                    CHANGERACE_LOG("Quest change %u -> %u (Already completed)", pRemoveQuest->GetQuestId(), pNewQuest->GetQuestId());
+                    CHANGERACE_LOG("Convert quest from %s (%u) to %s (%u) (Completed)", pRemoveQuest->GetTitle().c_str(), pRemoveQuest->GetQuestId(), pNewQuest->GetTitle().c_str(), pNewQuest->GetQuestId());
                     QuestStatusData newQuestStatus;
                     newQuestStatus.uState = QUEST_NEW;
                     newQuestStatus.m_rewarded = itr.second.m_rewarded;
@@ -23042,25 +23455,36 @@ bool Player::ChangeQuestsForRace(uint8 oldRace, uint8 newRace)
         }
     }
 
-    // 2 - And remove inaccessible quests.
+    uint32 raceMask = 1 << (newRace - 1);
+
+    // 2 - Remove unaccessable quests.
     QuestStatusMap::iterator itr = mQuestStatus.begin();
     while (itr != mQuestStatus.end())
     {
-        uint32 questId = itr->first;
-        Quest const* pQuest = sObjectMgr.GetQuestTemplate(questId);
+        uint32 quest_id = itr->first;
+        Quest const* pQuest = sObjectMgr.GetQuestTemplate(quest_id);
         // Quest issue, or already deleted
         if (!pQuest || !pQuest->IsActive() || itr->second.uState == QUEST_DELETED)
         {
             ++itr;
             continue;
         }
-        if (SatisfyQuestSkill(pQuest, false) && SatisfyQuestRace(pQuest, false) && SatisfyQuestReputation(pQuest, false) && SatisfyQuestClass(pQuest, false))
+        if (SatisfyQuestSkill(pQuest, false) && (!pQuest->GetRequiredRaces() || (pQuest->GetRequiredRaces() & raceMask)) && SatisfyQuestReputation(pQuest, false) && SatisfyQuestClass(pQuest, false))
         {
             ++itr;
             continue; // No need to touch this quest
         }
+
+        static std::unordered_set<uint32> excludedQuestIds { 8168, 8114, 8115, 8171, 8121, 8122 }; // BG related rep turn in quests for now only.
+
+        if (excludedQuestIds.find(pQuest->GetQuestId()) != excludedQuestIds.end())
+        {
+            ++itr;
+            continue;
+        }
+
         // Otherwise, it must be removed
-        uint16 log_slot = FindQuestSlot(questId);
+        uint16 log_slot = FindQuestSlot(quest_id);
         // In progress, and not already deleted in the previous loop.
         if (log_slot != MAX_QUEST_LOG_SIZE)
         {
@@ -23070,7 +23494,7 @@ bool Player::ChangeQuestsForRace(uint8 oldRace, uint8 newRace)
             TakeOrReplaceQuestStartItems(itr->first, true, false);
         }
         itr->second.uState = QUEST_DELETED;
-        CHANGERACE_LOG("Removing quest %u", questId);
+        CHANGERACE_LOG("Remove quest %s (%u)", pQuest->GetTitle().c_str(), quest_id);
         ++itr;
     }
     return true;
@@ -23096,6 +23520,28 @@ bool Player::IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex
             break;
     }
     return Unit::IsImmuneToSpellEffect(spellInfo, index, castOnSelf);
+}
+
+void Player::RemoveTransmogsToItem(uint32 itemId)
+{
+    GetTransmogMgr()->RemoveFromCollection(itemId);
+
+    auto removeFrom = [&](Item* item)
+    {
+        if (!item || !item->GetTransmogrification())
+            return;
+        ItemPrototype const* transmogProto = sObjectMgr.GetItemPrototype(item->GetTransmogrification());
+        if (transmogProto && transmogProto->SourceItemId == itemId)
+            GetTransmogMgr()->RemoveTransmog(item);
+    };
+
+    for (int i = EQUIPMENT_SLOT_START; i < INVENTORY_SLOT_ITEM_END; ++i)
+        removeFrom(GetItemByPos(INVENTORY_SLOT_BAG_0, i));
+
+    for (int i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END; ++i)
+        if (Bag* bag = (Bag*)GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+            for (uint32 j = 0; j < bag->GetBagSize(); ++j)
+                removeFrom(GetItemByPos(i, j));
 }
 
 Item* Player::AddItem(uint32 itemId, uint32 count)

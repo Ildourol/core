@@ -180,6 +180,7 @@ class Log : public MaNGOS::Singleton<Log, MaNGOS::ClassLevelLockable<Log, std::m
         void Player(uint32 accountId, LogType logType, char const* subTytpe, LogLevel logLevel, char const* format, ...) ATTR_PRINTF(6, 7);
 
         bool IsSmartLog(uint32 entry, uint32 guid) const;
+        std::string const& GetLogsDir() const { return m_logsDir; } // empty or ending with a slash
 
         uint32 GetConsoleLevel() const { return m_consoleLevel; }
         uint32 GetFileLevel() const { return m_fileLevel; }
