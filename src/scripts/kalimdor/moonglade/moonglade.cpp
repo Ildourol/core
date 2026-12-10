@@ -24,6 +24,61 @@
 #include "scriptPCH.h"
 
 /*######
+ ## npc_great_bear_spirit
+ ######*/
+
+enum
+{
+    GOSSIP_BEAR1 = 7439,
+    GOSSIP_BEAR2 = 7442,
+    GOSSIP_BEAR3 = 7444,
+    GOSSIP_BEAR4 = 7446,
+};
+
+bool GossipHello_npc_great_bear_spirit(Player* pPlayer, Creature* pCreature)
+{
+    //ally or horde quest
+    if (pPlayer->GetQuestStatus(5929) == QUEST_STATUS_INCOMPLETE || pPlayer->GetQuestStatus(5930) == QUEST_STATUS_INCOMPLETE)
+    {
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_BEAR1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+        pPlayer->SEND_GOSSIP_MENU(4719, pCreature->GetGUID());
+    }
+    else
+    {
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+        pPlayer->SEND_GOSSIP_MENU(4718, pCreature->GetGUID());
+    }
+    return true;
+}
+
+bool GossipSelect_npc_great_bear_spirit(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_BEAR2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+            pPlayer->SEND_GOSSIP_MENU(4721, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 1:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_BEAR3, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+            pPlayer->SEND_GOSSIP_MENU(4733, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 2:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_BEAR4, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+            pPlayer->SEND_GOSSIP_MENU(4734, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF + 3:
+            pPlayer->SEND_GOSSIP_MENU(4735, pCreature->GetGUID());
+            if (pPlayer->GetQuestStatus(5929) == QUEST_STATUS_INCOMPLETE)
+                pPlayer->AreaExploredOrEventHappens(5929);
+            if (pPlayer->GetQuestStatus(5930) == QUEST_STATUS_INCOMPLETE)
+                pPlayer->AreaExploredOrEventHappens(5930);
+            break;
+    }
+    return true;
+}
+
+/*######
  ## npc_keeper_remulos
  ######*/
 
@@ -37,6 +92,7 @@ enum KeeperRemulosData
     SPELL_ERANIKUS_REDEEMED      = 25846, // transform Eranikus
   //SPELL_MOONGLADE_TRANQUILITY  = unk,   // spell which acts as a spotlight over Eranikus after he is redeemed
     SPELL_THROW_NIGHTMARE_OBJECT = 25004,
+    SPELL_MASS_HEALING           = 25839, // by Tyrande
 
     NPC_ERANIKUS_TYRANT     = 15491,
     NPC_NIGHTMARE_PHANTASM  = 15629, // shadows summoned during the event - should cast 17228 and 21307
@@ -44,6 +100,7 @@ enum KeeperRemulosData
     NPC_TYRANDE_WHISPERWIND = 15633, // appears with the priestess during the event to help the players - should cast healing spells
     NPC_ELUNE_PRIESTESS     = 15634,
     NPC_MALFURION           = 15362,
+    NPC_NIGHTHAVEN_DEFENDER = 15495,
 
     QUEST_NIGHTMARE_MANIFESTS = 8736,
     QUEST_WAKING_LEGENDS      = 8447,
@@ -101,6 +158,8 @@ enum KeeperRemulosData
     SAY_MALFURION_3        = 10873,
     SAY_MALFURION_4        = 10876,
     SAY_MALFURION_5        = 10878,
+
+    ZONE_MOONGLADE         = 493,
 
     POINT_ID_ERANIKUS_FLIGHT   = 0,
     POINT_ID_ERANIKUS_COMBAT   = 1,
@@ -168,6 +227,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
         Reset();
     }
 
+    std::vector<uint64> summonedGUIDs;
     uint32 m_uiHealTimer;
     uint32 m_uiStarfireTimer;
     uint32 m_uiShadesummonTimer;
@@ -221,6 +281,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
             m_uiQuestComplete = 0;
             m_uiDispawnTimer = 0;
             m_bEventWLFinished = false;
+            summonedGUIDs.clear();
 
             m_uiMalfurionGUID.Clear();
 
@@ -239,7 +300,9 @@ struct npc_keeper_remulosAI : public npc_escortAI
         {
             if (Player* pPlayer = GetPlayerForEscort())
             {
-                if (m_idQuestActive == QUEST_NIGHTMARE_MANIFESTS && m_creature->IsWithinDistInMap(pPlayer, 200))
+                if (m_idQuestActive == QUEST_NIGHTMARE_MANIFESTS &&
+                    m_creature->IsWithinDistInMap(pPlayer, 200) &&
+                    pPlayer->IsCurrentQuest(QUEST_NIGHTMARE_MANIFESTS, 1))
                     m_creature->GetMotionMaster()->MoveFollow(pPlayer, PET_FOLLOW_DIST, PET_FOLLOW_ANGLE);
             }
         }
@@ -250,6 +313,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
         switch (pSummoned->GetEntry())
         {
             case NPC_ERANIKUS_TYRANT:
+            {
                 m_uiEranikusGUID = pSummoned->GetObjectGuid();
                 // Make Eranikus unattackable first
                 pSummoned->AddAura(17131); // hover
@@ -258,15 +322,26 @@ struct npc_keeper_remulosAI : public npc_escortAI
                 pSummoned->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
                 pSummoned->SetRespawnDelay(DAY);
                 break;
+            }
             case NPC_NIGHTMARE_PHANTASM:
+            {
                 pSummoned->AI()->AttackStart(m_creature);
                 pSummoned->SetRespawnDelay(DAY);
+                summonedGUIDs.push_back(pSummoned->GetGUID());
                 break;
+            }
+            case NPC_NIGHTHAVEN_DEFENDER:
+            {
+                summonedGUIDs.push_back(pSummoned->GetGUID());
+                break;
+            }
             case NPC_MALFURION:
+            {
                 m_uiMalfurionGUID = pSummoned->GetObjectGuid();
                 pSummoned->AddAura(10665);
                 pSummoned->AddAura(24999);
                 break;
+            }
         }
     }
 
@@ -305,6 +380,15 @@ struct npc_keeper_remulosAI : public npc_escortAI
             // despawn the summons
             if (Creature* pEranikus = m_creature->GetMap()->GetCreature(m_uiEranikusGUID))
                 pEranikus->AI()->EnterEvadeMode();
+
+            // despawn manifests
+            for (auto&& itr : summonedGUIDs)
+                if (Creature* manifest = me->GetMap()->GetCreature(itr))
+                    manifest->ForcedDespawn();
+
+            summonedGUIDs.clear();
+
+            me->SetFactionTemplateId(996); // restore default faction
             m_idQuestActive = 0;
         }
         if (m_idQuestActive == QUEST_WAKING_LEGENDS)
@@ -416,8 +500,18 @@ struct npc_keeper_remulosAI : public npc_escortAI
 
     void DoHandleOutro(Creature* pTarget)
     {
-        if (Player* pPlayer = GetPlayerForEscort())
-            pPlayer->GroupEventHappens(QUEST_NIGHTMARE_MANIFESTS, pTarget);
+        std::list<Player*> players;
+        me->GetAlivePlayerListInRange(me, players, 200.0f);
+        for (auto const& pPlayer : players)
+            pPlayer->AreaExploredOrEventHappens(QUEST_NIGHTMARE_MANIFESTS);
+
+        // despawn manifests
+        for (auto&& itr : summonedGUIDs)
+            if (Creature* manifest = me->GetMap()->GetCreature(itr))
+                manifest->ForcedDespawn();
+
+        summonedGUIDs.clear();
+        me->SetFactionTemplateId(996); // restore default faction
 
         // Remulos is only targetable for friendly player spells during Eranikus event: remove flag on quest completion
         m_creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PVP);
@@ -427,6 +521,12 @@ struct npc_keeper_remulosAI : public npc_escortAI
 
     void UpdateEscortAI(uint32 const uiDiff) override
     {
+        if (m_creature->GetZoneId() != ZONE_MOONGLADE)
+        {
+            m_creature->DoKillUnit();
+            return;
+        }
+
         if (m_idQuestActive == QUEST_NIGHTMARE_MANIFESTS)
         {
             if (m_uiOutroTimer)
@@ -475,14 +575,12 @@ struct npc_keeper_remulosAI : public npc_escortAI
                         ++m_uiSummonCount;
                         SetEscortPaused(false);
                         m_bIsFirstWave = false;
+                        m_uiShadesummonTimer = 15000;
+                        return;
                     }
 
                     // Summon 3 shades per turn until the maximum summon turns are reached
                     float fX, fY, fZ;
-                    // Randomize the summon point - guesswork; not used //Alita, I'm convinced there's some randomness to add.
-                    //uint8 uiSummonPoint = roll_chance_i(70) ? MAX_SHADOWS : urand(MAX_SHADOWS + 1, 2*MAX_SHADOWS - 1);
-
-                    uint8 randomShadowNumber = urand(3, MAX_SHADOWS);
 
                     //Alita : four possible zones : in front of the building, accross the bridge(not far from the platform), another farther away, and next to player(well since the player is supposed to be with Remulos).
                     //I beleive there is also a loner, but oh well.
@@ -491,29 +589,49 @@ struct npc_keeper_remulosAI : public npc_escortAI
                         switch (m_uiSummonCount % 2)
                         {
                             case 0:
+                            {
                                 if (Player* pPlayer = GetPlayerForEscort())
                                 {
                                     float plfX, plfY, plfZ;
                                     plfX = pPlayer->GetPositionX();
                                     plfY = pPlayer->GetPositionY();
                                     plfZ = pPlayer->GetPositionZ();
-                                    for (uint8 i = 0; i < randomShadowNumber; ++i)
+                                    for (uint8 i = 0; i < 2; ++i)
                                     {
                                         m_creature->GetRandomPoint(plfX, plfY, plfZ, 20.0f, fX, fY, fZ);
                                         m_creature->SummonCreature(NPC_NIGHTMARE_PHANTASM, fX, fY, fZ + 2, 0.0f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 30000);
                                     }
                                 }
-                                break;
-                            case 1:
+
                                 uint8 randomSummonPoint = urand(3, 5);
-                                for (uint8 i = 0; i < randomShadowNumber; ++i)
+                                for (uint8 i = 0; i < MAX_SHADOWS - 1; ++i)
                                 {
                                     m_creature->GetRandomPoint(aShadowsLocations[randomSummonPoint].m_fX, aShadowsLocations[randomSummonPoint].m_fY, aShadowsLocations[randomSummonPoint].m_fZ, 10.0f, fX, fY, fZ);
                                     m_creature->SummonCreature(NPC_NIGHTMARE_PHANTASM, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 50000);
                                 }
                                 break;
+                            }
+                            case 1:
+                            {
+                                uint8 randomSummonPoint = urand(3, 5);
+                                for (uint8 i = 0; i < MAX_SHADOWS; ++i)
+                                {
+                                    m_creature->GetRandomPoint(aShadowsLocations[randomSummonPoint].m_fX, aShadowsLocations[randomSummonPoint].m_fY, aShadowsLocations[randomSummonPoint].m_fZ, 10.0f, fX, fY, fZ);
+                                    m_creature->SummonCreature(NPC_NIGHTMARE_PHANTASM, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 50000);
+                                }
+                                break;
+                            }
+                            default:
+                                break;
                         }
                         ++m_uiSummonCount;
+                    }
+
+                    // also summon 2 guards near the shadows
+                    for (uint8 i = 0; i < 2; i++)
+                    {
+                        m_creature->SummonCreature(NPC_NIGHTHAVEN_DEFENDER, fX, fY, fZ, 0.0f,
+                                                   TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 60 * IN_MILLISECONDS);
                     }
 
                     // If all the shades were summoned then set Eranikus in combat
@@ -529,7 +647,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
                         }
                     }
                     else
-                        m_uiShadesummonTimer = urand(20000, 30000);
+                        m_uiShadesummonTimer = urand(25000, 35000);
                 }
                 else
                     m_uiShadesummonTimer -= uiDiff;
@@ -1014,7 +1132,7 @@ struct boss_eranikusAI : public ScriptedAI
             m_creature->SetLootRecipient(nullptr);
 
             // Get Remulos guid and make him stop summoning shades
-            if (Creature* pRemulos = GetClosestCreatureWithEntry(m_creature, NPC_REMULOS, 50.0f))
+            if (Creature* pRemulos = GetClosestCreatureWithEntry(m_creature, NPC_REMULOS, 200.0f))
             {
                 m_uiRemulosGUID = pRemulos->GetObjectGuid();
                 pRemulos->AI()->EnterEvadeMode();
@@ -1022,6 +1140,12 @@ struct boss_eranikusAI : public ScriptedAI
                 pRemulos->DeleteThreatList();
                 pRemulos->CombatStop(true);
             }
+
+            // Complete quest for nearby players
+            std::list<Player*> players;
+            me->GetAlivePlayerListInRange(me, players, 200.0f);
+            for (auto const& pPlayer : players)
+                pPlayer->AreaExploredOrEventHappens(QUEST_NIGHTMARE_MANIFESTS);
 
             // Despawn the priestess
             DoDespawnSummoned();
@@ -1125,6 +1249,7 @@ struct boss_eranikusAI : public ScriptedAI
                     // Unmont, yell and prepare to channel the spell on Eranikus
                     DoScriptText(SAY_TYRANDE_HEAL, pSummoned);
                     pSummoned->Unmount();
+                    pSummoned->CastSpell(pSummoned, SPELL_MASS_HEALING, false);
                     m_uiTyrandeMoveTimer = 5000;
                 }
                 // Unmount the priestess - unk what is their exact purpose (maybe healer)
@@ -1337,6 +1462,19 @@ CreatureAI* GetAI_boss_eranikus(Creature* pCreature)
     return new boss_eranikusAI(pCreature);
 }
 
+bool QuestRewarded_npc_keeper_remulos(Player* pPlayer, Creature* pQuestGiver, Quest const* pQuest)
+{
+    if (!pQuestGiver || !pPlayer) return false;
+
+    if (pQuest->GetQuestId() == 41342) // The White Stag
+    {
+        pQuestGiver->MonsterYell(30226);
+        pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
+    }
+
+    return false;
+}
+
 void AddSC_moonglade()
 {
     Script* pNewScript;
@@ -1345,11 +1483,18 @@ void AddSC_moonglade()
     pNewScript->Name = "npc_keeper_remulos";
     pNewScript->GetAI = &GetAI_npc_keeper_remulos;
     pNewScript->pQuestAcceptNPC = &QuestAccept_npc_keeper_remulos;
+    pNewScript->pQuestRewardedNPC = &QuestRewarded_npc_keeper_remulos;
     pNewScript->pEffectDummyCreature = &EffectDummyCreature_conjure_rift;
     pNewScript->RegisterSelf();
 
     pNewScript = new Script;
     pNewScript->Name = "boss_eranikus";
     pNewScript->GetAI = &GetAI_boss_eranikus;
+    pNewScript->RegisterSelf();
+
+    pNewScript = new Script;
+    pNewScript->Name = "npc_great_bear_spirit";
+    pNewScript->pGossipHello =  &GossipHello_npc_great_bear_spirit;
+    pNewScript->pGossipSelect = &GossipSelect_npc_great_bear_spirit;
     pNewScript->RegisterSelf();
 }

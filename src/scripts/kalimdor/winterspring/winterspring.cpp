@@ -76,8 +76,6 @@ struct npc_artoriusAI : public ScriptedAI
         switch (m_creature->GetEntry())
         {
             case NPC_ARTORIUS_THE_AMIABLE:
-                m_creature->SetRespawnDelay(35*MINUTE);
-                m_creature->SetRespawnTime(35*MINUTE);
                 m_creature->SetHomePosition(7909.71f, -4598.67f, 710.008f, 0.606013f);
                 m_creature->NearTeleportTo(7909.71f, -4598.67f, 710.008f, 0.606013f);
                 if (m_creature->GetMotionMaster()->GetCurrentMovementGeneratorType() != WAYPOINT_MOTION_TYPE) 
@@ -138,22 +136,12 @@ struct npc_artoriusAI : public ScriptedAI
     {
         m_creature->SetHomePosition(7909.71f, -4598.67f, 710.008f, 0.606013f);
 
-        // DRSS
-        uint32 m_respawn_delay_Timer = 3*HOUR;
-        if (sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-            m_respawn_delay_Timer *= float(BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount());
-
-        m_creature->SetRespawnDelay(m_respawn_delay_Timer);
-        m_creature->SetRespawnTime(m_respawn_delay_Timer);
-        m_creature->SaveRespawnTime();
+        // Turtle: the respawn time comes from the world DB
     }
     
     void DemonDespawn(bool triggered = true)
     {
         m_creature->SetHomePosition(7909.71f, -4598.67f, 710.008f, 0.606013f);
-        m_creature->SetRespawnDelay(15*MINUTE);
-        m_creature->SetRespawnTime(15*MINUTE);
-        m_creature->SaveRespawnTime();
         
         if (triggered)
         {
@@ -266,6 +254,27 @@ CreatureAI* GetAI_npc_artorius(Creature* pCreature)
     return new npc_artoriusAI(pCreature);
 }
 
+// Turtle: the gossip also opens for level 60 hunters with item 51636
+#define GOSSIP_ITEM_ARTORIUS "Show me your real face, demon."
+
+bool GossipHello_npc_artorius(Player* pPlayer, Creature* pCreature)
+{
+    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE ||
+        (pPlayer->GetLevel() >= 60 && pPlayer->GetClass() == CLASS_HUNTER && pPlayer->HasItemCount(51636, 1)))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_ARTORIUS, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());
+    return true;
+}
+
+bool GossipSelect_npc_artorius(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 /*uiAction*/)
+{
+    pPlayer->CLOSE_GOSSIP_MENU();
+    if (npc_artoriusAI* pArtoriusAI = dynamic_cast<npc_artoriusAI*>(pCreature->AI()))
+        pArtoriusAI->BeginEvent(pPlayer->GetObjectGuid());
+    return true;
+}
+
 /*######
 ## npc_umi_yeti
 ######*/
@@ -309,6 +318,111 @@ CreatureAI* GetAI_npc_umi_yeti(Creature* pCreature)
     return new npc_umi_yetiAI(pCreature);
 }
 
+/*######
+## npc_lorax
+######*/
+
+bool GossipHello_npc_lorax(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->GetQuestStatus(5126) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Talk to me", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
+
+    return true;
+}
+
+bool GossipSelect_npc_lorax(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "What do you do here?", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+            pPlayer->SEND_GOSSIP_MENU(3759, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+1:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I can help you", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+            pPlayer->SEND_GOSSIP_MENU(3760, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+2:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "What deal?", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+            pPlayer->SEND_GOSSIP_MENU(3761, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+3:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Then what happened?", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
+            pPlayer->SEND_GOSSIP_MENU(3762, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+4:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "He is not safe, i'll make sure of that.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+            pPlayer->SEND_GOSSIP_MENU(3763, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+5:
+            pPlayer->CLOSE_GOSSIP_MENU();
+            pPlayer->AreaExploredOrEventHappens(5126);
+            break;
+    }
+    return true;
+}
+
+/*######
+## npc_rivern_frostwind
+######*/
+
+bool GossipHello_npc_rivern_frostwind(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pCreature->IsVendor() && pPlayer->GetReputationRank(589) >= REP_FRIENDLY)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_VENDOR, GOSSIP_TEXT_BROWSE_GOODS, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_TRADE);
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
+
+    return true;
+}
+
+bool GossipSelect_npc_rivern_frostwind(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    if (uiAction == GOSSIP_ACTION_TRADE)
+        pPlayer->SEND_VENDORLIST(pCreature->GetGUID());
+
+    return true;
+}
+
+/*######
+## npc_witch_doctor_mauari
+######*/
+
+bool GossipHello_npc_witch_doctor_mauari(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->GetQuestRewardStatus(975))
+    {
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I'd like you to make me a new Cache of Mau'ari please.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+        pPlayer->SEND_GOSSIP_MENU(3377, pCreature->GetGUID());
+    }
+    else
+        pPlayer->SEND_GOSSIP_MENU(3375, pCreature->GetGUID());
+
+    return true;
+}
+
+bool GossipSelect_npc_witch_doctor_mauari(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+    {
+        pPlayer->CLOSE_GOSSIP_MENU();
+        pCreature->CastSpell(pPlayer, 16351, false);
+    }
+
+    return true;
+}
+
 void AddSC_winterspring()
 {
     Script* newscript;
@@ -316,10 +430,28 @@ void AddSC_winterspring()
     newscript = new Script;
     newscript->Name = "npc_artorius";
     newscript->GetAI = &GetAI_npc_artorius;
+    newscript->pGossipHello = &GossipHello_npc_artorius;
+    newscript->pGossipSelect = &GossipSelect_npc_artorius;
     newscript->RegisterSelf();
     
     newscript = new Script;
     newscript->Name = "npc_umi_yeti";
     newscript->GetAI = &GetAI_npc_umi_yeti;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_lorax";
+    newscript->pGossipHello =  &GossipHello_npc_lorax;
+    newscript->pGossipSelect = &GossipSelect_npc_lorax;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "npc_rivern_frostwind";
+    newscript->pGossipHello =  &GossipHello_npc_rivern_frostwind;
+    newscript->pGossipSelect = &GossipSelect_npc_rivern_frostwind;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "npc_witch_doctor_mauari";
+    newscript->pGossipHello =  &GossipHello_npc_witch_doctor_mauari;
+    newscript->pGossipSelect = &GossipSelect_npc_witch_doctor_mauari;
     newscript->RegisterSelf();
 }

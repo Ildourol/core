@@ -17,6 +17,7 @@
 /* ScriptData
 SDName: Burning_Steppes
 SD%Complete: 100
+SDComment: Quest support: 4224, 4866
 SDCategory: Burning Steppes
 EndScriptData */
 
@@ -425,10 +426,6 @@ enum
 #define GOSSIP_ITEM                 "Show me your real face, demon."
 
 /*######
-## npc_franklin_the_friendly
-######*/
-
-/*######
 ## npc_klinfran_the_crazed
 ######*/
 
@@ -454,8 +451,6 @@ struct npc_klinfranAI : public ScriptedAI
         switch (m_creature->GetEntry())
         {
             case NPC_NELSON_THE_NICE:
-                m_creature->SetRespawnDelay(35*MINUTE);
-                m_creature->SetRespawnTime(35*MINUTE);
                 m_creature->SetHomePosition(-8318.19f, -993.662f, 176.956f, 5.65024f);
                 m_creature->NearTeleportTo(-8318.19f, -993.662f, 176.956f, 5.65024f);
                 if (m_creature->GetMotionMaster()->GetCurrentMovementGeneratorType() != WAYPOINT_MOTION_TYPE)
@@ -514,23 +509,11 @@ struct npc_klinfranAI : public ScriptedAI
     void JustDied(Unit* /*pKiller*/) override
     {
         m_creature->SetHomePosition(-8318.19f, -993.662f, 176.956f, 5.65024f);
-
-        // DRSS
-        uint32 m_respawn_delay_Timer = 3*HOUR;
-        if (sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-            m_respawn_delay_Timer *= float(BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount());
-
-        m_creature->SetRespawnDelay(m_respawn_delay_Timer);
-        m_creature->SetRespawnTime(m_respawn_delay_Timer);
-        m_creature->SaveRespawnTime();
     }
     
     void DemonDespawn(bool triggered = true)
     {
         m_creature->SetHomePosition(-8318.19f, -993.662f, 176.956f, 5.65024f);
-        m_creature->SetRespawnDelay(15*MINUTE);
-        m_creature->SetRespawnTime(15*MINUTE);
-        m_creature->SaveRespawnTime();
     
         if (triggered)
         {
@@ -626,7 +609,8 @@ struct npc_klinfranAI : public ScriptedAI
 
 bool GossipHello_npc_klinfran(Player* pPlayer, Creature* pCreature)
 {
-    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE)
+    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE ||
+        (pPlayer->GetLevel() >= 60 && pPlayer->GetClass() == CLASS_HUNTER && pPlayer->HasItemCount(51636, 1)))
         pPlayer->ADD_GOSSIP_ITEM(0, GOSSIP_ITEM , GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
     
     pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());

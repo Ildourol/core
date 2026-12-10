@@ -41,14 +41,19 @@ struct npc_narm_faulkAI : ScriptedAI
         }
     }
 
-    void SpellHit(SpellCaster* Hitter, SpellEntry const* Spellkind) override
+    void SpellHit(SpellCaster* pCaster, SpellEntry const* Spellkind) override
     {
+        Unit* pUnitCaster = ToUnit(pCaster);
+        if (!pUnitCaster)
+            return;
+
         if (Spellkind->Id == 8593 && !spellHit)
         {
+            DoCastSpellIfCan(m_creature, 32343);
             m_creature->SetStandState(UNIT_STAND_STATE_STAND);
             m_creature->SetUInt32Value(UNIT_DYNAMIC_FLAGS, 0);
             //m_creature->RemoveAllAuras();
-            DoScriptText(SAY_HEAL, m_creature, Hitter->ToUnit());
+            DoScriptText(SAY_HEAL, m_creature, pUnitCaster);
             spellHit = true;
         }
     }

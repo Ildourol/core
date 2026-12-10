@@ -109,7 +109,7 @@ bool QuestAccept_npc_ame01(Player* pPlayer, Creature* pCreature, Quest const* pQ
         if (npc_ame01AI* pAmeAI = dynamic_cast<npc_ame01AI*>(pCreature->AI()))
         {
             pCreature->SetStandState(UNIT_STAND_STATE_STAND);
-            pCreature->SetFactionTemporary(FACTION_ESCORT_N_NEUTRAL_PASSIVE, TEMPFACTION_RESTORE_RESPAWN);
+            pCreature->SetFactionTemporary(FACTION_ESCORT_N_NEUTRAL_ACTIVE, TEMPFACTION_RESTORE_RESPAWN);
             pCreature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
             pAmeAI->Start(false, pPlayer->GetGUID(), pQuest);
         }
@@ -218,6 +218,7 @@ struct npc_ringoAI : public FollowerAI
 
         //what does actually happen here? Emote? Aura?
         m_creature->SetStandState(UNIT_STAND_STATE_SLEEP);
+        m_creature->SetFactionTemplateId(35);
     }
 
     void ClearFaint()
@@ -231,10 +232,14 @@ struct npc_ringoAI : public FollowerAI
         DoScriptText(randomText, m_creature);
 
         SetFollowPaused(false);
+        m_creature->SetFactionTemplateId(113);
     }
 
     void UpdateFollowerAI(uint32 const uiDiff) override
     {
+        if (HasFollowState(STATE_FOLLOW_PAUSED))
+            m_creature->SetStandState(UNIT_STAND_STATE_SLEEP);
+
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
         {
             if (HasFollowState(STATE_FOLLOW_POSTEVENT))
@@ -601,30 +606,8 @@ struct npc_simone_seductressAI : public ScriptedAI
             DemonDespawn();
     }
 
-    void JustDied(Unit* /*pKiller*/) override
-    {
-        if (Creature* pSimone = m_creature->GetMap()->GetCreature(m_simoneGuid))
-        {
-            // DRSS
-            uint32 m_respawn_delay_Timer = 3*HOUR;
-            if (sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-                m_respawn_delay_Timer *= float(BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount());
-
-            pSimone->SetRespawnDelay(m_respawn_delay_Timer);
-            pSimone->SetRespawnTime(m_respawn_delay_Timer);
-            pSimone->SaveRespawnTime();
-        }
-    }
-        
     void DemonDespawn(bool triggered = true)
     {
-        if (Creature* pSimone = m_creature->GetMap()->GetCreature(m_simoneGuid))
-        {
-            pSimone->SetRespawnDelay(15*MINUTE);
-            pSimone->SetRespawnTime(15*MINUTE);
-            pSimone->SaveRespawnTime();
-        }
-        
         if (triggered)
         {
             Creature* pCleaner = m_creature->SummonCreature(NPC_THE_CLEANER, m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), m_creature->GetAngle(m_creature), TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 20*MINUTE*IN_MILLISECONDS);
@@ -781,9 +764,6 @@ struct npc_simone_the_inconspicuousAI : public ScriptedAI
 
     void Reset() override
     {
-        m_creature->SetRespawnDelay(35*MINUTE);
-        m_creature->SetRespawnTime(35*MINUTE);
-    
         m_creature->SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
         m_creature->SetVisibility(VISIBILITY_ON);
         
@@ -892,7 +872,8 @@ struct npc_simone_the_inconspicuousAI : public ScriptedAI
 
 bool GossipHello_npc_simone_the_inconspicuous(Player* pPlayer, Creature* pCreature)
 {
-    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE)
+    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE ||
+        (pPlayer->GetLevel() >= 60 && pPlayer->GetClass() == CLASS_HUNTER && pPlayer->HasItemCount(51636, 1)))
         pPlayer->ADD_GOSSIP_ITEM(0, GOSSIP_ITEM , GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
 
     pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());

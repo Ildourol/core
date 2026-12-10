@@ -29,6 +29,139 @@ EndContentData */
 #include "scriptPCH.h"
 #include "World.h"
 
+/*######
+## mobs_spitelashes
+######*/
+
+struct mobs_spitelashesAI : public ScriptedAI
+{
+    mobs_spitelashesAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    uint32 morphtimer;
+    bool spellhit;
+
+    void Reset() override
+    {
+        morphtimer = 0;
+        spellhit = false;
+    }
+
+    void SpellHit(SpellCaster* Hitter, const SpellEntry *Spellkind) override
+    {
+        if (!spellhit && Hitter->GetTypeId() == TYPEID_PLAYER)
+        {
+            if (((Player*)Hitter)->GetQuestStatus(9364) == QUEST_STATUS_INCOMPLETE &&
+                    (Spellkind->Id == 118 || Spellkind->Id == 12824 || Spellkind->Id == 12825 || Spellkind->Id == 12826))
+            {
+                spellhit = true;
+                DoCastSpellIfCan(m_creature, 29124);                      //become a sheep
+            }
+        }
+    }
+
+    void UpdateAI(const uint32 diff) override
+    {
+        // we mustn't remove the creature in the same round in which we cast the summon spell, otherwise there will be no summons
+        if (spellhit && morphtimer >= 5000)
+        {
+            m_creature->ForcedDespawn();
+            return;
+        }
+
+        // walk 5 seconds before summoning
+        if (spellhit && morphtimer < 5000)
+        {
+            morphtimer += diff;
+            if (morphtimer >= 5000)
+            {
+                DoCastSpellIfCan(m_creature, 28406);                  //summon copies
+                DoCastSpellIfCan(m_creature, 6924);                   //visual explosion
+                uint32 invocation_nb = rand() % 4;
+                invocation_nb = invocation_nb + 2;
+                for (uint32 counter = 0; counter < invocation_nb; counter++)
+                {
+                    if (Creature* summoned = DoSpawnCreature(16479, 8.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 12000))
+                    {
+                        summoned->SetHomePosition(summoned->GetPositionX(), summoned->GetPositionY(), summoned->GetPositionZ(), 0.0f);
+                        summoned->SetDefaultMovementType(RANDOM_MOTION_TYPE);
+                        summoned->SetWanderDistance(55.0f);
+                    }
+                }
+
+            }
+        }
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        //TODO: add abilities for the different creatures
+        DoMeleeAttackIfReady();
+    }
+};
+
+CreatureAI* GetAI_mobs_spitelashes(Creature* pCreature)
+{
+    return new mobs_spitelashesAI(pCreature);
+}
+
+/*######
+## npc_loramus_thalipedes
+######*/
+
+bool GossipHello_npc_loramus_thalipedes(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->GetQuestStatus(2744) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Can you help me?", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+
+    if (pPlayer->GetQuestStatus(3141) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Tell me your story", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
+
+    return true;
+}
+
+bool GossipSelect_npc_loramus_thalipedes(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF+1:
+            pPlayer->CLOSE_GOSSIP_MENU();
+            pPlayer->AreaExploredOrEventHappens(2744);
+            break;
+        case GOSSIP_ACTION_INFO_DEF+2:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Please continue", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 21);
+            pPlayer->SEND_GOSSIP_MENU(1813, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+21:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I do not understand", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 22);
+            pPlayer->SEND_GOSSIP_MENU(1814, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+22:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Indeed", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 23);
+            pPlayer->SEND_GOSSIP_MENU(1815, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+23:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I will do this with or your help, Loramus", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 24);
+            pPlayer->SEND_GOSSIP_MENU(1816, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+24:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Yes", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 25);
+            pPlayer->SEND_GOSSIP_MENU(1817, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+25:
+            pPlayer->CLOSE_GOSSIP_MENU();
+            pPlayer->AreaExploredOrEventHappens(3141);
+            break;
+    }
+    return true;
+}
+
 //--Alita MAWS
 enum
 {
@@ -259,5 +392,15 @@ void AddSC_azshara()
     newscript = new Script;
     newscript->Name = "go_bay_of_storms";
     newscript->GOGetAI = &GetAI_go_bay_of_storms;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "mobs_spitelashes";
+    newscript->GetAI = &GetAI_mobs_spitelashes;
+    newscript->RegisterSelf();
+    newscript = new Script;
+    newscript->Name = "npc_loramus_thalipedes";
+    newscript->pGossipHello =  &GossipHello_npc_loramus_thalipedes;
+    newscript->pGossipSelect = &GossipSelect_npc_loramus_thalipedes;
     newscript->RegisterSelf();
 }

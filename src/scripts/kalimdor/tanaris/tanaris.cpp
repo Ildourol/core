@@ -25,9 +25,314 @@ EndScriptData */
 npc_marin_noggenfogger
 npc_tooga
 go_inconspicuous_landmark
+go_slickwick_control_panel
 EndContentData */
 
 #include "scriptPCH.h"
+
+/*######
+Disgusting hack for slickwick oil pumps
+Can likely be entirely db driven, will clean later
+######*/
+
+enum SlickwickControlPanel
+{
+    QUEST_A_DEAL_WORTH_TAKING       = 41762,
+    QUEST_OIL_BASED_GRIEVANCES      = 41764,
+    ITEM_KALKES_ENERGY_REGULATOR    = 41995,
+
+    GO_CONTROL_PANEL_ALPHA          = 2020225,
+    GO_CONTROL_PANEL_BETA           = 2020226,
+    GO_CONTROL_PANEL_GAMMA          = 2020227,
+    GO_CONTROL_PANEL_DELTA          = 2020228,
+
+    GOSSIP_TEXT_SLICKWICK_PANEL     = 2020225,
+
+    GOSSIP_ACTION_SABOTAGE_PANEL    = GOSSIP_ACTION_INFO_DEF + 1,
+    GOSSIP_ACTION_DEACTIVATE_PANEL  = GOSSIP_ACTION_INFO_DEF + 2
+};
+
+uint8 GetSlickwickControlPanelObjective(GameObject const* pGo)
+{
+    switch (pGo->GetEntry())
+    {
+        case GO_CONTROL_PANEL_ALPHA: return 0;
+        case GO_CONTROL_PANEL_BETA:  return 1;
+        case GO_CONTROL_PANEL_GAMMA: return 2;
+        case GO_CONTROL_PANEL_DELTA: return 3;
+        default:                    return QUEST_OBJECTIVES_COUNT;
+    }
+}
+
+bool HasIncompleteSlickwickPanelObjective(Player* pPlayer, GameObject const* pGo, uint32 questId)
+{
+    uint8 objective = GetSlickwickControlPanelObjective(pGo);
+    if (objective >= QUEST_OBJECTIVES_COUNT)
+        return false;
+
+    QuestStatusData const* questStatus = pPlayer->GetQuestStatusData(questId);
+    if (!questStatus || questStatus->m_status != QUEST_STATUS_INCOMPLETE)
+        return false;
+
+    Quest const* quest = sObjectMgr.GetQuestTemplate(questId);
+    if (!quest || quest->ReqCreatureOrGOId[objective] != -int32(pGo->GetEntry()))
+        return false;
+
+    return questStatus->m_creatureOrGOcount[objective] < quest->ReqCreatureOrGOCount[objective];
+}
+
+bool GOGossipHello_go_slickwick_control_panel(Player* pPlayer, GameObject* pGo)
+{
+    if (HasIncompleteSlickwickPanelObjective(pPlayer, pGo, QUEST_A_DEAL_WORTH_TAKING))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "<Sabotage the pump station.>", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_SABOTAGE_PANEL);
+
+    if (pPlayer->HasItemCount(ITEM_KALKES_ENERGY_REGULATOR, 1, false) &&
+        HasIncompleteSlickwickPanelObjective(pPlayer, pGo, QUEST_OIL_BASED_GRIEVANCES))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "<Deactivate the buzzing control panel.>", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_DEACTIVATE_PANEL);
+
+    pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXT_SLICKWICK_PANEL, pGo->GetGUID());
+    return true;
+}
+
+bool GOGossipSelect_go_slickwick_control_panel(Player* pPlayer, GameObject* pGo, uint32 /*sender*/, uint32 action)
+{
+    bool canComplete = false;
+
+    if (action == GOSSIP_ACTION_SABOTAGE_PANEL)
+        canComplete = HasIncompleteSlickwickPanelObjective(pPlayer, pGo, QUEST_A_DEAL_WORTH_TAKING);
+    else if (action == GOSSIP_ACTION_DEACTIVATE_PANEL)
+    {
+        canComplete = pPlayer->HasItemCount(ITEM_KALKES_ENERGY_REGULATOR, 1, false) &&
+            HasIncompleteSlickwickPanelObjective(pPlayer, pGo, QUEST_OIL_BASED_GRIEVANCES);
+    }
+
+    if (canComplete)
+    {
+        pPlayer->CastedCreatureOrGO(pGo->GetEntry(), pGo->GetObjectGuid(), 0);
+        pGo->SendGameObjectCustomAnim();
+    }
+
+    pPlayer->CLOSE_GOSSIP_MENU();
+    return true;
+}
+
+/*######
+## mob_aquementas
+######*/
+
+#define AGGRO_YELL_AQUE     -1000168
+
+#define SPELL_AQUA_JET      13586
+#define SPELL_FROST_SHOCK   15089
+
+struct mob_aquementasAI : public ScriptedAI
+{
+    mob_aquementasAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    uint32 SendItem_Timer;
+    uint32 SwitchFaction_Timer;
+    bool isFriendly;
+
+    uint32 FrostShock_Timer;
+    uint32 AquaJet_Timer;
+
+    void Reset() override
+    {
+        SendItem_Timer = 0;
+        SwitchFaction_Timer = 10000;
+        m_creature->SetFactionTemplateId(35);
+        isFriendly = true;
+
+        AquaJet_Timer = 5000;
+        FrostShock_Timer = 1000;
+    }
+
+    void SendItem(Unit* receiver)
+    {
+        if (((Player*)receiver)->HasItemCount(11169, 1, false) &&
+                ((Player*)receiver)->HasItemCount(11172, 11, false) &&
+                ((Player*)receiver)->HasItemCount(11173, 1, false) &&
+                !((Player*)receiver)->HasItemCount(11522, 1, true))
+        {
+            ItemPosCountVec dest;
+            uint8 msg = ((Player*)receiver)->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, 11522, 1, nullptr);
+            if (msg == EQUIP_ERR_OK)
+                ((Player*)receiver)->StoreNewItem(dest, 11522, 1, true);
+        }
+    }
+
+    void Aggro(Unit* who) override
+    {
+        DoScriptText(AGGRO_YELL_AQUE, m_creature, who);
+    }
+
+    void UpdateAI(uint32 const diff) override
+    {
+        if (isFriendly)
+        {
+            if (SwitchFaction_Timer < diff)
+            {
+                m_creature->SetFactionTemplateId(91);
+                isFriendly = false;
+            }
+            else SwitchFaction_Timer -= diff;
+        }
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (!isFriendly)
+        {
+            if (SendItem_Timer < diff)
+            {
+                if (m_creature->GetVictim()->GetTypeId() == TYPEID_PLAYER)
+                    SendItem(m_creature->GetVictim());
+                SendItem_Timer = 5000;
+            }
+            else SendItem_Timer -= diff;
+        }
+
+        if (FrostShock_Timer < diff)
+        {
+            DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FROST_SHOCK);
+            FrostShock_Timer = 15000;
+        }
+        else FrostShock_Timer -= diff;
+
+        if (AquaJet_Timer < diff)
+        {
+            DoCastSpellIfCan(m_creature, SPELL_AQUA_JET);
+            AquaJet_Timer = 15000;
+        }
+        else AquaJet_Timer -= diff;
+
+        DoMeleeAttackIfReady();
+    }
+};
+CreatureAI* GetAI_mob_aquementas(Creature* pCreature)
+{
+    return new mob_aquementasAI(pCreature);
+}
+
+
+#define WHISPER_CUSTODIAN_1     -1000217
+#define WHISPER_CUSTODIAN_2     -1000218
+#define WHISPER_CUSTODIAN_3     -1000219
+#define WHISPER_CUSTODIAN_4     -1000220
+#define WHISPER_CUSTODIAN_5     -1000221
+#define WHISPER_CUSTODIAN_6     -1000222
+#define WHISPER_CUSTODIAN_7     -1000223
+#define WHISPER_CUSTODIAN_8     -1000224
+#define WHISPER_CUSTODIAN_9     -1000225
+#define WHISPER_CUSTODIAN_10    -1000226
+#define WHISPER_CUSTODIAN_11    -1000227
+#define WHISPER_CUSTODIAN_12    -1000228
+#define WHISPER_CUSTODIAN_13    -1000229
+#define WHISPER_CUSTODIAN_14    -1000230
+
+struct npc_custodian_of_timeAI : public npc_escortAI
+{
+    npc_custodian_of_timeAI(Creature* pCreature) : npc_escortAI(pCreature)
+    {
+        Reset();
+    }
+
+    void WaypointReached(uint32 i) override
+    {
+        Player* pPlayer = GetPlayerForEscort();
+
+        if (!pPlayer)
+            return;
+
+        switch (i)
+        {
+            case 0:
+                DoScriptText(WHISPER_CUSTODIAN_1, m_creature, pPlayer);
+                break;
+            case 1:
+                DoScriptText(WHISPER_CUSTODIAN_2, m_creature, pPlayer);
+                break;
+            case 2:
+                DoScriptText(WHISPER_CUSTODIAN_3, m_creature, pPlayer);
+                break;
+            case 3:
+                DoScriptText(WHISPER_CUSTODIAN_4, m_creature, pPlayer);
+                break;
+            case 5:
+                DoScriptText(WHISPER_CUSTODIAN_5, m_creature, pPlayer);
+                break;
+            case 6:
+                DoScriptText(WHISPER_CUSTODIAN_6, m_creature, pPlayer);
+                break;
+            case 7:
+                DoScriptText(WHISPER_CUSTODIAN_7, m_creature, pPlayer);
+                break;
+            case 8:
+                DoScriptText(WHISPER_CUSTODIAN_8, m_creature, pPlayer);
+                break;
+            case 9:
+                DoScriptText(WHISPER_CUSTODIAN_9, m_creature, pPlayer);
+                break;
+            case 10:
+                DoScriptText(WHISPER_CUSTODIAN_4, m_creature, pPlayer);
+                break;
+            case 13:
+                DoScriptText(WHISPER_CUSTODIAN_10, m_creature, pPlayer);
+                break;
+            case 14:
+                DoScriptText(WHISPER_CUSTODIAN_4, m_creature, pPlayer);
+                break;
+            case 16:
+                DoScriptText(WHISPER_CUSTODIAN_11, m_creature, pPlayer);
+                break;
+            case 17:
+                DoScriptText(WHISPER_CUSTODIAN_12, m_creature, pPlayer);
+                break;
+            case 18:
+                DoScriptText(WHISPER_CUSTODIAN_4, m_creature, pPlayer);
+                break;
+            case 22:
+                DoScriptText(WHISPER_CUSTODIAN_13, m_creature, pPlayer);
+                break;
+            case 23:
+                DoScriptText(WHISPER_CUSTODIAN_4, m_creature, pPlayer);
+                break;
+            case 24:
+                DoScriptText(WHISPER_CUSTODIAN_14, m_creature, pPlayer);
+                DoCastSpellIfCan(pPlayer, 34883);
+                //below here is temporary workaround, to be removed when spell works properly
+                pPlayer->AreaExploredOrEventHappens(10277);
+                break;
+        }
+    }
+
+    void MoveInLineOfSight(Unit *who) override
+    {
+        if (HasEscortState(STATE_ESCORT_ESCORTING))
+            return;
+
+        if (who->GetTypeId() == TYPEID_PLAYER)
+        {
+            if (((Player*)who)->HasAura(34877, EFFECT_INDEX_1) && ((Player*)who)->GetQuestStatus(10277) == QUEST_STATUS_INCOMPLETE)
+            {
+                float Radius = 10.0;
+
+                if (m_creature->IsWithinDistInMap(who, Radius))
+                    Start(false, who->GetGUID());
+            }
+        }
+    }
+
+    void Reset() override { }
+};
+
+CreatureAI* GetAI_npc_custodian_of_time(Creature* pCreature)
+{
+    return new npc_custodian_of_timeAI(pCreature);
+}
 
 /*####
 # npc_tooga
@@ -411,5 +716,16 @@ void AddSC_tanaris()
     newscript->Name = "go_inconspicuous_landmark";
     newscript->GOGetAI = &GetAIgo_inconspicuous_landmark;
     newscript->pGOHello = &GOHello_go_inconspicuous_landmark;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_slickwick_control_panel";
+    newscript->pGOGossipHello = &GOGossipHello_go_slickwick_control_panel;
+    newscript->pGOGossipSelect = &GOGossipSelect_go_slickwick_control_panel;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "mob_aquementas";
+    newscript->GetAI = &GetAI_mob_aquementas;
     newscript->RegisterSelf();
 }
