@@ -81,10 +81,15 @@ struct boss_vectusAI : public ScriptedAI
     }
 
     void MoveInLineOfSight(Unit* pWho) override
-    {        
+    {
+        if (!pWho)
+            return;
+
         if (!m_bStartedDialogue)
         {
-            if (pWho->IsPlayer() && m_creature->IsWithinDistInMap(pWho, 32.0f) && m_creature->IsWithinLOSInMap(pWho))
+            // Turtle: feigned or unattackable players do not start him
+            if (pWho->IsPlayer() && m_creature->IsWithinDistInMap(pWho, 32.0f) && m_creature->IsWithinLOSInMap(pWho) &&
+                !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH) && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
             {
                 m_creature->SetDefaultMovementType(WAYPOINT_MOTION_TYPE);
                 m_creature->GetMotionMaster()->Initialize();
@@ -148,6 +153,7 @@ struct boss_vectusAI : public ScriptedAI
                     m_creature->MonsterYell(VECTUS_SPEECH_GAMBIT_EVENT_START, 0, 0);
                     m_creature->SetFactionTemplateId(FACTION_MONSTER);
                     m_creature->SetReactState(REACT_AGGRESSIVE);
+                    m_creature->SetMaxHealth(888); // Turtle
                     m_creature->AIM_Initialize();
 
                     eventGambitDone = true;
