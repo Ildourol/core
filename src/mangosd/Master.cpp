@@ -506,6 +506,10 @@ bool Master::_StartDB()
     // Clean the database before starting
     clearOnlineAccounts();
 
+    // Listed offline until the world has loaded (cleared before the network
+    // starts), so after a crash realmd does not send clients to a closed port.
+    LoginDatabase.PExecute("UPDATE `realmlist` SET `realmflags` = `realmflags` | %u WHERE `id` = '%u'", REALM_FLAG_OFFLINE, realmID);
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
     return true;
 }

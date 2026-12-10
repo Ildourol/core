@@ -676,7 +676,13 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
             ROLLBACK(DUMP_FILE_BROKEN);
     }
 
-    CharacterDatabase.CommitTransaction();
+    // Synchronous: the player cache below reads the new rows, and the login
+    // handler refuses a character the cache does not know.
+    if (!CharacterDatabase.CommitTransactionDirect())
+    {
+        fclose(fin);
+        return DUMP_FILE_BROKEN;
+    }
 
     //FIXME: current code with post-updating guids not safe for future per-map threads
     uint64 newMaxItemGuid = sObjectMgr.m_ItemGuids.GetNextAfterMaxUsed() + uint64(items.size());
@@ -695,6 +701,8 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
         sObjectMgr.m_CharGuids.SetMaxUsedGuid(sObjectMgr.m_CharGuids.GetNextAfterMaxUsed() + 1, "Character");
 
     fclose(fin);
+
+    sObjectMgr.LoadPlayerCacheData(guid);
 
     return DUMP_SUCCESS;
 }
