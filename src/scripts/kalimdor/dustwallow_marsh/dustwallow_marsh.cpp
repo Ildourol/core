@@ -24,6 +24,7 @@ EndScriptData */
 /* ContentData
 npc_lady_jaina_proudmoore
 npc_cassa_crimsonwing
+npc_balon_jacken
 EndContentData */
 
 #include "scriptPCH.h"
@@ -445,8 +446,8 @@ bool GossipSelect_npc_cassa_crimsonwing(Player* pPlayer, Creature* pCreature, ui
 
 enum
 {
-    QUEST_STINKYS_ESCAPE_A   = 1222,
-    QUEST_STINKYS_ESCAPE_H   = 1270,
+    QUEST_STINKYS_ESCAPE_A = 1222,
+    QUEST_STINKYS_ESCAPE_H = 1270,
     SAY_IGNATZ_START         = 1610,
     SAY_IGNATZ_0             = 1611,
     SAY_IGNATZ_1             = 1612,
@@ -456,7 +457,7 @@ enum
     SAY_IGNATZ_END           = 1618,
     SAY_IGNATZ_AGGRO_1       = 1630,
     SAY_IGNATZ_AGGRO_2       = 1631,
-    GOBJ_BOGBEAN_PLANT       = 20939
+    GOBJ_BOGBEAN_PLANT = 20939
 };
 
 struct npc_stinky_ignatzAI : public npc_escortAI
@@ -488,7 +489,7 @@ struct npc_stinky_ignatzAI : public npc_escortAI
         {
             case 0:
                 DoScriptText(SAY_IGNATZ_START, m_creature);
-                break;;
+                break;
             case 4:
                 DoScriptText(SAY_IGNATZ_0, m_creature);
                 break;
@@ -599,17 +600,203 @@ CreatureAI* GetAI_npc_stinky_ignatz(Creature* pCreature)
 }
 
 /*
- * Emberstrife
+ * Tabetha
  */
 
 enum
 {
     EMOTE_GENERIC_FRENZY_KILL   = 7797,
     EMOTE_GENERIC_IS_WEAKENED   = 11476,
+    GO_MANA_RIFT = 103680,
 
-    SPELL_FRENZY                = 8269,
-    SPELL_CLEAVE                = 19983,
-    SPELL_FLAME_BREATH          = 9573
+    NPC_MANA_SURGE = 6550
+};
+
+static const float ManaSurgesSpawnPoint[3] =
+{
+    -4019.22f,	-3383.91f,	38.2265f
+};
+
+struct npc_tabethaAI : ScriptedAI
+{
+    explicit npc_tabethaAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        npc_tabethaAI::Reset();
+    }
+
+    uint32  m_uiNotInteractibleTimer;
+    uint32  m_uiManaSurgeSpawnTimer;
+    uint32  m_uiManaSurgesEventTimer;
+    uint8   m_uiWaveCount;
+    uint8   m_uiManaSurgesCount;
+
+    bool m_uiManaSurgesInProcess;
+    bool m_uiManaRiftRespawned;
+
+    void Reset() override
+    {
+        m_uiNotInteractibleTimer = 0;
+        m_uiManaSurgeSpawnTimer = urand(1000, 5000);
+        m_uiManaSurgesEventTimer = 10 * MINUTE*IN_MILLISECONDS + 100;
+        m_uiWaveCount = 1;
+        m_uiManaSurgesCount = 0;
+
+        m_uiManaSurgesInProcess = false;
+        m_uiManaRiftRespawned = false;
+    }
+
+    void StartManaSurges()
+    {
+        if (!m_uiManaSurgesInProcess)
+        {
+            m_uiManaSurgesInProcess = true;
+        }
+    }
+
+    void SummonedCreatureJustDied(Creature* pSummoned) override
+    {
+        if (pSummoned && pSummoned->GetEntry() == NPC_MANA_SURGE)
+            --m_uiManaSurgesCount;
+    }
+
+    void SpawnManaSurge(uint8 count)
+    {
+        for (uint8 i = 0; i < count; ++i)
+        {
+            if (Creature* pManaSurge =
+                m_creature->SummonCreature(
+                    NPC_MANA_SURGE,
+                    ManaSurgesSpawnPoint[0] + frand(-3, 3),
+                    ManaSurgesSpawnPoint[1] + frand(-3, 3),
+                    ManaSurgesSpawnPoint[2],
+                    frand(0, 10),
+                    TEMPSUMMON_TIMED_OR_DEAD_DESPAWN,
+                    10 * MINUTE*IN_MILLISECONDS))
+            {
+                ++m_uiManaSurgesCount;
+            }
+        }
+    }
+
+    void DespawnManaSurges() const
+    {
+        std::list<Creature*> manaSurges;
+        GetCreatureListWithEntryInGrid(manaSurges, m_creature, NPC_MANA_SURGE, 75.0f);
+
+        if (manaSurges.empty()) return;
+
+        for (const auto& manaSurge : manaSurges)
+            if (manaSurge->IsAlive())
+                manaSurge->ForcedDespawn();
+    }
+
+    void UpdateAI(const uint32 uiDiff) override
+    {
+        // Prevent Tabetha from getting stuck in uninteractible state.
+        if (m_uiNotInteractibleTimer >= 60000)
+        {
+            m_uiNotInteractibleTimer = 0;
+
+            if (m_creature->IsInCombat())
+                EnterEvadeMode();
+
+            m_creature->SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP | UNIT_NPC_FLAG_QUESTGIVER);
+            m_creature->SetUInt32Value(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_IMMUNE_TO_NPC);
+        }
+        else
+            m_uiNotInteractibleTimer += uiDiff;
+
+        if (!m_uiManaSurgesInProcess)
+            return;
+
+        // respawn Mana Rift
+        if (!m_uiManaRiftRespawned)
+        {
+            if (GameObject* pManaRift = GetClosestGameObjectWithEntry(m_creature, GO_MANA_RIFT, 50.0f))
+            {
+                pManaRift->SetLootState(GO_READY);
+                pManaRift->SetRespawnTime(10 * MINUTE);
+                pManaRift->Refresh();
+
+                m_uiManaRiftRespawned = true;
+            }
+        }
+
+        // spawn Mana Surges
+        if (m_uiManaSurgesCount == 0)
+        {
+            if (m_uiManaSurgeSpawnTimer < uiDiff)
+            {
+                switch (m_uiWaveCount)
+                {
+                case 1:
+                case 2:
+                    SpawnManaSurge(2);
+                    break;
+                case 3:
+                case 4:
+                    SpawnManaSurge(3);
+                    break;
+                case 5:
+                case 6:
+                    SpawnManaSurge(4);
+                    break;
+                default:
+                    SpawnManaSurge(5);
+                    break;
+                }
+
+                ++m_uiWaveCount;
+                m_uiManaSurgeSpawnTimer = urand(1000, 5000);
+            }
+            else
+                m_uiManaSurgeSpawnTimer -= uiDiff;
+        }
+
+        // reset event
+        if (m_uiManaSurgesEventTimer < uiDiff)
+        {
+            DespawnManaSurges();
+            Reset();
+        }
+        else
+            m_uiManaSurgesEventTimer -= uiDiff;
+    }
+};
+
+CreatureAI* GetAI_npc_tabetha(Creature* pCreature)
+{
+    return new npc_tabethaAI(pCreature);
+}
+
+enum
+{
+    QUEST_MANA_SURGES = 1957
+};
+
+bool QuestAccept_npc_tabetha(Player* pPlayer, Creature* pCreature, Quest const *pQuest)
+{
+    if (pPlayer && pCreature && pQuest->GetQuestId() == QUEST_MANA_SURGES)
+    {
+        if (auto pTabethaAI = dynamic_cast<npc_tabethaAI*>(pCreature->AI()))
+        {
+            pTabethaAI->StartManaSurges();
+        }
+    }
+
+    return true;
+}
+
+/*
+ * Emberstrife
+ */
+
+enum Emberstrife
+{
+
+    SPELL_FRENZY = 8269,
+    SPELL_CLEAVE = 19983,
+    SPELL_FLAME_BREATH = 9573
 };
 
 struct npc_emberstrifeAI : ScriptedAI
@@ -622,14 +809,12 @@ struct npc_emberstrifeAI : ScriptedAI
     uint32 m_uiCleaveTimer;
     uint32 m_uiFrenzyTimer;
     uint32 m_uiFlameBreathTimer;
-    bool m_bWeakened;
 
     void Reset() override
     {
         m_uiCleaveTimer = urand(6000, 8000);
         m_uiFrenzyTimer = 0;
         m_uiFlameBreathTimer = urand(8000, 12000);
-        m_bWeakened = false;
     }
 
     void UpdateAI(uint32 const uiDiff) override
@@ -637,12 +822,6 @@ struct npc_emberstrifeAI : ScriptedAI
         // Return since we have no target
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
-
-        if (!m_bWeakened && m_creature->GetHealthPercent() < 11)
-        {
-            m_bWeakened = true;
-            DoScriptText(EMOTE_GENERIC_IS_WEAKENED, m_creature);
-        }
 
         // Cleave
         if (m_uiCleaveTimer < uiDiff)
@@ -694,7 +873,7 @@ struct go_unforged_sealAI : GameObjectAI
 {
     explicit go_unforged_sealAI(GameObject* pGo) : GameObjectAI(pGo)
     {
-        m_uiDespawnTimer = 3 * MINUTE * IN_MILLISECONDS;
+        m_uiDespawnTimer = (3 * MINUTE * IN_MILLISECONDS);
     }
 
     uint32 m_uiDespawnTimer;
@@ -720,31 +899,68 @@ GameObjectAI* GetAI_go_unforged_seal(GameObject* pGo)
     return new go_unforged_sealAI(pGo);
 }
 
-/*
- * Forged Seal of Ascension (Emberstrife support)
- */
-
-struct go_forged_sealAI : GameObjectAI
+enum
 {
-    explicit go_forged_sealAI(GameObject* pGo) : GameObjectAI(pGo)
-    {
-        m_uiDespawnTimer = 3 * MINUTE * IN_MILLISECONDS;
-    }
-
-    uint32 m_uiDespawnTimer;
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (m_uiDespawnTimer < uiDiff)
-            me->Delete();
-        else
-            m_uiDespawnTimer -= uiDiff;
-    }
+    SAY_EVADE_BALOS_JACKEN = 1756
 };
 
-GameObjectAI* GetAI_go_forged_seal(GameObject* pGo)
+struct npc_balos_jackenAI : public ScriptedAI
 {
-    return new go_forged_sealAI(pGo);
+    npc_balos_jackenAI(Creature *c) : ScriptedAI(c)
+    {
+        Reset();
+    }
+
+    uint32 resetFactionTimer;
+
+    void SetDefaults()
+    {
+        resetFactionTimer = 90000;
+        m_creature->SetFactionTemplateId(54);
+    }
+
+    void Reset()
+    {
+        SetDefaults();
+    }
+
+    void JustRespawned()
+    {
+        SetDefaults();
+    }
+
+    void UpdateAI(const uint32 diff)
+    {
+        if (m_creature->GetFactionTemplateId() == 35) {
+            resetFactionTimer -= diff;
+            if (resetFactionTimer < diff) {
+                m_creature->DisappearAndDie();
+                m_creature->Respawn();
+            }
+        }
+
+        if (m_creature->GetHealthPercent() <= 20.0f && m_creature->GetFactionTemplateId() != 35) {
+            m_creature->MonsterSay(SAY_EVADE_BALOS_JACKEN, LANG_COMMON);
+            m_creature->SetFactionTemplateId(35);
+            if (m_creature->GetVictim())
+                m_creature->GetVictim()->CombatStop(true);
+            m_creature->CombatStop(true);
+            m_creature->UpdateCombatState(false);
+
+            float fRetX, fRetY, fRetZ, o;
+            m_creature->GetRespawnCoord(fRetX, fRetY, fRetZ, &o);
+            m_creature->GetMotionMaster()->MovePoint(0, fRetX, fRetY, fRetZ, MOVE_PATHFINDING, 0, o);
+        }
+
+        if (m_creature->GetFactionTemplateId() == 54)
+            DoMeleeAttackIfReady();
+    }
+
+};
+
+CreatureAI* GetAI_npc_balos_jacken(Creature *_Creature)
+{
+    return new npc_balos_jackenAI(_Creature);
 }
 
 /*######
@@ -780,6 +996,12 @@ void AddSC_dustwallow_marsh()
     newscript->RegisterSelf();
 
     newscript = new Script;
+    newscript->Name = "npc_tabetha";
+    newscript->GetAI = &GetAI_npc_tabetha;
+    newscript->pQuestAcceptNPC = &QuestAccept_npc_tabetha;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
     newscript->Name = "npc_emberstrife";
     newscript->GetAI = &GetAI_npc_emberstrife;
     newscript->RegisterSelf();
@@ -790,7 +1012,7 @@ void AddSC_dustwallow_marsh()
     newscript->RegisterSelf();
 
     newscript = new Script;
-    newscript->Name = "go_forged_seal";
-    newscript->GOGetAI = &GetAI_go_forged_seal;
+    newscript->Name = "npc_balos_jacken";
+    newscript->GetAI = &GetAI_npc_balos_jacken;
     newscript->RegisterSelf();
 }

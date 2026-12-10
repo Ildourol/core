@@ -1,15 +1,8 @@
-﻿/*
- *
- */
-
+﻿
 #ifndef DEF_STORMWIND_RENDEZVOUS_H
 #define DEF_STORMWIND_RENDEZVOUS_H
 
 #include "scriptPCH.h"
-
-/*
- *
- */
 
 struct Coords
 {
@@ -81,87 +74,89 @@ uint32 MasqueradeDialogSteps[] =
 
 enum
 {
-    QUEST_STORMWIND_RENDEZVOUS      = 6402,
-    QUEST_THE_GREAT_MASQUERADE      = 6403,
+    REGINALD_WINDSOR_END_POINT  = 1,
+    MERCUTIO_END_POINT          = 2,
+    QUEST_STORMWIND_RENDEZVOUS = 6402,
+    QUEST_THE_GREAT_MASQUERADE = 6403,
 
-    NPC_REGINALD_WINDSOR            = 12580,
-    NPC_ONYXIA_ELITE_GUARD          = 12739,
-    NPC_ANDUIN_WRYNN                = 1747,
-    NPC_BOLVAR_FORDRAGON            = 1748,
-    NPC_KATRANA_PRESTOR             = 1749,
-    NPC_STORMWIND_CITY_GUARD        = 68,
-    NPC_STORMWIND_CITY_PATROL       = 1976,
-    NPC_MERCUTIO                    = 12581,
-    NPC_MARCUS_JONATHAN             = 466,
-    NPC_STORMWIND_ROYAL_GUARD       = 1756,
-    NPC_LADY_ONYXIA                 = 12756,
-    NPC_ROWE                        = 17804,
+    NPC_REGINALD_WINDSOR = 12580,
+    NPC_ONYXIA_ELITE_GUARD = 12739,
+    NPC_ANDUIN_WRYNN = 1747,
+    NPC_BOLVAR_FORDRAGON = 1748,
+    NPC_KATRANA_PRESTOR = 1749,
+    NPC_STORMWIND_CITY_GUARD = 68,
+    NPC_STORMWIND_CITY_PATROL = 1976,
+    NPC_MERCUTIO = 12581,
+    NPC_MARCUS_JONATHAN = 466,
+    NPC_STORMWIND_ROYAL_GUARD = 1756,
+    NPC_LADY_ONYXIA = 12756,
+    NPC_ROWE = 17804,
 
-    FACTION_BOLVAR_COMBAT           = 11,
-    FACTION_BOLVAR_NORMAL           = 12,
+    FACTION_BOLVAR_COMBAT = 11,
+    FACTION_BOLVAR_NORMAL = 12,
 
-    GOSSIP_ROWE_COMPLETED           = 9066,
-    GOSSIP_ROWE_READY               = 9065,
-    GOSSIP_ROWE_BUSY                = 9064,
-    GOSSIP_ROWE_NOTHING             = 9063,
+    GOSSIP_ROWE_COMPLETED = 9066,
+    GOSSIP_ROWE_READY = 9065,
+    GOSSIP_ROWE_BUSY = 9064,
+    GOSSIP_ROWE_NOTHING = 9063,
 
-    GO_FLARE_OF_JUSTICE             = 181987,
+    GO_FLARE_OF_JUSTICE = 181987,
 
-    SAY_SIGNAL_SENT                 = 14389,
-    SAY_HISS                        = 8245,
-    SAY_WINDSOR1                    = 8091,
-    SAY_WINDSOR2                    = 8090,
-    SAY_WINDSOR3                    = 8107,
-    SAY_WINDSOR4                    = 8109,
-    SAY_ONYXIA1                     = 8119,
-    SAY_MARCUS1                     = 8121,
-    SAY_WINDSOR5                    = 8123,
-    SAY_WINDSOR6                    = 8133,
-    SAY_MARCUS2                     = 8124,
-    SAY_MARCUS3                     = 8125,
-    SAY_MARCUS4                     = 8132,
-    SAY_WINDSOR7                    = 8126,
-    SAY_WINDSOR8                    = 8134,
-    SAY_MARCUS5                     = 8127,
-    SAY_MARCUS6                     = 8128,
-    SAY_MARCUS7                     = 8129,
-    SAY_MARCUS8                     = 8130,
-    SAY_WINDSOR9                    = 8205,
-    SAY_WINDSOR10                   = 8206,
-    SAY_WINDSOR11                   = 8207,
-    SAY_WINDSOR12                   = 8208,
-    SAY_WINDSOR13                   = 8210,
-    SAY_BOLVAR1                     = 8212,
-    SAY_WINDSOR14                   = 8211,
-    SAY_ONYXIA2                     = 8214,
-    SAY_ONYXIA3                     = 8215,
-    SAY_ONYXIA4                     = 8216,
-    SAY_WINDSOR15                   = 8218,
-    SAY_WINDSOR16                   = 8226,
-    SAY_WINDSOR17                   = 8227,
-    SAY_WINDSOR18                   = 8219,
-    SAY_WINDSOR19                   = 8228,
-    SAY_BOLVAR2                     = 8236,
-    SAY_ONYXIA5                     = 8235,
-    SAY_BOLVAR3                     = 8237,
-    SAY_ONYXIA6                     = 8238,
-    SAY_ONYXIA7                     = 8239,
-    SAY_WINDSOR20                   = 8247,
-    SAY_ONYXIA8                     = 8246,
-    SAY_ONYXIA9                     = 8248,
-    SAY_BOVLAR4                     = 8266,
-    SAY_BOLVAR5                     = 8249,
-    SAY_WINDSOR21                   = 8250,
-    SAY_WINDSOR22                   = 8251,
+    SAY_SIGNAL_SENT = 14389,
+    SAY_HISS = 8245,
+    SAY_WINDSOR1 = 8091,
+    SAY_WINDSOR2 = 8090,
+    SAY_WINDSOR3 = 8107,
+    SAY_WINDSOR4 = 8109,
+    SAY_ONYXIA1 = 8119,
+    SAY_MARCUS1 = 8121,
+    SAY_WINDSOR5 = 8123,
+    SAY_WINDSOR6 = 8133,
+    SAY_MARCUS2 = 8124,
+    SAY_MARCUS3 = 8125,
+    SAY_MARCUS4 = 8132,
+    SAY_WINDSOR7 = 8126,
+    SAY_WINDSOR8 = 8134,
+    SAY_MARCUS5 = 8127,
+    SAY_MARCUS6 = 8128,
+    SAY_MARCUS7 = 8129,
+    SAY_MARCUS8 = 8130,
+    SAY_WINDSOR9 = 8205,
+    SAY_WINDSOR10 = 8206,
+    SAY_WINDSOR11 = 8207,
+    SAY_WINDSOR12 = 8208,
+    SAY_WINDSOR13 = 8210,
+    SAY_BOLVAR1 = 8212,
+    SAY_WINDSOR14 = 8211,
+    SAY_ONYXIA2 = 8214,
+    SAY_ONYXIA3 = 8215,
+    SAY_ONYXIA4 = 8216,
+    SAY_WINDSOR15 = 8218,
+    SAY_WINDSOR16 = 8226,
+    SAY_WINDSOR17 = 8227,
+    SAY_WINDSOR18 = 8219,
+    SAY_WINDSOR19 = 8228,
+    SAY_BOLVAR2 = 8236,
+    SAY_ONYXIA5 = 8235,
+    SAY_BOLVAR3 = 8237,
+    SAY_ONYXIA6 = 8238,
+    SAY_ONYXIA7 = 8239,
+    SAY_WINDSOR20 = 8247,
+    SAY_ONYXIA8 = 8246,
+    SAY_ONYXIA9 = 8248,
+    SAY_BOVLAR4 = 8266,
+    SAY_BOLVAR5 = 8249,
+    SAY_WINDSOR21 = 8250,
+    SAY_WINDSOR22 = 8251,
 
-    MOUNT_WINDSOR                   = 2410,
+    MOUNT_WINDSOR = 2410,
 
-    SPELL_GREATER_INVISIBILITY      = 16380,
-    SPELL_INVISIBILITY              = 23452,
-    SPELL_WINDSOR_DEATH             = 20465,
-    SPELL_WINSOR_READ_TABLETS       = 20358,
-    SPELL_PRESTOR_DESPAWNS          = 20466,
-    SPELL_WINDSOR_DISMISS_HORSE     = 20000
+    SPELL_GREATER_INVISIBILITY = 16380,
+    SPELL_INVISIBILITY = 23452,
+    SPELL_WINDSOR_DEATH = 20465,
+    SPELL_WINSOR_READ_TABLETS = 20358,
+    SPELL_PRESTOR_DESPAWNS = 20466,
+    SPELL_WINDSOR_DISMISS_HORSE = 20000
 };
 
 struct npc_reginald_windsorAI : ScriptedAI
@@ -174,9 +169,8 @@ struct npc_reginald_windsorAI : ScriptedAI
     uint64 DragsGUIDs[10];
     uint64 playerGUID;
     bool Begin;
-    bool SummonHorse;
-    bool ShooHorse;
     bool BeginQuest;
+    bool unmountReginald;
     bool NeedCheck;
     bool GuardNeed[6];
     bool PhaseFinale;
@@ -203,11 +197,8 @@ struct npc_reginald_windsorAI : ScriptedAI
     void MoveInLineOfSight(Unit* Victim) override;
     void SpellHit(SpellCaster* /*pCaster*/, SpellEntry const* pSpellEntry) override;
     void UpdateAI(uint32 const uiDiff) override;
+    void MovementInform(uint32 uiType, uint32 uiPointId) override;
 };
-
-/*
- *
- */
 
 struct npc_squire_roweAI : ScriptedAI
 {
@@ -223,6 +214,15 @@ struct npc_squire_roweAI : ScriptedAI
     void ResetCreature() override;
     void MovementInform(uint32 uiType, uint32 uiPointId) override;
     void UpdateAI(uint32 const uiDiff) override;
+};
+
+struct npc_mercutioAI : ScriptedAI
+{
+    explicit npc_mercutioAI(Creature* pCreature);
+
+    void MovementInform(uint32 uiType, uint32 uiPointId) override;
+
+    void Reset() override {};
 };
 
 #endif

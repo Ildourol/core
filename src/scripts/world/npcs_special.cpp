@@ -26,13 +26,15 @@ EndScriptData
 #include "../kalimdor/moonglade/boss_omen.h"
 #include "CritterAI.h"
 #include <array>
-#include "Utilities/EventMap.h"
+#include <ctime>
 
 /* ContentData
 npc_chicken_cluck       100%    support for quest 3861 (Cluck!)
+npc_guardian            100%    guardianAI used to prevent players from accessing off-limits areas. Not in use by SD2
 npc_injured_patient     100%    patients for triage-quests (6622 and 6624)
 npc_doctor              100%    Gustaf Vanhowzen and Gregory Victor, quest 6622 and 6624 (Triage)
 npc_mount_vendor        100%    Regular mount vendors all over the world. Display gossip if player doesn't meet the requirements to buy
+npc_sayge               100%    Darkmoon event fortune teller, buff player based on answers given
 npc_event_fireworks     100%    Shoots fireworks every hour. Used for New Year's Eve event.
 EndContentData */
 
@@ -125,6 +127,31 @@ struct npc_chicken_cluckAI : public CritterAI
 CreatureAI* GetAI_npc_chicken_cluck(Creature* pCreature)
 {
     return new npc_chicken_cluckAI(pCreature);
+}
+
+bool QuestAccept_npc_chicken_cluck(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_CLUCK)
+    {
+        pCreature->PMonsterEmote("Chicken looks up at you expectantly");
+        if (npc_chicken_cluckAI* pChickenAI = dynamic_cast<npc_chicken_cluckAI*>(pCreature->AI()))
+            pChickenAI->Reset();
+    }
+
+    return true;
+}
+
+bool QuestRewarded_npc_chicken_cluck(Player* pPlayer, Creature* pCreature, const Quest* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_CLUCK)
+    {
+        pCreature->CastSpell(pCreature, 13563, false);
+        pCreature->PMonsterEmote("Chicken looks up at you quizzically. Maybe you should inspect it?");
+        if (npc_chicken_cluckAI* pChickenAI = dynamic_cast<npc_chicken_cluckAI*>(pCreature->AI()))
+            pChickenAI->Reset();
+    }
+
+    return true;
 }
 
 /*######
@@ -658,6 +685,285 @@ CreatureAI* GetAI_npc_steam_tonk(Creature* pCreature)
 }
 
 /*######
+## npc_lunaclaw_spirit
+######*/
+
+enum
+{
+    QUEST_BODY_HEART_A      = 6001,
+    QUEST_BODY_HEART_H      = 6002,
+
+    TEXT_ID_DEFAULT         = 4714,
+    TEXT_ID_PROGRESS        = 4715
+};
+
+#define GOSSIP_ITEM_GRANT   "You have thought well, spirit. I ask you to grant me the strength of your body and the strength of your heart."
+
+bool GossipHello_npc_lunaclaw_spirit(Player* pPlayer, Creature* pCreature)
+{
+    if (pPlayer->GetQuestStatus(QUEST_BODY_HEART_A) == QUEST_STATUS_INCOMPLETE || pPlayer->GetQuestStatus(QUEST_BODY_HEART_H) == QUEST_STATUS_INCOMPLETE)
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_GRANT, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+
+    pPlayer->SEND_GOSSIP_MENU(TEXT_ID_DEFAULT, pCreature->GetGUID());
+    return true;
+}
+
+bool GossipSelect_npc_lunaclaw_spirit(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+    {
+        pPlayer->SEND_GOSSIP_MENU(TEXT_ID_PROGRESS, pCreature->GetGUID());
+        pPlayer->AreaExploredOrEventHappens((pPlayer->GetTeam() == ALLIANCE) ? QUEST_BODY_HEART_A : QUEST_BODY_HEART_H);
+    }
+    return true;
+}
+
+/*######
+## npc_sayge
+######*/
+
+#define SPELL_DMG 23768 //dmg
+#define SPELL_RES 23769 //res
+#define SPELL_ARM 23767 //arm
+#define SPELL_SPI 23738 //spi
+#define SPELL_INT 23766 //int
+#define SPELL_STM 23737 //stm
+#define SPELL_STR 23735 //str
+#define SPELL_AGI 23736 //agi
+#define SPELL_FORTUNE 23765 //faire fortune
+
+bool GossipHello_npc_sayge(Player* pPlayer, Creature* pCreature)
+{
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->HasSpellCooldown(SPELL_INT) ||
+            pPlayer->HasSpellCooldown(SPELL_ARM) ||
+            pPlayer->HasSpellCooldown(SPELL_DMG) ||
+            pPlayer->HasSpellCooldown(SPELL_RES) ||
+            pPlayer->HasSpellCooldown(SPELL_STR) ||
+            pPlayer->HasSpellCooldown(SPELL_AGI) ||
+            pPlayer->HasSpellCooldown(SPELL_STM) ||
+            pPlayer->HasSpellCooldown(SPELL_SPI))
+        pPlayer->SEND_GOSSIP_MENU(7393, pCreature->GetGUID());
+    else
+    {
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Yes", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+        pPlayer->SEND_GOSSIP_MENU(7339, pCreature->GetGUID());
+    }
+
+    return true;
+}
+
+void SendAction_npc_sayge(Player* pPlayer, Creature* pCreature, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+        case GOSSIP_ACTION_INFO_DEF+1:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Slay the Man",                      GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Turn him over to liege",            GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Confiscate the corn",               GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Let him go and have the corn",      GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+            pPlayer->SEND_GOSSIP_MENU(7340, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+2:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Execute your friend painfully",     GOSSIP_SENDER_MAIN + 1, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Execute your friend painlessly",    GOSSIP_SENDER_MAIN + 2, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Let your friend go",                GOSSIP_SENDER_MAIN + 3, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->SEND_GOSSIP_MENU(7341, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+3:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Confront the diplomat",             GOSSIP_SENDER_MAIN + 4, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Show not so quiet defiance",        GOSSIP_SENDER_MAIN + 5, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Remain quiet",                      GOSSIP_SENDER_MAIN + 2, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->SEND_GOSSIP_MENU(7361, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+4:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Speak against your brother openly", GOSSIP_SENDER_MAIN + 6, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Help your brother in",              GOSSIP_SENDER_MAIN + 7, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Keep your brother out without letting him know", GOSSIP_SENDER_MAIN + 8, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->SEND_GOSSIP_MENU(7362, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+5:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Take credit, keep gold",            GOSSIP_SENDER_MAIN + 5, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Take credit, share the gold",       GOSSIP_SENDER_MAIN + 4, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Let the knight take credit",        GOSSIP_SENDER_MAIN + 3, GOSSIP_ACTION_INFO_DEF);
+            pPlayer->SEND_GOSSIP_MENU(7363, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF:
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Thanks",                            GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 6);
+            pPlayer->SEND_GOSSIP_MENU(7364, pCreature->GetGUID());
+            break;
+        case GOSSIP_ACTION_INFO_DEF+6:
+            pCreature->CastSpell(pPlayer, SPELL_FORTUNE, true);
+            pPlayer->SEND_GOSSIP_MENU(7365, pCreature->GetGUID());
+            break;
+    }
+}
+
+bool GossipSelect_npc_sayge(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiSender)
+    {
+        case GOSSIP_SENDER_MAIN:
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+1:
+            pCreature->CastSpell(pPlayer, SPELL_DMG, true);
+            pPlayer->AddSpellCooldown(SPELL_DMG, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+2:
+            pCreature->CastSpell(pPlayer, SPELL_RES, true);
+            pPlayer->AddSpellCooldown(SPELL_RES, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+3:
+            pCreature->CastSpell(pPlayer, SPELL_ARM, true);
+            pPlayer->AddSpellCooldown(SPELL_ARM, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+4:
+            pCreature->CastSpell(pPlayer, SPELL_SPI, true);
+            pPlayer->AddSpellCooldown(SPELL_SPI, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+5:
+            pCreature->CastSpell(pPlayer, SPELL_INT, true);
+            pPlayer->AddSpellCooldown(SPELL_INT, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+6:
+            pCreature->CastSpell(pPlayer, SPELL_STM, true);
+            pPlayer->AddSpellCooldown(SPELL_STM, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+7:
+            pCreature->CastSpell(pPlayer, SPELL_STR, true);
+            pPlayer->AddSpellCooldown(SPELL_STR, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+        case GOSSIP_SENDER_MAIN+8:
+            pCreature->CastSpell(pPlayer, SPELL_AGI, true);
+            pPlayer->AddSpellCooldown(SPELL_AGI, 0, time(nullptr) + 7200);
+            SendAction_npc_sayge(pPlayer, pCreature, uiAction);
+            break;
+    }
+    return true;
+}
+
+/*
+ * Rat of the depths
+ */
+
+enum
+{
+    QUEST_CHASSE_AU_RAT        = 6661,
+    SPELL_EXTASE_MELODIEUSE    = 21050,
+    SPELL_EXTASE_MELO_VISU     = 21051,
+    SPELL_MONTY_FRAPPE_RATS    = 21052,
+    NPC_RAT_PROFONDEURS        = 13016,
+    NPC_RAT_ENSORCELE          = 13017,
+    NPC_MONTY                  = 12997,
+};
+
+struct rat_des_profondeursAI : public ScriptedAI
+{
+    rat_des_profondeursAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    ObjectGuid m_FollowingPlayerGuid;
+    uint32 QuestFinishCheck_Timer;
+
+    void Reset() override
+    {
+        QuestFinishCheck_Timer = 0;
+    }
+
+    void UpdateAI(uint32 const uiDiff) override
+    {
+        if (!m_FollowingPlayerGuid)
+            return;
+        Player* pPlayer = m_creature->GetMap()->GetPlayer(m_FollowingPlayerGuid);
+        if (!pPlayer || !pPlayer->IsInWorld() ||
+                (pPlayer->GetQuestStatus(QUEST_CHASSE_AU_RAT) != QUEST_STATUS_INCOMPLETE && pPlayer->GetQuestStatus(QUEST_CHASSE_AU_RAT) != QUEST_STATUS_COMPLETE))
+        {
+            m_FollowingPlayerGuid.Clear();
+            m_creature->RemoveAurasDueToSpell(SPELL_EXTASE_MELO_VISU);
+            m_creature->UpdateEntry(NPC_RAT_PROFONDEURS);
+            m_creature->DisappearAndDie();
+            return;
+        }
+        // La quete est-elle terminee ?
+        if (QuestFinishCheck_Timer < uiDiff)
+        {
+            Creature* pMonty = m_creature->FindNearestCreature(NPC_MONTY, 20.0f, true);
+            if (!pMonty || pPlayer->GetQuestStatus(QUEST_CHASSE_AU_RAT) != QUEST_STATUS_COMPLETE)
+            {
+                QuestFinishCheck_Timer = 5000;
+                return;
+            }
+            // Quete finie.
+            pPlayer->GroupEventHappens(QUEST_CHASSE_AU_RAT, m_creature);        // Complete la quete
+            pMonty->CastSpell(m_creature, SPELL_MONTY_FRAPPE_RATS, true);       // Monty frappe le rat
+            // Et on ".die" les autres rats.
+            std::list<Creature*> pCreaList;
+            m_creature->GetCreatureListWithEntryInGrid(pCreaList, NPC_RAT_ENSORCELE, 100.0f);
+            for (const auto& pCreature : pCreaList)
+            {
+                if (pCreature->AI()->GetData(0) == m_FollowingPlayerGuid.GetCounter())
+                    pCreature->DisappearAndDie();
+            }
+        }
+        else
+            QuestFinishCheck_Timer -= uiDiff;
+    }
+
+    void SpellHit(SpellCaster* pCaster, SpellEntry const* pSpellInfo) override
+    {
+        Player* pPlayerCaster = ToPlayer(pCaster);
+        if (!pPlayerCaster)
+            return;
+        // Ce rat est deja pris !
+        if (!m_FollowingPlayerGuid.IsEmpty())
+            return;
+        if (!pSpellInfo || pSpellInfo->Id != SPELL_EXTASE_MELODIEUSE)
+            return;
+        if (pPlayerCaster->GetQuestStatus(QUEST_CHASSE_AU_RAT) != QUEST_STATUS_INCOMPLETE)
+            return;
+        m_FollowingPlayerGuid = pPlayerCaster->GetObjectGuid();
+        m_creature->UpdateEntry(NPC_RAT_ENSORCELE);
+        m_creature->CastSpell(m_creature, SPELL_EXTASE_MELO_VISU, true);
+        m_creature->GetMotionMaster()->Clear(false);
+        m_creature->GetMotionMaster()->MoveFollow(pPlayerCaster, 1.0f, M_PI_F);
+        pPlayerCaster->RewardPlayerAndGroupAtCast(m_creature, SPELL_EXTASE_MELODIEUSE);
+    }
+
+    void JustDied(Unit* pKiller) override
+    {
+        if (!m_FollowingPlayerGuid)
+            return;
+        Player* pQuestPlayer = m_creature->GetMap()->GetPlayer(m_FollowingPlayerGuid);
+        if (!pQuestPlayer || !pQuestPlayer->IsInWorld())
+            return;
+        pQuestPlayer->FailQuest(QUEST_CHASSE_AU_RAT);
+        m_FollowingPlayerGuid.Clear();
+    }
+
+    uint32 GetData(uint32 dataType) override
+    {
+        return dataType == 0 ? m_FollowingPlayerGuid.GetCounter() : 0;
+    }
+};
+
+CreatureAI* GetAI_rat_des_profondeurs(Creature* pCreature)
+{
+    return new rat_des_profondeursAI(pCreature);
+}
+
+/*######
 ## npc_felhound_minion
 ######*/
 
@@ -845,6 +1151,45 @@ CreatureAI* GetAI_npc_arcanite_dragonling(Creature* pCreature)
 }
 
 /*######
+## mithril dragonling
+######*/
+
+struct npc_mithril_dragonlingAI : ScriptedPetAI
+{
+	explicit npc_mithril_dragonlingAI(Creature* pCreature) : ScriptedPetAI(pCreature)
+	{
+		m_creature->SetCanModifyStats(true);
+		m_creature->GetCharmInfo()->SetReactState(REACT_AGGRESSIVE);
+		npc_mithril_dragonlingAI::Reset();
+	}
+
+	uint32 m_flamebreathTimer;
+
+	void Reset() override
+	{
+		m_flamebreathTimer = urand(10000, 60000);
+	}
+
+	void UpdatePetAI(const uint32 uiDiff) override
+	{
+		if (m_flamebreathTimer < uiDiff)
+		{
+			if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FLAME_BREATH) == CAST_OK)
+				m_flamebreathTimer = urand(10000, 60000);
+		}
+		else
+			m_flamebreathTimer -= uiDiff;
+
+		ScriptedPetAI::UpdatePetAI(uiDiff);
+	}
+};
+
+CreatureAI* GetAI_npc_mithril_dragonling(Creature* pCreature)
+{
+	return new npc_mithril_dragonlingAI(pCreature);
+}
+
+/*######
 ## Emerald Dragon Whelp
 ######*/
 
@@ -973,13 +1318,26 @@ struct npc_the_cleanerAI : public ScriptedAI
         if (m_uiDespawnTimer < uiDiff)
         {
             if (m_creature->GetThreatManager().getThreatList().empty())
+            {
                 m_creature->ForcedDespawn();
+                return;
+            }
         }
         else
             m_uiDespawnTimer -= uiDiff;
 
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
+
+        if (Player* pPlayer = m_creature->GetVictim()->ToPlayer())
+        {
+            if (pPlayer->IsHardcore())
+            {
+                m_creature->GetThreatManager().modifyThreatPercent(pPlayer, -101);
+                pPlayer->TeleportToHomebind();
+                return;
+            }
+        }
 
         DoMeleeAttackIfReady();
     }
@@ -1239,6 +1597,11 @@ struct npc_summon_possessedAI : ScriptedAI
         }
 
         ScriptedAI::JustDied(pKiller);
+    }
+
+    void AttackStart(Unit* pTarget) override
+    {
+
     }
 };
 
@@ -1818,10 +2181,12 @@ CreatureAI* GetAI_npc_sickly_critter(Creature* pCreature)
 
 enum
 {
-    SPELL_EXPLOSION         = 13259,
-    SPELL_PET_BOMB_PASSIVE  = 13260,
-    SPELL_MALFUNCTION_EXPL  = 13261,
-    SPELL_QUIET_SUICIDE     = 3617
+    SPELL_EXPLOSION_STRONG        = 13259,
+    SPELL_EXPLOSION_WEAK          = 51243,
+    SPELL_PET_BOMB_PASSIVE_STRONG = 13260,
+    SPELL_PET_BOMB_PASSIVE_WEAK   = 51263,
+    SPELL_MALFUNCTION_EXPLOSION   = 13261,
+    SPELL_QUIET_SUICIDE           = 3617
 };
 
 struct npc_goblin_bomb_dispenserAI : ScriptedPetAI
@@ -1849,8 +2214,6 @@ struct npc_goblin_bomb_dispenserAI : ScriptedPetAI
     {
         m_bExploded = false;
         m_uiAliveTimer = MINUTE * IN_MILLISECONDS;
-
-        m_creature->CastSpell(m_creature, SPELL_PET_BOMB_PASSIVE, true);
     }
 
     void JustDied(Unit* /*pKiller*/) override
@@ -1859,13 +2222,25 @@ struct npc_goblin_bomb_dispenserAI : ScriptedPetAI
             pPet->DelayedUnsummon(5000, PET_SAVE_AS_DELETED);
     }
 
-    void UpdateAI(uint32 const uiDiff) override
+    uint32 GetExplosionSpell() const
+    {
+        switch (m_creature->GetEntry())
+        {
+            case 8937:
+                return SPELL_EXPLOSION_STRONG;
+            case 59962:
+                return SPELL_EXPLOSION_WEAK;
+        }
+        return SPELL_QUIET_SUICIDE;
+    }
+
+    void UpdateAI(const uint32 uiDiff) override
     {
         if (!m_bExploded)
         {
             if (m_uiAliveTimer <= uiDiff)
             {
-                m_creature->CastSpell(m_creature, SPELL_EXPLOSION, true);
+                m_creature->CastSpell(m_creature, GetExplosionSpell(), true);
                 m_bExploded = true;
             }
             else
@@ -1997,7 +2372,9 @@ struct npc_kwee_peddlefeetAI : public ScriptedAI
         if (!sGameEventMgr.IsActiveEvent(EVENT_LOVE_IS_IN_THE_AIR))
         {
             SetVariables();
-            m_creature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+
+            // Turtle: allow turning in the quests
+            // m_creature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
         }
         Reset();
     }
@@ -2133,6 +2510,10 @@ bool GossipHello_npc_kwee_peddlefeet(Player* pPlayer, Creature* pCreature)
     {
         if (npc_kwee_peddlefeetAI* kweeAI = dynamic_cast<npc_kwee_peddlefeetAI*>(pCreature->AI()))
         {
+            // Turtle: allow turning in the quests
+            if (pCreature->IsQuestGiver())
+                pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
             uint32 faction = kweeAI->winningFaction;
             uint32 textId = faction == VAR_KWEE_HORDE ? TEXT_ID_VICTORY_H : faction == VAR_KWEE_ALLIANCE ? TEXT_ID_VICTORY_A : TEXT_ID_TIE;
             pPlayer->PlayerTalkClass->SendGossipMenu(textId, pCreature->GetObjectGuid());
@@ -2195,7 +2576,7 @@ struct npc_oozeling_jubjubAI : public ScriptedPetAI
         m_uiReturnTimer = 0;
     }
 
-    void SpellHit(SpellCaster*, SpellEntry const* pSpell) override
+    void SpellHit(SpellCaster* pUnit, const SpellEntry* pSpell) override
     {
         if (pSpell->Id == SPELL_DARK_IRON_MUG)
             m_uiReturnTimer = 10000;
@@ -2269,11 +2650,13 @@ bool GossipSelect_npc_res_fixer(Player* pPlayer, Creature* pCreature, uint32 uiS
 
 void AddSC_npcs_special()
 {
-    Script* newscript;
+    Script *newscript;
 
     newscript = new Script;
     newscript->Name = "npc_chicken_cluck";
     newscript->GetAI = &GetAI_npc_chicken_cluck;
+    newscript->pQuestAcceptNPC = &QuestAccept_npc_chicken_cluck;
+    newscript->pQuestRewardedNPC = &QuestRewarded_npc_chicken_cluck;
     newscript->RegisterSelf();
 
     newscript = new Script;
@@ -2303,6 +2686,23 @@ void AddSC_npcs_special()
     newscript->RegisterSelf();
 
     newscript = new Script;
+    newscript->Name = "npc_lunaclaw_spirit";
+    newscript->pGossipHello =  &GossipHello_npc_lunaclaw_spirit;
+    newscript->pGossipSelect = &GossipSelect_npc_lunaclaw_spirit;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_sayge";
+    newscript->pGossipHello = &GossipHello_npc_sayge;
+    newscript->pGossipSelect = &GossipSelect_npc_sayge;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "rat_des_profondeurs";
+    newscript->GetAI = &GetAI_rat_des_profondeurs;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
     newscript->Name = "npc_felhound_minion";
     newscript->GetAI = &GetAI_npc_felhound_minion;
     newscript->RegisterSelf();
@@ -2313,9 +2713,19 @@ void AddSC_npcs_special()
     newscript->RegisterSelf();
 
     newscript = new Script;
+    newscript->Name = "npc_pats_firework_guy";
+    newscript->GetAI = &GetAI_npc_pats_firework_guy;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
     newscript->Name = "npc_arcanite_dragonling";
     newscript->GetAI = &GetAI_npc_arcanite_dragonling;
     newscript->RegisterSelf();
+
+	newscript = new Script;
+	newscript->Name = "npc_mithril_dragonling";
+	newscript->GetAI = &GetAI_npc_mithril_dragonling;
+	newscript->RegisterSelf();
 
     newscript = new Script;
     newscript->Name = "npc_emerald_dragon_whelp";
@@ -2331,17 +2741,6 @@ void AddSC_npcs_special()
     newscript->Name = "npc_the_cleaner";
     newscript->GetAI = &GetAI_npc_the_cleaner;
     newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_pats_firework_guy";
-    newscript->GetAI = &GetAI_npc_pats_firework_guy;
-    newscript->RegisterSelf();
-    /*
-    newscript = new Script;
-    newscript->Name = "npc_firestarter_regular";
-    newscript->GetAI = &GetAI_npc_firestarter_regular;
-    newscript->RegisterSelf();
-    */
 
     newscript = new Script;
     newscript->Name = "npc_summon_possessed";

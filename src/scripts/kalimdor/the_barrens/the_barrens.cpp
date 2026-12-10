@@ -30,6 +30,37 @@ EndContentData */
 
 #include "scriptPCH.h"
 
+struct npc_pollyAI : public ScriptedAI
+{
+    npc_pollyAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    bool b_text;
+
+    void Reset() override
+    {
+        b_text = false;
+    }
+
+    void Aggro(Unit* pWho) override
+    {
+        if (!b_text)
+        {
+            m_creature->MonsterSay(66149, 0, 0);
+            m_creature->MonsterSay(66150, 0, 0);
+            b_text = true;
+        }
+    }
+};
+
+CreatureAI* GetAI_npc_polly(Creature* pCreature)
+{
+    return new npc_pollyAI(pCreature);
+}
+
+
 /*######
 # npc_gilthares
 ######*/
@@ -146,6 +177,97 @@ bool QuestAccept_npc_gilthares(Player* pPlayer, Creature* pCreature, Quest const
             pEscortAI->Start(false, pPlayer->GetGUID(), pQuest);
     }
     return true;
+}
+
+/*######
+## npc_taskmaster_fizzule
+######*/
+
+enum
+{
+    FACTION_FRIENDLY_F = 35,
+    SPELL_FLARE = 10113,
+    SPELL_FOLLY = 10137,
+};
+
+struct npc_taskmaster_fizzuleAI : public ScriptedAI
+{
+    npc_taskmaster_fizzuleAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        factionNorm = pCreature->GetFactionTemplateId();
+        Reset();
+    }
+
+    uint32 factionNorm;
+    bool IsFriend;
+    uint32 Reset_Timer;
+    uint8 FlareCount;
+
+    void Reset() override
+    {
+        IsFriend = false;
+        Reset_Timer = 120000;
+        FlareCount = 0;
+        m_creature->SetFactionTemplateId(factionNorm);
+    }
+
+    void DoFriend()
+    {
+        m_creature->RemoveAllAuras();
+        m_creature->DeleteThreatList();
+        m_creature->CombatStop(true);
+
+        m_creature->StopMoving();
+        m_creature->GetMotionMaster()->MoveIdle();
+
+        m_creature->SetFactionTemplateId(FACTION_FRIENDLY_F);
+        m_creature->HandleEmoteCommand(EMOTE_ONESHOT_SALUTE);
+    }
+
+    void SpellHit(SpellCaster* caster, const SpellEntry *spell) override
+    {
+        if (spell->Id == SPELL_FLARE || spell->Id == SPELL_FOLLY)
+        {
+            ++FlareCount;
+
+            if (FlareCount >= 2)
+                IsFriend = true;
+        }
+    }
+
+    void UpdateAI(const uint32 diff) override
+    {
+        if (IsFriend)
+        {
+            if (Reset_Timer < diff)
+                EnterEvadeMode();
+            else Reset_Timer -= diff;
+        }
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        DoMeleeAttackIfReady();
+    }
+
+    void ReceiveEmote(Player* pPlayer, uint32 emote) override
+    {
+        if (emote == TEXTEMOTE_SALUTE)
+        {
+            if (FlareCount >= 2)
+            {
+                if (m_creature->GetFactionTemplateId() == FACTION_FRIENDLY_F)
+                    return;
+
+                DoFriend();
+            }
+        }
+    }
+};
+
+CreatureAI* GetAI_npc_taskmaster_fizzule(Creature* pCreature)
+{
+    return new npc_taskmaster_fizzuleAI(pCreature);
 }
 
 /*#####
@@ -549,6 +671,654 @@ CreatureAI* GetAI_npc_wizzlecranks_shredder(Creature* pCreature)
 {
     return new npc_wizzlecranks_shredderAI(pCreature);
 }
+//Alita=================
+enum
+{
+    NPC_REGTHAR             = 3389,
+    NPC_KROMZAR             = 9456,
+    NPC_DEFENDER            = 9457,
+    NPC_AXE_THROWER         = 9458,
+    NPC_KOLKAR_STORMSEER    = 9523,
+    NPC_KOLKAR_INVADER      = 9524,
+    NPC_LANTIGAH            = 9990,
+
+    GOSSIP_ITEM_START       = 4793,
+
+    SAY_BEWARE              = -1780211,
+    SAY_DEFENDER_FALLEN     = -1780212,
+    EMOTE_CHARGE            = -1780213,
+    YELL_HALF_WAY           = -1780214,
+    SAY_DEFEND              = -1780215,
+    SAY_FOES                = -1780216,
+    SAY_HORDE               = -1780217,
+    YELL_KOLKAR_STRONGEST   = -1780218,
+    YELL_RETREATING         = -1780219,
+
+    QUEST_COUNTERATTACK     = 4021,
+    GO_KOLKAR_BANNER        = 164690
+};
+struct sSummonInformation
+{
+    uint32 uiEntry;
+    float fX, fY, fZ, fO;
+};
+
+static const sSummonInformation asSummonKolkarPositions[12] =
+{
+    //{NPC_KOLKAR_INVADER, -566.8114f, -111.7036f, -151.1891f, 0},
+    //{NPC_KOLKAR_STORMSEER, -474.5954f, -104.074f, -146.0483f, 0},
+    {NPC_KOLKAR_INVADER, -308.233f, -1871.729f, 92.682f, 0},
+    {NPC_KOLKAR_INVADER, -295.339f, -1860.895f, 92.664f, 0},
+    {NPC_KOLKAR_INVADER, -320.998f, -1822.503f, 96.258f, 0},
+    {NPC_KOLKAR_STORMSEER, -324.955f, -1843.961f, 95.519f, 0},
+    {NPC_KOLKAR_INVADER, -285.416f, -1888.028f, 92.477f, 0},
+
+
+    {NPC_KOLKAR_INVADER, -272.033f, -1801.63f , 91.944f, 0},
+    {NPC_KOLKAR_STORMSEER, -274.320f, -1831.754f, 92.565f, 0},
+
+    {NPC_KOLKAR_INVADER, -299.147f, -1836.961f, 94.183f, 0},
+    {NPC_KOLKAR_INVADER, -303.332f, -1806.830f, 95.149f, 0},
+
+    {NPC_KOLKAR_INVADER, -339.375f, -1843.254f, 94.453f, 0},
+    {NPC_KOLKAR_STORMSEER, -359.209f, -1875.078f, 92.593f, 0},
+    {NPC_KOLKAR_INVADER, -343.810f, -1866.406f, 93.091f, 0}
+};
+static const sSummonInformation asSummonDefenderPositions[5] =
+{
+    {NPC_DEFENDER, -268.454f, -1902.257f, 91.677f, 2.33f},
+    {NPC_AXE_THROWER , -281.283f, -1906.531f, 91.667f, 2.13f},
+    {NPC_DEFENDER, -294.023f, -1908.578f, 91.667f, 1.69f},
+    {NPC_DEFENDER, -300.648f, -1916.286f, 91.667f, 1.35f},
+    {NPC_DEFENDER, -310.658f, -1918.231f, 91.668f, 1.00f}
+};
+//possibly use TEMPSUMMON_TIMED_DESPAWN ???
+//TEMPSUMMON_TIMED_OR_DEAD_DESPAWN ??
+struct npc_regthar_deathgateAI : public ScriptedAI
+{
+    npc_regthar_deathgateAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+        eventPhase = 0;
+        deadKolkarCount = 0;
+        phaseTimer = 120000;
+
+        ResetVars();
+    }
+    void Reset() override
+    {
+
+    }
+
+    void ResetVars()
+    {
+        memset(&GuidKolkar, 0x0, sizeof(GuidKolkar));
+        memset(&TimerTable, 0x0, sizeof(TimerTable));
+        memset(&GuidPhaseOneGuards, 0x0, sizeof(GuidPhaseOneGuards));
+        memset(&GuidPhaseTwoGuards, 0x0, sizeof(GuidPhaseTwoGuards));
+        guardAttackTimer = 0;
+        kromzarGUID = ObjectGuid();
+        AllKolkars.clear();
+    }
+    uint8 eventPhase;//0:nothing, 1: phase1 being the first half.
+    //2: phase2 being the second half 3: phase3 being the boss
+    //4: phase4 after boss dies
+    uint32 phaseTimer;
+    uint8 deadKolkarCount;
+    uint64 GuidKolkar[12];
+    GuidList AllKolkars;
+    uint32 TimerTable[12];
+    uint64 GuidPhaseOneGuards[9];
+    uint64 GuidPhaseTwoGuards[8];
+    uint32 guardAttackTimer;
+    ObjectGuid kromzarGUID;
+
+    void DoSummonKolkars()
+    {
+        for (uint8 i = 0; i < 12; ++i)
+        {
+            if (Creature* a = m_creature->SummonCreature(asSummonKolkarPositions[i].uiEntry, asSummonKolkarPositions[i].fX, asSummonKolkarPositions[i].fY, asSummonKolkarPositions[i].fZ, asSummonKolkarPositions[i].fO, TEMPSUMMON_MANUAL_DESPAWN, 0))
+            {
+                AllKolkars.push_back(a->GetGUID());
+                GuidKolkar[i] = a->GetGUID();
+                a->SetRespawnTime(600);
+                a->SetRespawnDelay(600);
+            }
+        }
+        //off-position.
+        float fX, fY, fZ;
+        for (uint8 i = 0; i < 4; i++)
+        {
+            m_creature->GetRandomPoint(-207.977f, -1925.8556f, 93.5536f, 20.0f, fX, fY, fZ);
+            if (Creature* b = m_creature->SummonCreature(asSummonKolkarPositions[i].uiEntry, fX, fY, fZ, 0, TEMPSUMMON_MANUAL_DESPAWN, 0))
+            {
+                AllKolkars.push_back(b->GetGUID());
+                b->SetRespawnTime(30);
+            }
+        }
+
+    }
+    void FirstPhaseGuards()
+    {
+        float fX, fY, fZ;
+        for (uint8 i = 0; i < 5; ++i)
+        {
+            if (Creature* a = m_creature->SummonCreature(asSummonDefenderPositions[i].uiEntry, asSummonDefenderPositions[i].fX, asSummonDefenderPositions[i].fY, asSummonDefenderPositions[i].fZ, asSummonDefenderPositions[i].fO, TEMPSUMMON_MANUAL_DESPAWN, 30000))
+            {
+                GuidPhaseOneGuards[i] = a->GetGUID();
+                a->SetRespawnDelay(30);
+                a->SetWanderDistance(20.0f);
+                a->GetMotionMaster()->Initialize();
+                a->GetRandomPoint(-287.28f, -1874.94f, 92.76f, 5.0f, fX, fY, fZ); //a->GetPositionX(), a->GetPositionY(), a->GetPositionZ()
+                //go to random point near -287.28, -1874.94, 92.76 4m radius?
+                a->GetMotionMaster()->MovePoint(0, fX, fY, fZ);
+            }
+        }
+        //TODO: off-positions
+        for (uint8 i = 0; i < 4; i++)
+        {
+            m_creature->GetRandomPoint(-207.977f, -1925.8556f, 93.5536f, 20.0f, fX, fY, fZ);
+            if (Creature* b = m_creature->SummonCreature(asSummonDefenderPositions[i].uiEntry, fX, fY, fZ, 0, TEMPSUMMON_MANUAL_DESPAWN, 30000))
+            {
+                GuidPhaseOneGuards[5 + i] = b->GetGUID();
+                b->SetRespawnDelay(30);
+                b->SetWanderDistance(20.0f);
+                b->GetMotionMaster()->Initialize();
+            }
+        }
+    }
+    void SecondPhaseGuards()
+    {
+        float fX, fY, fZ;
+        Creature * a;
+        for (uint8 i = 0; i < 4; ++i)
+        {
+            m_creature->GetRandomPoint(-287.28f, -1874.94f, 92.76f, 5.0f, fX, fY, fZ);
+            if (a = m_creature->SummonCreature(NPC_DEFENDER, asSummonDefenderPositions[i].fX, asSummonDefenderPositions[i].fY, asSummonDefenderPositions[i].fZ, asSummonDefenderPositions[i].fO, TEMPSUMMON_MANUAL_DESPAWN, 0))
+            {
+                GuidPhaseTwoGuards[i] = a->GetGUID();
+                a->SetRespawnTime(30);
+                a->SetWanderDistance(20.0f);
+                a->GetMotionMaster()->Initialize();
+                a->GetMotionMaster()->MovePoint(0, fX, fY, fZ);
+            }
+            if (a = m_creature->SummonCreature(NPC_AXE_THROWER, asSummonDefenderPositions[i].fX - 1, asSummonDefenderPositions[i].fY, asSummonDefenderPositions[i].fZ, asSummonDefenderPositions[i].fO, TEMPSUMMON_MANUAL_DESPAWN, 0))
+            {
+                GuidPhaseTwoGuards[7 - i] = a->GetGUID();
+                a->SetRespawnTime(30);
+                a->SetWanderDistance(20.0f);
+                a->GetMotionMaster()->Initialize();
+                a->GetMotionMaster()->MovePoint(0, fX - 1, fY, fZ);
+            }
+        }
+        DoScriptText(SAY_DEFEND, a);
+    }
+    bool CanStartEvent()
+    {
+        return !eventPhase;
+    }
+    bool StartEvent()
+    {
+        if (eventPhase)
+            return false;
+        eventPhase = 1;
+        phaseTimer = 1200000;
+        DoSummonKolkars();
+        FirstPhaseGuards();
+        deadKolkarCount = 0;
+        return true;
+    }
+    void endEvent()
+    {
+        //despawn kolkars, despawn defenders, despawn despawn despawn!
+        eventPhase = 0;
+        deadKolkarCount = 0;
+        Creature* pDefender;
+        for (uint64 guid : GuidPhaseOneGuards)
+        {
+            pDefender = nullptr;
+            if (pDefender = m_creature->GetMap()->GetCreature(guid))
+                static_cast<TemporarySummon*>(pDefender)->UnSummon();
+        }
+        for (uint64 guid : GuidPhaseTwoGuards)
+        {
+            pDefender = nullptr;
+            if (pDefender = m_creature->GetMap()->GetCreature(guid))
+                static_cast<TemporarySummon*>(pDefender)->UnSummon();
+        }
+        while (!AllKolkars.empty())
+        {
+            pDefender = nullptr;
+            if (pDefender = m_creature->GetMap()->GetCreature(AllKolkars.front()))
+                static_cast<TemporarySummon*>(pDefender)->UnSummon();
+            AllKolkars.pop_front();
+        }
+
+        if (Creature* pKromzar = m_creature->GetMap()->GetCreature(kromzarGUID))
+        {
+            pKromzar->DespawnOrUnsummon();
+            kromzarGUID.Clear();
+        }
+
+        ResetVars();
+    }
+    void SummonedCreatureJustDied(Creature* pSummoned) override
+    {
+        if (!pSummoned)
+            return;
+        if (pSummoned->GetEntry() == NPC_DEFENDER /*or NPC_AXE_THROWER ?*/)
+            DoScriptText(SAY_DEFENDER_FALLEN, m_creature);
+        else if (pSummoned->GetEntry() == NPC_KOLKAR_STORMSEER || pSummoned->GetEntry() == NPC_KOLKAR_INVADER)
+        {
+            deadKolkarCount ++;
+            for (int i = 0; i < 12; i++)
+            {
+                if (pSummoned->GetGUID() == GuidKolkar[i])
+                {
+                    TimerTable[i] = 60000;
+                    GuidKolkar[i] = 0;
+                    break;
+                }
+            }
+
+
+            if (deadKolkarCount == 10)
+            {
+                eventPhase = 2;
+                if (Creature* lantigah = m_creature->FindNearestCreature(NPC_LANTIGAH, 100.0f))
+                    DoScriptText(YELL_HALF_WAY, lantigah);
+            }
+            if (deadKolkarCount == 20)
+            {
+                eventPhase = 3;
+                //enlever le respawn des guardes de la phase1
+                for (uint64 guid : GuidPhaseOneGuards)
+                {
+                    if (Creature* b = m_creature->GetMap()->GetCreature(guid))
+                    {
+                        b->SetRespawnTime(6000000);
+                        b->SetRespawnDelay(6000000);
+                    }
+                }
+                SecondPhaseGuards();
+
+                if (phaseTimer < 200000)
+                    phaseTimer = 200000;
+                //summon  NPC_KROMZAR + 2 adds en deaddespawn.
+                if (Creature* kromzar = m_creature->SummonCreature(NPC_KROMZAR, -288.344f, -1852.846f, 92.497f, 4.64f, TEMPSUMMON_MANUAL_DESPAWN))
+                {
+                    kromzar->JoinCreatureGroup(kromzar, 3, 0, (OPTION_FORMATION_MOVE | OPTION_AGGRO_TOGETHER | OPTION_EVADE_TOGETHER | OPTION_RESPAWN_ALL_ON_ANY_EVADE));
+                    kromzar->SetRespawnDelay(120);
+                    kromzarGUID = kromzar->GetObjectGuid();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        if (Creature* c = m_creature->SummonCreature(NPC_KOLKAR_INVADER, -288.344f + i, -1852.846f + i, 92.497f, 4.64f, TEMPSUMMON_TIMED_DESPAWN, 10 * MINUTE * IN_MILLISECONDS))
+                        {
+                            c->JoinCreatureGroup(kromzar, 3.0f, (3.0f + i) - kromzar->GetOrientation(), (OPTION_FORMATION_MOVE | OPTION_AGGRO_TOGETHER | OPTION_EVADE_TOGETHER | OPTION_RESPAWN_ALL_ON_ANY_EVADE));
+                            c->SetRespawnDelay(120);
+                            c->GetMotionMaster()->Clear(false, true);
+                            c->GetMotionMaster()->MoveFollow(kromzar, 3.0f, (3.0f + i));
+                        }
+                    }
+                    DoScriptText(YELL_KOLKAR_STRONGEST, kromzar);
+                }
+                else
+                {
+                    // Couldn't summon Kromzar for some reason, end the event
+                    endEvent();
+                }
+            }
+        }
+        else if (pSummoned->GetEntry() == NPC_KROMZAR)
+        {
+            eventPhase = 4;
+            phaseTimer = 30000;
+            DoScriptText(YELL_RETREATING, m_creature);
+        }
+    }
+
+    void SummonedCreatureDespawn(Creature *pCreature) override
+    {
+        // Despawn any banners in the vicinity or we end up with a shitload leftover
+        // after the quest has been completed a few times
+        if (pCreature->GetEntry() == NPC_KROMZAR)
+        {
+            std::list<GameObject*> banners;
+
+            GetGameObjectListWithEntryInGrid(banners, pCreature, GO_KOLKAR_BANNER, 15.0f);
+
+            for (const auto banner : banners)
+            {
+                if (!banner->isSpawned()) // looted, safe to remove
+                    banner->AddObjectToRemoveList();
+            }
+        }
+    }
+    void UpdateAI(uint32 const uiDiff) override
+    {
+        if (eventPhase > 0)
+        {
+            if (eventPhase < 3)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    if (GuidKolkar[i] == 0)
+                    {
+                        if (TimerTable[i] < uiDiff)
+                        {
+                            if (Creature* a = m_creature->SummonCreature(asSummonKolkarPositions[i].uiEntry, asSummonKolkarPositions[i].fX, asSummonKolkarPositions[i].fY, asSummonKolkarPositions[i].fZ, asSummonKolkarPositions[i].fO, TEMPSUMMON_MANUAL_DESPAWN, 0))
+                            {
+                                AllKolkars.push_back(a->GetGUID());
+                                GuidKolkar[i] = a->GetGUID();
+                                a->SetRespawnTime(600000);
+                                a->SetRespawnDelay(600000);
+                            }
+                        }
+                        else
+                            TimerTable[i] -= uiDiff;
+                    }
+                }
+            }
+
+            if (guardAttackTimer < uiDiff)
+            {
+                if (eventPhase < 2)
+                {
+                    // Something causes the respawn timer of the defenders to reset to 5 minutes once the 30 seconds expire.
+                    // Force them to respawn once it has jumped over 30 seconds.
+                    for (uint64 guid : GuidPhaseOneGuards)
+                    {
+                        if (Creature* b = m_creature->GetMap()->GetCreature(guid))
+                        {
+                            if (!b->IsAlive() && (b->GetRespawnTimeEx() - time(nullptr) > 30))
+                                b->Respawn();
+                        }
+                    }
+                }
+
+                if (Creature* pDefender = m_creature->FindRandomCreature(NPC_DEFENDER, 300.0f))
+                    if (!pDefender->GetVictim())
+                        if (Creature* pInvader = pDefender->FindRandomCreature(NPC_KOLKAR_INVADER, 75.0f))
+                            pDefender->AI()->AttackStart(pInvader);
+
+                guardAttackTimer = 10000;
+            }
+            else
+                guardAttackTimer -= uiDiff;
+
+            if (phaseTimer < uiDiff)
+                endEvent();
+            else
+                phaseTimer -= uiDiff;
+        }
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        DoMeleeAttackIfReady();
+    }
+};
+CreatureAI* GetAI_npc_regthar_deathgate(Creature* pCreature)
+{
+    return new npc_regthar_deathgateAI(pCreature);
+}
+
+bool GossipSelect_npc_regthar_deathgate(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
+{
+    //if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+    //{
+    if (pPlayer->GetQuestStatus(QUEST_COUNTERATTACK) == QUEST_STATUS_INCOMPLETE)
+    {
+        if (npc_regthar_deathgateAI* pEmiAI = dynamic_cast<npc_regthar_deathgateAI*>(pCreature->AI()))
+        {
+            if (pEmiAI->StartEvent())
+                DoScriptText(SAY_BEWARE, pCreature, pPlayer);
+        }
+    }
+    //}
+    pPlayer->CLOSE_GOSSIP_MENU();
+
+    return true;
+    //return false;//was hoping to DB continue it's thing here (ah page is supposed to show) ... so then tried differently with an event... can't!
+}
+//NOT OVERIDING DB!!!!!
+// bool ProcessEventId_event_the_conterattack(uint32 eventId, Object* source, Object* target, bool isStart)
+// {
+// if( target->IsCreature())
+// {
+// if (npc_regthar_deathgateAI* pMoundAI = dynamic_cast<npc_regthar_deathgateAI*>(((Creature*) target)->AI()))
+// {
+// pMoundAI->StartEvent();
+// if(source->IsPlayer())
+// DoScriptText(SAY_BEWARE, (Creature*)target,(Unit*)source);
+// else
+// sLog.nostalrius("pbm avec  source!!!");
+// }
+// }
+// return true;
+// }
+bool QuestAccept_npc_regthar_deathgate(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_COUNTERATTACK)
+    {
+        if (npc_regthar_deathgateAI* pEmiAI = dynamic_cast<npc_regthar_deathgateAI*>(pCreature->AI()))
+        {
+            if (pEmiAI->StartEvent())
+                DoScriptText(SAY_BEWARE, pCreature, pPlayer);
+        }
+    }
+    return true;
+}
+enum    //9524 spells 14292(jet de torche) 6268(charge) 11976strike (8014??tétanos)
+{
+    //SPELL_TORCH     = 14292, //BROKEN
+
+    SPELL_CHARGE    = 6268,
+    SPELL_STRIKE    = 11976,
+    SPELL_TETANOS   = 8014,
+
+    SPELL_BOLT      = 9532,
+    SPELL_STORM     = 6535,
+
+    SPELL_AXE_THROW = 10277
+};
+struct npc_kolkar_invaderAI : public ScriptedAI
+{
+    npc_kolkar_invaderAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+    void Reset() override
+    {
+        // torchTimer=30000;
+        chargeTimer = 0;
+        strikeTimer = urand(4000, 7000);
+        tetanosTimer = 6000;
+    }
+    // uint32 torchTimer;
+    uint32 chargeTimer;
+    uint32 strikeTimer;
+    uint32 tetanosTimer;
+    void MovementInform(uint32 movementType, uint32 moveId) override
+    {
+        if (movementType != POINT_MOTION_TYPE || moveId != 2)
+            return;
+        //m_creature->CastSpell( m_creature->GetPositionX() + 10*cos( m_creature->GetOrientation()),  m_creature->GetPositionY() + 10*sin( m_creature->GetOrientation()),  m_creature->GetPositionZ(), SPELL_TORCH, false);
+    }
+    void UpdateAI(uint32 const uiDiff) override
+    {
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+        {
+            // if (torchTimer < uiDiff)
+            // {
+            // float x,y,z;
+            // //if (DoCastSpellIfCan(m_creature, SPELL_TORCH , true) == CAST_OK)
+            // m_creature->GetRandomPoint(m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), 10.0f, x, y, z);
+            // m_creature->GetMotionMaster()->MovePoint(2, x,y,z, MOVE_PATHFINDING);
+            // torchTimer=urand(40000,60000);
+            // }
+            // else
+            // torchTimer -= uiDiff;
+            return;
+        }
+
+        if (chargeTimer < uiDiff)
+        {
+            if (m_creature->GetDistance(m_creature->GetVictim()) > 12)
+            {
+                if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_CHARGE, false) == CAST_OK)
+                {
+                    chargeTimer = 15000;
+                    DoScriptText(EMOTE_CHARGE, m_creature);
+                }
+            }
+        }
+        else
+            chargeTimer -= uiDiff;
+        if (strikeTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_STRIKE, false) == CAST_OK)
+                strikeTimer = urand(4000, 9000);
+        }
+        else
+            strikeTimer -= uiDiff;
+        if (tetanosTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_TETANOS, false) == CAST_OK)
+                tetanosTimer = 30000;
+        }
+        else
+            tetanosTimer -= uiDiff;
+
+        DoMeleeAttackIfReady();
+    }
+};
+CreatureAI* GetAI_npc_kolkar_invader(Creature* pCreature)
+{
+    return new npc_kolkar_invaderAI(pCreature);
+}
+struct npc_axe_throwerAI : public ScriptedAI
+{
+    npc_axe_throwerAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+    void Reset() override
+    {
+        throwTimer = 0;
+    }
+    void Aggro(Unit *who) override
+    {
+        if (urand(0, 1))
+            DoScriptText(urand(0, 1) ? SAY_HORDE : SAY_FOES, m_creature);
+    }
+    uint32 throwTimer;
+    void UpdateAI(uint32 const uiDiff) override
+    {
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (throwTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_AXE_THROW, false) == CAST_OK)
+                throwTimer = 1000;
+        }
+        else
+            throwTimer -= uiDiff;
+
+        DoMeleeAttackIfReady();
+    }
+};
+CreatureAI* GetAI_npc_axe_thrower(Creature* pCreature)
+{
+    return new npc_axe_throwerAI(pCreature);
+}
+struct npc_warlord_kromzarAI : public ScriptedAI
+{
+    npc_warlord_kromzarAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+    void Reset() override
+    {
+        strikeTimer = urand(4000, 7000);
+    }
+    uint32 strikeTimer;
+
+    void JustDied(Unit* pKiller) override
+    {
+        m_creature->CastSpell(m_creature, 13965, true); //SPELL_BANNER
+    }
+    void UpdateAI(uint32 const uiDiff) override
+    {
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (strikeTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_STRIKE, false) == CAST_OK)
+                strikeTimer = urand(5000, 8000);
+        }
+        else
+            strikeTimer -= uiDiff;
+
+
+        DoMeleeAttackIfReady();
+    }
+};
+CreatureAI* GetAI_npc_warlord_kromzar(Creature* pCreature)
+{
+    return new npc_warlord_kromzarAI(pCreature);
+}
+
+/*######
+## npc_razormane_stalker
+######*/
+
+#define SPELL_STEALTH                1784
+#define SPELL_SINISTERSTRIKE         15667
+#define NPC_RAZORMANE_STALKER        3457
+
+struct npc_razormane_stalkerAI : public ScriptedAI
+{
+    npc_razormane_stalkerAI(Creature* pCreature) : ScriptedAI(pCreature) { Reset(); }
+
+    uint32 SinisterStrike_Timer;
+    uint32 SinisterStrike_Counter;
+
+    void Reset() override
+    {
+        SinisterStrike_Timer = 8000;
+        SinisterStrike_Counter = 0;
+        DoCastSpellIfCan(m_creature, SPELL_STEALTH);
+    }
+
+    void UpdateAI(uint32 const diff) override
+    {
+
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (SinisterStrike_Timer < diff)
+        {
+            DoCastSpellIfCan(m_creature->GetVictim(), SPELL_SINISTERSTRIKE);
+            SinisterStrike_Counter += 1;
+            if (SinisterStrike_Counter == 1) SinisterStrike_Timer = 15000;
+            else if (SinisterStrike_Counter == 2) SinisterStrike_Timer = 12000;
+            else SinisterStrike_Timer = 15000;
+        }
+        else SinisterStrike_Timer -= diff;
+
+        DoMeleeAttackIfReady();
+    }
+};
+
+CreatureAI* GetAI_npc_razormane_stalker(Creature* pCreature)
+{
+    return new npc_razormane_stalkerAI(pCreature);
+}
 
 /*
  * 'Mission: Possible But Not Probable' support:
@@ -735,15 +1505,83 @@ bool ProcessEventId_event_the_principle_source(uint32 eventId, Object* pSource, 
     return true;
 }
 
+#define PLAINSRUNNING_QUEST_JORN 3580
+#define SPIRIT_OF_THE_WIND 16618
+
+bool GossipHello_npc_jorn_skyseer(Player* pPlayer, Creature* pCreature)
+{
+    pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    if (pPlayer->GetQuestRewardStatus(PLAINSRUNNING_QUEST_JORN))
+    {
+        if (!pPlayer->HasAura(SPIRIT_OF_THE_WIND))
+        {
+            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Jorn, I need another Blessing of the Wind!", GOSSIP_SENDER_MAIN, GOSSIP_SENDER_INFO);
+            pPlayer->SEND_GOSSIP_MENU(90152, pCreature->GetObjectGuid());
+        }
+    }
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());
+    return true;
+}
+
+bool GossipSelect_npc_jorn_skyseer(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+{
+    switch (uiAction)
+    {
+    case GOSSIP_SENDER_INFO:
+        pPlayer->CastSpell(pPlayer, SPIRIT_OF_THE_WIND, false);
+        pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());
+        break;
+    }
+    return true;
+}
+
+enum
+{
+    AURA_AIR_BUBBLES = 17775
+};
+
+struct go_bubbling_fissureAI : public GameObjectAI
+{
+    go_bubbling_fissureAI(GameObject* pGo) : GameObjectAI(pGo) {}
+
+    void UpdateAI(uint32 const diff) override
+    {
+        if (Player* player = me->FindNearestPlayer(5.0f))
+        {
+            if (!player->HasAura(AURA_AIR_BUBBLES))
+                player->AddAura(AURA_AIR_BUBBLES);
+        }
+    }
+};
+
+GameObjectAI* GetAIgo_bubbling_fissure(GameObject* pGo)
+{
+    return new go_bubbling_fissureAI(pGo);
+}
+
+
 void AddSC_the_barrens()
 {
-    Script* newscript;
+    Script *newscript;
 
     newscript = new Script;
     newscript->Name = "npc_gilthares";
     newscript->GetAI = &GetAI_npc_gilthares;
     newscript->pQuestAcceptNPC = &QuestAccept_npc_gilthares;
     newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_taskmaster_fizzule";
+    newscript->GetAI = &GetAI_npc_taskmaster_fizzule;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_polly";
+    newscript->GetAI = &GetAI_npc_polly;
+    newscript->RegisterSelf();
+
 
     newscript = new Script;
     newscript->Name = "npc_twiggy_flathead";
@@ -780,5 +1618,16 @@ void AddSC_the_barrens()
     newscript = new Script;
     newscript->Name = "event_the_principle_source";
     newscript->pProcessEventId = &ProcessEventId_event_the_principle_source;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_jorn_skyseer";
+    newscript->pGossipHello = &GossipHello_npc_jorn_skyseer;
+    newscript->pGossipSelect = &GossipSelect_npc_jorn_skyseer;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_bubbling_fissure";
+    newscript->GOGetAI = &GetAIgo_bubbling_fissure;
     newscript->RegisterSelf();
 }

@@ -17,7 +17,7 @@
 /* ScriptData
 SDName: Desolace
 SD%Complete: 100
-SDComment: Quest support: 5561, 5381
+SDComment: Quest support: 5381
 SDCategory: Desolace
 EndScriptData */
 
@@ -139,15 +139,19 @@ struct npc_melizza_brimbuzzleAI : public npc_escortAI
                     }
                 }
                 break;
-            case 9:
+            case 8:
                 for (uint8 i = 0; i < MAX_WRANGLERS; ++i)
                 {
                     float fX, fY, fZ;
                     m_creature->GetRandomPoint(wranglerSpawn.m_fX, wranglerSpawn.m_fY, wranglerSpawn.m_fZ, 10.0f, fX, fY, fZ);
-                    m_creature->SummonCreature(NPC_MARAUDINE_BONEPAW, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
+                    if (Creature* pEnemy = m_creature->SummonCreature(NPC_MARAUDINE_BONEPAW, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000))
+                        if (Player* pPlayer = GetPlayerForEscort())
+                            pEnemy->AI()->AttackStart(pPlayer);
 
                     m_creature->GetRandomPoint(wranglerSpawn.m_fX, wranglerSpawn.m_fY, wranglerSpawn.m_fZ, 10.0f, fX, fY, fZ);
-                    m_creature->SummonCreature(NPC_MARAUDINE_WRANGLER, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
+                    if (Creature* pEnemy = m_creature->SummonCreature(NPC_MARAUDINE_WRANGLER, fX, fY, fZ, 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000))
+                        if (Player* pPlayer = GetPlayerForEscort())
+                            pEnemy->AI()->AttackStart(pPlayer);
                 }
                 break;
             case 12:
@@ -872,8 +876,12 @@ struct npc_cork_gizeltonAI : npc_escortAI
 
     void DoVendor(bool visible) const
     {
-        if (Creature* pVendor = m_creature->FindNearestCreature(m_bRigger ? NPC_SUPER_SELLER_680 : NPC_VENDOR_TRON_1000, 100.0f))
+        auto pVendor = m_creature->FindNearestCreature(m_bRigger ? NPC_SUPER_SELLER_680 : NPC_VENDOR_TRON_1000, 100.0f);
+
+        if (pVendor)
+        {
             pVendor->SetVisibility(visible ? VISIBILITY_ON : VISIBILITY_OFF);
+        }
     }
 
     void WaypointReached(uint32 uiPoint) override
@@ -1044,6 +1052,34 @@ bool QuestAccept_npc_rigger_gizelton(Player* pPlayer, Creature* pCreature, Quest
     return true;
 }
 
+/*
+ * Vendor-Tron 1000, Super-Seller 680 (Gizelton Caravan, Bodyguard For Hire support)
+ */
+
+struct npc_caravan_vendorAI : ScriptedAI
+{
+    explicit npc_caravan_vendorAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        npc_caravan_vendorAI::Reset();
+
+        m_creature->SetVisibility(VISIBILITY_OFF);
+    }
+
+    void Reset() override
+    {
+
+    }
+};
+
+CreatureAI* GetAI_npc_caravan_vendor(Creature* pCreature)
+{
+    return new npc_caravan_vendorAI(pCreature);
+}
+
+/*
+ *
+ */
+
 void AddSC_desolace()
 {
     Script* newscript;
@@ -1084,5 +1120,10 @@ void AddSC_desolace()
     newscript = new Script;
     newscript->Name = "npc_rigger_gizelton";
     newscript->pQuestAcceptNPC = &QuestAccept_npc_rigger_gizelton;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_caravan_vendor";
+    newscript->GetAI = &GetAI_npc_caravan_vendor;
     newscript->RegisterSelf();
 }

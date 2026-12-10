@@ -30,6 +30,298 @@ EndContentData */
 #include "scriptPCH.h"
 
 /*####
+# npc_muglash
+####*/
+
+enum MuglashData
+{
+    SAY_MUG_START1       = 8566,
+    SAY_MUG_START2       = 8555,
+    SAY_MUG_BRAZIER      = 8556,
+    SAY_MUG_BRAZIER_WAIT = 8410,
+    SAY_MUG_ON_GUARD     = 8412,
+    SAY_MUG_REST         = 8413,
+    SAY_MUG_DONE         = 8569,
+    SAY_MUG_GRATITUDE    = 8558,
+    SAY_MUG_PATROL       = 8564,
+    SAY_MUG_RETURN       = 8565,
+
+    SAY_MUG_Q_COMPETENCE = -1780221, // bct need
+    SAY_MUG_IMPATIENT    = -1780222, // bct need
+
+    QUEST_VORSHA = 6641,
+
+    GO_NAGA_BRAZIER = 178247,
+    GO_BRAZIER_GUID = 47873,
+
+    NPC_MUGLASH         = 12717,
+    NPC_WRATH_RIDER     = 3713,
+    NPC_WRATH_SORCERESS = 3717,
+    NPC_WRATH_RAZORTAIL = 3712,
+    NPC_WRATH_PRIESTESS = 3944,
+    NPC_WRATH_MYRMIDON  = 3711,
+    NPC_WRATH_SEAWITCH  = 3715,
+    NPC_VORSHA          = 12940
+};
+
+static float m_afFirstNagaCoord[3][3] =
+{
+    {3603.504150f, 1122.631104f, 1.635f},                   // rider
+    {3589.293945f, 1148.664063f, 5.565f},                   // sorceress
+    {3609.925537f, 1168.759521f, -1.168f}                   // razortail
+};
+
+static float m_afSecondNagaCoord[3][3] =
+{
+    {3609.925537f, 1168.759521f, -1.168f},                  // witch
+    {3645.652100f, 1139.425415f, 1.322f},                   // priest
+    {3583.602051f, 1128.405762f, 2.347f}                    // myrmidon
+};
+
+static float m_fVorshaCoord[] = {3633.056885f, 1172.924072f, -5.388f};
+
+struct npc_muglashAI : public npc_escortAI
+{
+    npc_muglashAI(Creature* pCreature) : npc_escortAI(pCreature)
+    {
+        m_uiWaveId = 0;
+        muglashImpatience = 0;
+        m_bIsBrazierExtinguished = false;
+        Reset();
+    }
+
+    bool m_bIsBrazierExtinguished;
+
+    uint32 m_uiWaveId;
+    uint32 muglashImpatience;
+    uint32 m_uiEventTimer;
+    uint32 impatienceTimer;
+
+    void Reset() override
+    {
+        m_uiEventTimer = 10000;
+        impatienceTimer = 30000;
+        muglashImpatience = 0;
+
+        if (!HasEscortState(STATE_ESCORT_ESCORTING))
+        {
+            m_uiWaveId = 0;
+            m_bIsBrazierExtinguished = false;
+        }
+    }
+
+    void Aggro(Unit* pWho) override
+    {
+        if (HasEscortState(STATE_ESCORT_PAUSED))
+        {
+            if (urand(0, 1))
+                return;
+
+            DoScriptText(SAY_MUG_ON_GUARD, m_creature);
+        }
+    }
+
+    void JustRespawned() override
+    {
+        m_creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+        npc_escortAI::JustRespawned();
+    }
+
+    void WaypointReached(uint32 uiPointId) override
+    {
+        switch (uiPointId)
+        {
+            case 0:
+                if (Player* pPlayer = GetPlayerForEscort())
+                    DoScriptText(SAY_MUG_START2, m_creature, pPlayer);
+                break;
+            case 24:
+                if (Player* pPlayer = GetPlayerForEscort())
+                    DoScriptText(SAY_MUG_BRAZIER, m_creature, pPlayer);
+
+                if (GameObject* pGo = GetClosestGameObjectWithEntry(m_creature, GO_NAGA_BRAZIER, INTERACTION_DISTANCE * 2))
+                {
+                    //some kind of event flag? Update to player/group only?
+                    pGo->SetGoState(GO_STATE_READY);
+                    pGo->RemoveFlag(GAMEOBJECT_FLAGS, GO_FLAG_NO_INTERACT);
+                    SetEscortPaused(true);
+                }
+                break;
+            case 25:
+                if (Player* pPlayer = GetPlayerForEscort())
+                {
+                    DoScriptText(SAY_MUG_GRATITUDE, m_creature, pPlayer);
+                    pPlayer->GroupEventHappens(QUEST_VORSHA, m_creature);
+                }
+                break;
+            case 26:
+                DoScriptText(SAY_MUG_PATROL, m_creature);
+                break;
+            case 27:
+                DoScriptText(SAY_MUG_RETURN, m_creature);
+                break;
+        }
+    }
+
+    void DoWaveSummon()
+    {
+        switch (m_uiWaveId)
+        {
+            case 1:
+            {
+                m_creature->SummonCreature(NPC_WRATH_RIDER,     m_afFirstNagaCoord[0][0], m_afFirstNagaCoord[0][1], m_afFirstNagaCoord[0][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_WRATH_SORCERESS, m_afFirstNagaCoord[1][0], m_afFirstNagaCoord[1][1], m_afFirstNagaCoord[1][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_WRATH_RAZORTAIL, m_afFirstNagaCoord[2][0], m_afFirstNagaCoord[2][1], m_afFirstNagaCoord[2][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                break;
+            }
+            case 2:
+            {
+                m_creature->SummonCreature(NPC_WRATH_PRIESTESS, m_afSecondNagaCoord[0][0], m_afSecondNagaCoord[0][1], m_afSecondNagaCoord[0][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_WRATH_MYRMIDON,  m_afSecondNagaCoord[1][0], m_afSecondNagaCoord[1][1], m_afSecondNagaCoord[1][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_WRATH_SEAWITCH,  m_afSecondNagaCoord[2][0], m_afSecondNagaCoord[2][1], m_afSecondNagaCoord[2][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                break;
+            }
+            case 3:
+            {
+                m_creature->SummonCreature(NPC_VORSHA, m_fVorshaCoord[0], m_fVorshaCoord[1], m_fVorshaCoord[2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                break;
+            }
+            case 4:
+            {
+                if (Player* pPlayer = GetPlayerForEscort())
+                    DoScriptText(SAY_MUG_DONE, m_creature, pPlayer);
+
+                m_creature->HandleEmote(EMOTE_ONESHOT_CHEER);
+                break;
+            }
+            case 5:
+            {
+                SetEscortPaused(false);
+                break;
+            }
+        }
+    }
+
+    void JustSummoned(Creature* pSummoned) override
+    {
+        pSummoned->AI()->AttackStart(m_creature);
+    }
+
+    void UpdateEscortAI(uint32 const uiDiff) override
+    {
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+        {
+            if (HasEscortState(STATE_ESCORT_PAUSED))
+            {
+                if (m_bIsBrazierExtinguished)
+                {
+                    if (m_uiEventTimer < uiDiff)
+                    {
+                        ++m_uiWaveId;
+                        DoWaveSummon();
+
+                        switch(m_uiWaveId)
+                        {
+                            case 3:
+                                m_uiEventTimer = 0;
+                                break;
+                            case 4:
+                                m_uiEventTimer = 2000;
+                                break;
+                            default:
+                                m_uiEventTimer = 9000;
+                        }
+                    }
+                    else
+                        m_uiEventTimer -= uiDiff;
+                }
+                else
+                {
+                    if (impatienceTimer < uiDiff)
+                    {
+                        muglashImpatience++;
+
+                        if (1 == muglashImpatience)
+                        {
+                            DoScriptText(SAY_MUG_Q_COMPETENCE, m_creature);
+                            impatienceTimer = 30000;
+                        }
+                        else if (2 == muglashImpatience)
+                        {
+                            DoScriptText(SAY_MUG_IMPATIENT, m_creature);
+
+                            // Reset brazier to no interact
+                            if (GameObject* pGo = GetClosestGameObjectWithEntry(m_creature, GO_NAGA_BRAZIER, INTERACTION_DISTANCE * 2))
+                                pGo->SetFlag(GAMEOBJECT_FLAGS, GO_FLAG_NO_INTERACT);
+
+                            impatienceTimer = 3000;
+                        }
+                        else
+                        {
+                            // Muglash too impatient. Fail quest and reset.
+                            JustDied(nullptr);
+                            ResetEscort();
+                        }
+
+                    }
+                    else
+                        impatienceTimer -= uiDiff;
+                }
+            }
+
+            return;
+        }
+
+        DoMeleeAttackIfReady();
+    }
+};
+
+bool QuestAccept_npc_muglash(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
+{
+    if (pQuest->GetQuestId() == QUEST_VORSHA)
+    {
+        if (npc_muglashAI* pEscortAI = dynamic_cast<npc_muglashAI*>(pCreature->AI()))
+        {
+            DoScriptText(SAY_MUG_START1, pCreature);
+            pCreature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+            pCreature->SetFactionTemplateId(FACTION_ESCORT_H_NEUTRAL_PASSIVE);
+
+            pEscortAI->Start(false, pPlayer->GetGUID(), pQuest);
+        }
+
+        // Ensure Brazier can be extinguished
+        if (GameObject* go_naga_brazier = GetClosestGameObjectWithEntry(pCreature, GO_NAGA_BRAZIER, 1000))
+        {
+            go_naga_brazier->ResetDoorOrButton();
+            go_naga_brazier->SetGoState(GO_STATE_READY);
+        }
+    }
+
+    return true;
+}
+
+CreatureAI* GetAI_npc_muglash(Creature* pCreature)
+{
+    return new npc_muglashAI(pCreature);
+}
+
+bool GOHello_go_naga_brazier(Player* pPlayer, GameObject* pGo)
+{
+    if (Creature* pCreature = GetClosestCreatureWithEntry(pGo, NPC_MUGLASH, INTERACTION_DISTANCE * 2))
+    {
+        if (npc_muglashAI* pEscortAI = dynamic_cast<npc_muglashAI*>(pCreature->AI()))
+        {
+            DoScriptText(SAY_MUG_BRAZIER_WAIT, pCreature, pPlayer);
+
+            pEscortAI->m_bIsBrazierExtinguished = true;
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/*####
 # npc_ruul_snowhoof
 ####*/
 
@@ -63,21 +355,27 @@ struct npc_ruul_snowhoofAI : public npc_escortAI
         switch (uiPointId)
         {
             case 13:
-                m_creature->SummonCreature(NPC_T_TOTEMIC, 3449.218018f, -587.825073f, 174.978867f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
-                m_creature->SummonCreature(NPC_T_URSA, 3446.384521f, -587.830872f, 175.186279f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
-                m_creature->SummonCreature(NPC_T_PATHFINDER, 3444.218994f, -587.835327f, 175.380600f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
+            {
+                m_creature->SummonCreature(NPC_T_TOTEMIC, 3449.218018f, -587.825073f, 174.978867f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_T_URSA, 3446.384521f, -587.830872f, 175.186279f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_T_PATHFINDER, 3444.218994f, -587.835327f, 175.380600f, 4.714445f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
                 break;
+            }
             case 19:
-                m_creature->SummonCreature(NPC_T_TOTEMIC, 3508.344482f, -492.024261f, 186.929031f, 4.145029f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
-                m_creature->SummonCreature(NPC_T_URSA, 3506.265625f, -490.531006f, 186.740128f, 4.239277f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
-                m_creature->SummonCreature(NPC_T_PATHFINDER, 3503.682373f, -489.393799f, 186.629684f, 4.349232f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
+            {
+                m_creature->SummonCreature(NPC_T_TOTEMIC, 3508.344482f, -492.024261f, 186.929031f, 4.145029f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_T_URSA, 3506.265625f, -490.531006f, 186.740128f, 4.239277f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
+                m_creature->SummonCreature(NPC_T_PATHFINDER, 3503.682373f, -489.393799f, 186.629684f, 4.349232f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 60000);
                 break;
+            }
             case 25:
+            {
                 m_creature->RemoveAurasDueToSpell(BEAR_AURA);
                 DoScriptText(SAY_RUUL_END, m_creature);
                 if (Player* pPlayer = GetPlayerForEscort())
                     pPlayer->GroupEventHappens(QUEST_FREEDOM_TO_RUUL, m_creature);
                 break;
+            }
         }
     }
 
@@ -324,29 +622,37 @@ struct npc_feero_ironhandAI : public npc_escortAI
         switch (uiPointId)
         {
             case 14:
+            {
                 // Prepare the first ambush
                 DoScriptText(SAY_FIRST_AMBUSH_START, m_creature);
                 for (uint8 i = 0; i < 4; ++i)
                     DoSpawnMob(NPC_DARK_STRAND_ASSASSIN, aSummonPositions[0][0], aSummonPositions[0][1] - M_PI_F / 4 * i);
                 break;
+            }
             case 20:
+            {
                 // Prepare the second ambush
                 DoScriptText(SAY_SECOND_AMBUSH_START, m_creature);
                 for (uint8 i = 0; i < 3; ++i)
                     DoSpawnMob(NPC_FORSAKEN_SCOUT, aSummonPositions[1][0], aSummonPositions[1][1] - M_PI_F / 3 * i);
                 break;
+            }
             case 29:
+            {
                 // Final ambush
                 DoScriptText(SAY_FINAL_AMBUSH_START, m_creature);
                 m_creature->SummonCreature(NPC_BALIZAR_THE_UMBRAGE, aEliteSummonPositions[0][0], aEliteSummonPositions[0][1], aEliteSummonPositions[0][2], aEliteSummonPositions[0][3], TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 20000);
                 m_creature->SummonCreature(NPC_ALIGAR_THE_TORMENTOR, aEliteSummonPositions[1][0], aEliteSummonPositions[1][1], aEliteSummonPositions[1][2], aEliteSummonPositions[1][3], TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 20000);
                 m_creature->SummonCreature(NPC_CAEDAKAR_THE_VICIOUS, aEliteSummonPositions[2][0], aEliteSummonPositions[2][1], aEliteSummonPositions[2][2], aEliteSummonPositions[2][3], TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 20000);
                 break;
+            }
             case 30:
+            {
                 // Complete the quest
                 if (Player* pPlayer = GetPlayerForEscort())
                     pPlayer->GroupEventHappens(QUEST_SUPPLIES_TO_AUBERDINE, m_creature);
                 break;
+            }
         }
     }
 
@@ -425,6 +731,8 @@ bool QuestAccept_npc_feero_ironhand(Player* pPlayer, Creature* pCreature, Quest 
         pCreature->SetFactionTemplateId(FACTION_ESCORT_A_NEUTRAL_PASSIVE);
         pCreature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
 
+        pCreature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
+
         if (npc_feero_ironhandAI* pEscortAI = dynamic_cast<npc_feero_ironhandAI*>(pCreature->AI()))
             pEscortAI->Start(true, pPlayer->GetGUID(), pQuest);
     }
@@ -446,7 +754,12 @@ enum FoulwealdTotemMoundData
     SPELL_DESTROY_KARANG_S_BANNER_1 = 20786,
     SPELL_DESTROY_KARANG_S_BANNER_2 = 20783,
 
-    SAY_ATTACK_BANNER = 8398
+    SAY_ATTACK_BANNER = 8398,
+
+    PHASE_1 = 1,
+    PHASE_2 = 2,
+    PHASE_3 = 3,
+    PHASE_4 = 4
 };
 
 static float foulwealdSpawnCoords[4][3] =
@@ -463,71 +776,91 @@ struct go_foulweald_totem_moundAI: public GameObjectAI
 {
     go_foulweald_totem_moundAI(GameObject* pGo) : GameObjectAI(pGo)
     {
-        reset();
+        go_foulweald_totem_moundAI::Reset();
     }
 
-    void reset()
+    uint8 m_uiEventPhase; // 0 nothing, 1 repoping enraged foulwealds, 2 wait, 3 chief_murgut, 4 done
+    uint32 m_uiPhaseTimer;
+    bool phaseStart;
+    std::list<ObjectGuid> m_lGuidCurrentEnragedFoulweald;
+
+    void Reset()
     {
-        eventPhase = 0;
-        phaseTimer = 170000;
+        phaseStart = false;
+        m_uiEventPhase = PHASE_1;
+        m_uiPhaseTimer = 170000;
     }
 
-    uint64 guidCurrentEnragedFoulweald[2];
-    uint8 eventPhase; //0 nothing, 1 repoping enraged foulwealds, 2 wait, 3 chief_murgut, 4 done
-    uint32 phaseTimer;
-
-    bool EventStart(uint64 playerGuid)
+    bool EventStart(ObjectGuid playerGuid)
     {
-        if (eventPhase != 0)
+        if (phaseStart)
             return false;
 
-        eventPhase = 1;
-        Creature* foulweald = nullptr;
-        for (int i = 0; i < 2; i++)
+        m_uiEventPhase = PHASE_1;
+
+        phaseStart = true;
+
+        for (uint8 i{} ; i < 2; ++i)
         {
-            if (foulweald = me->SummonCreature(NPC_ENRAGED_FOULWEALD, foulwealdSpawnCoords[i][0], foulwealdSpawnCoords[i][1], foulwealdSpawnCoords[i][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 420000))
+            if (Creature* pFoulweald{ me->SummonCreature(NPC_ENRAGED_FOULWEALD, foulwealdSpawnCoords[i][0], foulwealdSpawnCoords[i][1], foulwealdSpawnCoords[i][2], 0.f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 120000) })
             {
-                guidCurrentEnragedFoulweald[i] = foulweald->GetGUID();
-                float x, y, z;
-                me->GetPosition(x, y, z);
-                foulweald->GetMotionMaster()->MovePoint(1, x, y, z, MOVE_PATHFINDING);
-                foulweald->SetHomePosition(x, y, z, 0);
-                foulweald->SetRespawnDelay(425);
-                DefineFoulwealdMound(foulweald, me->GetGUID());
+                m_lGuidCurrentEnragedFoulweald.push_back(pFoulweald->GetObjectGuid());
+
+                float fX{}, fY{}, fZ{};
+                me->GetPosition(fX, fY, fZ);
+
+                pFoulweald->GetMotionMaster()->MovePoint(1, fX, fY, fZ, true);
+                pFoulweald->SetHomePosition(fX, fY, fZ, 0.f);
+
+                pFoulweald->SetRespawnDelay(900);
+
+                DefineFoulwealdMound(pFoulweald, me->GetGUID());
             }
-            foulweald = nullptr;
         }
         return true;
     }
 
     void EventEnded()
     {
-        if (GameObject* pGo = me->FindNearestGameObject(GO_KARANG_S_BANNER, 10))
+        if (GameObject* pGo{ me->FindNearestGameObject(GO_KARANG_S_BANNER, 100.f) })
+        {
             pGo->AddObjectToRemoveList();
-        reset();
+        }
+
+        go_foulweald_totem_moundAI::Reset();
+
+        phaseStart = false;
     }
 
     void EnragedFoulwealdJustDied(uint64 creatureGUID)
     {
-        if (eventPhase != 1)
+        if (!phaseStart)
             return;
 
-        Creature* foulweald;
-        int pos = 0;
-        for (uint64 & guid : guidCurrentEnragedFoulweald)
+        if (m_uiEventPhase != PHASE_1)
+            return;
+
+        for (auto& guid : m_lGuidCurrentEnragedFoulweald)
         {
             if (creatureGUID == guid)
             {
-                pos = urand(0, 3);
-                if (foulweald = me->SummonCreature(NPC_ENRAGED_FOULWEALD, foulwealdSpawnCoords[pos][0], foulwealdSpawnCoords[pos][1], foulwealdSpawnCoords[pos][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 420000))
+                const uint32 uiPos{ urand(0, 3) };
+
+                if (Creature* pFoulweald{ me->SummonCreature(NPC_ENRAGED_FOULWEALD,
+                    foulwealdSpawnCoords[uiPos][0],
+                    foulwealdSpawnCoords[uiPos][1],
+                    foulwealdSpawnCoords[uiPos][2], 0.f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 120000) })
                 {
-                    guid = foulweald->GetGUID();
-                    float x, y, z;
-                    me->GetPosition(x, y, z);
-                    foulweald->GetMotionMaster()->MovePoint(1, x, y, z, MOVE_PATHFINDING);
-                    foulweald->SetHomePosition(x, y, z, 0);
-                    foulweald->SetRespawnDelay(425);
-                    DefineFoulwealdMound(foulweald, me->GetGUID());
+                    m_lGuidCurrentEnragedFoulweald.push_back(pFoulweald->GetObjectGuid());
+                    float fX{}, fY{}, fZ{};
+                    me->GetPosition(fX, fY, fZ);
+
+                    pFoulweald->GetMotionMaster()->MovePoint(1, fX, fY, fZ, true);
+                    pFoulweald->SetHomePosition(fX, fY, fZ, 0.f);
+
+                    pFoulweald->SetRespawnDelay(900);
+
+                    DefineFoulwealdMound(pFoulweald, me->GetGUID());
                 }
             }
         }
@@ -535,40 +868,51 @@ struct go_foulweald_totem_moundAI: public GameObjectAI
 
     void UpdateAI(uint32 const uiDiff) override
     {
-        if (eventPhase == 0 || eventPhase > 4)
+        if (!phaseStart)
             return;
 
-        if (phaseTimer < uiDiff)
+        if (m_uiPhaseTimer < uiDiff)
         {
-            eventPhase++;
-            switch (eventPhase)
+            ++m_uiEventPhase;
+
+            switch (m_uiEventPhase)
             {
-                case 2:
-                    phaseTimer = 10000;
+                case PHASE_2:
+                {
+                    m_uiPhaseTimer = 10000;
                     break;
-                case 3:
-                    if (Creature* murgut = me->SummonCreature(NPC_CHIEF_MURGUT, foulwealdSpawnCoords[3][0], foulwealdSpawnCoords[3][1], foulwealdSpawnCoords[3][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 120000))
+                }
+                case PHASE_3:
+                {
+                    if (Creature* pMurgut = me->SummonCreature(NPC_CHIEF_MURGUT, foulwealdSpawnCoords[3][0], foulwealdSpawnCoords[3][1], foulwealdSpawnCoords[3][2], 0.0f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 300000))
                     {
-                        float x, y, z;
-                        me->GetPosition(x, y, z);
-                        murgut->GetMotionMaster()->MovePoint(1, x, y, z, MOVE_PATHFINDING);
-                        murgut->SetHomePosition(x, y, z, 0);
-                        murgut->SetRespawnDelay(125);
-                        if (GameObject* pGo = me->FindNearestGameObject(GO_KARANG_S_BANNER, 10))
+                        float fX{}, fY{}, fZ{};
+                        me->GetPosition(fX, fY, fZ);
+
+                        pMurgut->GetMotionMaster()->MovePoint(1, fX, fY, fZ, true);
+                        pMurgut->SetHomePosition(fX, fY, fZ, 0);
+
+                        pMurgut->SetRespawnDelay(305);
+
+                        if (GameObject* pGo{ me->FindNearestGameObject(GO_KARANG_S_BANNER, 100.f) })
                         {
-                            pGo->GetPosition(x, y, z);
-                            me->SummonGameObject(178207, x, y, z, 0, 0, 0, 0, 0, 120);
+                            pGo->GetPosition(fX, fY, fZ);
+                            me->SummonGameObject(178207, fX, fY, fZ, 0, 0, 0, 0, 0, 120);
                         }
                     }
-                    phaseTimer = 120000;
+
+                    m_uiPhaseTimer = 300000;
                     break;
-                case 4:
+                }
+                case PHASE_4:
+                {
                     EventEnded();
                     break;
+                }
             }
         }
         else
-            phaseTimer -= uiDiff;
+            m_uiPhaseTimer -= uiDiff;
     }
 };
 
@@ -581,24 +925,27 @@ struct npc_enraged_foulwealdAI : public ScriptedAI
 {
     npc_enraged_foulwealdAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
-        Reset();
+        npc_enraged_foulwealdAI::Reset();
     }
 
     void Reset() override
     {
+        m_uiTimer = 0;
+
         m_creature->AddAura(SPELL_CORRUPTED_STRENGTH);
-        timer = 0;
     }
 
-    uint32 timer;
-    uint64 guidMound;
+    uint32 m_uiTimer{};
+    ObjectGuid m_GUIDMound{};
 
     void JustDied(Unit* pKiller) override
     {
-        if (GameObject* gobj = m_creature->GetMap()->GetGameObject(guidMound))
+        if (GameObject* pGO{ m_creature->GetMap()->GetGameObject(m_GUIDMound) })
         {
-            if (go_foulweald_totem_moundAI* pMoundAI = dynamic_cast<go_foulweald_totem_moundAI*>(gobj->AI()))
-                pMoundAI->EnragedFoulwealdJustDied(m_creature->GetGUID());
+            if (go_foulweald_totem_moundAI* pMoundAI{ dynamic_cast<go_foulweald_totem_moundAI*>(pGO->AI()) })
+            {
+                pMoundAI->EnragedFoulwealdJustDied(m_creature->GetGUIDLow());
+            }
         }
         m_creature->DespawnOrUnsummon(60000);
     }
@@ -610,22 +957,27 @@ struct npc_enraged_foulwealdAI : public ScriptedAI
         HitBanner();
     }
 
-    void AttackStart(Unit * unit) override
+    void AttackStart(Unit* pUnit) override
     {
         if (m_creature->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
             return;
-        ScriptedAI::AttackStart(unit);
+
+        ScriptedAI::AttackStart(pUnit);
     }
 
     bool HitBanner()
     {
-        if (GameObject* pGo = m_creature->FindNearestGameObject(GO_KARANG_S_BANNER, CONTACT_DISTANCE + 1))
+        if (GameObject* pGo{ m_creature->FindNearestGameObject(GO_KARANG_S_BANNER, (CONTACT_DISTANCE + 1)) })
         {
-            float x, y, z;
-            pGo->GetPosition(x, y, z);
-            m_creature->CastSpell(x, y, z, SPELL_DESTROY_KARANG_S_BANNER_1, false);
+            float fX{}, fY{}, fZ{};
+            pGo->GetPosition(fX, fY, fZ);
+
+            m_creature->CastSpell(fX, fY, fZ, SPELL_DESTROY_KARANG_S_BANNER_1, false);
+
             DoScriptText(SAY_ATTACK_BANNER, m_creature);
-            timer = 10000;
+
+            m_uiTimer = 10000;
+
             return true;
         }
         return false;
@@ -638,21 +990,24 @@ struct npc_enraged_foulwealdAI : public ScriptedAI
 
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
         {
-            if (timer < uiDiff)
+            if (m_uiTimer < uiDiff)
             {
                 if (!HitBanner())
                 {
-                    if (GameObject* pGo = m_creature->FindNearestGameObject(GO_KARANG_S_BANNER, 30))
+                    if (GameObject * pGo{ m_creature->FindNearestGameObject(GO_KARANG_S_BANNER, 100.f) })
                     {
-                        float fX, fY, fZ;
+                        float fX{}, fY{}, fZ{};
                         pGo->GetContactPoint(m_creature, fX, fY, fZ, CONTACT_DISTANCE);
                         m_creature->GetMotionMaster()->MovePoint(2, fX, fY, fZ, MOVE_PATHFINDING);
-                        timer = 10000;
+                        m_uiTimer = 10000;
                     }
                 }
             }
             else
-                timer -= uiDiff;
+            {
+                m_uiTimer -= uiDiff;
+            }
+
             return;
         }
         DoMeleeAttackIfReady();
@@ -662,17 +1017,19 @@ struct npc_enraged_foulwealdAI : public ScriptedAI
     {
         if (pSpell->Id == SPELL_DESTROY_KARANG_S_BANNER_2)
         {
-            if (GameObject* pGo = m_creature->FindNearestGameObject(GO_MOUND, 3))
+            if (GameObject* pGo{ m_creature->FindNearestGameObject(GO_MOUND, 3) })
             {
-                if (go_foulweald_totem_moundAI* pMoundAI = dynamic_cast<go_foulweald_totem_moundAI*>(pGo->AI()))
+                if (go_foulweald_totem_moundAI* pMoundAI{ dynamic_cast<go_foulweald_totem_moundAI*>(pGo->AI()) })
+                {
                     pMoundAI->EventEnded();
+                }
             }
         }
     }
 
-    void SetMoundGuid(uint64 moundGuid)
+    void SetMoundGuid(ObjectGuid GUIDMound)
     {
-        guidMound = moundGuid;
+        m_GUIDMound = GUIDMound;
     }
 };
 

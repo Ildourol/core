@@ -70,8 +70,8 @@ struct npc_miranAI: public npc_escortAI
         {
             case 19:
                 DoScriptText(SAY_MIRAN_1, m_creature);
-                m_creature->SummonCreature(NPC_DARK_IRON_RAIDER, m_afAmbushSpawn[0].x, m_afAmbushSpawn[0].y, m_afAmbushSpawn[0].z, m_afAmbushSpawn[0].o, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
-                m_creature->SummonCreature(NPC_DARK_IRON_RAIDER, m_afAmbushSpawn[1].x, m_afAmbushSpawn[1].y, m_afAmbushSpawn[1].z, m_afAmbushSpawn[1].o, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 25000);
+                m_creature->SummonCreature(NPC_DARK_IRON_RAIDER, m_afAmbushSpawn[0].x, m_afAmbushSpawn[0].y, m_afAmbushSpawn[0].z, m_afAmbushSpawn[0].o, TEMPSUMMON_TIMED_DESPAWN, 180 * IN_MILLISECONDS);
+                m_creature->SummonCreature(NPC_DARK_IRON_RAIDER, m_afAmbushSpawn[1].x, m_afAmbushSpawn[1].y, m_afAmbushSpawn[1].z, m_afAmbushSpawn[1].o, TEMPSUMMON_TIMED_DESPAWN, 180 * IN_MILLISECONDS);
                 break;
             case 23:
                 DoScriptText(SAY_MIRAN_3, m_creature);

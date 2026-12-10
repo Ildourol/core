@@ -1,14 +1,5 @@
-﻿/*
- *
- */
-
-#include "scriptPCH.h"
-#include "Group.h"
+﻿#include "scriptPCH.h"
 #include "quest_stormwind_rendezvous.h"
-
-/*
- *
- */
 
 npc_reginald_windsorAI::npc_reginald_windsorAI(Creature* pCreature) : ScriptedAI(pCreature)
 {
@@ -36,6 +27,7 @@ void npc_reginald_windsorAI::ResetCreature()
     Tick = 0;
     playerGUID = 0;
     GreetPlayer = false;
+    unmountReginald = false;
     QuestAccepted = false;
     BeginQuest = false;
     Begin = true;
@@ -49,10 +41,10 @@ void npc_reginald_windsorAI::ResetCreature()
         GuardTimer[i] = 0;
         GuardNeed[i] = false;
     }
-    for (uint64 & guid : GuardsGUIDs)
+    for (uint64& guid : GuardsGUIDs)
         guid = 0;
 
-    for (uint64 & guid : DragsGUIDs)
+    for (uint64& guid : DragsGUIDs)
         guid = 0;
 
     m_creature->EnableMoveInLosEvent();
@@ -182,20 +174,20 @@ uint32 GetRandomGuardText()
 {
     switch (urand(0, 7))
     {
-        case 0:
-            return 8167; // Light be with you, sir.
-        case 1:
-            return 8170; // You are an inspiration to us all, sir.
-        case 2:
-            return 8172; // There walks a hero.
-        case 3:
-            return 8175; // Make way!
-        case 4:
-            return 8177; // We are but dirt beneath your feet, sir.
-        case 5:
-            return 8180; // A moment I shall remember for always.
-        case 6:
-            return 8183; // ...nerves of thorium.
+    case 0:
+        return 8167; // Light be with you, sir.
+    case 1:
+        return 8170; // You are an inspiration to us all, sir.
+    case 2:
+        return 8172; // There walks a hero.
+    case 3:
+        return 8175; // Make way!
+    case 4:
+        return 8177; // We are but dirt beneath your feet, sir.
+    case 5:
+        return 8180; // A moment I shall remember for always.
+    case 6:
+        return 8183; // ...nerves of thorium.
     }
     return 8184; // A living legend...
 }
@@ -267,6 +259,22 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 GuardTimer[i] -= uiDiff;
         }
     }
+
+    if (unmountReginald)
+    {
+        if (Timer <= uiDiff) {
+            unmountReginald = false;
+            if (Creature* pMercutio = m_creature->FindNearestCreature(NPC_MERCUTIO, 10.0f))
+            {
+                DoScriptText(SAY_WINDSOR1, m_creature);
+                pMercutio->GetMotionMaster()->MovePoint(MERCUTIO_END_POINT, -9148.395508f, 371.322174f, 90.543655f);
+            }
+            GreetPlayer = true;
+            Timer = 5000;
+        } else
+            Timer -= uiDiff;
+    }
+
     if (Begin)
     {
         if (m_creature->GetDistance2d(WindsorWaypoints[0].x, WindsorWaypoints[0].y) < 2.0f)
@@ -281,47 +289,10 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                     pRowe->HandleEmote(EMOTE_ONESHOT_SALUTE);
 
                 Timer = 2000;
-                SummonHorse = true;
             }
             else
                 Timer -= uiDiff;
         }
-    }
-
-    if (SummonHorse)
-    {
-        if (Timer <= uiDiff)
-        {
-            SummonHorse = false;
-            m_creature->Unmount();
-            DoCast(m_creature, SPELL_WINDSOR_DISMISS_HORSE, true);
-            if (Creature* pMercutio = m_creature->FindNearestCreature(NPC_MERCUTIO, 10.0f))
-            {
-                pMercutio->SetWalk(false);
-                m_creature->SetFacingToObject(pMercutio);
-            }
-            ShooHorse = true;
-            Timer = 2000;
-        }
-        else
-            Timer -= uiDiff;
-    }
-
-    if (ShooHorse)
-    {
-        if (Timer <= uiDiff)
-        {
-            ShooHorse = false;
-            if (Creature* pMercutio = m_creature->FindNearestCreature(NPC_MERCUTIO, 10.0f))
-            {
-                DoScriptText(SAY_WINDSOR1, m_creature);
-                pMercutio->GetMotionMaster()->MovePoint(0, -9148.395508f, 371.322174f, 90.543655f);
-            }
-            GreetPlayer = true;
-            Timer = 5000;
-        }
-        else
-            Timer -= uiDiff;
     }
 
     if (!BeginQuest)
@@ -543,7 +514,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
             {
                 Anduin->SetWalk(false);
                 Anduin->GetMotionMaster()->MovePoint(0, WindsorEventMove[14].x, WindsorEventMove[14].y,
-                                                     WindsorEventMove[14].z);
+                    WindsorEventMove[14].z);
             }
             Timer = 5000;
             break;
@@ -613,7 +584,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
             {
                 Bolvar->SetWalk(false);
                 Bolvar->GetMotionMaster()->MovePoint(0, WindsorEventMove[15].x, WindsorEventMove[15].y, WindsorEventMove[15].z,
-                        MOVE_NONE, 0, 5.740616f);
+                    MOVE_NONE, 0, 5.740616f);
                 X = Bolvar->GetPositionX() - WindsorEventMove[15].x;
                 Y = Bolvar->GetPositionY() - WindsorEventMove[15].y;
                 Timer = 1000 + sqrt((X * X) + (Y * Y)) / (m_creature->GetSpeed(MOVE_WALK) * 0.001f);
@@ -698,8 +669,6 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
             if (Creature* Onyxia = m_creature->FindNearestCreature(NPC_LADY_ONYXIA, 150.0f))
             {
                 Onyxia->ForcedDespawn();
-                Onyxia->SetRespawnDelay(30 * MINUTE);
-                Onyxia->SetRespawnTime(30 * MINUTE);
                 Onyxia->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER | UNIT_NPC_FLAG_GOSSIP);
             }
             Timer = 15000;
@@ -708,13 +677,6 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
             if (Creature* Bolvar = m_creature->FindNearestCreature(NPC_BOLVAR_FORDRAGON, 150.0f))
                 DoScriptText(SAY_BOVLAR4, Bolvar, Bolvar);
         case 75:
-            if (Creature* Onyxia = m_creature->FindNearestCreature(NPC_LADY_ONYXIA, 150.0f))
-            {
-                Onyxia->ForcedDespawn();
-                Onyxia->SetRespawnDelay(30 * MINUTE);
-                Onyxia->SetRespawnTime(30 * MINUTE);
-                Onyxia->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER | UNIT_NPC_FLAG_GOSSIP);
-            }
             Tick = 100; // come back when combat is done
             PhaseFinale = true;
             break;
@@ -759,7 +721,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
         {
             int Var = Tick - 25;
             m_creature->GetMotionMaster()->MovePoint(0, WindsorWaypoints[Var].x, WindsorWaypoints[Var].y, WindsorWaypoints[Var].z,
-                                                     MOVE_NONE, 0.0f, WindsorWaypoints[Var].o);
+                MOVE_NONE, 0.0f, WindsorWaypoints[Var].o);
             X = m_creature->GetPositionX() - WindsorWaypoints[Var].x;
             Y = m_creature->GetPositionY() - WindsorWaypoints[Var].y;
             Timer = 1000 + sqrt(X * X + Y * Y) / (m_creature->GetSpeed(MOVE_WALK) * 0.001f);
@@ -768,7 +730,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
         {
             int Var = Tick - 26;
             m_creature->GetMotionMaster()->MovePoint(0, WindsorWaypoints[Var].x, WindsorWaypoints[Var].y, WindsorWaypoints[Var].z,
-                                                     MOVE_NONE, 0.0f, WindsorWaypoints[Var].o);
+                MOVE_NONE, 0.0f, WindsorWaypoints[Var].o);
             X = m_creature->GetPositionX() - WindsorWaypoints[Var].x;
             Y = m_creature->GetPositionY() - WindsorWaypoints[Var].y;
             Timer = 1000 + sqrt(X * X + Y * Y) / (m_creature->GetSpeed(MOVE_WALK) * 0.001f);
@@ -796,6 +758,28 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
     }
     else
         Timer -= uiDiff;
+}
+
+void npc_reginald_windsorAI::MovementInform(uint32 uiType, uint32 uiPointId)
+{
+    if (uiType != POINT_MOTION_TYPE)
+        return;
+
+    if (uiPointId == REGINALD_WINDSOR_END_POINT)
+    {
+        m_creature->Unmount();
+        DoCast(m_creature, SPELL_WINDSOR_DISMISS_HORSE, true);
+
+        if (Creature* pMercutio = m_creature->FindNearestCreature(NPC_MERCUTIO, 10.0f))
+        {
+            pMercutio->SetWalk(false);
+            m_creature->SetFacingToObject(pMercutio);
+        }
+
+        unmountReginald = true;
+        Timer = 2000;
+        return;
+    }
 }
 
 bool QuestAccept_npc_reginald_windsor(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
@@ -919,7 +903,7 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
                     WindsorSummon.x,
                     WindsorSummon.y,
                     WindsorSummon.z,
-                    WindsorSummon.o, TEMPSUMMON_MANUAL_DESPAWN, 90 * MINUTE * IN_MILLISECONDS, true))
+                    WindsorSummon.o, TEMPSUMMON_MANUAL_DESPAWN, 1.5 * HOUR * IN_MILLISECONDS, true))
                 {
                     auto pWindsorAI = static_cast<npc_reginald_windsorAI*>(pWindsor->AI());
 
@@ -935,7 +919,7 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
                     pWindsor->Mount(MOUNT_WINDSOR);
                     pWindsor->SetWalk(false);
                     pWindsor->SetSpeedRate(MOVE_RUN, 1.0f);
-                    pWindsor->GetMotionMaster()->MovePoint(0, WindsorWaypoints[0].x, WindsorWaypoints[0].y, WindsorWaypoints[0].z, MOVE_PATHFINDING);
+                    pWindsor->GetMotionMaster()->MovePoint(REGINALD_WINDSOR_END_POINT, WindsorWaypoints[0].x, WindsorWaypoints[0].y, WindsorWaypoints[0].z, MOVE_PATHFINDING);
                     pWindsor->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
                 }
                 ++m_uiStep;
@@ -1013,51 +997,33 @@ static time_t globalWindsorLastSpawnTime = time_t(0);
 
 bool AreaTrigger_at_stormwind_gates(Player* pPlayer, AreaTriggerEntry const* /*pAt*/)
 {
-    // Before patch 1.12, Windsor was spawned from the AreaTrigger at the Stormwind gates.
-    // Squire Rowe was added in patch 1.12, confirmed by both Allakhazam and Thottbot comments.
-    // His creature Id is also in the 1.12 range, and his display Id doesn't exist in prior clients.
-    if (sWorld.GetWowPatch() >= WOW_PATCH_112 && sWorld.getConfig(CONFIG_BOOL_ACCURATE_PVE_EVENTS))
         return false;
+}
 
-    // If player is dead, GM mode is ON, quest complete or no quest.
-    if (!pPlayer || !pPlayer->IsAlive() || pPlayer->IsGameMaster() ||
-        !(pPlayer->IsCurrentQuest(QUEST_STORMWIND_RENDEZVOUS) || (pPlayer->GetQuestRewardStatus(QUEST_STORMWIND_RENDEZVOUS) && !pPlayer->GetQuestRewardStatus(QUEST_THE_GREAT_MASQUERADE) && !pPlayer->IsCurrentQuest(QUEST_THE_GREAT_MASQUERADE))))
-        return false;
+/*
+* Mercutio
+*/
 
-    // Cooldown before Windsor can be spawned again.
-    if (globalWindsorLastSpawnTime + 15 * MINUTE > sWorld.GetGameTime())
-        return false;
+npc_mercutioAI::npc_mercutioAI(Creature* pCreature) : ScriptedAI(pCreature)
+{
+    npc_mercutioAI::Reset();
+}
 
-    // Check if Windsor is already spawned.
-    if (GetClosestCreatureWithEntry(pPlayer, NPC_REGINALD_WINDSOR, 200.0f))
-        return false;
+void npc_mercutioAI::MovementInform(uint32 uiType, uint32 uiPointId)
+{
+    if (uiType != POINT_MOTION_TYPE)
+        return;
 
-    if (Creature* pWindsor = pPlayer->SummonCreature(NPC_REGINALD_WINDSOR,
-        WindsorSummon.x,
-        WindsorSummon.y,
-        WindsorSummon.z,
-        WindsorSummon.o, TEMPSUMMON_MANUAL_DESPAWN, 90 * MINUTE * IN_MILLISECONDS, true))
+    if (uiPointId == MERCUTIO_END_POINT)
     {
-        auto pWindsorAI = static_cast<npc_reginald_windsorAI*>(pWindsor->AI());
-
-        if (pWindsorAI)
-        {
-            pWindsorAI->playerGUID = pPlayer->GetGUID();
-            pWindsorAI->m_squireRoweGuid = ObjectGuid();
-        }
-
-        pWindsor->Mount(MOUNT_WINDSOR);
-        pWindsor->SetWalk(false);
-        pWindsor->SetSpeedRate(MOVE_RUN, 1.0f);
-        pWindsor->GetMotionMaster()->MovePoint(0, WindsorWaypoints[0].x, WindsorWaypoints[0].y, WindsorWaypoints[0].z, MOVE_PATHFINDING);
-        pWindsor->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-
-        globalWindsorLastSpawnTime = sWorld.GetGameTime();
-
-        return true;
+        m_creature->ForcedDespawn();
+        return;
     }
+}
 
-    return false;
+CreatureAI* GetAI_npc_mercutio(Creature* pCreature)
+{
+    return new npc_mercutioAI(pCreature);
 }
 
 void AddSC_quest_stormwind_rendezvous()
@@ -1082,5 +1048,10 @@ void AddSC_quest_stormwind_rendezvous()
     pNewScript = new Script;
     pNewScript->Name = "at_stormwind_gates";
     pNewScript->pAreaTrigger = &AreaTrigger_at_stormwind_gates;
+    pNewScript->RegisterSelf();
+
+    pNewScript = new Script;
+    pNewScript->Name = "npc_mercutio";
+    pNewScript->GetAI = &GetAI_npc_mercutio;
     pNewScript->RegisterSelf();
 }
