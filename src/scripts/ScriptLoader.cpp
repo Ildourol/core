@@ -349,6 +349,10 @@ void AddSC_boss_rares();   // events
 void AddSC_boss_xmas_wolf();   // events
 void AddSC_boss_turtlhu();   // events
 void AddSC_arena_tournament();   // events
+void AddSC_custom_exploration_triggers();   // miscellaneous
+void AddSC_gardening();   // miscellaneous
+void AddSC_jewelcrafting();   // miscellaneous
+void AddSC_random_scripts_2();   // miscellaneous
 
 void AddScripts()
 {
@@ -694,4 +698,8 @@ void AddScripts()
     AddSC_boss_xmas_wolf();
     AddSC_boss_turtlhu();
     AddSC_arena_tournament();
+    AddSC_custom_exploration_triggers();
+    AddSC_gardening();
+    AddSC_jewelcrafting();
+    AddSC_random_scripts_2();
 }

@@ -1636,6 +1636,8 @@ void BattleGroundAV::Reset()
     m_activeEvents[BG_AV_EXPLOSIVES_EXPERT_H] = 0;
     m_activeEvents[BG_AV_LIEUTENANT_A]        = 0;
     m_activeEvents[BG_AV_LIEUTENANT_H]        = 0;
+    m_activeEvents[BG_AV_RYSONS_BEACON_H]     = 0;
+    m_activeEvents[BG_AV_RYSONS_BEACON_A]     = 0;
 
     // ghost gates spawned at beginning
     m_activeEvents[BG_EVENT_GHOST_GATE] = 0;

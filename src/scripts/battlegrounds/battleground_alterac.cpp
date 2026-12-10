@@ -4891,6 +4891,155 @@ SpellScript* GetScript_AVCreateShredder(SpellEntry const*)
     return new AVCreateShredderScript();
 }
 
+/*######
+## Turtle: Ryson's All Seeing Eye and Ryson's Beacon
+######*/
+
+class go_av_ryson_eyeAI : public GameObjectAI
+{
+public:
+    go_av_ryson_eyeAI(GameObject* gobj) : GameObjectAI(gobj)
+    {
+    }
+
+    bool OnUse(Unit* user) override
+    {
+        GameObjectAI::OnUse(user);
+
+        if (me->GetGUIDLow() == 407741)
+            DoOrSimulateScriptTextForMap(9034, 14021, me->GetMap(), nullptr, user);
+
+        me->DestroyForNearbyPlayers();
+        GameObject* go = me;
+        me->m_Events.AddLambdaEventAtOffset([go]()
+        {
+            go->DeleteLater();
+        }, 1000);
+
+        return false;
+    }
+};
+
+GameObjectAI* GetAI_go_av_ryson_eye(GameObject* gobj)
+{
+    return new go_av_ryson_eyeAI(gobj);
+}
+
+enum
+{
+    GO_RYSONS_BEACON      = 178605,
+    GO_GLOBE_OF_SCRYING_H = 178439,
+    GO_GLOBE_OF_SCRYING_A = 178604,
+    NPC_EAGLE             = 13221,
+};
+
+struct RysonsBeaconTeam
+{
+    uint8 bgEvent;
+    Team plantedIn;                                    // the team whose base got the beacon
+    Team spying;
+    uint32 globe;
+    float eagleX, eagleY, eagleZ, eagleO;
+};
+
+static RysonsBeaconTeam const RysonsBeaconHorde    = { BG_AV_RYSONS_BEACON_H, ALLIANCE, HORDE, GO_GLOBE_OF_SCRYING_H, 633.282f, -67.7342f, 91.4057f, 1.70274f };
+static RysonsBeaconTeam const RysonsBeaconAlliance = { BG_AV_RYSONS_BEACON_A, HORDE, ALLIANCE, GO_GLOBE_OF_SCRYING_A, -1323.61f, -289.991f, 140.6765f, 0.350284f };
+
+static bool PlantRysonsBeacon(Object* source, RysonsBeaconTeam const& team)
+{
+    Player* pPlayer = ToPlayer(source);
+    if (!pPlayer)
+        return true;
+
+    if (pPlayer->FindNearestGameObject(GO_RYSONS_BEACON, 50.0f))
+    {
+        pPlayer->GetSession()->SendNotification("Another beacon is already spawned near you.");
+        return true;
+    }
+
+    BattleGround* pBG = pPlayer->GetBattleGround();
+    if (!pBG)
+    {
+        pPlayer->GetSession()->SendNotification("You are not in a battleground.");
+        return true;
+    }
+
+    if (pBG->IsActiveEvent(team.bgEvent, 1))
+    {
+        pPlayer->GetSession()->SendNotification("Ryson's Eye is already observing this position.");
+        return true;
+    }
+
+    GameObject* pBeacon = pPlayer->SummonGameObject(GO_RYSONS_BEACON, pPlayer->GetPositionX(), pPlayer->GetPositionY(), pPlayer->GetPositionZ(), pPlayer->GetOrientation(), 0, 0, 0, 0, 61000);
+    if (!pBeacon)
+        return true;
+
+    pPlayer->GetSession()->SendNotification("The beacon has been planted. Protect it for 60 seconds.");
+
+    WorldPacket data(SMSG_NOTIFICATION);
+    data << "The enemy has planted Ryson's Beacon in your base!";
+    pBG->SendPacketToTeam(team.plantedIn, &data);
+
+    RysonsBeaconTeam const* pTeam = &team;
+    pBeacon->m_Events.AddLambdaEventAtOffset([pBeacon, pTeam]
+    {
+        if (!pBeacon->isSpawned())
+            return;
+
+        BattleGroundMap* bgMap = dynamic_cast<BattleGroundMap*>(pBeacon->GetMap());
+        BattleGround* bg = bgMap ? bgMap->GetBG() : nullptr;
+        if (!bg)
+            return;
+
+        if (Creature* pEagle = pBeacon->SummonCreature(NPC_EAGLE, pTeam->eagleX, pTeam->eagleY, pTeam->eagleZ, pTeam->eagleO, TEMPSUMMON_MANUAL_DESPAWN, 60000))
+        {
+            pEagle->SetWanderDistance(15.0f);
+            pEagle->GetMotionMaster()->Initialize();
+        }
+
+        pBeacon->SummonGameObject(pTeam->globe, -352.1f, -657.1f, 127.382f, 0.71f, 0, 0, 0, 0, 1440 * MINUTE * IN_MILLISECONDS, false);
+
+        WorldPacket data(SMSG_NOTIFICATION);
+        data << "The eye in the sky has found Ryson's Beacon.\nYou may now spy on the enemy base.";
+        bg->SendPacketToTeam(pTeam->spying, &data);
+
+        bg->SpawnEvent(pTeam->bgEvent, 1, true, true);
+        pBeacon->AddObjectToRemoveList();
+    }, 60000);
+
+    return true; // to always override what could be in DB
+}
+
+bool ProcessEventId_event_rysons_beacon_horde(uint32 /*eventId*/, Object* source, Object* /*target*/, bool /*isStart*/)
+{
+    return PlantRysonsBeacon(source, RysonsBeaconHorde);
+}
+
+bool ProcessEventId_event_rysons_beacon_alliance(uint32 /*eventId*/, Object* source, Object* /*target*/, bool /*isStart*/)
+{
+    return PlantRysonsBeacon(source, RysonsBeaconAlliance);
+}
+
+bool ProcessEventId_event_rysons_beacon_destroyed(uint32 /*eventId*/, Object* source, Object* /*target*/, bool /*isStart*/)
+{
+    Player* pPlayer = ToPlayer(source);
+    if (!pPlayer)
+        return true;
+
+    BattleGround* pBG = pPlayer->GetBattleGround();
+    if (!pBG)
+        return true;
+
+    pPlayer->GetSession()->SendNotification("You have destroyed Ryson's Beacon.");
+
+    if (pPlayer->GetTeam() == HORDE)
+        pBG->SpawnEvent(BG_AV_RYSONS_BEACON_A, 0, true, true);
+    else
+        pBG->SpawnEvent(BG_AV_RYSONS_BEACON_H, 0, true, true);
+
+    return true; // to always override what could be in DB
+}
+
 void AddSC_bg_alterac()
 {
     Script* newscript;
@@ -5005,4 +5154,23 @@ void AddSC_bg_alterac()
     newscript->RegisterSelf();
 
     // TortoiseWoW: spells 21544 and 21565 use spell_alterac_shredder (spell_item.cpp)
+    newscript = new Script;
+    newscript->Name = "go_av_ryson_eye";
+    newscript->GOGetAI = &GetAI_go_av_ryson_eye;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "event_rysons_beacon_horde";
+    newscript->pProcessEventId = &ProcessEventId_event_rysons_beacon_horde;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "event_rysons_beacon_alliance";
+    newscript->pProcessEventId = &ProcessEventId_event_rysons_beacon_alliance;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "event_rysons_beacon_destroyed";
+    newscript->pProcessEventId = &ProcessEventId_event_rysons_beacon_destroyed;
+    newscript->RegisterSelf();
 }

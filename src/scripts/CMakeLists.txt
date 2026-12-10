@@ -380,6 +380,10 @@ set (SCRIPTS_SRCS
     world/boss_snowball.cpp
     world/boss_turtlhu.cpp
     world/event_bloody_coins.cpp
+    world/custom_exploration_triggers.cpp
+    world/feature_gardening.cpp
+    world/jewelcrafting.cpp
+    world/random_scripts_2.cpp
     kalimdor/tanaris/black_morass/black_morass.h
     kalimdor/tanaris/black_morass/black_morass_trash.cpp
     kalimdor/tanaris/black_morass/black_morass_trash.hpp

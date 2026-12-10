@@ -207,6 +207,75 @@ CreatureAI* GetAI_npc_etendard(Creature* pCreature)
     return new npc_etendardAI(pCreature);
 }
 
+// Turtle: a flag carrier standing on their own flag captures it (also when the
+// capture area trigger does not fire)
+enum FlagSpellsWS
+{
+    AT_SILVERWING_FLAG   = 3646,
+    AT_WARSONG_FLAG      = 3647,
+
+    AURA_WARSONG_FLAG    = 23333,
+    AURA_SILVERWING_FLAG = 23335,
+
+    GO_SILVERWING_FLAG   = 179830,
+    GO_WARSONG_FLAG      = 179831,
+};
+
+struct go_wsg_flagAI : public GameObjectAI
+{
+    go_wsg_flagAI(GameObject * pGo) : GameObjectAI(pGo)
+    {
+        m_checkForPlayerTimer = 0;
+    }
+
+    uint32 m_checkForPlayerTimer;
+
+    void UpdateAI(uint32 const diff) override
+    {
+        if (m_checkForPlayerTimer < diff)
+        {
+            Map* pMap = me->FindMap();
+            if (!pMap)
+                return;
+
+            Map::PlayerList const& playerList = pMap->GetPlayers();
+            for (const auto& itr : playerList)
+            {
+                Player* pPlayer = itr.getSource();
+                if (!pPlayer || !pPlayer->IsWithinDistInMap(me, 3.0f))
+                    continue;
+
+                BattleGround* bg = pPlayer->GetBattleGround();
+                if (!bg)
+                    continue;
+
+                switch (me->GetEntry())
+                {
+                    case GO_SILVERWING_FLAG:
+                        if (pPlayer->HasAura(AURA_WARSONG_FLAG))
+                            bg->HandleAreaTrigger(pPlayer, AT_SILVERWING_FLAG);
+                        break;
+                    case GO_WARSONG_FLAG:
+                        if (pPlayer->HasAura(AURA_SILVERWING_FLAG))
+                            bg->HandleAreaTrigger(pPlayer, AT_WARSONG_FLAG);
+                        break;
+                    default:
+                        sLog.outError("WSG flag script assigned to wrong gobject.");
+                        break;
+                }
+            }
+            m_checkForPlayerTimer = 1000;
+        }
+        else
+            m_checkForPlayerTimer -= diff;
+    }
+};
+
+GameObjectAI* GetAIgo_wsg_flag(GameObject* pGo)
+{
+    return new go_wsg_flagAI(pGo);
+}
+
 void AddSC_battleground()
 {
     Script* newscript;
@@ -225,5 +294,10 @@ void AddSC_battleground()
     newscript = new Script;
     newscript->Name = "spell_battleground_banner_trigger";
     newscript->GetSpellScript = &GetScript_BattlegroundBannerTrigger;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_wsg_flag";
+    newscript->GOGetAI = &GetAIgo_wsg_flag;
     newscript->RegisterSelf();
 }
