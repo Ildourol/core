@@ -16,6 +16,7 @@
 
 #include "scriptPCH.h"
 #include "Pet.h"
+#include "CollectionMgr.h"
 
 namespace
 {
@@ -879,16 +880,64 @@ struct spell_turtle_taming_quest_credit : public AuraScript
     }
 };
 
+// Collection items teach their mount, companion or toy spell (CollectionMgr).
+template <CollectionType Type>
+struct spell_turtle_collection : public SpellScript
+{
+    SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
+    {
+        if (Type == COLLECTION_TOY)
+            return SPELL_CAST_OK;
+
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || !spell->m_CastItem)
+            return SPELL_CAST_OK;
+
+        uint32 const spellId = sCollectionMgr.GetSpellId(Type, spell->m_CastItem->GetEntry());
+        if (!spellId || !player->HasSpell(spellId))
+            return SPELL_CAST_OK;
+
+        player->GetSession()->SendNotification(Type == COLLECTION_MOUNT ? "You already know this mount." : "You already know this companion.");
+        return SPELL_FAILED_DONT_REPORT;
+    }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || !spell->m_CastItem)
+            return false;
+
+        uint32 const spellId = sCollectionMgr.GetSpellId(Type, spell->m_CastItem->GetEntry());
+        if (!spellId)
+            return false;
+
+        player->LearnSpell(spellId, false);
+
+        if (Type == COLLECTION_COMPANION)
+        {
+            if (player->HasEarnedTitle(TITLE_CRAZY_CAT_LADY))
+                player->AwardTitle(TITLE_CRAZY_CAT_LADY);
+            if (player->HasEarnedTitle(TITLE_GRAND_FROGUS))
+                player->AwardTitle(TITLE_GRAND_FROGUS);
+        }
+
+        spell->ForceConsumeCastItem();
+        return false;
+    }
+};
+
 } // namespace
 
-// Not yet, they need Turtle systems the core does not have: spell_turtle_toy_collection,
-// spell_turtle_companion_collection and spell_turtle_mount_collection (collections),
+// Not yet, they need Turtle systems the core does not have:
 // spell_item_guild_house_teleport (guild houses), spell_item_skin_change_token (custom
 // skins), spell_item_gm_flight_mode (GM flying) and spell_item_illusion (illusions).
 
 void AddSC_turtle_spell_scripts()
 {
     RegisterSpellScript("spell_mechanical_companion", &GetSpellScript<spell_mechanical_companion>);
+    RegisterSpellScript("spell_turtle_mount_collection", &GetSpellScript<spell_turtle_collection<COLLECTION_MOUNT>>);
+    RegisterSpellScript("spell_turtle_companion_collection", &GetSpellScript<spell_turtle_collection<COLLECTION_COMPANION>>);
+    RegisterSpellScript("spell_turtle_toy_collection", &GetSpellScript<spell_turtle_collection<COLLECTION_TOY>>);
     RegisterSpellScript("spell_item_lunar_lantern", &GetSpellScript<spell_item_lunar_lantern>);
     RegisterSpellScript("spell_item_travelers_boat", &GetSpellScript<spell_item_travelers_boat>);
     RegisterSpellScript("spell_item_travelers_tent", &GetSpellScript<spell_item_travelers_tent>);

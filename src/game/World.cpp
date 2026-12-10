@@ -87,6 +87,7 @@
 #include "TransportMgr.h"
 #include "RealmZone.h"
 #include "CustomMerchantMgr.h"
+#include "CollectionMgr.h"
 #include "IO/Multithreading/CreateThread.h"
 
 #include <chrono>
@@ -1688,6 +1689,7 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Custom Merchants...");
     sCustomMerchantMgr.Load();
+    sCollectionMgr.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Trainers...");
     sObjectMgr.LoadTrainerTemplates();                      // must be after load CreatureTemplate

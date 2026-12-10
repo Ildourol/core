@@ -21,6 +21,7 @@ set (game_SRCS
     AutoBroadCastMgr.cpp
     Camera.cpp
     Conditions.cpp
+    CollectionMgr.cpp
     CustomMerchantMgr.cpp
     CreatureGroups.cpp
     DailyQuestHandler.cpp
@@ -287,6 +288,7 @@ set (game_SRCS
     SharedDefines.h
     SniffFile.h
     SocialMgr.h
+    CollectionMgr.h
     CustomMerchantMgr.h
     TransmogMgr.h
     UnitEvents.h
