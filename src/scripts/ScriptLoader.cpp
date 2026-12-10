@@ -22,6 +22,8 @@ void AddSC_elemental_invasions();
 
 // HT
 void AddSC_instance_dire_maul();
+void AddSC_npc_ecorcefer();
+void AddSC_npc_pusillin();
 void AddSC_boss_immol_thar();
 void AddSC_boss_tendris_warpwood();
 void AddSC_boss_zevrim();
@@ -341,6 +343,8 @@ void AddScripts()
 
     // HT
     AddSC_instance_dire_maul();
+    AddSC_npc_ecorcefer();
+    AddSC_npc_pusillin();
     AddSC_boss_immol_thar();
     AddSC_boss_tendris_warpwood();
     AddSC_boss_zevrim();
