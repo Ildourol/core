@@ -93,11 +93,18 @@ struct boss_broodlordAI : public ScriptedAI
         SetMobsDesactivated(false);
     }
 
-    void MoveInLineOfSight(Unit* who) override
+    void MoveInLineOfSight(Unit* pWho) override
     {
-        if (who->GetTypeId() == TYPEID_PLAYER && m_creature->IsWithinDistInMap(who, 40.0f) && m_creature->IsWithinLOSInMap(who) && !m_creature->IsInCombat()
-                && who->IsInAccessablePlaceFor(m_creature) && !who->HasStealthAura())
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 40.0f)
+            && m_creature->IsWithinLOSInMap(pWho)
+            && !pWho->HasStealthAura()
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+        {
             m_creature->SetInCombatWithZone();
+        }
     }
 
     void SpellHitTarget(Unit* pCaster, SpellEntry const* pSpell) override

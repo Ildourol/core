@@ -54,7 +54,6 @@ struct boss_overlordwyrmthalakAI : public ScriptedAI
     uint32 m_uiKnockawayTimer;
     bool m_bSummoned;
     bool m_bPulledByPet;
-    uint32 m_uiLeashCheckTimer;
 
     void Reset() override
     {
@@ -64,8 +63,6 @@ struct boss_overlordwyrmthalakAI : public ScriptedAI
         m_uiKnockawayTimer = 12000;
         m_bSummoned = false;
         m_bPulledByPet = false;
-
-        m_uiLeashCheckTimer = 5000;
     }
 
     void JustSummoned(Creature* pSummoned) override
@@ -90,28 +87,17 @@ struct boss_overlordwyrmthalakAI : public ScriptedAI
         ScriptedAI::EnterCombat(pUnit);
     }
 
-    void LeashIfOutOfCombatArea(uint32 uiDiff)
-    {
-        if (m_uiLeashCheckTimer < uiDiff)
-            m_uiLeashCheckTimer = 3500;
-        else
-        {
-            m_uiLeashCheckTimer -= uiDiff;
-            return;
-        }
-
-        if (m_bPulledByPet || (m_creature->GetPositionZ() > 100.0f))
-            EnterEvadeMode();
-    } 
-
-    void UpdateAI(uint32 const uiDiff) override
+    void UpdateAI(const uint32 uiDiff) override
     {
         // Return since we have no target
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
 
-        // Prevent players from pulling Wyrmthalak into UBRS
-        LeashIfOutOfCombatArea(uiDiff);
+        if (m_bPulledByPet || ((m_creature->GetPositionZ() < 72.0f) || (m_creature->GetPositionZ() > 100.0f)))
+        {
+            EnterEvadeMode();
+            return;
+        }
 
         // BlastWave
         if (m_uiBlastWaveTimer < uiDiff)

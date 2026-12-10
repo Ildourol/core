@@ -232,10 +232,9 @@ struct boss_anubrekhanAI : public ScriptedAI
         GetCreatureListWithEntryInGrid(scarabs, m_creature, MOB_CORPSE_SCARAB, 300.0f);
         for (auto it = scarabs.begin(); it != scarabs.end();)
         {
-            if (scarabs.size() < 31)
-                break;
-            Creature* pC = *it;
-            static_cast<TemporarySummon*>(pC)->UnSummon();
+            // Turtle despawns all of them (VMaNGOS kept 30).
+            if (Creature* pC = *it)
+                static_cast<TemporarySummon*>(pC)->UnSummon();
             it = scarabs.erase(it);
         }
     }
@@ -323,7 +322,8 @@ struct boss_anubrekhanAI : public ScriptedAI
         if (pWho->GetTypeId() == TYPEID_PLAYER 
             && !m_creature->IsInCombat() 
             && m_creature->IsWithinDistInMap(pWho, 55.0f) 
-            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH))
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             AttackStart(pWho);
         }

@@ -54,7 +54,7 @@ enum
 
 struct SummonDef
 {
-    float m_fX, m_fY, m_fZ, m_fOrient;
+    float m_fX{}, m_fY{}, m_fZ{}, m_fOrient{};
 };
 
 SummonDef m_aSummonPoint[] =
@@ -104,24 +104,25 @@ struct boss_dathrohan_balnazzarAI : public ScriptedAI
 {
     boss_dathrohan_balnazzarAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
-        Reset();
+        boss_dathrohan_balnazzarAI::Reset();
     }
 
-    uint32 m_uiCrusadersHammer_Timer;
-    uint32 m_uiCrusaderStrike_Timer;
-    uint32 m_uiMindBlast_Timer;
-    uint32 m_uiHolyStrike_Timer;
-    uint32 m_uiShadowShock_Timer;
-    uint32 m_uiPsychicScream_Timer;
-    uint32 m_uiDeepSleep_Timer;
-    uint32 m_uiMindControl_Timer;
-    uint32 m_uiTransform_Timer;
-    bool m_bTransformed;
+    uint32 m_uiCrusadersHammer_Timer{};
+    uint32 m_uiCrusaderStrike_Timer{};
+    uint32 m_uiMindBlast_Timer{};
+    uint32 m_uiHolyStrike_Timer{};
+    uint32 m_uiShadowShock_Timer{};
+    uint32 m_uiPsychicScream_Timer{};
+    uint32 m_uiDeepSleep_Timer{};
+    uint32 m_uiMindControl_Timer{};
+    uint32 m_uiTransform_Timer{};
+    bool m_bTransformed{};
+    bool m_bScarletCitadelBossSpawned{};
 
-    uint64 MCPlayerGuid;
-    float MCPlayerAggro;
-    uint64 SleepPlayerGuid;
-    float SleepPlayerAggro;
+    uint64 MCPlayerGuid{};
+    float MCPlayerAggro{};
+    uint64 SleepPlayerGuid{};
+    float SleepPlayerAggro{};
 
     void Reset() override
     {
@@ -135,6 +136,7 @@ struct boss_dathrohan_balnazzarAI : public ScriptedAI
         m_uiMindControl_Timer = 18000;
         m_uiTransform_Timer = 0;
         m_bTransformed = false;
+        m_bScarletCitadelBossSpawned = false;
 
         MCPlayerGuid = 0;
         MCPlayerAggro = 0;
@@ -142,11 +144,12 @@ struct boss_dathrohan_balnazzarAI : public ScriptedAI
         SleepPlayerAggro = 0;
 
         if (m_creature->GetEntry() == NPC_BALNAZZAR)
+        {
             m_creature->UpdateEntry(NPC_DATHROHAN);
-
+        }
     }
 
-    void JustDied(Unit* Victim) override
+    void JustDied(Unit*) override
     {
         DoScriptText(SAY_DATHROHAN_DEATH, m_creature);
         
@@ -157,15 +160,46 @@ struct boss_dathrohan_balnazzarAI : public ScriptedAI
             switch (urand(0, 1))
             {
                 case 0:
+                {
                     m_creature->SummonCreature(NPC_SKEL_BERSERKER,
                                                m_aSummonPoint[i].m_fX, m_aSummonPoint[i].m_fY, m_aSummonPoint[i].m_fZ, m_aSummonPoint[i].m_fOrient,
                                                TEMPSUMMON_DEAD_DESPAWN, HOUR * IN_MILLISECONDS);
                     break;
+                }
                 case 1:
+                {
                     m_creature->SummonCreature(NPC_SKEL_GUARDIAN,
                                                m_aSummonPoint[i].m_fX, m_aSummonPoint[i].m_fY, m_aSummonPoint[i].m_fZ, m_aSummonPoint[i].m_fOrient,
                                                TEMPSUMMON_DEAD_DESPAWN, HOUR * IN_MILLISECONDS);
                     break;
+                }
+            }
+        }
+
+        // Summon SC Attunement Boss
+        if (!m_bScarletCitadelBossSpawned)
+        {
+            Map::PlayerList const& PlayerList{ m_creature->GetMap()->GetPlayers() };
+            if (!PlayerList.isEmpty())
+            {
+                constexpr uint32 QUEST_SEEK_HELP_ELSEWHERE{ 20001 };
+                constexpr uint32 QUEST_TO_WAKE_THE_ASHBRINGER{ 20002 };
+                constexpr uint32 ITEM_ORB_OF_PURE_LIGHT{ 82000 };
+
+                for (const auto& itr : PlayerList)
+                {
+                    if (Player* pPlayer{ itr.getSource() })
+                    {
+                        if ((pPlayer->GetQuestStatus(QUEST_TO_WAKE_THE_ASHBRINGER) == QUEST_STATUS_INCOMPLETE) &&
+                            (pPlayer->GetQuestStatus(QUEST_SEEK_HELP_ELSEWHERE) == QUEST_STATUS_COMPLETE) &&
+                            pPlayer->HasItemCount(ITEM_ORB_OF_PURE_LIGHT))
+                        {
+                            m_creature->SummonCreature(2000092, 3433.235107f, -3049.212402f, 136.506256f, 4.664114f);
+                            m_bScarletCitadelBossSpawned = true;
+                            break;
+                        }
+                    }
+                }
             }
         }
     }

@@ -25,11 +25,11 @@ EndScriptData */
 
 enum
 {
-    SPELL_MENDING_BUFF =        2147,
-    SPELL_KNOCK_BUFF =          21737,
-    SPELL_KNOCK =               23382,
-    SPELL_MANAB_BUFF =          812,
-    SPELL_MANAB =               25779,
+    SPELL_MENDING_BUFF = 2147,
+    SPELL_KNOCK_BUFF = 21737,
+    SPELL_KNOCK = 25778,
+    SPELL_MANAB_BUFF = 812,
+    SPELL_MANAB = 25779,
 
     SPELL_REFLECTAF_BUFF =      13022,
     SPELL_REFLECTSFr_BUFF =     19595,
@@ -112,7 +112,12 @@ struct aqsentinelAI : public ScriptedAI
     void MoveInLineOfSight(Unit* pWho) override
     {
         // Increase aggro radius
-        if (pWho->GetTypeId() == TYPEID_PLAYER && !m_creature->IsInCombat() && m_creature->IsWithinDistInMap(pWho, 45.0f) && m_creature->IsWithinLOSInMap(pWho) && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH))
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 45.0f)
+            && m_creature->IsWithinLOSInMap(pWho)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             AttackStart(pWho);
         }
