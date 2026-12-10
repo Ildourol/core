@@ -191,6 +191,7 @@ void AddSC_wetlands();
 
 //kalimdor
 void AddSC_instance_blackfathom_deeps();             //blackfathom_deeps
+void AddSC_boss_velthelaxx_the_defiler();
 void AddSC_boss_celebras_the_cursed();               //maraudon
 void AddSC_boss_landslide();
 void AddSC_boss_noxxion();
@@ -513,6 +514,7 @@ void AddScripts()
 
     //kalimdor
     AddSC_instance_blackfathom_deeps();                     //blackfathom_deeps
+    AddSC_boss_velthelaxx_the_defiler();
     AddSC_boss_celebras_the_cursed();                       //maraudon
     AddSC_boss_landslide();
     AddSC_boss_noxxion();
