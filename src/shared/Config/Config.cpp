@@ -232,6 +232,16 @@ std::string Config::GetFilename() const
     return m_fileName;
 }
 
+void Config::GetKeys(char const* /*section*/, std::vector<std::string>& keys) const
+{
+    std::shared_lock<nonstd::shared_mutex> guard(m_configLock);
+
+    keys.clear();
+    keys.reserve(m_configMap.size());
+    for (auto const& itr : m_configMap)
+        keys.push_back(itr.first);
+}
+
 bool Config::GetValueHelper(char const* name, std::string &result) const
 {
     std::shared_lock<nonstd::shared_mutex> guard(m_configLock);

@@ -512,6 +512,7 @@ class Map : public GridRefManager<NGridType>
         Pet* GetPet(ObjectGuid const& guid) { return GetObject<Pet>(guid); }
         Creature* GetAnyTypeCreature(ObjectGuid guid);      // normal creature or pet
         GenericTransport* GetTransport(ObjectGuid guid);
+        std::set<GenericTransport*> const& GetTransports() const { return m_transports; } // TortoiseWoW module API
         ElevatorTransport* GetElevatorTransport(ObjectGuid);
         DynamicObject* GetDynamicObject(ObjectGuid guid) { return GetObject<DynamicObject>(guid); }
         Corpse* GetCorpse(ObjectGuid guid);                   // !!! find corpse can be not in world

@@ -390,7 +390,7 @@ class Creature : public Unit
         void EnterCombatWithTarget(Unit* pTarget);
 
         // Smartlog
-        time_t GetCombatTime(bool total) const;
+        time_t GetCombatTime(bool total = false) const;
         void ResetCombatTime(bool combat = false);
         void UpdateCombatState(bool combat)
         {

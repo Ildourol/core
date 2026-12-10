@@ -1046,6 +1046,8 @@ class Unit : public SpellCaster
         float GetMeleeReach() const;
         float GetCombatReach(bool forMeleeRange /*=true*/) const;
         float GetCombatReachToTarget(Unit const* pVictim, bool ability, float flat_mod, bool ignoreLeeway = false) const;
+        // TortoiseWoW module API name for GetCombatReachToTarget
+        float GetCombatReach(Unit const* pVictim, bool ability, float flat_mod) const { return GetCombatReachToTarget(pVictim, ability, flat_mod); }
         void SetMeleeZLimit(float newZLimit) { m_meleeZLimit = newZLimit; }
         float GetMeleeZLimit() const { return m_meleeZLimit; }
         void SetMeleeZReach(float newZReach) { m_meleeZReach = newZReach; }

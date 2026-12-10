@@ -47,6 +47,13 @@ class Config
     std::string GetFilename() const;
     bool GetValueHelper(char const* name, std::string& result) const;
 
+    // TortoiseWoW module API. VMaNGOS config files have no sections: there
+    // is one unnamed root section, and GetKeys lists every key whatever the
+    // section asked for.
+    bool SetSource(char const* file) { return LoadFromFile(file); }
+    void GetRootSections(std::vector<std::string>& sections) const { sections.assign(1, std::string()); }
+    void GetKeys(char const* section, std::vector<std::string>& keys) const;
+
  private:
     friend class MaNGOS::Singleton<Config, Lock>;
 

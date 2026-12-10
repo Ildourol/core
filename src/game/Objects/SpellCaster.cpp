@@ -2663,6 +2663,24 @@ bool SpellCaster::HasSpellCooldown(uint32 spellId) const
     return spellEntry && !IsSpellReady(spellEntry);
 }
 
+bool SpellCaster::HasSpellCategoryCooldown(uint32 category) const
+{
+    return category && m_cooldownMap.FindByCategory(category) != m_cooldownMap.end();
+}
+
+time_t SpellCaster::GetSpellCooldownDelay(uint32 spellId) const
+{
+    auto itr = m_cooldownMap.FindBySpellId(spellId);
+    TimePoint expireTime;
+    if (itr == m_cooldownMap.end() || !itr->second->GetSpellCDExpireTime(expireTime))
+        return 0;
+
+    TimePoint const now = sWorld.GetCurrentClockTime();
+    if (expireTime <= now)
+        return 0;
+    return time_t(std::chrono::duration_cast<std::chrono::seconds>(expireTime - now).count());
+}
+
 void SpellCaster::RemoveSpellCooldown(uint32 spellId, bool updateClient)
 {
     if (SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(spellId))

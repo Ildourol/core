@@ -165,6 +165,11 @@ class Log : public MaNGOS::Singleton<Log, MaNGOS::ClassLevelLockable<Log, std::m
         }
     }
     public:
+        // The log object sLog uses (Singleton<Log>). The base class names
+        // another singleton that is never created; TortoiseWoW module code
+        // calls Log::Instance().
+        static Log& Instance() { return MaNGOS::Singleton<Log>::Instance(); }
+
         void OpenWorldLogFiles();
         void InitSmartlogEntries(std::string const& str);
         void InitSmartlogGuids(std::string const& str);
@@ -178,6 +183,10 @@ class Log : public MaNGOS::Singleton<Log, MaNGOS::ClassLevelLockable<Log, std::m
         void outBasic(char const* format, ...) ATTR_PRINTF(2,3);
         void outInfo(char const* format, ...) ATTR_PRINTF(2,3);
         void outDebug(char const* format, ...) ATTR_PRINTF(2,3);
+        // TortoiseBots: the same for detail and DB errors, and an empty line
+        void outDetail(char const* format, ...) ATTR_PRINTF(2,3);
+        void outErrorDb(char const* format, ...) ATTR_PRINTF(2,3);
+        void outString();
 
         // for player-specific messages
         void Player(WorldSession const* session, LogType logType, LogLevel logLevel, char const* format, ...) ATTR_PRINTF(5, 6);
@@ -240,7 +249,7 @@ class Log : public MaNGOS::Singleton<Log, MaNGOS::ClassLevelLockable<Log, std::m
 
 };
 
-#define sLog MaNGOS::Singleton<Log>::Instance()
+#define sLog MaNGOS::Singleton< ::Log>::Instance()
 
 #define DETAIL_FILTER_LOG(F,...)                        \
     do {                                                \

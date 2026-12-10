@@ -1092,6 +1092,12 @@ class Player final: public Unit
             uint32 count = pItem->GetCount();
             return _CanStoreItem(bag, slot, dest, pItem->GetEntry(), count, bagSlot, pItem, swap, nullptr);
         }
+        // TortoiseWoW module API: the same without the bag slot out value
+        InventoryResult CanStoreItem(uint8 bag, uint8 slot, ItemPosCountVec& dest, Item* pItem, bool swap = false) const
+        {
+            uint8 bagSlot = 0;
+            return CanStoreItem(bag, slot, dest, pItem, bagSlot, swap);
+        }
         InventoryResult CanStoreItems(Item** pItem,int count) const;
         InventoryResult CanEquipNewItem(uint8 slot, uint16& dest, uint32 item, bool swap) const;
         InventoryResult CanEquipItem(uint8 slot, uint16& dest, Item const* pItem, bool swap, bool not_loading = true) const;
@@ -1099,6 +1105,12 @@ class Player final: public Unit
         InventoryResult CanUnequipItems(uint32 item, uint32 count) const;
         InventoryResult CanUnequipItem(uint16 src, bool swap) const;
         InventoryResult CanBankItem(uint8 bag, uint8 slot, ItemPosCountVec& dest, Item const* pItem, bool swap, uint8& bagSlot, bool not_loading = true) const;
+        // TortoiseWoW module API: the same without the bag slot out value
+        InventoryResult CanBankItem(uint8 bag, uint8 slot, ItemPosCountVec& dest, Item const* pItem, bool swap, bool not_loading = true) const
+        {
+            uint8 bagSlot = 0;
+            return CanBankItem(bag, slot, dest, pItem, swap, bagSlot, not_loading);
+        }
         InventoryResult CanUseItem(Item const* pItem, bool not_loading = true) const;
         InventoryResult CanUseItem(ItemPrototype const* pItem, bool not_loading = true) const;
         InventoryResult CanUseAmmo(uint32 item) const;
@@ -2152,6 +2164,8 @@ class Player final: public Unit
         bool ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature const* npc = nullptr, uint32 spellid = 0, bool nocheck = false);
         bool ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid = 0, bool nocheck = false);
         void TaxiStepFinished(bool lastPointReached);
+        // TortoiseWoW module API: the flags FlightPathMovementGenerator::Finalize clears
+        void CleanupFlagsOnTaxiPathFinished();
         void ContinueTaxiFlight();
 
         /*********************************************************/
@@ -2240,6 +2254,7 @@ class Player final: public Unit
         void SendDirectMessage(WorldPacket* data) const;
 
         uint32 GetTotalPlayedTime() const { return m_playedTime[PLAYED_TIME_TOTAL]; }
+        time_t GetLoginTime() const { return m_loginTime; }
         uint32 GetLevelPlayedTime() const { return m_playedTime[PLAYED_TIME_LEVEL]; }
 
         void AddSkippedUpdateTime(uint32 t) { m_skippedUpdateTime += t; }
@@ -2388,7 +2403,11 @@ class Player final: public Unit
         float GetYellRange() const;
         void Say(char const* text, uint32 const language) const;
         void Yell(char const* text, uint32 const language) const;
+        // TortoiseWoW module API
+        void Say(std::string const& text, uint32 const language) const { Say(text.c_str(), language); }
+        void Yell(std::string const& text, uint32 const language) const { Yell(text.c_str(), language); }
         void TextEmote(char const* text) const;
+        void TextEmote(std::string const& text) const { TextEmote(text.c_str()); } // TortoiseWoW module API
         void SendSysMessage(int32 entry) const;
         void SendSysMessage(char const* str) const;
         void PSendSysMessage(int32 entry, ...) const;

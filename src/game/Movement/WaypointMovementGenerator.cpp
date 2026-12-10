@@ -352,17 +352,22 @@ void FlightPathMovementGenerator::Initialize(Player &player)
     Reset(player);
 }
 
-void FlightPathMovementGenerator::Finalize(Player & player)
+void Player::CleanupFlagsOnTaxiPathFinished()
 {
     // Reset fall information to prevent fall dmg at arrive
-    player.SetFallInformation(0);
+    SetFallInformation(0);
 
     // remove flag to prevent send object build movement packets for flight state and crash (movement generator already not at top of stack)
-    player.ClearUnitState(UNIT_STATE_TAXI_FLIGHT);
-    player.RemoveUnitMovementFlag(MOVEFLAG_FLYING);
+    ClearUnitState(UNIT_STATE_TAXI_FLIGHT);
+    RemoveUnitMovementFlag(MOVEFLAG_FLYING);
 
-    player.Unmount();
-    player.RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_REMOVE_CLIENT_CONTROL | UNIT_FLAG_TAXI_FLIGHT);
+    Unmount();
+    RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_REMOVE_CLIENT_CONTROL | UNIT_FLAG_TAXI_FLIGHT);
+}
+
+void FlightPathMovementGenerator::Finalize(Player & player)
+{
+    player.CleanupFlagsOnTaxiPathFinished();
     player.TaxiStepFinished(!MovementInProgress());
 
     if (player.GetTaxi().empty())

@@ -411,7 +411,23 @@ TORTOISE_LOG_COMPAT(outString, LOG_LVL_MINIMAL)
 TORTOISE_LOG_COMPAT(outBasic, LOG_LVL_BASIC)
 TORTOISE_LOG_COMPAT(outInfo, LOG_LVL_DETAIL)
 TORTOISE_LOG_COMPAT(outDebug, LOG_LVL_DEBUG)
+TORTOISE_LOG_COMPAT(outDetail, LOG_LVL_DETAIL)
 #undef TORTOISE_LOG_COMPAT
+
+void Log::outErrorDb(char const* format, ...)
+{
+    char buf[2048];
+    va_list ap;
+    va_start(ap, format);
+    vsnprintf(buf, sizeof(buf), format, ap);
+    va_end(ap);
+    Out(LOG_DBERROR, LOG_LVL_ERROR, "%s", buf);
+}
+
+void Log::outString()
+{
+    Out(LOG_BASIC, LOG_LVL_MINIMAL, "%s", "");
+}
 
 void Log::OutConsole(LogType logType, LogLevel logLevel, std::string const& log) const
 {

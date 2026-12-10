@@ -76,6 +76,12 @@ class ReputationMgr
     public:                                                 // accessors
         FactionStateList const& GetStateList() const { return m_factions; }
 
+        // TortoiseWoW module API
+        bool IsAtWar(FactionEntry const* factionEntry) const
+        {
+            FactionState const* state = factionEntry ? GetState(factionEntry) : nullptr;
+            return state && (state->Flags & FACTION_FLAG_AT_WAR);
+        }
         FactionState const* GetState(FactionEntry const* factionEntry) const
         {
             return factionEntry->reputationListID >= 0 ? GetState(factionEntry->reputationListID) : nullptr;

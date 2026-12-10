@@ -389,6 +389,9 @@ public:
     bool IsSpellReady(SpellEntry const* spellEntry, ItemPrototype const* itemProto = nullptr) const;
     // TortoiseWoW script API: the old per-spell cooldown calls on top of VMaNGOS's cooldowns
     bool HasSpellCooldown(uint32 spellId) const;
+    bool HasSpellCategoryCooldown(uint32 category) const;
+    time_t GetSpellCooldownDelay(uint32 spellId) const; // seconds left
+    bool IsSpellProhibited(SpellEntry const* spellEntry) const { return CheckLockout(spellEntry->GetSpellSchoolMask()); }
     void AddSpellCooldown(uint32 spellId, uint32 itemId, time_t endTime);
     void AddProcCooldown(uint32 spellId, uint32 milliseconds); // the cooldown argument of AuraScript::OnProc
     bool IsSpellOnPermanentCooldown(SpellEntry const* spellEntry) const;

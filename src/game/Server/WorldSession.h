@@ -353,6 +353,8 @@ class WorldSession
         bool Update(PacketFilter& updater);
         void QueuePacket(std::unique_ptr<ClientPacket const> packet);
         void QueueBinaryPacket(std::unique_ptr<WorldPacket> const& binaryPacket);
+        // TortoiseWoW module API: queue a raw client packet (takes ownership)
+        void QueuePacket(WorldPacket* binaryPacket) { QueueBinaryPacket(std::unique_ptr<WorldPacket>(binaryPacket)); }
         bool CanProcessPackets() const; // Returns true iif we can process packets (ie logged in Player, not a bot, etc ...
         void ProcessPackets(PacketFilter& updater);
         bool AllowPacket(uint16 opcode);
