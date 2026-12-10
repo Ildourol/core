@@ -25,7 +25,7 @@ enum
 
     SPELL_MORTALWOUND       =   25646,
     SPELL_SUMMON_SANDTRAP   =   26524,
-    SPELL_ENRAGE            =   26527,
+    SPELL_ENRAGE = 8269,
     SPELL_WIDE_SLASH        =   25814,
     SPELL_TRASH             =   3391,
 
@@ -51,11 +51,11 @@ struct boss_kurinnaxxAI : public ScriptedAI
 
     void Reset() override
     {
-        m_uiMortalWound_Timer = 8000;
-        m_uiSandTrap_Timer = 8000;
+        m_uiMortalWound_Timer = urand(8000, 10000);
+        m_uiSandTrap_Timer = 7000;
         m_uiCleanSandTrap_Timer = 0;
-        m_uiTrash_Timer = 16000;
-        m_uiWideSlash_Timer = 11000;
+        m_uiTrash_Timer = urand(1000, 5000);
+        m_uiWideSlash_Timer = urand(10000, 15000);
         m_bHasEnraged = false;
 
         if (m_pInstance)
@@ -113,7 +113,7 @@ struct boss_kurinnaxxAI : public ScriptedAI
         if (m_uiMortalWound_Timer < uiDiff)
         {
             if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_MORTALWOUND) == CAST_OK)
-                m_uiMortalWound_Timer = 8000;
+                m_uiMortalWound_Timer = urand(8000, 10000);
         }
         else
             m_uiMortalWound_Timer -= uiDiff;
@@ -123,7 +123,7 @@ struct boss_kurinnaxxAI : public ScriptedAI
         {
             if (DoCastSpellIfCan(m_creature, SPELL_SUMMON_SANDTRAP, CF_TRIGGERED) == CAST_OK)
             {
-                m_uiSandTrap_Timer = 8000;
+                m_uiSandTrap_Timer = urand(5100, 7000); // Turtle
                 m_uiCleanSandTrap_Timer = 5000;
             }
         }
@@ -133,8 +133,8 @@ struct boss_kurinnaxxAI : public ScriptedAI
         /* WideSlash */
         if (m_uiWideSlash_Timer < uiDiff)
         {
-            if (DoCastSpellIfCan(m_creature, SPELL_WIDE_SLASH) == CAST_OK)
-                m_uiWideSlash_Timer = 11000;
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_WIDE_SLASH) == CAST_OK)
+                m_uiWideSlash_Timer = urand(12000, 15000);
         }
         else
             m_uiWideSlash_Timer -= uiDiff;
@@ -142,8 +142,8 @@ struct boss_kurinnaxxAI : public ScriptedAI
         /* Trash */
         if (m_uiTrash_Timer < uiDiff)
         {
-            if (DoCastSpellIfCan(m_creature, SPELL_TRASH) == CAST_OK)
-                m_uiTrash_Timer = 16000;
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_TRASH) == CAST_OK)
+                m_uiTrash_Timer = urand(12000, 17000);
         }
         else
             m_uiTrash_Timer -= uiDiff;

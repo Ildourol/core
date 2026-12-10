@@ -171,6 +171,20 @@ struct boss_ayamissAI : public ScriptedAI
         pSummoned->SetInCombatWithZone();
     }
 
+    void MoveInLineOfSight(Unit* pWho) override
+    {
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 40.0f)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+        {
+            AttackStart(pWho);
+        }
+
+        ScriptedAI::MoveInLineOfSight(pWho);
+    }
+
     void UpdateAI(uint32 const uiDiff) override
     {
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
@@ -280,7 +294,7 @@ struct boss_ayamissAI : public ScriptedAI
             if (m_uiPoisonStinger_Timer < uiDiff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_POISONSTINGER) == CAST_OK)
-                    m_uiPoisonStinger_Timer = 3000;
+                    m_uiPoisonStinger_Timer = urand(2000, 3000);
             }
             else
                 m_uiPoisonStinger_Timer -= uiDiff;
@@ -288,7 +302,7 @@ struct boss_ayamissAI : public ScriptedAI
             if (m_uiStingerSpray_Timer < uiDiff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_STINGERSPRAY) == CAST_OK)
-                    m_uiStingerSpray_Timer = urand(10000, 15000);
+                    m_uiStingerSpray_Timer = urand(15000, 20000);
             }
             else
                 m_uiStingerSpray_Timer -= uiDiff;
@@ -299,7 +313,7 @@ struct boss_ayamissAI : public ScriptedAI
             if (m_uiStingerSpray_Timer < uiDiff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_STINGERSPRAY) == CAST_OK)
-                    m_uiStingerSpray_Timer = urand(10000, 15000);
+                    m_uiStingerSpray_Timer = urand(6000, 12000);
             }
             else
                 m_uiStingerSpray_Timer -= uiDiff;
@@ -307,7 +321,7 @@ struct boss_ayamissAI : public ScriptedAI
             if (m_uiLash_Timer < uiDiff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_LASH) == CAST_OK)
-                    m_uiLash_Timer = 10000 + rand() % 10000;
+                    m_uiLash_Timer = urand(8000, 15000);
             }
             else
                 m_uiLash_Timer -= uiDiff;
@@ -315,7 +329,7 @@ struct boss_ayamissAI : public ScriptedAI
             if (m_uiTrash_Timer < uiDiff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_TRASH) == CAST_OK)
-                    m_uiTrash_Timer = 10000 + rand() % 10000;
+                    m_uiTrash_Timer = urand(5000, 7000);
             }
             else
                 m_uiTrash_Timer -= uiDiff;

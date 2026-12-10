@@ -95,8 +95,8 @@ struct mob_anubisath_guardianAI : public ScriptedAI
 
     void JustDied(Unit* pKiller) override
     {
-        if (GameObject *pObsidian = m_creature->SummonGameObject(OBJ_SMALL_OBSIDIAN_CHUNK, m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), 0, 0, 0, 0, 0, -1, false))
-            pObsidian->SetRespawnTime(345600);
+        m_creature->SummonGameObject(OBJ_SMALL_OBSIDIAN_CHUNK, m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), 0, 0, 0, 0, 0, -1, false);
+        m_creature->ForcedDespawn(8000); // 8 Seconds until despawn
     }
 
     void Aggro(Unit* pWho) override
@@ -176,7 +176,7 @@ struct mob_anubisath_guardianAI : public ScriptedAI
 
         if (m_uiSummon_Timer < uiDiff)
         {
-            if (m_uiSummonCount < 4)
+            if (m_uiSummonCount < 4 && m_creature->IsAlive())
             {
                 m_creature->SummonCreature(m_uiNPCSummon,
                                            m_creature->GetPositionX(),
@@ -376,6 +376,68 @@ struct mob_flesh_hunterAI : public ScriptedAI
         }
         else
             m_uiTrash_Timer -= uiDiff;
+
+        DoMeleeAttackIfReady();
+    }
+};
+
+enum
+{
+    SPELL_PURGE = 25756,
+    SPELL_DRAINMANA = 25754,
+};
+
+
+struct ObsidianDestroyerAI : public ScriptedAI
+{
+    explicit ObsidianDestroyerAI(Creature* pCreature) : ScriptedAI(pCreature)
+    {
+        Reset();
+    }
+
+    bool m_bIsInCombat;
+    uint32 m_uiDrainMana_Timer;
+
+    void Reset() override
+    {
+        m_uiDrainMana_Timer = 7000;
+        m_creature->SetPower(POWER_MANA, 0);
+
+        m_bIsInCombat = false;
+    }
+
+    void Aggro(Unit* pWho) override
+    {
+        m_creature->SetInCombatWithZone();
+        if (!m_bIsInCombat)
+        {
+            m_creature->SetPower(POWER_MANA, 0);
+            m_bIsInCombat = true;
+        }
+    }
+
+    void JustDied(Unit* pKiller) override
+    {
+        if (GameObject *pObsidian = m_creature->SummonGameObject(OBJ_SMALL_OBSIDIAN_CHUNK, m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), 0, 0, 0, 0, 0, -1, false))
+            pObsidian->SetRespawnTime(345600);
+    }
+
+    void UpdateAI(const uint32 uiDiff) override
+    {
+        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
+            return;
+
+        if (m_creature->GetPower(POWER_MANA) >= m_creature->GetMaxPower(POWER_MANA) && m_bIsInCombat)
+            DoCast(m_creature, SPELL_PURGE, true);
+
+        //m_uiDrainMana_Timer
+        if (m_uiDrainMana_Timer < uiDiff)
+        {
+            DoCast(m_creature, SPELL_DRAINMANA);
+            m_uiDrainMana_Timer = 7000;
+        }
+        else
+            m_uiDrainMana_Timer -= uiDiff;
 
         DoMeleeAttackIfReady();
     }
@@ -888,7 +950,7 @@ struct SwarmguardNeedlerAI : public ScriptedAI
     {
         m_uiUpdateTarget_Timer = 2000;
         m_uiTuubidGuid = 0;
-        m_uiCleave_Timer = urand(6000, 12000);
+        m_uiCleave_Timer = urand(4000, 16000);;
         m_bisTuubidAlive = true;
     }
 
@@ -931,7 +993,7 @@ struct SwarmguardNeedlerAI : public ScriptedAI
         if (m_uiCleave_Timer < uiDiff)
         {
             if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_CLEAVE) == CAST_OK)
-                m_uiCleave_Timer = 8000;
+                m_uiCleave_Timer = urand(4000, 16000);
         }
         else
             m_uiCleave_Timer -= uiDiff;
@@ -991,6 +1053,11 @@ CreatureAI* GetAI_SilicateFeeder(Creature* pCreature)
 CreatureAI* GetAI_QirajiGladiator(Creature* pCreature)
 {
     return new QirajiGladiatorAI(pCreature);
+}
+
+CreatureAI* GetAI_ObsidianDestroyer(Creature* pCreature)
+{
+    return new ObsidianDestroyerAI(pCreature);
 }
 
 CreatureAI* GetAI_QirajiSwarmguard(Creature* pCreature)
@@ -1084,6 +1151,11 @@ void AddSC_ruins_of_ahnqiraj()
     newscript = new Script;
     newscript->Name = "mob_hive_zara_soldier";
     newscript->GetAI = &GetAI_HiveZaraSoldier;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "mob_obsidian_destroyer"; // Turtle
+    newscript->GetAI = &GetAI_ObsidianDestroyer;
     newscript->RegisterSelf();
 
     newscript = new Script;

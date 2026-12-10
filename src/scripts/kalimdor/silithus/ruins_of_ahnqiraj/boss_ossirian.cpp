@@ -161,6 +161,20 @@ struct boss_ossirianAI : public ScriptedAI
         }
     }
 
+    void MoveInLineOfSight(Unit* pWho) override
+    {
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 45.0f)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
+        {
+            AttackStart(pWho);
+        }
+
+        ScriptedAI::MoveInLineOfSight(pWho);
+    }
+
     void Aggro(Unit* pWho) override
     {
         DoScriptText(SAY_AGGRO, m_creature);
@@ -227,7 +241,7 @@ struct boss_ossirianAI : public ScriptedAI
         if (m_uiCurseOfTongues_Timer < uiDiff)
         {
             if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_CURSE_OF_TONGUES) == CAST_OK)
-                m_uiCurseOfTongues_Timer = 10000 + rand() % 10000;
+                m_uiCurseOfTongues_Timer = urand(20000, 30000);
         }
         else
             m_uiCurseOfTongues_Timer -= uiDiff;
@@ -251,7 +265,7 @@ struct boss_ossirianAI : public ScriptedAI
         if (m_uiWarStomp_Timer < uiDiff)
         {
             if (DoCastSpellIfCan(m_creature, SPELL_WAR_STOMP) == CAST_OK)
-                m_uiWarStomp_Timer = 25000 + (rand() % 10000);
+                m_uiWarStomp_Timer = 30000;
         }
         else
             m_uiWarStomp_Timer -= uiDiff;
@@ -384,7 +398,7 @@ struct ossirian_crystalAI : public GameObjectAI
                                             8000);
 
         if (triggerCrystalPylons)
-            triggerCrystalPylons->CastSpell(ossirian, SpellWeakness[urand(0, 4)], true);
+            triggerCrystalPylons->CastSpell(triggerCrystalPylons, SpellWeakness[urand(0, 4)], true);
 
         return false;
     }
