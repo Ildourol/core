@@ -234,14 +234,19 @@ struct boss_viscidusAI : public ScriptedAI
         ResetViscidusState();
     }
 
-    void MoveInLineOfSight(Unit* who) override
+    void MoveInLineOfSight(Unit* pWho) override
     {
-        if (who->GetTypeId() == TYPEID_PLAYER && !m_creature->GetVictim() && m_creature->IsWithinDistInMap(who, 95.0f, true))
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 95.0f, true)
+            && m_creature->IsWithinLOSInMap(pWho)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
-            AttackStart(who);
+            AttackStart(pWho);
         }
 
-        ScriptedAI::MoveInLineOfSight(who);
+        ScriptedAI::MoveInLineOfSight(pWho);
     }
 
     void Aggro(Unit* /*pWho*/) override
@@ -326,12 +331,15 @@ struct boss_viscidusAI : public ScriptedAI
 
     void SummonedMovementInform(Creature* pSummoned, uint32 uiType, uint32 uiPointId) override
     {
-        if (pSummoned->GetEntry() != NPC_GLOB_OF_VISCIDUS || uiType != POINT_MOTION_TYPE || !uiPointId)
+        if (pSummoned->GetEntry() != NPC_GLOB_OF_VISCIDUS || uiType != POINT_MOTION_TYPE)
+            return;
+
+        if (uiPointId != 1)
             return;
 
         m_lGlobesGuidList.remove(pSummoned->GetObjectGuid());
         pSummoned->CastSpell(m_creature, SPELL_REJOIN_VISCIDUS, true);
-        pSummoned->ForcedDespawn(650);
+        pSummoned->ForcedDespawn(3000);
         ++m_uiGrowCount; // should be done in spell script
 
         if (m_lGlobesGuidList.empty())
@@ -342,7 +350,7 @@ struct boss_viscidusAI : public ScriptedAI
 
     void SpellHit(SpellCaster* pCaster, SpellEntry const* pSpell) override
     {
-        if (pSpell->Id == SPELL_VISCIDUS_EXPLODE)
+        if (pSpell->Id == SPELL_VISCIDUS_EXPLODE && m_uiPhase != PHASE_EXPLODED)
         {
             // suicide if required
             if (m_creature->GetHealthPercent() < 5.0f)

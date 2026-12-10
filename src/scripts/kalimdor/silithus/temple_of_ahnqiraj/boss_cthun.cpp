@@ -285,11 +285,11 @@ static constexpr uint32 SPELL_ROTATE_TRIGGER_CASTTIME   = 3000;
 static constexpr uint32 GREEN_BEAM_PHASE_DURATION       = 45000;
 static constexpr uint32 DARK_GLARE_PHASE_DURATION       = 38000; 
 static constexpr uint32 DARK_GLARE_COOLING_DOWN         = 1000;
-//static constexpr int32  MAX_INITIAL_PULLER_HITS       = 3;     // How many times will c'thun target the initial 
+static constexpr int32  MAX_INITIAL_PULLER_HITS         = 3;     // How many times will c'thun target the initial 
                                                                  // puller with green beam before random target.
 static constexpr int32  P1_GREEN_BEAM_COOLDOWN          = 3000;  // Green beam has a 2 sec cast time. If this number is > 2000, 
                                                                  // the cooldown will be P1_GREEN_BEAM_COOLDOWN - 2000
-static uint32 const P1_CLAW_TENTACLE_RESPAWN_TIMER      = 5000;  // checked against old footage & current fight
+static constexpr uint32 P1_CLAW_TENTACLE_RESPAWN_TIMER  = 8000;  // Turtle (VMaNGOS: 5000, checked against old footage & current fight)
 // =======================================================
 
 // ================= TRANSITION CONSTANTS ================
@@ -345,7 +345,8 @@ static constexpr uint32 TELEPORT_BURIED_DURATION               = 1000; // How lo
 *  A suggested way to make the pull slightly more challenging is tuning DELAYED_COMBAT_DURATION to 
 *  somewhere between 6 and 9 seconds.
 */
-#define USE_POSTFIX_PRENERF_PULL_LOGIC
+// Turtle: the pre-fix pull logic (initial puller hit by the first green beams)
+// #define USE_POSTFIX_PRENERF_PULL_LOGIC
 #ifdef USE_POSTFIX_PRENERF_PULL_LOGIC
 static constexpr uint32 DELAYED_COMBAT_DURATION = 9000;
 #endif

@@ -109,10 +109,6 @@ static constexpr uint32 RESPAWN_BUG_FREQUENCY       = 10000;    // How often do 
 static constexpr float  BUG_SPELL_MAX_DIST          = 20.0f;    // Max distance a bug can be for the twin to choose it
 
 // Vek'nilash constants
-static constexpr uint32 UPPERCUT_MIN_CD             = 14000;
-static constexpr uint32 UPPERCUT_MAX_CD             = 29000;
-static constexpr uint32 UNBALANCING_STRIKE_MIN_CD   = 8000;
-static constexpr uint32 UNBALANCING_STRIKE_MAX_CD   = 18000;
 static constexpr uint32 MUTATE_BUG_MIN_CD           = 10000;
 static constexpr uint32 MUTATE_BUG_MAX_CD           = 15000;
 
@@ -255,14 +251,18 @@ struct boss_twinemperorsAI : public ScriptedAI
         if (!who || m_creature->GetVictim() || m_creature->IsInCombat())
             return;
 
-        if (who->IsTargetableBy(m_creature) && who->IsInAccessablePlaceFor(m_creature) && m_creature->IsHostileTo(who))
+        // Turtle: players only, in line of sight, not feigning death or unattackable
+        if (who->GetTypeId() == TYPEID_PLAYER && who->IsTargetableBy(m_creature) && who->IsInAccessablePlaceFor(m_creature) && m_creature->IsHostileTo(who))
         {
             float attackRadius = m_creature->GetAttackDistance(who);
             if (attackRadius < PULL_RANGE)
                 attackRadius = PULL_RANGE;
 
             // CREATURE_Z_ATTACK_RANGE there are stairs
-            if (m_creature->IsWithinDistInMap(who, attackRadius, true, SizeFactor::None) && m_creature->GetDistanceZ(who) <= 7)
+            if (m_creature->IsWithinDistInMap(who, attackRadius, true, SizeFactor::None) && m_creature->GetDistanceZ(who) <= 7
+                && m_creature->IsWithinLOSInMap(who)
+                && !who->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+                && !who->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
                 AttackStart(who);
         }
     }
@@ -328,22 +328,11 @@ struct boss_twinemperorsAI : public ScriptedAI
                 return;
             }
             m_pInstance->SetData(TYPE_TWINS, IN_PROGRESS);
-        }
-        bool bOpenEntrance = false;
-        std::list<Creature*> lst;
-        GetCreatureListWithEntryInGrid(lst, m_creature, NPC_ANUBISATH_DEFENDER, 800);
-        for (const auto pCreature : lst)
-        {
-            if (pCreature->IsDead()) continue;
-            pCreature->SetActiveObjectState(true);
-            pCreature->SetInCombatWithZone();
-            pCreature->AI()->AttackStart(pWho);
-            bOpenEntrance = true;
-        }
 
-        if (m_pInstance && !bOpenEntrance)
+            // Turtle: the Anubisath Defenders are no longer pulled into the fight
             if (GameObject* pGo = m_pInstance->GetSingleGameObjectFromStorage(GO_TWINS_ENTER_DOOR))
                 m_pInstance->DoResetDoor(pGo->GetGUID());
+        }
 
         m_creature->SetInCombatWithZone();
 
@@ -885,16 +874,12 @@ struct boss_veknilashAI : public boss_twinemperorsAI
         Reset();
     }
 
-    uint32 UpperCut_Timer;
-    uint32 UnbalancingStrike_Timer;
     uint32 Scarabs_Timer;
 
     void Reset() override
     {
         SharedReset();
         bugMutationTimer        = boss_veknilashAI::GetBugSpellCooldown();
-        UpperCut_Timer          = urand(UPPERCUT_MIN_CD, UPPERCUT_MAX_CD);
-        UnbalancingStrike_Timer = urand(UNBALANCING_STRIKE_MIN_CD, UNBALANCING_STRIKE_MAX_CD);
 
         //Added. Can be removed if its included in DB.
         m_creature->ApplySpellImmune(0, IMMUNITY_DAMAGE, SPELL_SCHOOL_MASK_SPELL, true);
@@ -968,31 +953,8 @@ struct boss_veknilashAI : public boss_twinemperorsAI
         if(!m_creature->HasAura(SPELL_DOUBLE_ATTACK))
             m_creature->CastSpell(m_creature, SPELL_DOUBLE_ATTACK, true);
 
-        //UnbalancingStrike_Timer
-        if (UnbalancingStrike_Timer < diff)
-        {
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_UNBALANCING_STRIKE) == CAST_OK)
-            {
-                UnbalancingStrike_Timer = urand(UNBALANCING_STRIKE_MIN_CD, UNBALANCING_STRIKE_MAX_CD);
-            }
-        }
-        else {
-            UnbalancingStrike_Timer -= diff;
-        }
-
-        if (UpperCut_Timer < diff) {
-            if (Unit* randomMelee = GetPlayerInMeleeRange())
-            {
-                if (DoCastSpellIfCan(randomMelee, SPELL_UPPERCUT) == CAST_OK)
-                {
-                    UpperCut_Timer = urand(UPPERCUT_MIN_CD, UPPERCUT_MAX_CD);
-                }
-            }
-        }
-        else
-        {
-            UpperCut_Timer -= diff;
-        }
+        if (!m_CreatureSpells.empty())
+            UpdateSpellsList(diff);
 
         DoMeleeAttackIfReady();
     }

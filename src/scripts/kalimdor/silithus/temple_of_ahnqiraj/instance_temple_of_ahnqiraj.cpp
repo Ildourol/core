@@ -244,8 +244,6 @@ void instance_temple_of_ahnqiraj::OnCreatureRespawn(Creature* pCreature)
         if (m_auiEncounter[TYPE_HUHURAN] == DONE)
             pCreature->AddObjectToRemoveList();
         break;
-    case NPC_VEKLOR:
-    case NPC_VEKNILASH:
     case NPC_ANUBISATH_DEFENDER:
     case NPC_QIRAJI_SCARAB:
     case NPC_QIRAJI_SCORPION:
@@ -271,6 +269,21 @@ void instance_temple_of_ahnqiraj::OnCreatureRespawn(Creature* pCreature)
             //pCreature->ForcedDespawn(1);
         }
         break;
+    }
+}
+
+void instance_temple_of_ahnqiraj::OnCreatureDeath(Creature* creature)
+{
+    switch (creature->GetEntry())
+    {
+        case NPC_ANUBISATH_DEFENDER:
+        case NPC_ANUBISATH_SENTINEL:
+        case NPC_ANUBISATH_WARDER:
+        case NPC_OBSIDIAN_ERADICATOR:
+        case NPC_OBSIDIAN_NULLIFIER:
+        {
+            creature->SummonGameObject(urand(0, 10) == 1 ? 181069 : 181068, creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ(), 0, 0, 0, 0, 0, -1, false);
+        }break;
     }
 }
 
@@ -810,9 +823,9 @@ struct AI_QirajiMindslayer : public ScriptedAI {
 
     void Reset() override
     {
-        insanityTimer = 10000;
-        mindBlastTimer = 5000;
-        mindFlayTimer = urand(12000, 15000);
+        insanityTimer = urand(5000, 60000);
+        mindBlastTimer = urand(12000, 32000);
+        mindFlayTimer = urand(5000, 20000);
     }
 
     void JustDied(Unit* pWho) override
@@ -852,7 +865,7 @@ struct AI_QirajiMindslayer : public ScriptedAI {
         if (mindFlayTimer < diff) {
             if (Unit* pU = m_creature->SelectAttackingTarget(AttackingTarget::ATTACKING_TARGET_RANDOM, 0, 26044, SELECT_FLAG_PLAYER | SELECT_FLAG_IN_LOS)) {
                 if (DoCastSpellIfCan(pU, 26044) == CAST_OK) {
-                    mindFlayTimer = urand(12000, 15000);
+                    mindFlayTimer = urand(10000, 30000);
                 }
             }
         }
@@ -863,7 +876,7 @@ struct AI_QirajiMindslayer : public ScriptedAI {
         if (mindBlastTimer < diff) {
             if (Unit* pU = m_creature->SelectAttackingTarget(AttackingTarget::ATTACKING_TARGET_TOPAGGRO, 0, 26048, SELECT_FLAG_PLAYER | SELECT_FLAG_IN_LOS)) {
                 if (DoCastSpellIfCan(pU, 26048) == CAST_OK) {
-                    mindBlastTimer = urand(9000, 12000);
+                    mindBlastTimer = urand(17000, 44000);
                 }
             }
         }
@@ -874,7 +887,7 @@ struct AI_QirajiMindslayer : public ScriptedAI {
         if (insanityTimer < diff) {
             if (Unit* pU = m_creature->SelectAttackingTarget(AttackingTarget::ATTACKING_TARGET_RANDOM, 0, 26079, SELECT_FLAG_PLAYER | SELECT_FLAG_IN_LOS)) {
                 if (DoCastSpellIfCan(pU, 26079) == CAST_OK) {
-                    insanityTimer = 10000;
+                    insanityTimer = urand(15000, 60000);
                 }
             }
         }

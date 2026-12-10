@@ -40,7 +40,7 @@ enum
 
     // Sartura
     SPELL_CLEAVE                    = 25174,
-    SPELL_ENRAGE                    = 26527,
+    SPELL_ENRAGE                    = 8269,
     SPELL_ENRAGEHARD                = 27680,
 
     EMOTE_ENRAGE                    = 2384,
@@ -92,8 +92,12 @@ struct boss_sarturaAI : public ScriptedAI
 
     void MoveInLineOfSight(Unit* pWho) override
     {
-        // Sartura has a very large aggro radius
-        if (pWho->GetTypeId() == TYPEID_PLAYER && !m_creature->IsInCombat() && m_creature->IsWithinDistInMap(pWho, 85.0f) && m_creature->IsWithinLOSInMap(pWho) && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH))
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 40.0f)
+            && m_creature->IsWithinLOSInMap(pWho)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             AttackStart(pWho);
         }

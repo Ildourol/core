@@ -25,7 +25,6 @@ enum
 #define FULFILLMENT_RANGE           90.0f
 #define SPELL_TF_HASTE              2313
 #define SPELL_TF_MOD_HEAL           26525
-#define SPELL_TF_IMMUNITY           26526
 #define SPELL_TF_CANCEL             26589
 
 #define SPELL_BLINK_0               4801
@@ -86,9 +85,9 @@ struct boss_skeramAI : public ScriptedAI
 
     void Reset() override
     {
-        ArcaneExplosion_Timer = urand(6000, 8000);
+        ArcaneExplosion_Timer = urand(6000, 12000);
         EarthShock_Timer = 2000;
-        FullFillment_Timer = urand(10000, 15000);
+        FullFillment_Timer = 15000;
         Blink_Timer = urand(15000, 20000);
 
         NextSplitPercent = 75.0f;
@@ -115,14 +114,16 @@ struct boss_skeramAI : public ScriptedAI
             FulfilledPlayer->RemoveAurasDueToSpellByCancel(SPELL_TRUE_FULFILLMENT);
             FulfilledPlayer->RemoveAurasDueToSpellByCancel(SPELL_TF_HASTE);
             FulfilledPlayer->RemoveAurasDueToSpellByCancel(SPELL_TF_MOD_HEAL);
-            FulfilledPlayer->RemoveAurasDueToSpellByCancel(SPELL_TF_IMMUNITY);
         }
     }
 
     void MoveInLineOfSight(Unit* pWho) override
     {
-        // The bug trio have a larger than normal aggro radius
-        if (pWho->GetTypeId() == TYPEID_PLAYER && !m_creature->IsInCombat() && m_creature->IsWithinDistInMap(pWho, 28.0f, true) && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH))
+        if (pWho->GetTypeId() == TYPEID_PLAYER
+            && !m_creature->IsInCombat()
+            && m_creature->IsWithinDistInMap(pWho, 28.0f, true)
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             AttackStart(pWho);
         }
@@ -171,13 +172,8 @@ struct boss_skeramAI : public ScriptedAI
         if (m_pInstance)
             m_pInstance->SetData(TYPE_SKERAM, IN_PROGRESS);
 
-        // Prophet Skeram will only cast Arcane Explosion if a given number of players are in melee range
-        // Initial value was 4+ but it was changed in patch 1.12 to be less dependant on raid
-        // We assume value is number of players / 10 (raid of 40 people in Classic -> value of 4)
-        if (sWorld.GetWowPatch() >= WOW_PATCH_112)
-            m_maxMeleeAllowed = m_pInstance->GetMap()->GetPlayersCountExceptGMs() / 10;
-        else
-            m_maxMeleeAllowed = 4;
+        // For scaling purposes
+        m_maxMeleeAllowed = m_pInstance->GetMap()->GetPlayersCountExceptGMs() > 30 ? 4 : 3;
     }
 
     void JustReachedHome() override
@@ -210,7 +206,7 @@ struct boss_skeramAI : public ScriptedAI
             if (players.size() > m_maxMeleeAllowed)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_ARCANE_EXPLOSION) == CAST_OK)
-                    ArcaneExplosion_Timer = urand(6000, 14000);
+                    ArcaneExplosion_Timer = urand(8000, 18000);
             }
             // Recheck in 1 second
             else
@@ -228,7 +224,7 @@ struct boss_skeramAI : public ScriptedAI
             if (EarthShock_Timer < diff)
             {
                 if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_EARTH_SHOCK) == CAST_OK)
-                    EarthShock_Timer = 2000;
+                    EarthShock_Timer = urand(1000, 2000);
             }
             else
                 EarthShock_Timer -= diff;
@@ -246,9 +242,8 @@ struct boss_skeramAI : public ScriptedAI
 
                     m_creature->CastSpell(target, SPELL_TF_HASTE, true);
                     m_creature->CastSpell(target, SPELL_TF_MOD_HEAL, true);
-                    m_creature->CastSpell(target, SPELL_TF_IMMUNITY, true);
 
-                    FullFillment_Timer = urand(20500, 25000);
+                    FullFillment_Timer = urand(20000, 30000);
                     ControlledPlayerGUID = target->GetObjectGuid();
                 }
             }
@@ -258,7 +253,7 @@ struct boss_skeramAI : public ScriptedAI
         if (Blink_Timer < diff)
         {
             CastBlink(m_creature);
-            Blink_Timer = urand(10000, 18000);
+            Blink_Timer = urand(10000, 30000);
         }
         else
             Blink_Timer -= diff;
@@ -280,8 +275,12 @@ struct boss_skeramAI : public ScriptedAI
         if (m_creature->GetEntry() != skeramImage->GetEntry())
             return;
 
-        if (boss_skeramAI* imageAI = dynamic_cast<boss_skeramAI*>(skeramImage->AI()))
+        if (auto* imageAI = dynamic_cast<boss_skeramAI*>(skeramImage->AI()))
+        {
             imageAI->IsImage = true;
+            // Reset Earthshock timer just in case
+            imageAI->EarthShock_Timer = 2000;
+        }
 
         float healthPct = m_creature->GetHealthPercent();
         float maxHealthPct;

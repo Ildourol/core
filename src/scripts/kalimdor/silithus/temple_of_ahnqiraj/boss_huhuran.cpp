@@ -53,17 +53,16 @@ struct boss_huhuranAI : public ScriptedAI
     uint32 m_uiWyvernTimer;
     uint32 m_uiSpitTimer;
     uint32 m_uiNoxiousPoisonTimer;
-    uint32 m_uiBerserkTimer;
 
     bool m_bBerserk;
 
     void MoveInLineOfSight(Unit* pWho) override
     {
-        
-        if (m_creature->CanAttack(pWho)
+        if (pWho->GetTypeId() == TYPEID_PLAYER
             && !m_creature->IsInCombat()
             && m_creature->IsWithinDistInMap(pWho, 80.0f) 
-            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH))
+            && !pWho->HasAuraType(SPELL_AURA_FEIGN_DEATH)
+            && !pWho->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
         {
             AttackStart(pWho); 
         }
@@ -90,11 +89,10 @@ struct boss_huhuranAI : public ScriptedAI
 
     void Reset() override
     {
-        m_uiFrenzyTimer        = urand(25000, 35000);
+        m_uiFrenzyTimer = urand(10000, 20000);
         m_uiWyvernTimer        = urand(18000, 28000);
         m_uiSpitTimer          = 8000;
         m_uiNoxiousPoisonTimer = urand(10000, 20000);
-        m_uiBerserkTimer       = 5 * MINUTE * IN_MILLISECONDS;
 
         m_bBerserk             = false;
     }
@@ -106,12 +104,12 @@ struct boss_huhuranAI : public ScriptedAI
             return;
 
         //m_uiFrenzyTimer
-        if (m_uiFrenzyTimer < uiDiff && !m_creature->HasAura(SPELL_FRENZY))
+        if (m_uiFrenzyTimer < uiDiff && !m_creature->HasAura(SPELL_FRENZY) && !m_bBerserk)
         {
             if (DoCastSpellIfCan(m_creature, SPELL_FRENZY) == CAST_OK)
             {
                 DoScriptText(EMOTE_GENERIC_FRENZY_KILL, m_creature);
-                m_uiFrenzyTimer = urand(25000, 35000);
+                m_uiFrenzyTimer = urand(10000, 20000);
             }
         }
         else
@@ -149,15 +147,16 @@ struct boss_huhuranAI : public ScriptedAI
         else
             m_uiNoxiousPoisonTimer -= uiDiff;
 
-        if (m_bBerserk)
-            DoCastSpellIfCan(m_creature, SPELL_BERSERK, CF_AURA_NOT_PRESENT);
-        else if (m_creature->GetHealthPercent() < 31.0f || m_uiBerserkTimer < uiDiff)
+        if (m_creature->GetHealthPercent() < 30.0f && !m_bBerserk)
         {
-            DoScriptText(EMOTE_GENERIC_BERSERK, m_creature);
-            m_bBerserk = true;
+            m_creature->RemoveAurasDueToSpell(SPELL_FRENZY);
+
+            if (DoCastSpellIfCan(m_creature, SPELL_BERSERK, CF_AURA_NOT_PRESENT) == CAST_OK)
+            {
+                DoScriptText(EMOTE_GENERIC_BERSERK, m_creature);
+                m_bBerserk = true;
+            }
         }
-        else
-            m_uiBerserkTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
     }
