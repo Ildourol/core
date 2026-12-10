@@ -88,6 +88,9 @@ void AddSC_boss_majordomo();
 void AddSC_boss_ragnaros();
 void AddSC_instance_molten_core();
 void AddSC_molten_core();
+void AddSC_boss_incindis();                          // Turtle
+void AddSC_boss_thane();                             // Turtle
+void AddSC_boss_twin_golems();                       // Turtle
 void AddSC_boss_anubrekhan();                        //naxxramas
 void AddSC_boss_four_horsemen();
 void AddSC_boss_faerlina();
@@ -400,6 +403,9 @@ void AddScripts()
     AddSC_boss_ragnaros();
     AddSC_instance_molten_core();
     AddSC_molten_core();
+    AddSC_boss_incindis();
+    AddSC_boss_thane();
+    AddSC_boss_twin_golems();
     AddSC_boss_anubrekhan();                                //naxxramas
     AddSC_boss_four_horsemen();
     AddSC_boss_faerlina();

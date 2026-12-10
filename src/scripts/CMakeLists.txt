@@ -87,11 +87,14 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/burning_steppes/molten_core/boss_garr.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_gehennas.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_golemagg.cpp
+    eastern_kingdoms/burning_steppes/molten_core/boss_incindis.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_lucifron.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_majordomo_executus.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_ragnaros.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_shazzrah.cpp
     eastern_kingdoms/burning_steppes/molten_core/boss_sulfuron_harbinger.cpp
+    eastern_kingdoms/burning_steppes/molten_core/boss_thane.cpp
+    eastern_kingdoms/burning_steppes/molten_core/boss_twin_golems.cpp
     eastern_kingdoms/burning_steppes/molten_core/instance_molten_core.cpp
     eastern_kingdoms/burning_steppes/molten_core/molten_core.cpp
     eastern_kingdoms/dun_morogh/dun_morogh.cpp
