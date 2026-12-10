@@ -247,6 +247,13 @@ void AddSC_turtle_spell_scripts();
 void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 
+// TortoiseWoW instances and zones (phase 5)
+void AddSC_instance_karazhan_crypt();   // karazhan_crypt
+void AddSC_boss_bonespeaker_narlgom();   // windhorn_canyon
+void AddSC_windhorn_canyon();   // windhorn_canyon
+void AddSC_boss_hailar_the_frigid();   // frostmane_hollow
+void AddSC_instance_crescent_grove();   // crescent_grove
+
 void AddScripts()
 {
     //battlegrounds
@@ -488,4 +495,11 @@ void AddScripts()
     AddSC_turtle_spell_scripts();
     AddSC_warlock_spell_scripts();
     AddSC_warrior_spell_scripts();
+
+    // TortoiseWoW instances and zones (phase 5)
+    AddSC_instance_karazhan_crypt();
+    AddSC_boss_bonespeaker_narlgom();
+    AddSC_windhorn_canyon();
+    AddSC_boss_hailar_the_frigid();
+    AddSC_instance_crescent_grove();
 }

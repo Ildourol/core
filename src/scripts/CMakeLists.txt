@@ -252,6 +252,14 @@ set (SCRIPTS_SRCS
     world/dragons_of_nightmare/boss_taerar.cpp
     world/dragons_of_nightmare/boss_ysondre.cpp
 
+    # TortoiseWoW instances and zones (phase 5)
+    eastern_kingdoms/deadwind_pass/karazhan_crypt/instance_karazhan_crypt.cpp
+    eastern_kingdoms/dun_morogh/frostmane_hollow/boss_hailar_the_frigid.cpp
+    eastern_kingdoms/dun_morogh/frostmane_hollow/frostmane_hollow.h
+    kalimdor/ashenvale/crescent_grove/instance_crescent_grove.cpp
+    kalimdor/thousand_needles/windhorn_canyon/boss_bonespeaker_narlgom.cpp
+    kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.cpp
+    kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.h
 )
 
 if((${CMAKE_VERSION} VERSION_LESS "3.16") OR USE_PCH_OLD)
