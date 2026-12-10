@@ -2597,7 +2597,7 @@ void ScriptMgr::CollectPossibleEventIds(std::set<uint32>& eventIds)
     }
 }
 
-void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride)
+void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride, float rangeOverride)
 {
     if (!pSource)
     {
@@ -2680,10 +2680,10 @@ void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatT
             pSource->MonsterYell(textId, languageId, pTarget);
             break;
         case CHAT_TYPE_TEXT_EMOTE:
-            pSource->MonsterTextEmote(textId, pTarget);
+            pSource->MonsterTextEmote(textId, pTarget, false, rangeOverride);
             break;
         case CHAT_TYPE_BOSS_EMOTE:
-            pSource->MonsterTextEmote(textId, pTarget, true);
+            pSource->MonsterTextEmote(textId, pTarget, true, rangeOverride);
             break;
         case CHAT_TYPE_WHISPER:
             if (pTarget && pTarget->GetTypeId() == TYPEID_PLAYER)

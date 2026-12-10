@@ -85,7 +85,8 @@ extern ScriptMapMap sSpellScripts;
 #define TEXT_SOURCE_CUSTOM_END      TEXT_SOURCE_RANGE*3 + 1
 
 //Generic scripting functions
-void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget = nullptr, int32 chatTypeOverride = -1);
+// TortoiseWoW: rangeOverride (> 0) sets the hearing range of text emotes
+void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget = nullptr, int32 chatTypeOverride = -1, float rangeOverride = 0.0f);
 void DoOrSimulateScriptTextForMap(int32 textId, uint32 creatureId, Map* pMap, Creature* pSource = nullptr, Unit* pTarget = nullptr);
 
 // Returns a target based on the type specified.
