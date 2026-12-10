@@ -512,6 +512,7 @@ enum UnitFlags
     UNIT_FLAG_SERVER_CONTROLLED     = 0x00000001,           // Set only when unit movement is moved by server together with UNIT_FLAG_STUNNED. Only set to units controlled by client. Client function CGUnit_C::IsClientControlled returns false when set for owner.
     UNIT_FLAG_SPAWNING              = 0x00000002,           // Not attackable, set when creature starts to cast spells with SPELL_EFFECT_SPAWN and cast time, removed when spell hits caster.
     UNIT_FLAG_REMOVE_CLIENT_CONTROL = 0x00000004,           // This is a legacy flag used to disable player movement while controlling other units, SMSG_CLIENT_CONTROL replaces this functionality clientside now. Always paired with UNIT_FLAG_TAXI_FLIGHT.
+    UNIT_FLAG_DISABLE_MOVE          = UNIT_FLAG_REMOVE_CLIENT_CONTROL, // TortoiseWoW script API: its name for the same bit
     UNIT_FLAG_PLAYER_CONTROLLED     = 0x00000008,           // Added to players, pets, totems, guardians, companions, charms, any units associated with players.
     UNIT_FLAG_PET_RENAME            = 0x00000010,           // Pet can be renamed by owner. Moved to UNIT_FIELD_BYTES_2,2 in TBC+.
     UNIT_FLAG_PET_ABANDON           = 0x00000020,           // Pet can be abandoned by owner. Moved to UNIT_FIELD_BYTES_2,2 in TBC+.
