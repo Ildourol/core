@@ -253,18 +253,53 @@ set (SCRIPTS_SRCS
     world/dragons_of_nightmare/boss_ysondre.cpp
 
     # TortoiseWoW instances and zones (phase 5)
+    eastern_kingdoms/balor/stormwrought_ruins/boss_chieftain_stormsong.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_dagar_the_glutton.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_deathlord_tidebane.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_duke_balor_iv.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_eldermaw_the_primordial.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_ighalfor.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_lady_drazare.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_librarian_theodorus.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_mycellakos.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_oronok_torn_heart.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/boss_subjugator_halthas_shadecrest.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/instance_stormwrought_ruins.cpp
+    eastern_kingdoms/balor/stormwrought_ruins/stormwrought_ruins.h
     eastern_kingdoms/burning_steppes/hateforge_quarry/boss_bargul_blackhammer.cpp
     eastern_kingdoms/burning_steppes/hateforge_quarry/boss_engineer_figgles.cpp
     eastern_kingdoms/burning_steppes/hateforge_quarry/boss_hargesh_doomcaller.cpp
     eastern_kingdoms/burning_steppes/hateforge_quarry/boss_hatereaver_annhilator.cpp
     eastern_kingdoms/burning_steppes/hateforge_quarry/hateforge_quarry_trash.cpp
     eastern_kingdoms/deadwind_pass/karazhan_crypt/instance_karazhan_crypt.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/boss_blackwald_ii.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/boss_brood_queen_araxxna.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/boss_clawlord_howlfang.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/boss_grizikil.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/boss_moroes.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/instance_lower_karazhan_halls.cpp
+    eastern_kingdoms/deadwind_pass/lower_karazhan_halls/lower_karazhan_halls.h
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_anomalus.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_echo_of_medivh.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_incantagos.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_keeper_gnarlmoon.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_kings_council.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_kruul.cpp
+    eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_sanv_tasdal.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/boss_hailar_the_frigid.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/frostmane_hollow.h
     eastern_kingdoms/gilneas/gilneas_city/boss_celia.cpp
     eastern_kingdoms/gilneas/gilneas_city/boss_lord_mortimer.cpp
     eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.cpp
     eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.h
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_arctiras.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_aszosh_grimflame.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_black_bride.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_damian_the_ripper.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_nazorna.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_thamgrarr.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/boss_volkan_cruelblade.cpp
+    eastern_kingdoms/stormwind_city/stormwind_vaults/instance_stormwind_vaults.cpp
     eastern_kingdoms/wetlands/dragonmaw_retreat/boss_bogpaw_truthsay.cpp
     eastern_kingdoms/wetlands/dragonmaw_retreat/boss_gowlfang.cpp
     eastern_kingdoms/wetlands/dragonmaw_retreat/boss_halgan_redbrand.cpp

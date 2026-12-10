@@ -249,6 +249,39 @@ void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 
 // TortoiseWoW instances and zones (phase 5)
+void AddSC_boss_anomalus();   // upper_karazhan_halls
+void AddSC_boss_echo_of_medivh();   // upper_karazhan_halls
+void AddSC_boss_incantagos();   // upper_karazhan_halls
+void AddSC_boss_keeper_gnarlmoon();   // upper_karazhan_halls
+void AddSC_boss_kings_council();   // upper_karazhan_halls
+void AddSC_boss_kruul();   // upper_karazhan_halls
+void AddSC_boss_sanv_tasdal();   // upper_karazhan_halls
+void AddSC_boss_blackwald_ii();   // lower_karazhan_halls
+void AddSC_boss_brood_queen_araxxna();   // lower_karazhan_halls
+void AddSC_boss_clawlord_howlfang();   // lower_karazhan_halls
+void AddSC_boss_grizikil();   // lower_karazhan_halls
+void AddSC_boss_moroes();   // lower_karazhan_halls
+void AddSC_instance_lower_karazhan_halls();   // lower_karazhan_halls
+void AddSC_boss_major_resonating_crystalAI();   // stormwind_vaults
+void AddSC_boss_aszosh_grimflame();   // stormwind_vaults
+void AddSC_boss_black_bride();   // stormwind_vaults
+void AddSC_boss_damian_the_ripper();   // stormwind_vaults
+void AddSC_boss_nazorna();   // stormwind_vaults
+void AddSC_boss_thamgrarr();   // stormwind_vaults
+void AddSC_boss_volkan_cruelblade();   // stormwind_vaults
+void AddSC_instance_stormwind_vaults();   // stormwind_vaults
+void AddSC_boss_chieftain_stormsong();   // stormwrought_ruins
+void AddSC_boss_dagar_the_glutton();   // stormwrought_ruins
+void AddSC_boss_deathlord_tidebane();   // stormwrought_ruins
+void AddSC_boss_duke_balor_iv();   // stormwrought_ruins
+void AddSC_boss_eldermaw_the_primordial();   // stormwrought_ruins
+void AddSC_boss_ighalfor();   // stormwrought_ruins
+void AddSC_boss_lady_drazare();   // stormwrought_ruins
+void AddSC_boss_librarian_theodorus();   // stormwrought_ruins
+void AddSC_boss_mycellakos();   // stormwrought_ruins
+void AddSC_boss_oronok_torn_heart();   // stormwrought_ruins
+void AddSC_boss_subjugator_halthas_shadecrest();   // stormwrought_ruins
+void AddSC_instance_stormwrought_ruins();   // stormwrought_ruins
 void AddSC_boss_solnius();   // emerald_sanctum
 void AddSC_instance_emerald_sanctum();   // emerald_sanctum
 void AddSC_boss_bargul_blackhammer();   // hateforge_quarry
@@ -515,6 +548,39 @@ void AddScripts()
     AddSC_warrior_spell_scripts();
 
     // TortoiseWoW instances and zones (phase 5)
+    AddSC_boss_anomalus();
+    AddSC_boss_echo_of_medivh();
+    AddSC_boss_incantagos();
+    AddSC_boss_keeper_gnarlmoon();
+    AddSC_boss_kings_council();
+    AddSC_boss_kruul();
+    AddSC_boss_sanv_tasdal();
+    AddSC_boss_blackwald_ii();
+    AddSC_boss_brood_queen_araxxna();
+    AddSC_boss_clawlord_howlfang();
+    AddSC_boss_grizikil();
+    AddSC_boss_moroes();
+    AddSC_instance_lower_karazhan_halls();
+    AddSC_boss_major_resonating_crystalAI();
+    AddSC_boss_aszosh_grimflame();
+    AddSC_boss_black_bride();
+    AddSC_boss_damian_the_ripper();
+    AddSC_boss_nazorna();
+    AddSC_boss_thamgrarr();
+    AddSC_boss_volkan_cruelblade();
+    AddSC_instance_stormwind_vaults();
+    AddSC_boss_chieftain_stormsong();
+    AddSC_boss_dagar_the_glutton();
+    AddSC_boss_deathlord_tidebane();
+    AddSC_boss_duke_balor_iv();
+    AddSC_boss_eldermaw_the_primordial();
+    AddSC_boss_ighalfor();
+    AddSC_boss_lady_drazare();
+    AddSC_boss_librarian_theodorus();
+    AddSC_boss_mycellakos();
+    AddSC_boss_oronok_torn_heart();
+    AddSC_boss_subjugator_halthas_shadecrest();
+    AddSC_instance_stormwrought_ruins();
     AddSC_boss_solnius();
     AddSC_instance_emerald_sanctum();
     AddSC_boss_bargul_blackhammer();
