@@ -38,6 +38,7 @@
 #include "SpellMgr.h"
 #include "PoolManager.h"
 #include "GameEventMgr.h"
+#include "ScriptObjects.h"
 
 // Supported shift-links (client generated and server side)
 // |color|Harea:area_id|h[name]|h|r
@@ -1333,13 +1334,43 @@ ChatCommand * ChatHandler::getCommandTable()
         { nullptr,          0,                  false, nullptr,                                        "", nullptr }
     };
 
+    // Top level commands of the core followed by those of module CommandScripts
+    // (TortoiseWoW's module system). Rebuilt only when scripts were added, so
+    // the DB data below stays applied in between.
+    static std::vector<ChatCommand> scriptCommandTable;
+    static size_t loadedCommandScriptCount = 0;
+    size_t const currentCommandScriptCount = ScriptRegistry<CommandScript>::ScriptPointerList.size();
+
+    if (scriptCommandTable.empty() || loadedCommandScriptCount != currentCommandScriptCount)
+    {
+        loadedCommandScriptCount = currentCommandScriptCount;
+        scriptCommandTable.clear();
+
+        for (uint32 i = 0; commandTable[i].Name != nullptr; ++i)
+            scriptCommandTable.push_back(commandTable[i]);
+
+        ScriptRegistry<CommandScript>::ForEach([&](CommandScript* script)
+        {
+            std::vector<ChatCommand> commands = script->GetCommands();
+
+            for (ChatCommand& command : commands)
+            {
+                if (command.Name)
+                    scriptCommandTable.push_back(command);
+            }
+        });
+
+        scriptCommandTable.push_back({ nullptr, 0, false, nullptr, "", nullptr });
+        m_loadCommandTable = true;
+    }
+
     if (m_loadCommandTable)
     {
         m_loadCommandTable = false;
 
         // check hardcoded part integrity
         //CheckIntegrity(commandTable, nullptr);
-        FillFullCommandsName(commandTable, "");
+        FillFullCommandsName(scriptCommandTable.data(), "");
 
         std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `name`, `security`, `help`, `flags` FROM `command`"));
         if (result)
@@ -1349,13 +1380,13 @@ ChatCommand * ChatHandler::getCommandTable()
                 Field* fields = result->Fetch();
                 std::string name = fields[0].GetCppString();
 
-                SetDataForCommandInTable(commandTable, name.c_str(), fields[1].GetUInt8(), fields[2].GetCppString(), fields[3].GetUInt8());
+                SetDataForCommandInTable(scriptCommandTable.data(), name.c_str(), fields[1].GetUInt8(), fields[2].GetCppString(), fields[3].GetUInt8());
             }
             while (result->NextRow());
         }
     }
 
-    return commandTable;
+    return scriptCommandTable.data();
 }
 
 std::map<uint32 /*Permission Id*/, std::string /*Permission Name*/> ChatHandler::m_rbacPermissionNames;
@@ -1889,6 +1920,23 @@ ChatCommandSearchResult ChatHandler::FindCommand(ChatCommand* table, char const*
  */
 void ChatHandler::ExecuteCommand(char const* text)
 {
+    char const* commandArgs = text;
+    std::string commandName;
+    while (*commandArgs && *commandArgs != ' ')
+        commandName += *commandArgs++;
+
+    while (*commandArgs == ' ')
+        ++commandArgs;
+
+    // A module may take over or refuse a command before the core looks it up.
+    bool handledByScript = ScriptRegistry<AllCommandScript>::ForEachWithReturn([&](AllCommandScript* script)
+    {
+        return !script->CanExecuteCommand(this, commandName.c_str(), commandArgs);
+    });
+
+    if (handledByScript)
+        return;
+
     ChatCommand* command = nullptr;
     ChatCommand* parentCommand = nullptr;
 

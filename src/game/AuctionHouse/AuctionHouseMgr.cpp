@@ -36,6 +36,7 @@
 #include "Mail.h"
 #include "TransactionLog.h"
 #include "Policies/SingletonImp.h"
+#include "ScriptObjects.h"
 
 INSTANTIATE_SINGLETON_1(AuctionHouseMgr);
 
@@ -63,6 +64,10 @@ bool AuctionHouseObject::RemoveAuction(AuctionEntry* entry)
     if (AuctionsMap.erase(entry->Id) > 0)
     {
         sObjectMgr.FreeAuctionID(entry->Id);
+        ScriptRegistry<AuctionHouseScript>::ForEach([&](AuctionHouseScript* script)
+        {
+            script->OnAuctionRemove(this, entry);
+        });
         return true;
     }
     return false;
@@ -74,6 +79,11 @@ void AuctionHouseObject::AddAuction(AuctionEntry* ah)
     AuctionsMap[ah->Id] = ah;
     OrderedAuctionMap.insert(std::pair<uint32, AuctionEntry*>(ah->buyout, ah));
     AccountAuctionMap.insert(std::pair<uint32, AuctionEntry*>(ah->ownerAccount, ah));
+
+    ScriptRegistry<AuctionHouseScript>::ForEach([&](AuctionHouseScript* script)
+    {
+        script->OnAuctionAdd(this, ah);
+    });
 }
 
 AuctionHouseMgr::AuctionHouseMgr()
@@ -654,10 +664,20 @@ void AuctionHouseObject::Update()
         {
             // Either cancel the auction if there was no bidder
             if (entry->bidder == 0)
+            {
+                ScriptRegistry<AuctionHouseScript>::ForEach([&](AuctionHouseScript* script)
+                {
+                    script->OnAuctionExpire(this, entry);
+                });
                 sAuctionMgr.SendAuctionExpiredMail(entry);
+            }
             // Or perform the transaction
             else
             {
+                ScriptRegistry<AuctionHouseScript>::ForEach([&](AuctionHouseScript* script)
+                {
+                    script->OnAuctionSuccessful(this, entry);
+                });
                 PlayerTransactionData data;
                 data.type = "Bid";
                 data.parts[0].lowGuid = entry->owner;

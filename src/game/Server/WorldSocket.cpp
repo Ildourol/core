@@ -43,6 +43,7 @@
 #include "IO/Timer/AsyncSystemTimer.h"
 
 #include <memory>
+#include "ScriptObjects.h"
 
 #if defined( __GNUC__ )
 #pragma pack(1)
@@ -83,6 +84,11 @@ WorldSocket::WorldSocket(IO::Networking::AsyncSocket socket)
 
 WorldSocket::~WorldSocket()
 {
+    ScriptRegistry<ServerScript>::ForEachEnabledHook(SERVERHOOK_ON_SOCKET_CLOSE, [&](ServerScript* script)
+    {
+        script->OnSocketClose(this);
+    });
+
     CloseSocket();
     sLog.Out(LOG_NETWORK, LOG_LVL_BASIC, "[%s] Connection closed", GetRemoteIpString().c_str());
 
@@ -628,6 +634,11 @@ void WorldSocket::HandleResultOfAsyncWrite(IO::NetworkError const& error, std::s
 
 void WorldSocket::Start()
 {
+    ScriptRegistry<ServerScript>::ForEachEnabledHook(SERVERHOOK_ON_SOCKET_OPEN, [&](ServerScript* script)
+    {
+        script->OnSocketOpen(this);
+    });
+
     // Start auto timeout loop
     if (int secs = sConfig.GetIntDefault("Network.TimeoutSecsIfNoAuth", 10))
     {

@@ -27,6 +27,7 @@
 #include "WorldPacket.h"
 #include "Opcodes.h"
 #include "Utilities/Random.h"
+#include "ScriptObjects.h"
 
 Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectIndex eff)
 {
@@ -1056,6 +1057,14 @@ int32 SpellCaster::DealHeal(Unit* pVictim, uint32 addhealth, SpellEntry const* s
     // Script Event HealedBy
     if (pVictim->AI() && pUnit)
         pVictim->AI()->HealedBy(pUnit, addhealth);
+
+    if (pUnit)
+    {
+        ScriptRegistry<UnitScript>::ForEachEnabledHook(UNITHOOK_ON_HEAL, [&](UnitScript* script)
+        {
+            script->OnHeal(pUnit, pVictim, addhealth);
+        });
+    }
 
     int32 gain = pVictim->ModifyHealth(int32(addhealth));
 

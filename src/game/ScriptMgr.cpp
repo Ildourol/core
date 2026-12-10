@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2005-2011 MaNGOS <http://getmangos.com/>
  * Copyright (C) 2009-2011 MaNGOSZero <https://github.com/mangos/zero>
+ * Copyright (C) vMaNGOS contributors <https://github.com/vmangos/core>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +23,7 @@
 #include "Log.h"
 #include "ProgressBar.h"
 #include "ObjectMgr.h"
+#include "ScriptObjects.h"
 #include "WaypointManager.h"
 #include "World.h"
 #include "GossipDef.h"
@@ -50,7 +52,43 @@ ScriptMapMap sSpellScripts;
 
 INSTANTIATE_SINGLETON_1(ScriptMgr);
 
-ScriptMgr::ScriptMgr() : m_scheduledScripts(0)
+namespace
+{
+    template<class TScript>
+    void AddAfterDatabaseLoadScripts()
+    {
+        ScriptRegistry<TScript>::AddAfterDatabaseLoadScripts();
+    }
+
+    void AddScriptObjectRegistriesAfterDatabaseLoad()
+    {
+        AddAfterDatabaseLoadScripts<CreatureScript>();
+        AddAfterDatabaseLoadScripts<GameObjectScript>();
+        AddAfterDatabaseLoadScripts<ItemScript>();
+        AddAfterDatabaseLoadScripts<SpellScriptLoader>();
+        AddAfterDatabaseLoadScripts<AreaTriggerScript>();
+        AddAfterDatabaseLoadScripts<InstanceMapScript>();
+        AddAfterDatabaseLoadScripts<TransportScript>();
+        AddAfterDatabaseLoadScripts<WeatherScript>();
+        AddAfterDatabaseLoadScripts<ConditionScript>();
+        AddAfterDatabaseLoadScripts<GameEventScript>();
+        AddAfterDatabaseLoadScripts<BattlegroundScript>();
+        AddAfterDatabaseLoadScripts<OutdoorPvPScript>();
+    }
+
+    // A script name served by a database-bound script object instead of a Script.
+    bool IsScriptObjectBound(uint32 id)
+    {
+        return ScriptRegistry<CreatureScript>::GetScriptById(id) || ScriptRegistry<GameObjectScript>::GetScriptById(id) ||
+            ScriptRegistry<SpellScriptLoader>::GetScriptById(id) || ScriptRegistry<AreaTriggerScript>::GetScriptById(id) ||
+            ScriptRegistry<InstanceMapScript>::GetScriptById(id) || ScriptRegistry<GameEventScript>::GetScriptById(id);
+    }
+}
+
+ScriptMgr::ScriptMgr()
+    : m_scheduledScripts(0),
+      m_scriptLoaderCallback(nullptr),
+      m_modulesLoaderCallback(nullptr)
 {
 }
 
@@ -1836,7 +1874,20 @@ CreatureAI* ScriptMgr::GetCreatureAI(Creature* pCreature)
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
 
     if (!pTempScript || !pTempScript->GetAI)
-        return nullptr;
+    {
+        if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+            if (CreatureAI* ai = script->GetAI(pCreature))
+                return ai;
+
+        CreatureAI* ai = nullptr;
+        ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+        {
+            ai = script->GetCreatureAI(pCreature);
+            return ai != nullptr;
+        });
+
+        return ai;
+    }
 
     return pTempScript->GetAI(pCreature);
 }
@@ -1846,7 +1897,20 @@ GameObjectAI* ScriptMgr::GetGameObjectAI(GameObject* pGobj)
     Script* pTempScript = m_scripts[pGobj->GetGOInfo()->ScriptId];
 
     if (!pTempScript || !pTempScript->GOGetAI)
-        return nullptr;
+    {
+        if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGobj->GetGOInfo()->ScriptId))
+            if (GameObjectAI* ai = script->GetAI(pGobj))
+                return ai;
+
+        GameObjectAI* ai = nullptr;
+        ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+        {
+            ai = script->GetGameObjectAI(pGobj);
+            return ai != nullptr;
+        });
+
+        return ai;
+    }
 
     return pTempScript->GOGetAI(pGobj);
 }
@@ -1856,7 +1920,12 @@ InstanceData* ScriptMgr::CreateInstanceData(Map* pMap)
     Script* pTempScript = m_scripts[pMap->GetScriptId()];
 
     if (!pTempScript || !pTempScript->GetInstanceData)
+    {
+        if (InstanceMapScript* script = ScriptRegistry<InstanceMapScript>::GetScriptById(pMap->GetScriptId()))
+            return script->GetInstanceData(pMap);
+
         return nullptr;
+    }
 
     return pTempScript->GetInstanceData(pMap);
 }
@@ -1866,7 +1935,12 @@ SpellScript* ScriptMgr::GetSpellScript(SpellEntry const* pSpell)
     Script* pTempScript = m_scripts[pSpell->ScriptId];
 
     if (!pTempScript || !pTempScript->GetSpellScript)
+    {
+        if (SpellScriptLoader* script = ScriptRegistry<SpellScriptLoader>::GetScriptById(pSpell->ScriptId))
+            return script->GetSpellScript();
+
         return nullptr;
+    }
 
     return pTempScript->GetSpellScript(pSpell);
 }
@@ -1876,33 +1950,86 @@ AuraScript* ScriptMgr::GetAuraScript(SpellEntry const* pSpell)
     Script* pTempScript = m_scripts[pSpell->ScriptId];
 
     if (!pTempScript || !pTempScript->GetAuraScript)
+    {
+        if (SpellScriptLoader* script = ScriptRegistry<SpellScriptLoader>::GetScriptById(pSpell->ScriptId))
+            return script->GetAuraScript();
+
         return nullptr;
+    }
 
     return pTempScript->GetAuraScript(pSpell);
+}
+
+bool ScriptMgr::IsBotManaged(Player* who)
+{
+    bool managed = false;
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_IS_MANAGED_BOT,
+        [&](PlayerScript* script) { if (script->IsManagedBot(who)) managed = true; });
+    return managed;
+}
+
+uint8 ScriptMgr::GetBotRoles(Player* who)
+{
+    uint8 roles = 0;
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_GET_BOT_ROLES,
+        [&](PlayerScript* script) { roles = uint8(roles | script->GetBotRoles(who)); });
+    return roles;
+}
+
+bool ScriptMgr::OnAddonMessage(Player* from, std::string const& msg)
+{
+    bool consumed = false;
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_ADDON_MESSAGE,
+        [&](PlayerScript* script) { if (!consumed && script->OnAddonMessage(from, msg)) consumed = true; });
+    return consumed;
 }
 
 bool ScriptMgr::OnGossipHello(Player* pPlayer, Creature* pCreature)
 {
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
 
-    if (!pTempScript || !pTempScript->pGossipHello)
-        return false;
+    if (pTempScript && pTempScript->pGossipHello)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pGossipHello(pPlayer, pCreature))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (script->OnGossipHello(pPlayer, pCreature))
+            return true;
+    }
 
-    return pTempScript->pGossipHello(pPlayer, pCreature);
+    return ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+    {
+        return script->CanCreatureGossipHello(pPlayer, pCreature);
+    });
 }
 
 bool ScriptMgr::OnGossipHello(Player* pPlayer, GameObject* pGameObject)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pGOGossipHello)
-        return false;
+    if (pTempScript && pTempScript->pGOGossipHello)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pGOGossipHello(pPlayer, pGameObject))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (script->OnGossipHello(pPlayer, pGameObject))
+            return true;
+    }
 
-    return pTempScript->pGOGossipHello(pPlayer, pGameObject);
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->CanGameObjectGossipHello(pPlayer, pGameObject);
+    });
 }
 
 bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 sender, uint32 action, char const* code)
@@ -1916,7 +2043,14 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 send
         if (pTempScript && pTempScript->pGossipSelectWithCode)
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return pTempScript->pGossipSelectWithCode(pPlayer, pCreature, sender, action, code);
+            if (pTempScript->pGossipSelectWithCode(pPlayer, pCreature, sender, action, code))
+                return true;
+        }
+
+        if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+        {
+            pPlayer->PlayerTalkClass->ClearMenus();
+            return script->OnGossipSelectCode(pPlayer, pCreature, sender, action, code);
         }
     }
     else
@@ -1924,7 +2058,14 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 send
         if (pTempScript && pTempScript->pGossipSelect)
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return pTempScript->pGossipSelect(pPlayer, pCreature, sender, action);
+            if (pTempScript->pGossipSelect(pPlayer, pCreature, sender, action))
+                return true;
+        }
+
+        if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+        {
+            pPlayer->PlayerTalkClass->ClearMenus();
+            return script->OnGossipSelect(pPlayer, pCreature, sender, action);
         }
     }
 
@@ -1942,7 +2083,14 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
         if (pTempScript && pTempScript->pGOGossipSelectWithCode)
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return pTempScript->pGOGossipSelectWithCode(pPlayer, pGameObject, sender, action, code);
+            if (pTempScript->pGOGossipSelectWithCode(pPlayer, pGameObject, sender, action, code))
+                return true;
+        }
+
+        if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+        {
+            pPlayer->PlayerTalkClass->ClearMenus();
+            return script->OnGossipSelectCode(pPlayer, pGameObject, sender, action, code);
         }
     }
     else
@@ -1950,126 +2098,206 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
         if (pTempScript && pTempScript->pGOGossipSelect)
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return pTempScript->pGOGossipSelect(pPlayer, pGameObject, sender, action);
+            if (pTempScript->pGOGossipSelect(pPlayer, pGameObject, sender, action))
+                return true;
+        }
+
+        if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+        {
+            pPlayer->PlayerTalkClass->ClearMenus();
+            return script->OnGossipSelect(pPlayer, pGameObject, sender, action);
         }
     }
 
-    return false;
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->CanGameObjectGossipSelect(pPlayer, pGameObject, sender, action, code);
+    });
 }
 
 bool ScriptMgr::OnQuestAccept(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
 {
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
 
-    if (!pTempScript || !pTempScript->pQuestAcceptNPC)
-        return false;
+    if (pTempScript && pTempScript->pQuestAcceptNPC)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pQuestAcceptNPC(pPlayer, pCreature, pQuest))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->OnQuestAccept(pPlayer, pCreature, pQuest);
+    }
 
-    return pTempScript->pQuestAcceptNPC(pPlayer, pCreature, pQuest);
+    return false;
 }
 
 bool ScriptMgr::OnQuestAccept(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pGOQuestAccept)
-        return false;
+    if (pTempScript && pTempScript->pGOQuestAccept)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pGOQuestAccept(pPlayer, pGameObject, pQuest))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->OnQuestAccept(pPlayer, pGameObject, pQuest);
+    }
 
-    return pTempScript->pGOQuestAccept(pPlayer, pGameObject, pQuest);
+    return false;
 }
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
 {
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
 
-    if (!pTempScript || !pTempScript->pQuestRewardedNPC)
-        return false;
+    if (pTempScript && pTempScript->pQuestRewardedNPC)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pQuestRewardedNPC(pPlayer, pCreature, pQuest))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->OnQuestReward(pPlayer, pCreature, pQuest, 0);
+    }
 
-    return pTempScript->pQuestRewardedNPC(pPlayer, pCreature, pQuest);
+    return false;
 }
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pQuestRewardedGO)
-        return false;
+    if (pTempScript && pTempScript->pQuestRewardedGO)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pQuestRewardedGO(pPlayer, pGameObject, pQuest))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->OnQuestReward(pPlayer, pGameObject, pQuest, 0);
+    }
 
-    return pTempScript->pQuestRewardedGO(pPlayer, pGameObject, pQuest);
+    return false;
 }
 
 uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, Creature* pCreature)
 {
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
 
-    if (!pTempScript || !pTempScript->pNPCDialogStatus)
-        return DIALOG_STATUS_UNDEFINED;
+    if (pTempScript && pTempScript->pNPCDialogStatus)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return pTempScript->pNPCDialogStatus(pPlayer, pCreature);
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->GetDialogStatus(pPlayer, pCreature);
+    }
 
-    return pTempScript->pNPCDialogStatus(pPlayer, pCreature);
+    return DIALOG_STATUS_UNDEFINED;
 }
 
 uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, GameObject* pGameObject)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pGODialogStatus)
-        return DIALOG_STATUS_UNDEFINED;
+    if (pTempScript && pTempScript->pGODialogStatus)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return pTempScript->pGODialogStatus(pPlayer, pGameObject);
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->GetDialogStatus(pPlayer, pGameObject);
+    }
 
-    return pTempScript->pGODialogStatus(pPlayer, pGameObject);
+    return DIALOG_STATUS_UNDEFINED;
 }
 
 bool ScriptMgr::OnGameObjectOpen(Player* pPlayer, GameObject* pGameObject)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pGOOpen)
-        return false;
+    if (pTempScript && pTempScript->pGOOpen && pTempScript->pGOOpen(pPlayer, pGameObject))
+        return true;
 
-    return pTempScript->pGOOpen(pPlayer, pGameObject);
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+        return script->OnGossipHello(pPlayer, pGameObject);
+
+    return false;
 }
 
 bool ScriptMgr::OnGameObjectUse(Player* pPlayer, GameObject* pGameObject)
 {
     Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
 
-    if (!pTempScript || !pTempScript->pGOHello)
-        return false;
+    if (pTempScript && pTempScript->pGOHello)
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        if (pTempScript->pGOHello(pPlayer, pGameObject))
+            return true;
+    }
 
-    pPlayer->PlayerTalkClass->ClearMenus();
+    if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
+    {
+        pPlayer->PlayerTalkClass->ClearMenus();
+        return script->OnGossipHello(pPlayer, pGameObject);
+    }
 
-    return pTempScript->pGOHello(pPlayer, pGameObject);
+    return false;
 }
 
 bool ScriptMgr::OnAreaTrigger(Player* pPlayer, AreaTriggerEntry const* atEntry)
 {
     Script* pTempScript = m_scripts[atEntry->script_name];
 
-    if (!pTempScript || !pTempScript->pAreaTrigger)
-        return false;
+    if (pTempScript && pTempScript->pAreaTrigger && pTempScript->pAreaTrigger(pPlayer, atEntry))
+        return true;
 
-    return pTempScript->pAreaTrigger(pPlayer, atEntry);
+    if (AreaTriggerScript* script = ScriptRegistry<AreaTriggerScript>::GetScriptById(atEntry->script_name))
+        return script->OnTrigger(pPlayer, atEntry);
+
+    return false;
 }
 
 bool ScriptMgr::OnProcessEvent(uint32 eventId, Object* pSource, Object* pTarget, bool isStart)
 {
     Script* pTempScript = m_scripts[GetEventIdScriptId(eventId)];
 
-    if (!pTempScript || !pTempScript->pProcessEventId)
-        return false;
-
     // isStart may be false, when event is from taxi node events (arrival=false, departure=true)
-    return pTempScript->pProcessEventId(eventId, pSource, pTarget, isStart);
+    if (pTempScript && pTempScript->pProcessEventId)
+        return pTempScript->pProcessEventId(eventId, pSource, pTarget, isStart);
+
+    if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(GetEventIdScriptId(eventId)))
+    {
+        if (isStart)
+            script->OnStart(eventId);
+        else
+            script->OnStop(eventId);
+
+        return true;
+    }
+
+    return false;
 }
 
 bool ScriptMgr::OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectIndex effIndex, Creature* pTarget)
@@ -2137,10 +2365,16 @@ void ScriptMgr::Initialize()
 
     AddScripts();
 
+    // Modules register their script objects here (mangosd sets the loader; tools
+    // linking the game library have none).
+    if (m_modulesLoaderCallback)
+        m_modulesLoaderCallback();
+    AddScriptObjectRegistriesAfterDatabaseLoad();
+
     // Check existance scripts for all registered by core script names
     for (uint32 i = 1; i < GetScriptIdsCount(); ++i)
     {
-        if (!m_scripts[i])
+        if (!m_scripts[i] && !IsScriptObjectBound(i))
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "No script found for script_name '%s'.", GetScriptName(i));
     }
 

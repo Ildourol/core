@@ -118,3 +118,7 @@ sql/migrations/world_db_updates.sql
 revision.h
 migrations_list.h
 Progression.h
+
+# Module checkouts (modules/<name>/, see modules/README.md); the module system itself is tracked.
+/modules/*/
+!/modules/templates/

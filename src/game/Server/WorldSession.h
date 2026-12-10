@@ -752,7 +752,7 @@ class WorldSession
         void HandleQuestPushResult(WorldPackets::Quest::QuestPushResult const& packet);
 
         bool SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType);
-        bool SanitizeChatMessageAndProcessCommand(std::string& msg, uint32 lang, uint32 msgType);
+        bool SanitizeChatMessageAndProcessCommand(std::string& msg, uint32& lang, uint32& msgType);
         static bool IsLanguageAllowedForChatType(uint32 lang, uint32 msgType);
         void SendPlayerNotFoundNotice(std::string const& name);
         void SendWrongFactionNotice();

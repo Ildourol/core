@@ -4,6 +4,8 @@
 #include "WorldPacket.h"
 #include "Opcodes_active.h"
 
+#include <memory>
+
 /**
  * Indicates a packet struct which can be used for multiple opcodes.
  * The actual opcode will be set by `ReadFromWorldPacket`.
@@ -50,6 +52,14 @@ public:
 
     /** Updates the fields of this object instance by a given WorldPacket */
     virtual void ReadFromWorldPacket(WorldPacket& recv_data) = 0;
+
+    // TortoiseWoW's module system: the packet as the client sent it, kept only
+    // while a module hooks ServerScript::CanPacketReceive.
+    void SetRawPacket(std::unique_ptr<WorldPacket const> raw) const { m_rawPacket = std::move(raw); }
+    WorldPacket const* GetRawPacket() const { return m_rawPacket.get(); }
+
+private:
+    mutable std::unique_ptr<WorldPacket const> m_rawPacket;
 };
 
 /** Indicate an empty packet from the client */

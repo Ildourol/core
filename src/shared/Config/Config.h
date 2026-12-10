@@ -23,6 +23,7 @@
 #include "Policies/ThreadingModel.h"
 #include "nonstd/shared_mutex.hpp"
 #include <unordered_map>
+#include <vector>
 
 class Config
 {
@@ -31,6 +32,10 @@ class Config
 
     bool LoadFromFile(std::string const& filename);
     bool Reload();
+
+    // Adds the configs of the modules built in (etc/modules/<name>.conf next to
+    // the main file) to the settings; Reload() reads them again after this.
+    bool LoadModulesConfigs();
 
     bool IsSet(char const* name) const;
 
@@ -46,8 +51,13 @@ class Config
     friend class MaNGOS::Singleton<Config, Lock>;
 
     bool ProcessLine(char const* line);
+    bool ReadFile(std::string const& filename);
+    bool ReadModulesConfigs();
+    std::vector<std::string> GetModuleConfigFiles() const;
+    std::string GetConfigDirectory() const;
 
     std::string m_fileName;
+    bool m_withModuleConfigs = false;
     std::unordered_map<std::string, std::string> m_configMap;
 
     using LockType = nonstd::shared_mutex;

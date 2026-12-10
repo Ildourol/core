@@ -26,6 +26,7 @@
 #include "Opcodes.h"
 #include "UpdateData.h"
 #include "Player.h"
+#include "ScriptObjects.h"
 #include "Chat.h"
 #include "World.h"
 
@@ -53,6 +54,11 @@ void WorldSession::HandleDuelAcceptedOpcode(WorldPackets::Duel::DuelAccepted con
 
     pl->SendDuelCountdown(3000);
     plTarget->SendDuelCountdown(3000);
+
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_DUEL_START, [&](PlayerScript* script)
+    {
+        script->OnDuelStart(plTarget, pl);
+    });
 }
 
 void WorldSession::HandleDuelCancelledOpcode(WorldPackets::Duel::DuelCancelled const& /*packet*/)

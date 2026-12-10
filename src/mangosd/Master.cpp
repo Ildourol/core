@@ -30,6 +30,7 @@
 #include "WorldSocket.h"
 #include "WorldRunnable.h"
 #include "World.h"
+#include "ScriptObjects.h"
 #include "Log.h"
 #include "Timer.h"
 #include "Policies/SingletonImp.h"
@@ -315,6 +316,13 @@ int Master::Run()
         Log::WaitBeforeContinueIfNeed();
         World::StopNow(ERROR_EXIT_CODE);
     }
+    else
+    {
+        ScriptRegistry<ServerScript>::ForEachEnabledHook(SERVERHOOK_ON_NETWORK_START, [](ServerScript* script)
+        {
+            script->OnNetworkStart();
+        });
+    }
 
     world_thread.join(); // <-- This will block until the world stops
 
@@ -330,6 +338,10 @@ int Master::Run()
     LoginDatabase.DirectPExecute("UPDATE realmlist SET realmflags = realmflags | %u WHERE id = '%u'", REALM_FLAG_OFFLINE, realmID);
 
     sWorldSocketMgr.StopWorldNetworking();
+    ScriptRegistry<ServerScript>::ForEachEnabledHook(SERVERHOOK_ON_NETWORK_STOP, [](ServerScript* script)
+    {
+        script->OnNetworkStop();
+    });
 
     if (remoteAccessServer)
     {

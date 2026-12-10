@@ -56,6 +56,7 @@
 #include "world/world_event_wareffort.h"
 #include "CreatureGroups.h"
 #include "Geometry.h"
+#include "ScriptObjects.h"
 
 Map::~Map()
 {
@@ -431,6 +432,12 @@ bool Map::Add(Player* player)
     // Send objects first => Can not take quests at relogin
     SendInitTransports(player);
     SendInitSelf(player);
+
+    ScriptRegistry<AllMapScript>::ForEach([&](AllMapScript* script)
+    {
+        script->OnPlayerEnterAll(this, player);
+    });
+
     // Clear m_visibleGUIDs in case 2 players entered a map at the same time,
     // one could stay invisible from the other until re-zoning.
     // Inspired from the TrinityCore way.
@@ -952,6 +959,11 @@ void Map::DoUpdate(uint32 maxDiff)
 
 void Map::Update(uint32 t_diff)
 {
+    ScriptRegistry<AllMapScript>::ForEach([&](AllMapScript* script)
+    {
+        script->OnMapUpdate(this, t_diff);
+    });
+
     uint32 updateMapTime = WorldTimer::getMSTime();
     m_currentTime = std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now());
     m_dynamicTree.update(t_diff);
@@ -1215,6 +1227,11 @@ void ScriptedEvent::SendEventToAllTargets(uint32 uiData)
 
 void Map::Remove(Player* player, bool remove)
 {
+    ScriptRegistry<AllMapScript>::ForEach([&](AllMapScript* script)
+    {
+        script->OnPlayerLeaveAll(this, player);
+    });
+
     if (m_data)
         m_data->OnPlayerLeave(player);
 

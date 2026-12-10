@@ -37,6 +37,7 @@
 #include "MovementPacketSender.h"
 #include "MoveSpline.h"
 #include "Geometry.h"
+#include "ScriptObjects.h"
 
 void WorldSession::HandleMoveWorldportAckOpcode(NullClientPacket const& /*packet*/)
 {
@@ -215,6 +216,11 @@ void WorldSession::HandleMoveWorldportAck()
     {
         GetPlayer()->SendHeartBeat(true);
     }
+
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_MAP_CHANGED, [&](PlayerScript* script)
+    {
+        script->OnMapChanged(GetPlayer());
+    });
 }
 
 void WorldSession::HandleMoveTeleportAckOpcode(WorldPackets::Movement::MoveTeleportAck const& packet)
@@ -322,6 +328,14 @@ void WorldSession::HandleMovementOpcodes(WorldPackets::Movement::MovementPacket 
         {
             return;
         }
+    }
+
+    if (pPlayerMover)
+    {
+        ScriptRegistry<MovementHandlerScript>::ForEach([&](MovementHandlerScript* script)
+        {
+            script->OnPlayerMove(pPlayerMover);
+        });
     }
 
     // This is required for proper movement extrapolation
@@ -950,6 +964,11 @@ void WorldSession::HandleMoveNotActiveMoverOpcode(WorldPackets::Movement::MoveNo
         {
             return;
         }
+
+        ScriptRegistry<MovementHandlerScript>::ForEach([&](MovementHandlerScript* script)
+        {
+            script->OnPlayerMove(pPlayerMover);
+        });
     }
 
     HandleMoverRelocation(pMover, const_cast<MovementInfo&>(packet.movementInfo));

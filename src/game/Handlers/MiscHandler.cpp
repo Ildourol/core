@@ -1071,7 +1071,9 @@ void WorldSession::HandleTeleportToUnitOpcode(WorldPackets::Misc::TeleportToUnit
         return;
 
     std::string command = ".goname " + packet.playerName;
-    SanitizeChatMessageAndProcessCommand(command, LANG_UNIVERSAL, CHAT_MSG_SYSTEM);
+    uint32 lang = LANG_UNIVERSAL;
+    uint32 msgType = CHAT_MSG_SYSTEM;
+    SanitizeChatMessageAndProcessCommand(command, lang, msgType);
 }
 
 void WorldSession::HandleWorldTeleportOpcode(WorldPackets::Misc::WorldTeleport const& packet)

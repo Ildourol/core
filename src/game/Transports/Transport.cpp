@@ -31,6 +31,7 @@
 #include "GameObjectModel.h"
 #include "ObjectAccessor.h"
 #include "MapManager.h"
+#include "ScriptObjects.h"
 
 #include <G3D/Quat.h>
 
@@ -229,6 +230,14 @@ void GenericTransport::AddPassenger(Unit* passenger, bool adjustCoords)
             passenger->m_movementInfo.t_pos.o = passenger->GetOrientation();
             CalculatePassengerOffset(passenger->m_movementInfo.t_pos.x, passenger->m_movementInfo.t_pos.y, passenger->m_movementInfo.t_pos.z, &passenger->m_movementInfo.t_pos.o);
         }
+
+        if (Player* player = passenger->ToPlayer())
+        {
+            ScriptRegistry<TransportScript>::ForEach([&](TransportScript* script)
+            {
+                script->OnAddPassenger(this, player);
+            });
+        }
     }
 }
 
@@ -255,6 +264,14 @@ void GenericTransport::RemovePassenger(Unit* passenger)
 
     if (erased)
     {
+        if (Player* player = passenger->ToPlayer())
+        {
+            ScriptRegistry<TransportScript>::ForEach([&](TransportScript* script)
+            {
+                script->OnRemovePassenger(this, player);
+            });
+        }
+
         sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Unit %s removed from transport %s.", passenger->GetName(), GetName());
         passenger->SetTransport(nullptr);
         passenger->m_movementInfo.ClearTransportData();
@@ -427,6 +444,12 @@ uint32 GenericTransport::GetTimeSinceCreation()
 void GenericTransport::UpdatePosition(float x, float y, float z, float o)
 {
     Relocate(x, y, z, o);
+
+    uint32 const waypointId = GetCurrentWaypointId();
+    ScriptRegistry<TransportScript>::ForEach([&](TransportScript* script)
+    {
+        script->OnRelocate(this, waypointId, GetMapId(), x, y, z);
+    });
     UpdateModelPosition();
 
     UpdatePassengerPositions();

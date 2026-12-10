@@ -28,6 +28,7 @@
 #include "Chat.h"
 #include "World.h"
 #include "Player.h"
+#include "ScriptObjects.h"
 #include "ObjectMgr.h"
 
 inline float GetAge(uint64 t) { return float(time(nullptr) - t) / float(DAY); }
@@ -431,6 +432,11 @@ void TicketMgr::AddTicket(GmTicket* ticket)
     if (!ticket->IsClosed())
         ++_openTicketCount;
     ticket->SaveToDB();
+
+    ScriptRegistry<TicketScript>::ForEach([&](TicketScript* script)
+    {
+        script->OnTicketCreate(ticket->GetId());
+    });
 }
 
 void TicketMgr::CloseTicket(uint32 ticketId, ObjectGuid source)
@@ -441,6 +447,11 @@ void TicketMgr::CloseTicket(uint32 ticketId, ObjectGuid source)
         if (source)
             --_openTicketCount;
         ticket->SaveToDB();
+
+        ScriptRegistry<TicketScript>::ForEach([&](TicketScript* script)
+        {
+            script->OnTicketClose(ticketId);
+        });
     }
 }
 

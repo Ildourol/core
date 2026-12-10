@@ -31,6 +31,7 @@
 #include "Utilities/Random.h"
 #include "Player.h"
 #include "SpellAuras.h"
+#include "ScriptObjects.h"
 
 static eConfigFloatValues const qualityToRate[MAX_ITEM_QUALITY] =
 {
@@ -473,8 +474,16 @@ LootSlotType LootItem::GetSlotTypeForSharedLoot(PermissionTypes permission, Play
 //
 
 // Inserts the item into the loot (called by LootTemplate processors)
-void Loot::AddItem(LootStoreItem const& item)
+void Loot::AddItem(LootStoreItem const& storeItem)
 {
+    LootStoreItem item = storeItem;
+
+    // Allow modules to mutate the loot entry before it is rolled and added.
+    ScriptRegistry<LootScript>::ForEach([&](LootScript* script)
+    {
+        script->OnBeforeLootItemAdded(item, *this);
+    });
+
     ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.itemid);
     if (proto && !proto->Discovered)
         proto->Discovered = true;
@@ -518,7 +527,17 @@ bool Loot::FillLoot(uint32 loot_id, LootStore const& store, Player* lootOwner, b
     items.reserve(MAX_NR_LOOT_ITEMS);
     m_questItems.reserve(MAX_NR_QUEST_ITEMS);
 
-    tab->Process(*this, store, lootOwner, store.IsRatesAllowed());     // Processing is done there, callback via Loot::AddItem()
+    // Allow modules to take over loot generation. If any module returns true,
+    // the core skips its default template processing for this loot.
+    bool handledByModule = false;
+    ScriptRegistry<LootScript>::ForEach([&](LootScript* script)
+    {
+        if (script->OnBeforeLootGenerated(*this, loot_id, *tab, store, lootOwner, personal, noEmptyError, looted))
+            handledByModule = true;
+    });
+
+    if (!handledByModule)
+        tab->Process(*this, store, lootOwner, store.IsRatesAllowed());     // Processing is done there, callback via Loot::AddItem()
 
     if (lootOwner)
         FillPlayerDependentLoot(lootOwner, personal, looted);

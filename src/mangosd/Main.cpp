@@ -26,9 +26,11 @@
 #include "Common.h"
 #include "Database/DatabaseEnv.h"
 #include "Config/Config.h"
+#include "DynamicModules.h"
 #include "ProgressBar.h"
 #include "Log.h"
 #include "Master.h"
+#include "ScriptMgr.h"
 #include "SystemConfig.h"
 #include "revision.h"
 #include "ArgparserForServer.h"
@@ -83,6 +85,15 @@ extern int main(int argc, char **argv)
         Log::WaitBeforeContinueIfNeed();
         return EXIT_FAILURE;
     }
+
+    if (!sConfig.LoadModulesConfigs())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Could not load module configuration files.");
+        Log::WaitBeforeContinueIfNeed();
+        return EXIT_FAILURE;
+    }
+
+    sScriptMgr.SetModulesLoader(AddConfiguredModulesScripts);
 
     sLog.OpenWorldLogFiles();
 

@@ -38,6 +38,7 @@
 #include "ScriptMgr.h"
 #include "Util.h"
 #include "Anticheat.h"
+#include "ScriptObjects.h"
 #include "Utilities/Random.h"
 
 void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLootItem const& packet)
@@ -232,6 +233,10 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
         sLog.Player(this, LOG_LOOTS, LOG_LVL_MINIMAL, "%s loots %ux%u [loot from %s]", _player->GetShortDescription().c_str(), item->count, item->itemid, lguid.GetString().c_str());
         player->SendNewItem(newitem, uint32(item->count), false, false, true);
         player->OnReceivedItem(newitem);
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOOT_ITEM, [&](PlayerScript* script)
+        {
+            script->OnLootItem(player, newitem, item->count, lguid);
+        });
         player->AllowRaidLootTrade(newitem, *item, loot->GetLootTarget());
     }
     else
@@ -324,12 +329,20 @@ void WorldSession::HandleLootMoneyOpcode(NullClientPacket const& /*packet*/)
             for (const auto i : playersNear)
             {
                 i->LootMoney(moneyPerPlayer, pLoot);
+                ScriptRegistry<LootScript>::ForEach([&](LootScript* script)
+                {
+                    script->OnLootMoney(i, moneyPerPlayer);
+                });
                 i->SendLootMoneyNotify(moneyPerPlayer);
             }
         }
         else
         {
             player->LootMoney(pLoot->gold, pLoot);
+            ScriptRegistry<LootScript>::ForEach([&](LootScript* script)
+            {
+                script->OnLootMoney(player, pLoot->gold);
+            });
 
             // in wotlk and after this should be sent for solo looting too
             //player->SendLootMoneyNotify(pLoot->gold);

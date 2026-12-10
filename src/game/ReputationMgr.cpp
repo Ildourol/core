@@ -26,6 +26,7 @@
 #include "Packets/Misc.h"
 
 #include <numeric>
+#include "ScriptObjects.h"
 
 int32 const ReputationMgr::PointsInRank[MAX_REPUTATION_RANK] = {36000, 3000, 3000, 3000, 6000, 12000, 21000, 1000};
 
@@ -258,6 +259,11 @@ bool ReputationMgr::SetOneFactionReputation(FactionEntry const* factionEntry, in
 
         if (incremental)
             standing += faction.Standing + BaseRep;
+
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_REPUTATION_CHANGE, [&](PlayerScript* script)
+        {
+            script->OnReputationChange(m_player, factionEntry->ID, standing);
+        });
 
         if (standing > Reputation_Cap)
             standing = Reputation_Cap;

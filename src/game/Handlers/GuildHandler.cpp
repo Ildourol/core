@@ -30,6 +30,7 @@
 #include "GuildMgr.h"
 #include "GossipDef.h"
 #include "SocialMgr.h"
+#include "ScriptObjects.h"
 #include "Language.h"
 #include "Anticheat.h"
 
@@ -132,6 +133,10 @@ void WorldSession::HandleGuildInviteOpcode(WorldPackets::Guild::GuildInvite cons
     invitePacket->inviterName = GetPlayer()->GetName();
     invitePacket->guildName = guild->GetName();
     player->GetSession()->SendPacket(std::move(invitePacket));
+
+    // Module hook: a managed bot has no client to click the invite window; the
+    // module answers for it a moment later.
+    ScriptRegistry<GuildScript>::ForEach([&](GuildScript* s) { s->OnGuildInvite(player); });
 }
 
 void WorldSession::HandleGuildRemoveOpcode(WorldPackets::Guild::GuildRemove const& packet)

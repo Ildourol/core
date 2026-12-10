@@ -44,6 +44,7 @@
 #include "PlayerBroadcaster.h"
 #include "Crypto/Hash/MD5.h"
 #include "LFTMgr.h"
+#include "ScriptObjects.h"
 
 #include <limits>
 
@@ -122,6 +123,15 @@ void WorldSession::SendPacket(std::unique_ptr<ServerPacket const> packet)
         buffer.FillPacketTime(WorldTimer::getMSTime());
     }
 
+    // A module may take over or drop a packet before it reaches the client.
+    bool handledByScript = ScriptRegistry<ServerScript>::ForEachEnabledHookWithReturn(SERVERHOOK_CAN_PACKET_SEND, [&](ServerScript* script)
+    {
+        return !script->CanPacketSend(this, buffer);
+    });
+
+    if (handledByScript)
+        return;
+
     // There is a maximum size packet.
     if (buffer.size() > 0x8000)
     {
@@ -143,6 +153,14 @@ void WorldSession::SendPacket(std::unique_ptr<ServerPacket const> packet)
 // Send a packet to the client
 void WorldSession::SendPacket(WorldPacket const* packet)
 {
+    bool handledByScript = ScriptRegistry<ServerScript>::ForEachEnabledHookWithReturn(SERVERHOOK_CAN_PACKET_SEND, [&](ServerScript* script)
+    {
+        return !script->CanPacketSend(this, *packet);
+    });
+
+    if (handledByScript)
+        return;
+
     // There is a maximum size packet.
     if (packet->size() > 0x8000)
     {
@@ -305,6 +323,24 @@ PacketProcessing GetChatPacketProcessingType(uint32 chatType)
     }
 }
 
+// VMaNGOS port: a module's chat hook runs where the message is handled. Chat
+// that a module listens to is handled on the world thread, as on TortoiseWoW,
+// so that the module may look at the world from its hook.
+static bool IsChatHeardByModules(uint32 chatType)
+{
+    switch (chatType)
+    {
+        case CHAT_MSG_WHISPER:
+        case CHAT_MSG_PARTY:
+            return ScriptRegistry<PlayerScript>::HasEnabledHook(PLAYERHOOK_ON_CHAT_WHISPER);
+        case CHAT_MSG_GUILD:
+            return ScriptRegistry<PlayerScript>::HasEnabledHook(PLAYERHOOK_ON_CHAT_GUILD);
+        case CHAT_MSG_CHANNEL:
+            return ScriptRegistry<PlayerScript>::HasEnabledHook(PLAYERHOOK_ON_CHAT_CHANNEL);
+    }
+    return false;
+}
+
 void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
 {
     // Can't sniff non-binary packets :( So bots will not appear in the packet log
@@ -322,7 +358,7 @@ void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
         // TortoiseWoW: addon messages are requests to the server (guild bank,
         // shop, transmog, ...) that change the player and look at the map,
         // which the async thread must not do.
-        if (chatMessage->lang == LANG_ADDON)
+        if (chatMessage->lang == LANG_ADDON || IsChatHeardByModules(chatMessage->type))
             processingStrategy = PACKET_PROCESS_WORLD;
         else
             processingStrategy = GetChatPacketProcessingType(chatMessage->type);
@@ -364,6 +400,14 @@ void WorldSession::QueueBinaryPacket(std::unique_ptr<WorldPacket> const& binaryP
     // parsing the packet
     std::unique_ptr<ClientPacket const> clientPacket = opHandle.impl->readPacket(*binaryPacket);
     VerifyPacketWasCorrectlyRead(*binaryPacket, *clientPacket);
+
+    // Modules read the client's packets in their binary form.
+    if (ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_CAN_PACKET_RECEIVE))
+    {
+        auto raw = std::make_unique<WorldPacket>(*binaryPacket);
+        raw->rpos(0);
+        clientPacket->SetRawPacket(std::move(raw));
+    }
 
     QueuePacket(std::move(clientPacket));
 }
@@ -563,6 +607,18 @@ void WorldSession::ProcessPackets(PacketFilter& updater)
         if (!AllowPacket(packet->GetOpcode()))
             break;
 
+        // A module may take over or drop a client packet before its handler runs.
+        if (WorldPacket const* rawPacket = packet->GetRawPacket())
+        {
+            bool handledByScript = ScriptRegistry<ServerScript>::ForEachEnabledHookWithReturn(SERVERHOOK_CAN_PACKET_RECEIVE, [&](ServerScript* script)
+            {
+                return !script->CanPacketReceive(this, *rawPacket);
+            });
+
+            if (handledByScript)
+                continue;
+        }
+
         OpcodeHandler const& opHandle = LookupOpcodeHandler(packet->GetOpcode());
         MANGOS_ASSERT(opHandle.impl.has_value()); // Only queue packets with handler!
         OpcodeHandlerPacketImplDetails const& handlerDetails = opHandle.impl.value();
@@ -693,6 +749,10 @@ void WorldSession::LogoutPlayer(bool Save)
         bool inWorld = _player->IsInWorld() && _player->FindMap();
 
         sLog.Player(this, LOG_CHAR, "Logout", LOG_LVL_DETAIL, "");
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_BEFORE_LOGOUT, [&](PlayerScript* script)
+        {
+            script->OnBeforeLogout(_player);
+        });
 
         if (ObjectGuid lootGuid = GetPlayer()->GetLootGuid())
             DoLootRelease(lootGuid);
@@ -835,11 +895,21 @@ void WorldSession::LogoutPlayer(bool Save)
 
         if (inWorld && !removedFromMap)
         {
+            ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOGOUT, [&](PlayerScript* script)
+            {
+                script->OnLogout(_player);
+            });
+
             Map* _map = _player->GetMap();
             _map->Remove(_player, true);
         }
         else
         {
+            ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOGOUT, [&](PlayerScript* script)
+            {
+                script->OnLogout(_player);
+            });
+
             _player->CleanupsBeforeDelete();
             Map::DeleteFromWorld(_player);
         }

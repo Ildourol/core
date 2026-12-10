@@ -52,6 +52,7 @@
 #include "Utilities/Random.h"
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
+#include "ScriptObjects.h"
 
 using namespace Spells;
 using ExecuteLogInfo = WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo;
@@ -4926,6 +4927,11 @@ void Spell::EffectDuel(SpellEffectIndex effIdx)
 
     caster->SetGuidValue(PLAYER_DUEL_ARBITER, pGameObj->GetObjectGuid());
     target->SetGuidValue(PLAYER_DUEL_ARBITER, pGameObj->GetObjectGuid());
+
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_DUEL_REQUEST, [&](PlayerScript* script)
+    {
+        script->OnDuelRequest(target, caster);
+    });
 }
 
 void Spell::EffectStuck(SpellEffectIndex /*effIdx*/)

@@ -43,6 +43,8 @@ public:
     void RemoveFollowerFromTransport(Unit* passenger, Unit* follower);
 
     void UpdatePosition(float x, float y, float z, float o);
+    // Node index of the path point the transport is at; 0 when it has no path.
+    virtual uint32 GetCurrentWaypointId() const { return 0; }
     void UpdatePassengerPosition(Unit* object);
 
     PassengerSet& GetPassengers() { return m_passengers; }
@@ -103,6 +105,7 @@ public:
     void SetPeriod(uint32 period) { m_period = period; }
 
     KeyFrameVec const& GetKeyFrames() const { return m_transportTemplate.keyFrames; }
+    uint32 GetCurrentWaypointId() const override { return m_currentFrame != GetKeyFrames().end() ? m_currentFrame->Node->index : 0; }
 private:
     bool TeleportTransport(uint32 newMapid, float x, float y, float z, float o);
     void MoveToNextWayPoint();                          // move m_next/m_cur to next points

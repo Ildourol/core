@@ -44,6 +44,7 @@
 #include "PathFinder.h"
 #include "CharacterDatabaseCache.h"
 #include "ZoneScript.h"
+#include "ScriptObjects.h"
 #include "TradeData.h"
 #include "Geometry.h"
 #include "Anticheat.h"
@@ -3809,6 +3810,14 @@ void Spell::cast(bool skipCheck)
 
     if (m_spellScript)
         m_spellScript->OnCast(this);
+
+    if (Player* playerCaster = m_caster->ToPlayer())
+    {
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_SPELL_CAST, [&](PlayerScript* script)
+        {
+            script->OnSpellCast(playerCaster, this, skipCheck);
+        });
+    }
 
     // Trigger procs on cast end for caster.
     if (m_canTrigger && m_casterUnit && !m_spellInfo->HasAttribute(SPELL_ATTR_EX3_SUPPRESS_CASTER_PROCS))

@@ -43,6 +43,7 @@
 #include "PlayerBotMgr.h"
 #include "MapManager.h"
 #include "AccountMgr.h"
+#include "ScriptObjects.h"
 
 class LoginQueryHolder : public SqlQueryHolder
 {
@@ -374,6 +375,10 @@ void WorldSession::HandleCharDeleteOpcode(WorldPackets::Character::CharDelete co
         onlinePlayer->GetSession()->LogoutPlayer(true);
 
     Player::DeleteFromDB(packet.guid, GetAccountId());
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_DELETE, [&](PlayerScript* script)
+    {
+        script->OnDelete(packet.guid, GetAccountId());
+    });
 
     sendResponse(CHAR_DELETE_SUCCESS);
 }
@@ -388,6 +393,13 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin 
         SendPacket(std::move(loginFailedPacket));
         return;
     }
+
+    // Module hook: a bot session holding this character yields to the real client
+    // logging in.
+    if (PlayerCacheData const* cacheData = sObjectMgr.GetPlayerDataByGUID(packet.guid.GetCounter()))
+        if (cacheData->uiAccount == GetAccountId())
+            ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_BOT_LOGIN_YIELD,
+                [&](WorldScript* s) { s->OnBotLoginYield(packet.guid.GetCounter()); });
 
     LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), packet.guid);
     if (!holder->Initialize())
@@ -758,6 +770,11 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     if (sWorld.getConfig(CONFIG_BOOL_SEND_LOOT_ROLL_UPON_RECONNECT) && alreadyOnline)
         if (Group* pGroup = pCurrChar->GetGroup())
             pGroup->SendLootStartRollsForPlayer(pCurrChar);
+
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOGIN, [&](PlayerScript* script)
+    {
+        script->OnLogin(pCurrChar);
+    });
 }
 
 void WorldSession::HandleSetFactionAtWarOpcode(WorldPackets::Misc::SetFactionAtWar const& packet)

@@ -15,7 +15,13 @@
  */
 
 #include "Config.h"
+#include "Log.h"
 #include "Policies/SingletonImp.h"
+
+// Module config files (comma separated), set by CMake from the enabled modules.
+#ifndef TW_MODULE_CONFIG_LIST
+#define TW_MODULE_CONFIG_LIST ""
+#endif
 
 INSTANTIATE_SINGLETON_2(Config, Config::Lock);
 INSTANTIATE_CLASS_MUTEX(Config, nonstd::shared_mutex);
@@ -41,12 +47,24 @@ bool Config::LoadFromFile(std::string const& filename)
 
 bool Config::Reload()
 {
-    FILE* pFile = fopen(m_fileName.c_str(), "r");
+    std::lock_guard<nonstd::shared_mutex> guard(m_configLock);
+
+    // The settings in use stay when a file cannot be read.
+    std::unordered_map<std::string, std::string> previous;
+    previous.swap(m_configMap);
+
+    if (ReadFile(m_fileName) && (!m_withModuleConfigs || ReadModulesConfigs()) && !m_configMap.empty())
+        return true;
+
+    m_configMap.swap(previous);
+    return false;
+}
+
+bool Config::ReadFile(std::string const& filename)
+{
+    FILE* pFile = fopen(filename.c_str(), "r");
     if (!pFile)
         return false;
-
-    std::lock_guard<nonstd::shared_mutex> guard(m_configLock);
-    m_configMap.clear();
 
     char buffer[1024];
     while (fgets(buffer, sizeof(buffer), pFile))
@@ -55,7 +73,62 @@ bool Config::Reload()
     }
 
     fclose(pFile);
-    return !m_configMap.empty();
+    return true;
+}
+
+std::vector<std::string> Config::GetModuleConfigFiles() const
+{
+    std::vector<std::string> files;
+    std::string const configuredFiles = TW_MODULE_CONFIG_LIST;
+    std::string::size_type start = 0;
+
+    while (start < configuredFiles.size())
+    {
+        std::string::size_type end = configuredFiles.find(',', start);
+        if (end == std::string::npos)
+            end = configuredFiles.size();
+
+        std::string file = configuredFiles.substr(start, end - start);
+        if (!file.empty())
+            files.push_back(file);
+
+        start = end + 1;
+    }
+
+    return files;
+}
+
+std::string Config::GetConfigDirectory() const
+{
+    std::string::size_type separator = m_fileName.find_last_of("/\\");
+    if (separator == std::string::npos)
+        return "";
+
+    return m_fileName.substr(0, separator + 1);
+}
+
+bool Config::ReadModulesConfigs()
+{
+    std::string const moduleConfigDirectory = GetConfigDirectory() + "modules/";
+
+    for (std::string const& moduleConfigFile : GetModuleConfigFiles())
+    {
+        std::string const moduleConfigPath = moduleConfigDirectory + moduleConfigFile;
+        if (!ReadFile(moduleConfigPath))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Could not load module configuration file %s.", moduleConfigPath.c_str());
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool Config::LoadModulesConfigs()
+{
+    std::lock_guard<nonstd::shared_mutex> guard(m_configLock);
+    m_withModuleConfigs = true;
+    return ReadModulesConfigs();
 }
 
 enum LineReadStage
