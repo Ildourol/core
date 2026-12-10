@@ -1228,17 +1228,19 @@ namespace MaNGOS
     class AnyPlayerInObjectRangeCheck
     {
         public:
-            AnyPlayerInObjectRangeCheck(WorldObject const* obj, float range, bool is3D = true, SizeFactor sizeFactor = SizeFactor::BoundingRadius) : i_obj(obj), i_range(range), i_is3D(is3D), i_sizeFactor(sizeFactor) {}
+            // Turtle: check_alive=false finds dead players too
+            AnyPlayerInObjectRangeCheck(WorldObject const* obj, float range, bool is3D = true, SizeFactor sizeFactor = SizeFactor::BoundingRadius, bool check_alive = true) : i_obj(obj), i_range(range), i_is3D(is3D), i_sizeFactor(sizeFactor), b_checkAlive(check_alive) {}
             WorldObject const& GetFocusObject() const { return *i_obj; }
             bool operator()(Player* u)
             {
-                return u->IsAlive() && i_obj->IsWithinDistInMap(u, i_range, i_is3D, i_sizeFactor);
+                return (u->IsAlive() || !b_checkAlive) && i_obj->IsWithinDistInMap(u, i_range, i_is3D, i_sizeFactor);
             }
         private:
             WorldObject const* i_obj;
             float i_range;
             bool i_is3D;
             SizeFactor i_sizeFactor;
+            bool b_checkAlive;
     };
 
     class NearestAlivePlayerCheck

@@ -105,6 +105,11 @@ class ReputationMgr
         {
             return SetReputation(factionEntry, standing, false);
         }
+        // Turtle: set one faction's standing without spillover to its friends
+        bool SetSingleReputation(FactionEntry const* factionEntry, int32 standing)
+        {
+            return SetReputation(factionEntry, standing, false, true);
+        }
         bool ModifyReputation(FactionEntry const* factionEntry, int32 standing, bool noSpillover = false)
         {
             return SetReputation(factionEntry, standing, true, noSpillover);

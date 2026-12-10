@@ -383,6 +383,7 @@ set (SCRIPTS_SRCS
     world/custom_exploration_triggers.cpp
     world/feature_gardening.cpp
     world/jewelcrafting.cpp
+    world/random_scripts_1.cpp
     world/random_scripts_2.cpp
     kalimdor/tanaris/black_morass/black_morass.h
     kalimdor/tanaris/black_morass/black_morass_trash.cpp
