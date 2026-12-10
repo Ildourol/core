@@ -249,6 +249,17 @@ void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 
 // TortoiseWoW instances and zones (phase 5)
+void AddSC_boss_abbendis();   // scarlet_citadel
+void AddSC_boss_ardaeus();   // scarlet_citadel
+void AddSC_boss_daelus();   // scarlet_citadel
+void AddSC_boss_mariella();   // scarlet_citadel
+void AddSC_instance_scarlet_citadel();   // scarlet_citadel
+void AddSC_trash_bosses_scarlet_citadel();   // scarlet_citadel
+void AddSC_trash_mobs_scarlet_citadel();   // scarlet_citadel
+void AddSC_black_morass_trash();   // black_morass
+void AddSC_boss_chronormu();   // black_morass
+void AddSC_boss_gerastrasz();   // black_morass
+void AddSC_instance_black_morass();   // black_morass
 void AddSC_boss_anomalus();   // upper_karazhan_halls
 void AddSC_boss_echo_of_medivh();   // upper_karazhan_halls
 void AddSC_boss_incantagos();   // upper_karazhan_halls
@@ -548,6 +559,17 @@ void AddScripts()
     AddSC_warrior_spell_scripts();
 
     // TortoiseWoW instances and zones (phase 5)
+    AddSC_boss_abbendis();
+    AddSC_boss_ardaeus();
+    AddSC_boss_daelus();
+    AddSC_boss_mariella();
+    AddSC_instance_scarlet_citadel();
+    AddSC_trash_bosses_scarlet_citadel();
+    AddSC_trash_mobs_scarlet_citadel();
+    AddSC_black_morass_trash();
+    AddSC_boss_chronormu();
+    AddSC_boss_gerastrasz();
+    AddSC_instance_black_morass();
     AddSC_boss_anomalus();
     AddSC_boss_echo_of_medivh();
     AddSC_boss_incantagos();

@@ -288,6 +288,20 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/deadwind_pass/upper_karazhan_halls/boss_sanv_tasdal.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/boss_hailar_the_frigid.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/frostmane_hollow.h
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_abbendis.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_abbendis.hpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_ardaeus.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_ardaeus.hpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_daelus.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_daelus.hpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_mariella.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/boss_mariella.hpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/instance_scarlet_citadel.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/scarlet_citadel.h
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashbosses_scarlet_citadel.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashbosses_scarlet_citadel.hpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashmobs_scarlet_citadel.cpp
+    eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashmobs_scarlet_citadel.hpp
     eastern_kingdoms/gilneas/gilneas_city/boss_celia.cpp
     eastern_kingdoms/gilneas/gilneas_city/boss_lord_mortimer.cpp
     eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.cpp
@@ -311,6 +325,14 @@ set (SCRIPTS_SRCS
     kalimdor/hyjal/emerald_sanctum/boss_solnius.cpp
     kalimdor/hyjal/emerald_sanctum/emerald_sanctum.h
     kalimdor/hyjal/emerald_sanctum/instance_emerald_sanctum.cpp
+    kalimdor/tanaris/black_morass/black_morass.h
+    kalimdor/tanaris/black_morass/black_morass_trash.cpp
+    kalimdor/tanaris/black_morass/black_morass_trash.hpp
+    kalimdor/tanaris/black_morass/boss_chronormu.cpp
+    kalimdor/tanaris/black_morass/boss_chronormu.hpp
+    kalimdor/tanaris/black_morass/boss_gerastrasz.cpp
+    kalimdor/tanaris/black_morass/boss_gerastrasz.hpp
+    kalimdor/tanaris/black_morass/instance_black_morass.cpp
     kalimdor/thousand_needles/windhorn_canyon/boss_bonespeaker_narlgom.cpp
     kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.cpp
     kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.h
