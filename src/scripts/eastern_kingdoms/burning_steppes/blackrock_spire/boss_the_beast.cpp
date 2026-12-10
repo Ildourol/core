@@ -73,6 +73,13 @@ struct boss_thebeastAI : public ScriptedAI
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
 
+        // Turtle: evade when pulled out of his room (anti-exploit)
+        if (m_creature->GetPositionZ() < 75.0f || m_creature->GetPositionZ() > 125.0f)
+        {
+            EnterEvadeMode();
+            return;
+        }
+
         // Flamebreak
         if (m_uiFlamebreakTimer < uiDiff)
         {

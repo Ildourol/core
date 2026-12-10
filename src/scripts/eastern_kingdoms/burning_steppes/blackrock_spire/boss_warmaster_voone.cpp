@@ -53,7 +53,7 @@ struct boss_warmastervooneAI : public ScriptedAI
         m_uppercutTimer = 20000;
         m_mortalStrikeTimer = 12000;
         m_pummelTimer = 32000;
-        m_throwAxeTimer = 1000;
+        m_throwAxeTimer = urand(10000, 30000); // Turtle
         m_axesThrownCount = 0;
     }
 
@@ -132,8 +132,8 @@ struct boss_warmastervooneAI : public ScriptedAI
             //m_throwAxeTimer
             if (m_throwAxeTimer < diff)
             {
-                DoCastSpellIfCan(m_creature->GetVictim(), SPELL_THROWAXE);
-                m_throwAxeTimer = 8000;
+                if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_THROWAXE) == CAST_OK)
+                    m_throwAxeTimer = urand(5000, 15000); // Turtle
             }
             else m_throwAxeTimer -= diff;
         }

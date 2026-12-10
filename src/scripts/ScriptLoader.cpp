@@ -42,6 +42,8 @@ void AddSC_scourge_invasion();
 
 //eastern kingdoms
 void AddSC_instance_blackrock_spire();
+void AddSC_boss_pyroguard_emberseer();
+void AddSC_boss_quatermasterzigris();
 void AddSC_blackrock_depths();                       //blackrock_depths
 void AddSC_blackrock_depths_arena_challenge();
 void AddSC_boss_anubshiah();
@@ -380,6 +382,8 @@ void AddScripts()
     AddSC_boss_warmastervoone();
 
     AddSC_instance_blackrock_spire();
+    AddSC_boss_pyroguard_emberseer();
+    AddSC_boss_quatermasterzigris();
     AddSC_boss_razorgore();                                 //blackwing_lair
     AddSC_boss_vael();
     AddSC_boss_broodlord();
