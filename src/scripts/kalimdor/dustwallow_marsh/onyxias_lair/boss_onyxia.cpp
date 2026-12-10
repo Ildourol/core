@@ -325,11 +325,10 @@ struct boss_onyxiaAI : public ScriptedAI
         ++m_uiSummonCount;
     }
 
-    void KilledUnit(Unit* pVictim) override
+    void KilledUnit(Unit* /*pVictim*/) override
     {
-        if (pVictim->IsPlayer())
-            if (roll_chance_i(50))
-                DoScriptText(SAY_KILL, m_creature);
+        // Turtle: on every kill
+        DoScriptText(SAY_KILL, m_creature);
     }
 
     bool isOnyxiaFlying()
