@@ -1539,6 +1539,26 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
                 case 3736: // Hateful Totem of the Third Wind / Increased Lesser Healing Wave / Savage Totem of the Third Wind
                     DoneTotal += i->GetModifier()->m_amount;
                     break;
+                // TortoiseWoW: Spiritual Healing and Healing Light are class scripts
+                case 5069:
+                    DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
+                    break;
+                // TortoiseWoW: Empowered Recovery, more healing on a target with Renew
+                case 5065:
+                {
+                    if (!pVictim)
+                        break;
+
+                    for (Aura const* aura : pVictim->GetAurasByType(SPELL_AURA_PERIODIC_HEAL))
+                    {
+                        if (aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_RENEW>())
+                        {
+                            DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
+                            break;
+                        }
+                    }
+                    break;
+                }
                 default:
                     break;
             }
