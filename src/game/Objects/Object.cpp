@@ -55,6 +55,7 @@
 #include "MovementBroadcaster.h"
 #include "PlayerBroadcaster.h"
 #include "Utilities/Random.h"
+#include "MoveSpline.h"
 
 ////////////////////////////////////////////////////////////
 // Methods of class MovementInfo
@@ -2570,6 +2571,12 @@ Creature* Map::SummonCreature(uint32 entry, float x, float y, float z, float ang
 
     // return the creature therewith the summoner has access to it
     return pCreature;
+}
+
+// TortoiseWoW: used by Turtle's scripts
+Creature* WorldObject::SummonCreature(uint32 id, Movement::Location const& location, TempSummonType spwtype, uint32 despwtime, bool asActiveObject, uint32 pacifiedTimer, CreatureAiSetter pFuncAiSetter)
+{
+    return SummonCreature(id, location.x, location.y, location.z, location.orientation, spwtype, despwtime, asActiveObject, pacifiedTimer, pFuncAiSetter);
 }
 
 Creature* WorldObject::SummonCreature(uint32 id, float x, float y, float z, float ang, TempSummonType spwtype, uint32 despwtime, bool asActiveObject, uint32 pacifiedTimer, CreatureAiSetter pFuncAiSetter, GenericTransport* pTransport)

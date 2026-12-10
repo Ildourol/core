@@ -473,6 +473,12 @@ void MotionMaster::MovePoint(uint32 id, float x, float y, float z, uint32 option
         Mutate(new PointMovementGenerator<Creature>(id, x, y, z, options, speed, finalOrientation));
 }
 
+// TortoiseWoW: used by Turtle's scripts
+void MotionMaster::MovePoint(uint32 id, Movement::Location const& location, uint32 options, float speed, float finalOrientation)
+{
+    MovePoint(id, location.x, location.y, location.z, options, speed, finalOrientation);
+}
+
 void MotionMaster::MoveSeekAssistance(float x, float y, float z)
 {
     if (m_owner->IsPlayer())

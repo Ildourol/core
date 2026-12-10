@@ -576,6 +576,10 @@ class Creature : public Unit
             m_callForHelpDist = dist;
         }
 
+        // TortoiseWoW: false stops the periodic call for help while fighting away from home
+        bool CallsForHelp() const { return m_callsForHelp; }
+        void SetCallsForHelp(bool callsForHelp) { m_callsForHelp = callsForHelp; }
+
         void SetLeashDistance(float dist)
         {
             m_leashDistance = dist;
@@ -681,6 +685,7 @@ class Creature : public Unit
 
         uint32 m_callForHelpTimer;
         float m_callForHelpDist;
+        bool m_callsForHelp;
         float m_leashDistance;
         float m_detectionDistance;
 

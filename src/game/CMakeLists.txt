@@ -51,6 +51,7 @@ set (game_SRCS
     UnitAuraProcHandler.cpp
     Weather.cpp
     World.cpp
+    AI/AbilityTimer.cpp
     AI/BasicAI.cpp
     AI/CreatureAI.cpp
     AI/GenericSpellAI.cpp
@@ -304,6 +305,7 @@ set (game_SRCS
     Weather.h
     World.h
     WorldStates.h
+    AI/AbilityTimer.h
     AI/BasicAI.h
     AI/CreatureAI.h
     AI/CreatureAIImpl.h
