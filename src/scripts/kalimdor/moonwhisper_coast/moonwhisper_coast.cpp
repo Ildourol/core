@@ -1,4 +1,5 @@
 #include "scriptPCH.h"
+#include "ScriptObjects.h"
 
 #include <algorithm>
 #include <vector>
@@ -45,8 +46,8 @@ struct MoonwhisperPosition
     float o;
 };
 
-// First caravan: for the player hook (see below).
-[[maybe_unused]] static MoonwhisperPosition const firstCaravanPosition = { 8495.277344f, -5853.270996f, 0.196963f, 0.0f };
+// First caravan: no area trigger, a player update hook gives the credit.
+static MoonwhisperPosition const firstCaravanPosition = { 8495.277344f, -5853.270996f, 0.196963f, 0.0f };
 
 struct PendingCelebratorSpawn
 {
@@ -429,9 +430,31 @@ bool QuestAccept_npc_elder_starstrider(Player* pPlayer, Creature* pCreature, Que
     return true;
 }
 
-// VMaNGOS port: Tortoise gives the first caravan's credit from a player update
-// hook (PlayerScript, ScriptObjects.h, part of its Eluna integration), which
-// this core does not have yet; the second and third caravans use area triggers.
+class player_moonwhisper_missing_caravans : public PlayerScript
+{
+    public:
+        player_moonwhisper_missing_caravans() : PlayerScript("player_moonwhisper_missing_caravans", { PLAYERHOOK_ON_UPDATE }) {}
+
+        void OnUpdate(Player* pPlayer, uint32 /*diff*/) override
+        {
+            if (!pPlayer || pPlayer->GetMapId() != MAP_KALIMDOR || !pPlayer->IsAlive() || pPlayer->IsGameMaster() || pPlayer->HasStealthAura())
+                return;
+
+            if (pPlayer->GetQuestStatus(QUEST_THE_MISSING_CARAVANS) != QUEST_STATUS_INCOMPLETE)
+                return;
+
+            if (pPlayer->GetPositionZ() < firstCaravanPosition.z - FIRST_CARAVAN_CHECK_RADIUS ||
+                pPlayer->GetPositionZ() > firstCaravanPosition.z + FIRST_CARAVAN_CHECK_RADIUS)
+                return;
+
+            if (pPlayer->GetDistance2d(firstCaravanPosition.x, firstCaravanPosition.y) > FIRST_CARAVAN_CHECK_RADIUS)
+                return;
+
+            pPlayer->KilledMonsterCredit(NPC_CREDIT_FIRST_CARAVAN);
+        }
+};
+
+// The second and third caravans use area triggers.
 bool AreaTrigger_at_moonwhisper_missing_caravans(Player* pPlayer, AreaTriggerEntry const* pTrigger)
 {
     if (!pPlayer || !pTrigger || !pPlayer->IsAlive() || pPlayer->IsGameMaster() || pPlayer->HasStealthAura())
@@ -455,6 +478,8 @@ bool AreaTrigger_at_moonwhisper_missing_caravans(Player* pPlayer, AreaTriggerEnt
 
 void AddSC_moonwhisper_coast()
 {
+    new player_moonwhisper_missing_caravans();
+
     Script* pNewScript = new Script;
     pNewScript->Name = "at_moonwhisper_missing_caravans";
     pNewScript->pAreaTrigger = &AreaTrigger_at_moonwhisper_missing_caravans;

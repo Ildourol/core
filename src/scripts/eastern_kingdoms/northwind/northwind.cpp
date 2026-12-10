@@ -1,4 +1,5 @@
 #include "scriptPCH.h"
+#include "ScriptObjects.h"
 
 enum NorthwindJousting
 {
@@ -585,10 +586,33 @@ struct go_dark_iron_gunpowder_kegAI : public GameObjectAI
     }
 };
 
-// VMaNGOS port: Tortoise attaches go_dark_iron_gunpowder_kegAI to the keg by
-// entry through an AllGameObjectScript (ScriptObjects.h, part of its Eluna
-// integration), which this core does not have yet; the keg has no script name
-// in Turtle's world, so it stays inactive here.
+// The keg has no script name in Turtle's world: the AI is attached by entry.
+class northwind_gameobject_script : public AllGameObjectScript
+{
+public:
+    northwind_gameobject_script() : AllGameObjectScript("northwind_gameobject_script") {}
+
+    GameObjectAI* GetGameObjectAI(GameObject* pGo) const override
+    {
+        if (pGo->GetEntry() == GO_DARK_IRON_GUNPOWDER_KEG)
+            return new go_dark_iron_gunpowder_kegAI(pGo);
+
+        return nullptr;
+    }
+
+    bool CanGameObjectGossipSelect(Player* pPlayer, GameObject* pGo, uint32 uiSender, uint32 uiAction, char const* /*code*/) override
+    {
+        if (!pGo || pGo->GetEntry() != GO_DARK_IRON_GUNPOWDER_KEG || uiSender != GOSSIP_SENDER_MAIN || uiAction != GOSSIP_DARK_IRON_KEG_OPTION)
+            return false;
+
+        go_dark_iron_gunpowder_kegAI* pAI = dynamic_cast<go_dark_iron_gunpowder_kegAI*>(pGo->AI());
+        if (!pAI)
+            return false;
+
+        pAI->StartExplosion(pPlayer);
+        return true;
+    }
+};
 
 /*
  * Debug GM gossip for manually testing Northwind jousting variations.
@@ -649,6 +673,8 @@ bool GossipSelect_npc_duke_sherwood(Player* pPlayer, Creature* pCreature, uint32
 
 void AddSC_northwind()
 {
+    new northwind_gameobject_script();
+
     Script* pNewScript = new Script;
     pNewScript->Name = "npc_duke_sherwood";
     pNewScript->GetAI = &GetAI_npc_duke_sherwood;

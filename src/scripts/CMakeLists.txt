@@ -344,6 +344,7 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashmobs_scarlet_citadel.cpp
     eastern_kingdoms/eastern_plaguelands/scarlet_citadel/trashmobs_scarlet_citadel.hpp
     eastern_kingdoms/alahthalas/alahthalas.cpp
+    eastern_kingdoms/balor/balor.cpp
     eastern_kingdoms/gilneas/gilneas_city/boss_celia.cpp
     eastern_kingdoms/gilneas/gilneas_city/boss_lord_mortimer.cpp
     eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.cpp
