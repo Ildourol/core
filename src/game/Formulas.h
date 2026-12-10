@@ -242,14 +242,15 @@ namespace MaNGOS
             else
                 levelCoeff = 0.1212; // Not sure
 
-            float expFactor = 188.3f;
+            // TortoiseWoW 1.18.1: honor is a currency, a tenth of the blizzlike 188.3
+            float expFactor = 18.83f;
 
             // [-PROGRESSIVE] Honor gain per victim rank changed in 1.8
             // Values from http://www.wowwiki.com/Honor_system_(pre-2.0_formulas)
             if (sWorld.GetWowPatch() < WOW_PATCH_108 && sWorld.getConfig(CONFIG_BOOL_ACCURATE_PVP_REWARDS))
-                expFactor = 157.4f;
+                expFactor = 15.74f;
 
-            return levelCoeff * sameVictimPenalty * (expFactor * exp(0.05331 * victimRank)) * diffLevelPenalty / groupSize;
+            return ceil(levelCoeff * sameVictimPenalty * (expFactor * exp(0.05331 * victimRank)) * diffLevelPenalty / groupSize);
         }
     }
 }

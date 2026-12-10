@@ -19,45 +19,28 @@
 
 INSTANTIATE_SINGLETON_1(HonorMaintenancer);
 
-HonorStandingList& HonorMaintenancer::GetStandingListByTeam(Team team)
+// TortoiseWoW: rank points come from honor as it is earned, ten per point
+// (Tortoise 7c67018). The weekly maintenance only decays them.
+#define HONOR_TO_RANK_POINTS 10.0f
+
+static float const RankPointBounds[POSITIVE_HONOR_RANK_COUNT][2] =
 {
-    switch (team)
-    {
-        case ALLIANCE:
-            return m_allianceStandingList;
-        case HORDE:
-            return m_hordeStandingList;
-        default:
-            return m_allianceStandingList;
-    }
-}
-
-float HonorMaintenancer::GetStandingCPByPosition(HonorStandingList const& standingList, uint32 position)
-{
-    uint32 pos = 1;
-    for (auto const& standing : standingList)
-    {
-        if (pos == position)
-            return standing.cp;
-        pos++;
-    }
-
-    return 0.0f;
-}
-
-uint32 HonorMaintenancer::GetStandingPositionByGUID(uint32 guid, Team team)
-{
-    uint32 pos = 1;
-    auto& standingList = GetStandingListByTeam(team);
-    for (auto& standing : standingList)
-    {
-        if (standing.guid == guid)
-            return pos;
-        pos++;
-    }
-
-    return 0;
-}
+    { 0.0f,      0.0f       }, // padding: rank numbers start at 1
+    { 0.0f,      2000.0f    }, // Rank 1
+    { 2000.0f,   5000.0f    }, // Rank 2
+    { 5000.0f,   10000.0f   }, // Rank 3
+    { 10000.0f,  20000.0f   }, // Rank 4
+    { 20000.0f,  35000.0f   }, // Rank 5
+    { 35000.0f,  55000.0f   }, // Rank 6
+    { 55000.0f,  80000.0f   }, // Rank 7
+    { 80000.0f,  110000.0f  }, // Rank 8
+    { 110000.0f, 145000.0f  }, // Rank 9
+    { 145000.0f, 185000.0f  }, // Rank 10
+    { 185000.0f, 300000.0f  }, // Rank 11
+    { 300000.0f, 475000.0f  }, // Rank 12
+    { 475000.0f, 700000.0f  }, // Rank 13
+    { 700000.0f, 1000000.0f }  // Rank 14
+};
 
 void HonorMaintenancer::LoadWeeklyScores()
 {
@@ -101,85 +84,68 @@ void HonorMaintenancer::LoadWeeklyScores()
     }
 }
 
-void HonorMaintenancer::LoadStandingLists()
+void HonorMaintenancer::DecayRankPoints()
 {
-    uint8 minHK = sWorld.getConfig(CONFIG_UINT32_MIN_HONOR_KILLS);
-
     for (auto& pair : m_weeklyScores)
     {
-        auto weeklyScore = pair.second;
-        HonorStanding standing;
-        standing.guid = pair.first;
-        standing.cp = weeklyScore.cp;
-
-        if (weeklyScore.hk < minHK || !weeklyScore.account)
-        {
-            m_inactiveStandingList.push_back(standing);
-            continue;
-        }
-
-        auto team = sObjectMgr.GetPlayerTeamByGUID(ObjectGuid(HIGHGUID_PLAYER, pair.first));
-
-        if (team == ALLIANCE)
-            m_allianceStandingList.push_back(standing);
-        else
-            m_hordeStandingList.push_back(standing);
+        WeeklyScore& weeklyScore = pair.second;
+        weeklyScore.earning = 0.0f;
+        weeklyScore.standing = 0;
+        weeklyScore.newRp = finiteAlways(CalculateRpDecay(weeklyScore));
+        weeklyScore.newRp = std::min(HonorMgr::MaximumRpAtLevel(weeklyScore.level), weeklyScore.newRp);
     }
-
-    // Make sure all things are sorted
-    std::sort(m_allianceStandingList.begin(), m_allianceStandingList.end());
-    std::sort(m_hordeStandingList.begin(), m_hordeStandingList.end());
-
-    sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Alliance: %u, Horde: %u, Inactive: %u",
-        m_allianceStandingList.size(), m_hordeStandingList.size(), m_inactiveStandingList.size());
 }
 
-void HonorMaintenancer::DistributeRankPoints(Team team)
+// Decay as VMaNGOS's, without earnings; it never takes a player below the
+// rank they have reached.
+float HonorMaintenancer::CalculateRpDecay(WeeklyScore const& weeklyScore)
 {
-    HonorStandingList& standingList = GetStandingListByTeam(team);
-    if (standingList.empty())
+    float const decay = floor((sWorld.getConfig(CONFIG_FLOAT_RP_DECAY) * weeklyScore.oldRp) + 0.5f);
+    float delta = -decay;
+    if (delta < 0)
+        delta = delta / 2;
+    if (delta < -2500)
+        delta = -2500;
+
+    float newRp = weeklyScore.oldRp + delta;
+    if (weeklyScore.highestRank > 1 + NEGATIVE_HONOR_RANK_COUNT)
+    {
+        uint8 const visualRank = std::min<uint8>(weeklyScore.highestRank - NEGATIVE_HONOR_RANK_COUNT, POSITIVE_HONOR_RANK_COUNT - 1);
+        newRp = std::max(newRp, RankPointBounds[visualRank][0]);
+    }
+    return newRp;
+}
+
+void HonorMaintenancer::CreateCalculationReport()
+{
+    std::string timestamp = sLog.GetTimestampStr();
+    std::string filename = "HCR_" + timestamp + ".txt";
+    std::string path = sWorld.GetHonorPath() + filename;
+
+    std::ofstream ofs;
+    ofs.open(path.c_str());
+    if (!ofs.is_open())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Can't create HCR file!");
         return;
-
-    HonorScores scores = GenerateScores(standingList);
-
-    uint32 position = 1;
-
-    for (auto& standing : standingList)
-    {
-        auto itrWS = m_weeklyScores.find(standing.guid);
-        if (itrWS == m_weeklyScores.end())
-            continue;
-
-        auto& weeklyScore = itrWS->second;
-
-        // Calculate rank points earning
-        weeklyScore.earning = CalculateRpEarning(weeklyScore.cp, scores);
-
-        // Calculate rank points with decay
-        weeklyScore.newRp = CalculateRpDecay(weeklyScore.earning, weeklyScore.oldRp);
-
-        // Level restrictions
-        weeklyScore.newRp = std::min(MaximumRpAtLevel(weeklyScore.level), weeklyScore.newRp);
-
-        // Set standing to score
-        weeklyScore.standing = position;
-
-        ++position;
     }
-}
 
-void HonorMaintenancer::InactiveDecayRankPoints()
-{
-    for (auto& standing : m_inactiveStandingList)
+    ofs << "Honor rank point decay" << std::endl << std::endl;
+    ofs << "Tracked players: " << m_weeklyScores.size() << std::endl << std::endl;
+
+    for (auto const& pair : m_weeklyScores)
     {
-        auto itrWS = m_weeklyScores.find(standing.guid);
-        if (itrWS == m_weeklyScores.end())
-            continue;
-
-        auto& weeklyScore = itrWS->second;
-
-        weeklyScore.newRp = finiteAlways(CalculateRpDecay(0, weeklyScore.oldRp));
+        WeeklyScore const& ws = pair.second;
+        ofs << "Guid: " << pair.first
+            << ", HK: " << ws.hk
+            << ", DK: " << ws.dk
+            << ", CP: " << ws.cp
+            << ", oldRp: " << ws.oldRp
+            << ", newRp: " << ws.newRp
+            << ", capRp: " << HonorMgr::MaximumRpAtLevel(ws.level) << std::endl;
     }
+
+    ofs.close();
 }
 
 void HonorMaintenancer::SetCityRanks()
@@ -210,7 +176,8 @@ void HonorMaintenancer::SetCityRanks()
 
     for (uint8 i = 1; i < MAX_RACES; ++i)
     {
-        std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT `guid`, `honor_standing` FROM `characters` WHERE `honor_standing` > 0 and `race` = %u ORDER BY `honor_standing` ASC LIMIT 1", i);
+        // TortoiseWoW: there is no standing; the most honorable kills last week count.
+        std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT `guid`, `honor_last_week_hk` FROM `characters` WHERE `honor_last_week_hk` > 0 and `race` = %u ORDER BY `honor_last_week_hk` DESC LIMIT 1", i);
 
         if (result)
         {
@@ -338,32 +305,23 @@ void HonorMaintenancer::DoMaintenance()
 
         // Clear data from any previous iteration
         m_weeklyScores.clear();
-        m_allianceStandingList.clear();
-        m_hordeStandingList.clear();
-        m_inactiveStandingList.clear();
 
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Honor maintenance starting (period %u/%u).",
             periodsProcessed, totalPeriods);
 
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Load weekly players scores.");
         LoadWeeklyScores();
-        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Load standing lists.");
-        LoadStandingLists();
-        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Distribute rank points for Alliance.");
-        DistributeRankPoints(ALLIANCE);
-        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Distribute rank points for Horde.");
-        DistributeRankPoints(HORDE);
-        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Decay rank points for inactive players.");
-        InactiveDecayRankPoints();
+        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Decay rank points.");
+        DecayRankPoints();
+        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Flush rank points.");
+        FlushRankPoints();
 
+        // After the flush: city titles go by last week's kills, which it writes.
         if (sWorld.getConfig(CONFIG_BOOL_ENABLE_CITY_PROTECTOR))
         {
             sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Assign city titles.");
             SetCityRanks();
         }
-
-        sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Flush rank points.");
-        FlushRankPoints();
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Flush weekly quests.");
         FlushWeeklyQuests();
 
@@ -381,295 +339,6 @@ void HonorMaintenancer::DoMaintenance()
 
     if (periodsProcessed > 1)
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[MAINTENANCE] Processed %u outstanding honor maintenance periods.", periodsProcessed);
-}
-
-void HonorMaintenancer::CreateCalculationReport()
-{
-    std::string timestamp = sLog.GetTimestampStr();
-    std::string filename = "HCR_" + timestamp + ".txt";
-    std::string path = sWorld.GetHonorPath() + filename;
-
-    std::ofstream ofs;
-    ofs.open(path.c_str());
-    if (!ofs.is_open())
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Can't create HCR file!");
-        return;
-    }
-
-    if (!m_allianceStandingList.empty())
-    {
-        HonorScores scores = GenerateScores(m_allianceStandingList);
-
-        ofs << "Alliance Honor Scores" << std::endl << std::endl;
-        ofs << "Standing size: " << m_allianceStandingList.size() << std::endl << std::endl;
-
-        ofs << std::flush;
-
-        for (auto i = 0; i < 14; ++i)
-            ofs << "BRK[" << i << "] = " << scores.BRK[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto i = 0; i < 15; ++i)
-            ofs << "FX[" << i << "] = " << scores.FX[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto i = 0; i < 15; ++i)
-            ofs << "FY[" << i << "] = " << scores.FY[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto& st : m_allianceStandingList)
-        {
-            auto itrWS = m_weeklyScores.find(st.guid);
-            if (itrWS == m_weeklyScores.end())
-                continue;
-
-            auto ws = itrWS->second;
-
-            ofs << "Guid: " << st.guid
-                << ", HK: " << ws.hk
-                << ", DK: " << ws.dk
-                << ", CP: " << ws.cp
-                << ", oldRp: " << ws.oldRp
-                << ", earning: " << ws.earning
-                << ", newRp: " << ws.newRp
-                << ", capRp: " << MaximumRpAtLevel(ws.level)
-                << ", standing: " << ws.standing << std::endl << std::flush;
-        }
-    }
-
-    ofs << "--------------------------------------------------" << std::endl << std::endl << std::flush;
-
-    if (!m_hordeStandingList.empty())
-    {
-        HonorScores scores = GenerateScores(m_hordeStandingList);
-
-        ofs << "Horde Honor Scores" << std::endl << std::endl;
-        ofs << "Standing size: " << m_hordeStandingList.size() << std::endl << std::endl;
-
-        ofs << std::flush;
-
-        for (auto i = 0; i < 14; ++i)
-            ofs << "BRK[" << i << "] = " << scores.BRK[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto i = 0; i < 15; ++i)
-            ofs << "FX[" << i << "] = " << scores.FX[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto i = 0; i < 15; ++i)
-            ofs << "FY[" << i << "] = " << scores.FY[i] << std::endl;
-
-        ofs << std::endl;
-        ofs << std::flush;
-
-        for (auto& st : m_hordeStandingList)
-        {
-            auto itrWS = m_weeklyScores.find(st.guid);
-            if (itrWS == m_weeklyScores.end())
-                continue;
-
-            auto ws = itrWS->second;
-
-            ofs << "Guid: " << st.guid
-                << ", HK: " << ws.hk
-                << ", DK: " << ws.dk
-                << ", CP: " << ws.cp
-                << ", oldRp: " << ws.oldRp
-                << ", earning: " << ws.earning
-                << ", newRp: " << ws.newRp
-                << ", capRp: " << MaximumRpAtLevel(ws.level)
-                << ", standing: " << ws.standing << std::endl << std::flush;
-        }
-    }
-
-    ofs << "--------------------------------------------------" << std::endl << std::endl << std::flush;
-
-    if (!m_inactiveStandingList.empty())
-    {
-        ofs << "Inactive players decay" << std::endl << std::endl;
-        ofs << "Count: " << m_inactiveStandingList.size() << std::endl << std::endl;
-        ofs << std::flush;
-
-        for (auto& st : m_inactiveStandingList)
-        {
-            auto itrWS = m_weeklyScores.find(st.guid);
-            if (itrWS == m_weeklyScores.end())
-                continue;
-
-            auto ws = itrWS->second;
-
-            ofs << "Guid: " << st.guid
-                << ", HK: " << ws.hk
-                << ", DK: " << ws.dk
-                << ", CP: " << ws.cp
-                << ", oldRp: " << ws.oldRp
-                << ", newRp: " << ws.newRp
-                << ", capRp: " << MaximumRpAtLevel(ws.level)
-                << ", standing: " << ws.standing << std::endl << std::flush;
-        }
-    }
-
-    ofs.close();
-}
-
-HonorScores HonorMaintenancer::GenerateScores(HonorStandingList& standingList)
-{
-    HonorScores sc;
-
-    // initialize the breakpoint values
-    // [-PROGRESSIVE]
-    // 1.11- values (source: http://www.wowwiki.com/Honor_system_%28pre-2.0_formulas%29)
-    if (sWorld.GetWowPatch() < WOW_PATCH_112)
-    {
-        sc.BRK[13] = 0.002f;
-        sc.BRK[12] = 0.007f;
-        sc.BRK[11] = 0.017f;
-        sc.BRK[10] = 0.037f;
-        sc.BRK[9] = 0.077f;
-        sc.BRK[8] = 0.137f;
-        sc.BRK[7] = 0.207f;
-        sc.BRK[6] = 0.287f;
-        sc.BRK[5] = 0.377f;
-        sc.BRK[4] = 0.477f;
-        sc.BRK[3] = 0.587f;
-        sc.BRK[2] = 0.715f;
-        sc.BRK[1] = 0.858f;
-        sc.BRK[0] = 1.000f;
-    }
-    else
-    {
-        // 1.12+
-        sc.BRK[13] = 0.003f;
-        sc.BRK[12] = 0.008f;
-        sc.BRK[11] = 0.020f;
-        sc.BRK[10] = 0.035f;
-        sc.BRK[9] = 0.060f;
-        sc.BRK[8] = 0.100f;
-        sc.BRK[7] = 0.159f;
-        sc.BRK[6] = 0.228f;
-        sc.BRK[5] = 0.327f;
-        sc.BRK[4] = 0.436f;
-        sc.BRK[3] = 0.566f;
-        sc.BRK[2] = 0.697f;
-        sc.BRK[1] = 0.845f;
-        sc.BRK[0] = 1.000f;
-    }
-
-    uint32 poolSize = sWorld.getConfig(CONFIG_UINT32_PVP_POOL_SIZE_PER_FACTION) == 0 ?
-            standingList.size() : sWorld.getConfig(CONFIG_UINT32_PVP_POOL_SIZE_PER_FACTION);
-    // get the WS scores at the top of each break point
-    for (float & group : sc.BRK)
-        group = floor((group * poolSize) + 0.5f);
-
-    // initialize RP array
-    // set the low point
-    sc.FY[0] = 0;
-
-    // the Y values for each breakpoint are fixed
-    sc.FY[1] = 400;
-    for (uint8 i = 2; i <= 13; i++)
-        sc.FY[i] = (i - 1) * 1000;
-
-    // and finally
-    sc.FY[14] = 13000;   // ... gets 13000 RP
-
-    // the X values for each breakpoint are found from the CP scores
-    // of the players around that point in the WS scores
-    float honor;
-    float tempHonor;
-
-    // initialize CP array
-    sc.FX[0] = 0;
-
-    bool top = false;
-    for (uint8 i = 1; i <= 13; i++)
-    {
-        honor = 0.0f;
-        tempHonor = GetStandingCPByPosition(standingList, sc.BRK[i]);
-
-        if (tempHonor)
-        {
-            honor += tempHonor;
-            tempHonor = GetStandingCPByPosition(standingList, sc.BRK[i] + 1);
-
-            if (tempHonor)
-                honor += tempHonor;
-        }
-
-        sc.FX[i] = honor ? honor / 2 : 0;
-
-        if (!top && !honor)
-        {
-            // top scorer
-            sc.FX[i] = sc.FX[i - 1] ? standingList.begin()->cp : 0;
-            top = true;
-        }
-    }
-
-    // set the high point if FX full filled before
-    // top scorer
-    sc.FX[14] = !top ? standingList.begin()->cp : 0;
-
-    return sc;
-}
-
-float HonorMaintenancer::CalculateRpEarning(float cp, HonorScores sc)
-{
-    // search the function for the two points that bound the given CP
-    uint8 i = 0;
-    while (i < 14 && sc.BRK[i] > 0 && sc.FX[i] <= cp)
-        i++;
-
-    // we now have i such that FX[i] > cp >= FX[i-1]
-    // so interpolate
-    if (sc.FX[i] > cp && cp >= sc.FX[i - 1])
-        return (sc.FY[i] - sc.FY[i - 1]) * (cp - sc.FX[i - 1]) / (sc.FX[i] - sc.FX[i - 1]) + sc.FY[i - 1];
-
-    return sc.FY[i];
-}
-
-float HonorMaintenancer::CalculateRpDecay(float rpEarning, float rp)
-{
-    float decayMultiplier = sWorld.getConfig(CONFIG_FLOAT_RP_DECAY);
-
-    float decay = floor((decayMultiplier * rp) + 0.5f);
-    float delta = rpEarning - decay;
-
-    if (delta < 0)
-        delta = delta / 2;
-
-    if (delta < -2500)
-        delta = -2500;
-
-    return rp + delta;
-}
-
-float HonorMaintenancer::MaximumRpAtLevel(uint8 level)
-{
-    if (level <= 29)
-        return 6500;
-    if (level >= 30 && level <= 35)
-        return 7150 + 975 * (level - 30);
-    if (level >= 36 && level <= 39)
-        return 12025 + 1300 * (level - 35);
-    if (level >= 40 && level <= 43)
-        return 17225 + 1625 * (level - 39);
-    if (level >= 44 && level <= 52)
-        return 23725 + 2275 * (level - 43);
-    if (level >= 53 && level <= 60)
-        return 44200 + 2600 * (level - 52);
-    return 65000;
 }
 
 void HonorMaintenancer::CheckMaintenanceDay()
@@ -966,6 +635,13 @@ bool HonorMgr::Add(float cp, uint8 type, Unit const* source)
     if (!cp || !m_owner)
         return false;
 
+    if (type != DISHONORABLE)
+    {
+        cp *= sWorld.getConfig(CONFIG_FLOAT_RATE_HONOR);
+        if (cp <= 0.0f)
+            return false;
+    }
+
     // If not source, then give yourself
     Unit const* realSource = source;
     if (!source)
@@ -995,21 +671,23 @@ bool HonorMgr::Add(float cp, uint8 type, Unit const* source)
         sLog.Out(LOG_HONOR, LOG_LVL_BASIC, "[OPEN WORLD]: Player %s (account: %u) got %f honor for type %u, source %s %s (IP: %s)",
             m_owner->GetSession()->GetPlayerName(), m_owner->GetSession()->GetAccountId(), honor, type, plr ? "player" : "unit", source->GetName(), ip.c_str());
 
+    // DK penalties are subtracted from your RP score immediately and are not
+    // included in weekly adjustment. TortoiseWoW: honor earns rank points at
+    // once, and is spendable currency up to the weekly cap; the record keeps
+    // what was credited.
     if (type == DISHONORABLE)
+        m_rankPoints -= cp;
+    else
     {
-        // DK penalties are subtracted from your RP score immediately
-        // and are not included in weekly adjustment
-        // remove this check to have negative ranks
-        m_rankPoints = m_rankPoints > honorCP.cp ? m_rankPoints - honorCP.cp : 0;
+        m_rankPoints = std::min(MaximumRpAtLevel(m_owner->GetLevel()), m_rankPoints + cp * HONOR_TO_RANK_POINTS);
+        honor = float(AddSpendableHonor(uint32(std::max(1.0f, std::ceil(cp)))));
+        honorCP.cp = honor;
     }
 
     m_honorCP.push_back(honorCP);
 
-    // TortoiseWoW: honor earned is also spendable currency.
-    if (type != DISHONORABLE)
-        AddSpendableHonor(uint32(std::max(1.0f, std::ceil(cp))));
-
-    SendPVPCredit(realSource, honor);
+    if (honor != 0.0f)
+        SendPVPCredit(realSource, honor);
 
     Update();
     return true;
@@ -1117,6 +795,24 @@ void HonorMgr::Update()
     m_owner->SetUInt32Value(PLAYER_FIELD_LIFETIME_DISHONORBALE_KILLS, m_totalDK);
 }
 
+float HonorMgr::MaximumRpAtLevel(uint8 level)
+{
+    // TortoiseWoW's caps reach rank 14 at level 60.
+    if (level <= 29)
+        return 6500.0f;
+    if (level >= 30 && level <= 35)
+        return 7150.0f + 1380.0f * (level - 30);
+    if (level >= 36 && level <= 39)
+        return 14050.0f + 3156.25f * (level - 35);
+    if (level >= 40 && level <= 43)
+        return 26675.0f + 5806.25f * (level - 39);
+    if (level >= 44 && level <= 52)
+        return 49900.0f + 14300.0f * (level - 43);
+    if (level >= 53 && level <= 60)
+        return 178600.0f + 102675.0f * (level - 52);
+    return 1000000.0f;
+}
+
 void HonorMgr::InitRankInfo(HonorRankInfo &prk)
 {
     prk.positive = true;
@@ -1157,26 +853,30 @@ uint32 HonorMgr::CalculateTotalKills(Unit* victim) const
 
 void HonorMgr::CalculateRankInfo(HonorRankInfo& prk)
 {
-    if (prk.rank != 0)
+    if (prk.rank == 0)
     {
-        int8 rank = prk.positive ? prk.rank - NEGATIVE_HONOR_RANK_COUNT - 1 : prk.rank - NEGATIVE_HONOR_RANK_COUNT;
-        prk.maxRP = (rank) * 5000.00f;
-        if (prk.maxRP < 0) // in negative rank case
-            prk.maxRP *= -1;
-        prk.minRP = prk.maxRP > 5000.0f ? prk.maxRP  - 5000.00f : 2000.00f;
-
-        if (prk.rank == 5)
-        {
-            prk.maxRP = 2000.0f;
-            prk.minRP = 0.0f;
-        }
-        prk.visualRank = prk.rank > NEGATIVE_HONOR_RANK_COUNT ? prk.rank - NEGATIVE_HONOR_RANK_COUNT : prk.rank * -1;
-    }
-    else
         InitRankInfo(prk);
+        return;
+    }
+
+    prk.visualRank = prk.rank > NEGATIVE_HONOR_RANK_COUNT ? prk.rank - NEGATIVE_HONOR_RANK_COUNT : prk.rank * -1;
+
+    if (prk.positive && prk.visualRank > 0)
+    {
+        uint8 const visualRank = std::min<uint8>(prk.visualRank, POSITIVE_HONOR_RANK_COUNT - 1);
+        prk.minRP = RankPointBounds[visualRank][0];
+        prk.maxRP = RankPointBounds[visualRank][1];
+        return;
+    }
+
+    int8 rank = prk.rank - NEGATIVE_HONOR_RANK_COUNT;
+    prk.maxRP = (rank) * 5000.00f;
+    if (prk.maxRP < 0) // in negative rank case
+        prk.maxRP *= -1;
+    prk.minRP = prk.maxRP > 5000.0f ? prk.maxRP  - 5000.00f : 2000.00f;
 }
 
-HonorRankInfo HonorMgr::CalculateRank(float rankPoints, uint32 totalHK)
+HonorRankInfo HonorMgr::CalculateRank(float rankPoints, uint32 /*totalHK*/)
 {
     HonorRankInfo prk;
     InitRankInfo(prk);
@@ -1187,26 +887,31 @@ HonorRankInfo HonorMgr::CalculateRank(float rankPoints, uint32 totalHK)
 
     prk.positive = rankPoints > 0;
     if (!prk.positive)
+    {
         rankPoints *= -1;
 
-    uint8 rankCount = prk.positive ? POSITIVE_HONOR_RANK_COUNT - 2 : NEGATIVE_HONOR_RANK_COUNT;
-    uint8 firstRank = prk.positive ? NEGATIVE_HONOR_RANK_COUNT + 1 : 1;
-
-    if (rankPoints < 2000.00f)
-        prk.rank = prk.positive ? firstRank : NEGATIVE_HONOR_RANK_COUNT;
-    else
-    {
-        if (rankPoints > (rankCount - 1) * 5000.00f)
-            prk.rank = prk.positive ? HONOR_RANK_COUNT - 1 : firstRank;
+        if (rankPoints < 2000.00f)
+            prk.rank = NEGATIVE_HONOR_RANK_COUNT;
+        else if (rankPoints > (NEGATIVE_HONOR_RANK_COUNT - 1) * 5000.00f)
+            prk.rank = 1;
         else
+            prk.rank = NEGATIVE_HONOR_RANK_COUNT - (uint32(rankPoints / 5000.00f) + 1);
+
+        CalculateRankInfo(prk);
+        return prk;
+    }
+
+    prk.rank = HONOR_RANK_COUNT - 1;
+    for (uint8 visualRank = 1; visualRank < POSITIVE_HONOR_RANK_COUNT; ++visualRank)
+    {
+        if (rankPoints < RankPointBounds[visualRank][1])
         {
-            prk.rank = uint32(rankPoints / 5000.00f) + firstRank;
-            prk.rank = (prk.positive ? prk.rank  + 1 : NEGATIVE_HONOR_RANK_COUNT - prk.rank);
+            prk.rank = NEGATIVE_HONOR_RANK_COUNT + visualRank;
+            break;
         }
     }
 
     CalculateRankInfo(prk);
-
     return prk;
 }
 

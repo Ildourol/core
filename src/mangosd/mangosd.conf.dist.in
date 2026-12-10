@@ -2701,6 +2701,10 @@ Visibility.ForceActiveObjects = 1
 #         Reputation Gain rate
 #         Default: 1
 #
+#    Rate.Honor
+#         Honor gain rate (honor, its currency and rank points; not dishonorable kills)
+#         Default: 1
+#
 #    Rate.Reputation.LowLevel.Kill
 #         Reputation Gain form low level kill (grey creture)
 #         Default: 0.2
@@ -2841,6 +2845,7 @@ Rate.RespecMultiplicativeCost = 5
 Rate.RespecMaxMultiplier = 10
 Rate.RespecMinMultiplier = 2
 Rate.Reputation.Gain = 1
+Rate.Honor = 1
 Rate.Reputation.LowLevel.Kill = 0.2
 Rate.InstanceResetTime = 1
 SkillGain.Crafting = 1

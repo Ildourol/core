@@ -7,30 +7,6 @@
 
 #include <unordered_map>
 
-struct HonorScores
-{
-    float FX[15];
-    float FY[15];
-    float BRK[14];
-};
-
-struct HonorStanding
-{
-    HonorStanding()
-        : guid(0), cp(0.0f) {}
-
-    uint32 guid;
-    float  cp;
-
-    // create the standing order
-    bool operator < (HonorStanding const& hs) const
-    {
-        return cp > hs.cp;
-    }
-};
-
-typedef std::vector<HonorStanding> HonorStandingList;
-
 struct WeeklyScore
 {
     WeeklyScore()
@@ -62,21 +38,13 @@ class HonorMaintenancer
         void DoMaintenance();
 
         void LoadWeeklyScores();
-        void LoadStandingLists();
-        void DistributeRankPoints(Team team);
-        void InactiveDecayRankPoints();
+        void DecayRankPoints();
         void FlushRankPoints();
         void SetCityRanks();
         void FlushWeeklyQuests();
         void CreateCalculationReport();
 
-        float GetStandingCPByPosition(HonorStandingList const& standingList, uint32 position);
-        uint32 GetStandingPositionByGUID(uint32 guid, Team team);
-        HonorStandingList& GetStandingListByTeam(Team team);
-        HonorScores GenerateScores(HonorStandingList& standingList);
-        float CalculateRpEarning(float cp, HonorScores sc);
-        float CalculateRpDecay(float rpEarning, float rp);
-        float MaximumRpAtLevel(uint8 level);
+        float CalculateRpDecay(WeeklyScore const& weeklyScore);
 
         void CheckMaintenanceDay();
         uint32 GetLastMaintenanceDay() const { return m_lastMaintenanceDay; }
@@ -88,9 +56,6 @@ class HonorMaintenancer
         void SetMaintenanceDays(uint32 last, uint32 next = 0);
 
     private:
-        HonorStandingList m_hordeStandingList;
-        HonorStandingList m_allianceStandingList;
-        HonorStandingList m_inactiveStandingList;
         WeeklyScoresHash m_weeklyScores;
 
         uint32 m_lastMaintenanceDay;
@@ -188,6 +153,7 @@ class HonorMgr
         uint32 CalculateTotalKills(Unit* victim) const;
         
         static float DishonorableKillPoints(uint8 level);
+        static float MaximumRpAtLevel(uint8 level);
         static float HonorableKillPoints(Player* killer, Player* victim, uint32 groupsize);
 
         // Turtle daily quests "Slay the Honorable/Dishonorable": kill the player
