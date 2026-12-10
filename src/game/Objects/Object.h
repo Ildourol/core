@@ -701,6 +701,9 @@ class WorldObject : public Object
         void PMonsterEmote(int32 text, Unit const* target = nullptr, int IsBossEmote = false, ...) const;
 
         void MonsterSay(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
+        // TortoiseWoW script API: texts as std::string
+        void MonsterSay(std::string const& text, uint32 language = 0, Unit const* target = nullptr) const { MonsterSay(text.c_str(), language, target); }
+        void MonsterYell(std::string const& text, uint32 language = 0, Unit const* target = nullptr) const { MonsterYell(text.c_str(), language, target); }
         void MonsterYell(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterTextEmote(char const* text, Unit const* target = nullptr, bool IsBossEmote = false) const;
         void MonsterWhisper(char const* text, Unit const* target = nullptr, bool IsBossWhisper = false) const;

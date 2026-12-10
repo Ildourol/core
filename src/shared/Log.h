@@ -172,6 +172,13 @@ class Log : public MaNGOS::Singleton<Log, MaNGOS::ClassLevelLockable<Log, std::m
         // for general server messages
         void Out(LogType logType, LogLevel logLevel, char const* format, ...) ATTR_PRINTF(4,5);
 
+        // TortoiseWoW script API: its scripts log with these (basic log, by level)
+        void outError(char const* format, ...) ATTR_PRINTF(2,3);
+        void outString(char const* format, ...) ATTR_PRINTF(2,3);
+        void outBasic(char const* format, ...) ATTR_PRINTF(2,3);
+        void outInfo(char const* format, ...) ATTR_PRINTF(2,3);
+        void outDebug(char const* format, ...) ATTR_PRINTF(2,3);
+
         // for player-specific messages
         void Player(WorldSession const* session, LogType logType, LogLevel logLevel, char const* format, ...) ATTR_PRINTF(5, 6);
         void Player(WorldSession const* session, LogType logType, char const* subTytpe, LogLevel logLevel, char const* format, ...) ATTR_PRINTF(6, 7);

@@ -417,6 +417,11 @@ class Unit : public SpellCaster
         }
         void ApplyAttackTimePercentMod(WeaponAttackType att,float val, bool apply, bool recalcDamage = false);
         void UpdateCastSpeed();
+        // TortoiseWoW script API: a scripted cast speed change (val % faster when positive),
+        // kept apart from the auras so UpdateCastSpeed does not lose it
+        void ApplyCastTimePercentMod(float val, bool apply);
+        void ResetCastTimePercentMod();
+        float m_scriptCastSpeedFactor = 1.0f;
 
         float GetObjectBoundingRadius() const final { return m_floatValues[UNIT_FIELD_BOUNDINGRADIUS]; }
         float GetCombatReach() const final { return m_floatValues[UNIT_FIELD_COMBATREACH]; }
@@ -1133,6 +1138,8 @@ class Unit : public SpellCaster
         Unit* SelectRandomUnfriendlyTarget(Unit const* except = nullptr, float radius = ATTACK_DISTANCE, bool inFront = false, bool isValidAttackTarget = false, bool notPvpEnabling = false) const;
         Unit* SelectRandomFriendlyTarget(Unit const* except = nullptr, float radius = ATTACK_DISTANCE, bool inCombat = false) const;
         Unit* FindLowestHpFriendlyUnit(float fRange, uint32 uiMinHPDiff = 1, bool bPercent = false, Unit* except = nullptr) const;
+        // TortoiseWoW script API: the most wounded hostile unit on the threat list
+        Unit* FindLowestHpHostileUnit(float fRange, uint32 uiMinHPDiff = 1, bool bPercent = false, Unit* except = nullptr) const;
         Unit* FindFriendlyUnitMissingBuff(float range, uint32 spellid, Unit const* except = nullptr) const;
         Unit* FindFriendlyUnitCC(float range) const;
         Unit* SummonCreatureAndAttack(uint32 creatureEntry, Unit* pVictim = nullptr);

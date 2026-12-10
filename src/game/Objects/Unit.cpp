@@ -10041,6 +10041,27 @@ Unit* Unit::SelectRandomFriendlyTarget(Unit const* except /*= nullptr*/, float r
 }
 
 // Returns friendly unit with the most amount of hp missing from max hp
+// Unlike Tortoise (the first wounded unit on the threat list), this takes the most wounded.
+Unit* Unit::FindLowestHpHostileUnit(float fRange, uint32 uiMinHPDiff, bool bPercent, Unit* except) const
+{
+    Unit* best = nullptr;
+    float bestMissing = 0.0f;
+    for (auto const itr : GetThreatManager().getThreatList())
+    {
+        Unit* pTarget = itr->getTarget();
+        if (!pTarget || pTarget == except || !pTarget->IsAlive() || !IsHostileTo(pTarget) || !IsWithinDistInMap(pTarget, fRange))
+            continue;
+
+        float const missing = bPercent ? 100.0f - pTarget->GetHealthPercent() : float(pTarget->GetMaxHealth() - pTarget->GetHealth());
+        if (missing > float(uiMinHPDiff) && missing > bestMissing)
+        {
+            best = pTarget;
+            bestMissing = missing;
+        }
+    }
+    return best;
+}
+
 Unit* Unit::FindLowestHpFriendlyUnit(float fRange, uint32 uiMinHPDiff, bool bPercent, Unit* except) const
 {
     std::list<Unit*> targets;
@@ -10173,6 +10194,21 @@ void Unit::ApplyAttackTimePercentMod(WeaponAttackType att, float val, bool apply
     }
 }
 
+void Unit::ApplyCastTimePercentMod(float val, bool apply)
+{
+    float const factor = val > 0 ? 100.0f / (100.0f + val) : (100.0f - val) / 100.0f;
+    m_scriptCastSpeedFactor *= apply ? factor : 1.0f / factor;
+    UpdateCastSpeed();
+}
+
+void Unit::ResetCastTimePercentMod()
+{
+    if (m_scriptCastSpeedFactor == 1.0f)
+        return;
+    m_scriptCastSpeedFactor = 1.0f;
+    UpdateCastSpeed();
+}
+
 void Unit::UpdateCastSpeed()
 {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
@@ -10203,6 +10239,7 @@ void Unit::UpdateCastSpeed()
     }
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
+    total *= m_scriptCastSpeedFactor;
     SetFloatValue(UNIT_MOD_CAST_SPEED, total);
 #else
     SetInt32Value(UNIT_MOD_CAST_SPEED, total);

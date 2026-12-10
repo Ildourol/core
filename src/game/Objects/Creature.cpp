@@ -875,6 +875,7 @@ void Creature::Update(uint32 update_diff, uint32 diff)
                     LoadDefaultEquipment(eventData);
 
                 SelectLevel(m_creatureData ? m_creatureData->health_percent : 100.0f, m_creatureData ? m_creatureData->mana_percent : 100.0f);
+                ResetCastTimePercentMod();
                 UpdateAllStats();
 
                 SetUInt32Value(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_NONE);
