@@ -253,10 +253,29 @@ set (SCRIPTS_SRCS
     world/dragons_of_nightmare/boss_ysondre.cpp
 
     # TortoiseWoW instances and zones (phase 5)
+    eastern_kingdoms/burning_steppes/hateforge_quarry/boss_bargul_blackhammer.cpp
+    eastern_kingdoms/burning_steppes/hateforge_quarry/boss_engineer_figgles.cpp
+    eastern_kingdoms/burning_steppes/hateforge_quarry/boss_hargesh_doomcaller.cpp
+    eastern_kingdoms/burning_steppes/hateforge_quarry/boss_hatereaver_annhilator.cpp
+    eastern_kingdoms/burning_steppes/hateforge_quarry/hateforge_quarry_trash.cpp
     eastern_kingdoms/deadwind_pass/karazhan_crypt/instance_karazhan_crypt.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/boss_hailar_the_frigid.cpp
     eastern_kingdoms/dun_morogh/frostmane_hollow/frostmane_hollow.h
+    eastern_kingdoms/gilneas/gilneas_city/boss_celia.cpp
+    eastern_kingdoms/gilneas/gilneas_city/boss_lord_mortimer.cpp
+    eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.cpp
+    eastern_kingdoms/gilneas/gilneas_city/instance_gilneas_city.h
+    eastern_kingdoms/wetlands/dragonmaw_retreat/boss_bogpaw_truthsay.cpp
+    eastern_kingdoms/wetlands/dragonmaw_retreat/boss_gowlfang.cpp
+    eastern_kingdoms/wetlands/dragonmaw_retreat/boss_halgan_redbrand.cpp
+    eastern_kingdoms/wetlands/dragonmaw_retreat/boss_searistrasz.cpp
+    eastern_kingdoms/wetlands/dragonmaw_retreat/boss_zuluhed_the_whacked.cpp
+    eastern_kingdoms/wetlands/dragonmaw_retreat/dragonmaw_retreat.h
+    eastern_kingdoms/wetlands/dragonmaw_retreat/instance_dragonmaw_retreat.cpp
     kalimdor/ashenvale/crescent_grove/instance_crescent_grove.cpp
+    kalimdor/hyjal/emerald_sanctum/boss_solnius.cpp
+    kalimdor/hyjal/emerald_sanctum/emerald_sanctum.h
+    kalimdor/hyjal/emerald_sanctum/instance_emerald_sanctum.cpp
     kalimdor/thousand_needles/windhorn_canyon/boss_bonespeaker_narlgom.cpp
     kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.cpp
     kalimdor/thousand_needles/windhorn_canyon/windhorn_canyon.h

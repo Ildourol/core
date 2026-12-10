@@ -248,6 +248,22 @@ void AddSC_warlock_spell_scripts();
 void AddSC_warrior_spell_scripts();
 
 // TortoiseWoW instances and zones (phase 5)
+void AddSC_boss_solnius();   // emerald_sanctum
+void AddSC_instance_emerald_sanctum();   // emerald_sanctum
+void AddSC_boss_bargul_blackhammer();   // hateforge_quarry
+void AddSC_boss_engineer_figgles();   // hateforge_quarry
+void AddSC_boss_hargesh_doomcaller();   // hateforge_quarry
+void AddSC_boss_hatereaver_annhilator();   // hateforge_quarry
+void AddSC_trash_mobs_hateforge_quarry();   // hateforge_quarry
+void AddSC_boss_bogpaw_truthsay();   // dragonmaw_retreat
+void AddSC_boss_gowlfang();   // dragonmaw_retreat
+void AddSC_boss_halgan_redbrand();   // dragonmaw_retreat
+void AddSC_boss_searistrasz();   // dragonmaw_retreat
+void AddSC_boss_zuluhed_the_whacked();   // dragonmaw_retreat
+void AddSC_instance_dragonmaw_retreat();   // dragonmaw_retreat
+void AddSC_boss_celia();   // gilneas_city
+void AddSC_boss_lord_mortimer();   // gilneas_city
+void AddSC_instance_gilneas_city();   // gilneas_city
 void AddSC_instance_karazhan_crypt();   // karazhan_crypt
 void AddSC_boss_bonespeaker_narlgom();   // windhorn_canyon
 void AddSC_windhorn_canyon();   // windhorn_canyon
@@ -497,6 +513,22 @@ void AddScripts()
     AddSC_warrior_spell_scripts();
 
     // TortoiseWoW instances and zones (phase 5)
+    AddSC_boss_solnius();
+    AddSC_instance_emerald_sanctum();
+    AddSC_boss_bargul_blackhammer();
+    AddSC_boss_engineer_figgles();
+    AddSC_boss_hargesh_doomcaller();
+    AddSC_boss_hatereaver_annhilator();
+    AddSC_trash_mobs_hateforge_quarry();
+    AddSC_boss_bogpaw_truthsay();
+    AddSC_boss_gowlfang();
+    AddSC_boss_halgan_redbrand();
+    AddSC_boss_searistrasz();
+    AddSC_boss_zuluhed_the_whacked();
+    AddSC_instance_dragonmaw_retreat();
+    AddSC_boss_celia();
+    AddSC_boss_lord_mortimer();
+    AddSC_instance_gilneas_city();
     AddSC_instance_karazhan_crypt();
     AddSC_boss_bonespeaker_narlgom();
     AddSC_windhorn_canyon();
