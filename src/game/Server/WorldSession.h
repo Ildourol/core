@@ -36,6 +36,7 @@
 #include "PacketProcessing.h"
 #include "UpdateData.h"
 #include "LockedQueue.h"
+#include "SessionTransport.h"
 #include "Packets/AuctionHouse.h"
 #include "Packets/Battleground.h"
 #include "Packets/Channel.h"
@@ -211,8 +212,9 @@ class WorldSessionFilter : public PacketFilter
 class WorldSession
 {
     friend class CharacterHandler;
+    friend class HeadlessSessionMgr;
     public:
-        WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, AccountTypes sec, time_t mute_time, LocaleConstant locale);
+        WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, AccountTypes sec, time_t mute_time, LocaleConstant locale, SessionTransport transport = SessionTransport::Network);
         ~WorldSession();
 
         uint32 GetGUID() const { return m_guid; }
@@ -243,8 +245,20 @@ class WorldSession
         std::string const& GetRemoteAddress() const { return m_remoteIpAddress; }
         void SetPlayer(Player* plr) { _player = plr; }
         void SetMasterPlayer(MasterPlayer* plr) { m_masterPlayer = plr; }
-        void LoginPlayer(ObjectGuid playerGuid);
+        bool LoginPlayer(ObjectGuid playerGuid, uint64 requestToken = 0);
+        bool IsLoginRequest(ObjectGuid characterGuid, SessionTransport transport, uint64 requestToken) const
+        {
+            return m_loginRequestGuid == characterGuid &&
+                m_transport == transport && m_loginRequestToken == requestToken;
+        }
         std::shared_ptr<WorldSocket> GetSocket() { return m_socket; }
+
+        // Transport of the session: a real network socket, or a module-driven
+        // headless session (no socket, owned by HeadlessSessionMgr). VMaNGOS's
+        // own PlayerBots keep using Network sessions without a socket.
+        SessionTransport GetTransport() const { return m_transport; }
+        bool IsHeadless() const { return m_transport == SessionTransport::Headless; }
+        bool HasNetworkTransport() const { return m_transport == SessionTransport::Network && m_socket != nullptr; }
 
         // Session in auth.queue currently
         void SetInQueue(bool state) { m_inQueue = state; }
@@ -860,6 +874,7 @@ class WorldSession
 
         uint32 const m_guid; // unique identifier for each session
         std::shared_ptr<WorldSocket> m_socket;
+        SessionTransport const m_transport;
         std::string m_remoteIpAddress; // might also be "<BOT>"
         LockedQueue<std::unique_ptr<ClientPacket const>, std::mutex> m_recvQueue[PACKET_PROCESS_MAX_TYPE];
         bool m_receivedPacketType[PACKET_PROCESS_MAX_TYPE];
@@ -886,6 +901,9 @@ class WorldSession
 
         Player* _player;
         ObjectGuid m_currentPlayerGuid;
+        ObjectGuid m_loginRequestGuid;
+        uint64 m_loginRequestToken = 0;
+        void InitHeadlessSession();
         ObjectGuid m_clientMoverGuid;
         uint32 m_moveRejectTime;
         time_t m_createTime;                                // when session was created
@@ -893,6 +911,7 @@ class WorldSession
         time_t m_logoutTime;                                // when its time to log out character
         bool m_inQueue;                                     // session wait in auth.queue
         bool m_playerLoading;                               // code processed in LoginPlayer
+        bool m_headlessLoginRequested = false;              // headless login dispatched, completion pending
         bool m_playerLogout;                                // code processed in LogoutPlayer
         bool m_playerRecentlyLogout;
         bool m_playerSave;

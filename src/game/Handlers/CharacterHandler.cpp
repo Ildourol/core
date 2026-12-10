@@ -44,73 +44,21 @@
 #include "MapManager.h"
 #include "AccountMgr.h"
 #include "ScriptObjects.h"
+#include "HeadlessSessionMgr.h"
+#include "PlayerLoginQueryHolder.h"
 
-class LoginQueryHolder : public SqlQueryHolder
+#include <atomic>
+
+namespace
 {
-private:
-    uint32 m_accountId;
-    ObjectGuid m_guid;
-public:
-    LoginQueryHolder(uint32 accountId, ObjectGuid guid)
-        : SqlQueryHolder(guid.GetCounter()), m_accountId(accountId), m_guid(guid) { }
-    ~LoginQueryHolder()
-    {
-        // Queries should NOT be deleted by user
-        DeleteAllResults();
-    }
-    ObjectGuid GetGuid() const
-    {
-        return m_guid;
-    }
-    uint32 GetAccountId() const
-    {
-        return m_accountId;
-    }
-    bool Initialize();
-};
-
-bool LoginQueryHolder::Initialize()
+uint64 NextLoginRequestToken()
 {
-    SetSize(MAX_PLAYER_LOGIN_QUERY);
-
-    bool res = true;
-
-    // NOTE: all fields in `characters` must be read to prevent lost character data at next save in case wrong DB structure.
-    // !!! NOTE: including unused `zone`,`online`
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADFROM,            "SELECT `guid`, `account`, `name`, `race`, `class`, `gender`, `level`, `xp`, `money`, `skin`, `face`, `hair_style`, `hair_color`, `facial_hair`, `bank_bag_slots`, `character_flags`, "
-                     "`position_x`, `position_y`, `position_z`, `map`, `orientation`, `known_taxi_mask`, `played_time_total`, `played_time_level`, `rest_bonus`, `logout_time`, `reset_talents_multiplier`, "
-                     "`reset_talents_time`, `transport_guid`, `transport_x`, `transport_y`, `transport_z`, `transport_o`, `extra_flags`, `stable_slots`, `death_expire_time`, `current_taxi_path`, "
-                     "`honor_rank_points`, `honor_highest_rank`, `honor_standing`, `honor_last_week_hk`, `honor_last_week_cp`, `honor_stored_hk`, `honor_stored_dk`, "
-                     "`watched_faction`, `drunk`, `health`, `power1`, `power2`, `power3`, `power4`, `power5`, `explored_zones`, `ammo_id`, `action_bars`, "
-                     "`world_phase_mask`, `create_time`, `instance`, `xp_gain`, `ignore_titles`, `mortality_status`, `total_deaths`, `custom_flags`, `extra_bonus_talent_count` FROM `characters` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADGROUP,           "SELECT `group_id` FROM `group_member` WHERE `member_guid` ='%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADBOUNDINSTANCES,  "SELECT `id`, `permanent`, `map`, `reset_time` FROM `character_instance` LEFT JOIN `instance` ON `instance` = `id` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADAURAS,           "SELECT `caster_guid`, `item_guid`, `spell`, `stacks`, `charges`, `base_points0`, `base_points1`, `base_points2`, `periodic_time0`, `periodic_time1`, `periodic_time2`, `max_duration`, `duration`, `effect_index_mask` FROM `character_aura` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADSPELLS,          "SELECT `spell`, `active`, `disabled` FROM `character_spell` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADQUESTSTATUS,     "SELECT `quest`, `status`, `rewarded`, `explored`, `timer`, `mob_count1`, `mob_count2`, `mob_count3`, `mob_count4`, `item_count1`, `item_count2`, `item_count3`, `item_count4`, `reward_choice` FROM `character_queststatus` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADHONORCP,         "SELECT `victim_type`, `victim_id`, `cp`, `date`, `type` FROM `character_honor_cp` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADREPUTATION,      "SELECT `faction`, `standing`, `flags` FROM `character_reputation` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADINVENTORY,       "SELECT * FROM (SELECT `creator_guid`, `gift_creator_guid`, `count`, `duration`, `charges`, `flags`, `enchantments`, `random_property_id`, `durability`, `text`, `bag`, `slot`, `item_guid`, `item_instance`.`item_id`, `generated_loot`, `transmogrify_id` FROM `character_inventory` JOIN `item_instance` ON `character_inventory`.`item_guid` = `item_instance`.`guid` WHERE `character_inventory`.`guid` = '%u') as t ORDER BY `bag`, `slot`", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADITEMLOOT,        "SELECT `guid`, `item_id`, `amount`, `property` FROM `item_loot` WHERE `owner_guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADACTIONS,         "SELECT `button`, `action`, `type` FROM `character_action` WHERE `guid` = '%u' ORDER BY `button`", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADSOCIALLIST,      "SELECT `friend`, `flags` FROM `character_social` WHERE `guid` = '%u' LIMIT 255", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADHOMEBIND,        "SELECT `map`, `zone`, `position_x`, `position_y`, `position_z` FROM `character_homebind` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADSPELLCOOLDOWNS,  "SELECT `spell`, `spell_expire_time`, `category`, `category_expire_time`, `item_id` FROM `character_spell_cooldown` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADGUILD,           "SELECT `guild_id`, `rank` FROM `guild_member` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADBGDATA,          "SELECT `instance_id`, `team`, `join_x`, `join_y`, `join_z`, `join_o`, `join_map` FROM `character_battleground_data` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADACCOUNTDATA,     "SELECT `type`, `time`, `data` FROM `character_account_data` WHERE `guid`='%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADSKILLS,          "SELECT `skill`, `value`, `max` FROM `character_skills` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADMAILS,           "SELECT `id`, `message_type`, `sender_guid`, `receiver_guid`, `subject`, `item_text_id`, `expire_time`, `deliver_time`, `money`, `cod`, `checked`, `stationery`, `mail_template_id`, `has_items` FROM `mail` WHERE `receiver_guid` = '%u' ORDER BY `id` DESC", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_LOADMAILEDITEMS,     "SELECT `creator_guid`, `gift_creator_guid`, `count`, `duration`, `charges`, `flags`, `enchantments`, `random_property_id`, `durability`, `text`, `mail_id`, `item_guid`, `item_instance`.`item_id`, `generated_loot`, `transmogrify_id` FROM `mail_items` JOIN `item_instance` ON `item_guid` = `guid` WHERE `receiver_guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_FORGOTTEN_SKILLS,    "SELECT `skill`, `value` FROM `character_forgotten_skills` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_VARIABLES,           "SELECT `variable`, `value` FROM `character_variables` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_TITLES,              "SELECT `title`, `active` FROM `character_titles` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_SAVED_SPECS,         "SELECT `spell`, `spec` FROM `character_spell_dual_spec` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_TRANSMOGS,           "SELECT `itemId` FROM `character_transmogs` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_PVP_CURRENCY,        "SELECT `honor`, `conquest`, `weekly_honor`, `week_begin_day` FROM `character_pvp_currency` WHERE `guid` = '%u'", m_guid.GetCounter());
-    res &= SetPQuery(PLAYER_LOGIN_QUERY_RAID_TRADE,          "SELECT `item_raid_trade`.`item_guid`, `trade_until`, `map_id`, `players` FROM `item_raid_trade` JOIN `character_inventory` ON `character_inventory`.`item_guid` = `item_raid_trade`.`item_guid` WHERE `character_inventory`.`guid` = '%u'", m_guid.GetCounter());
-
-    return res;
+    static std::atomic<uint64> nextToken{0};
+    uint64 token = nextToken.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (!token)
+        token = nextToken.fetch_add(1, std::memory_order_relaxed) + 1;
+    return token;
+}
 }
 
 // don't call WorldSession directly
@@ -133,13 +81,21 @@ public:
         if (!holder)
             return;
 
-        WorldSession* session = sWorld.FindSession(((LoginQueryHolder*)holder)->GetAccountId());
-        if (!session)
+        LoginQueryHolder* loginHolder = static_cast<LoginQueryHolder*>(holder);
+        if (loginHolder->GetTransport() == SessionTransport::Headless)
         {
-            delete holder;
+            sWorld.HandleHeadlessLoginCallback(loginHolder);
             return;
         }
-        session->HandlePlayerLogin((LoginQueryHolder*)holder);
+
+        WorldSession* session = sWorld.FindSession(loginHolder->GetAccountId());
+        if (!session || !session->IsLoginRequest(loginHolder->GetGuid(),
+            loginHolder->GetTransport(), loginHolder->GetRequestToken()))
+        {
+            delete loginHolder;
+            return;
+        }
+        session->HandlePlayerLogin(loginHolder);
     }
 } chrHandler;
 
@@ -394,43 +350,81 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin 
         return;
     }
 
-    // Module hook: a bot session holding this character yields to the real client
-    // logging in.
-    if (PlayerCacheData const* cacheData = sObjectMgr.GetPlayerDataByGUID(packet.guid.GetCounter()))
-        if (cacheData->uiAccount == GetAccountId())
-            ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_BOT_LOGIN_YIELD,
-                [&](WorldScript* s) { s->OnBotLoginYield(packet.guid.GetCounter()); });
+    PlayerCacheData const* cacheData = sObjectMgr.GetPlayerDataByGUID(packet.guid.GetCounter());
+    if (cacheData && cacheData->uiAccount == GetAccountId())
+    {
+        // Module hook: a bot session holding this character yields to the real client
+        // logging in.
+        ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_BOT_LOGIN_YIELD,
+            [&](WorldScript* s) { s->OnBotLoginYield(packet.guid.GetCounter()); });
 
-    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), packet.guid);
-    if (!holder->Initialize())
+        // A real client always wins. Pending/Loading headless sessions have not
+        // materialized a Player yet, so cancel them before dispatching this login.
+        // An active one is reclaimed in HandlePlayerLogin.
+        HeadlessSessionState const headlessState = sWorld.GetHeadlessSessionState(packet.guid);
+        if ((headlessState == HeadlessSessionState::Pending ||
+             headlessState == HeadlessSessionState::Loading) &&
+            !sWorld.StopHeadlessSession(packet.guid, false))
+        {
+            auto loginFailedPacket = std::make_unique<WorldPackets::Character::CharacterLoginFailed>();
+            loginFailedPacket->result = 1;
+            SendPacket(std::move(loginFailedPacket));
+            return;
+        }
+    }
+
+    if (!LoginPlayer(packet.guid))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "LoginQueryHolder::Initialize failed for character guid %u", packet.guid.GetCounter());
-        delete holder;                                      // delete all unprocessed queries
 
         auto loginFailedPacket = std::make_unique<WorldPackets::Character::CharacterLoginFailed>();
         loginFailedPacket->result = 1;
         SendPacket(std::move(loginFailedPacket));
         return;
     }
-    m_playerLoading = true;
-    CharacterDatabase.DelayQueryHolderUnsafe(&chrHandler, &CharacterHandler::HandlePlayerLoginCallback, holder);
 }
 
-void WorldSession::LoginPlayer(ObjectGuid loginPlayerGuid)
+bool WorldSession::LoginPlayer(ObjectGuid loginPlayerGuid, uint64 requestToken)
 {
     ASSERT(loginPlayerGuid.IsPlayer());
-    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), loginPlayerGuid);
+    if (m_playerLoading || GetPlayer())
+        return false;
+
+    if (!requestToken)
+        requestToken = NextLoginRequestToken();
+
+    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), loginPlayerGuid,
+        GetTransport(), requestToken);
     if (!holder->Initialize())
     {
         delete holder;                                      // delete all unprocessed queries
-        return;
+        return false;
     }
+
+    m_loginRequestGuid = loginPlayerGuid;
+    m_loginRequestToken = requestToken;
     m_playerLoading = true;
-    CharacterDatabase.DelayQueryHolderUnsafe(&chrHandler, &CharacterHandler::HandlePlayerLoginCallback, holder);
+    m_headlessLoginRequested = IsHeadless();
+    if (!CharacterDatabase.DelayQueryHolderUnsafe(&chrHandler, &CharacterHandler::HandlePlayerLoginCallback, holder))
+    {
+        delete holder;
+        m_playerLoading = false;
+        m_headlessLoginRequested = false;
+        return false;
+    }
+
+    return true;
 }
 
 void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
 {
+    if (!holder || !IsLoginRequest(holder->GetGuid(), holder->GetTransport(),
+        holder->GetRequestToken()) || holder->GetAccountId() != GetAccountId())
+    {
+        delete holder;
+        return;
+    }
+
     // The following fixes a crash. Use case:
     // Session1 created, requests login, kicked.
     // Session2 created, requests login, and receives 2 login callback.
@@ -452,8 +446,26 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     bool alreadyOnline = false;
     if (pCurrChar)
     {
+        // Headless sessions never take over a character already owned by
+        // another session. Network login is the reclaiming direction.
+        if (IsHeadless())
+        {
+            delete holder;
+            m_playerLoading = false;
+            return;
+        }
+
+        WorldSession* previousSession = pCurrChar->GetSession();
+        if (!previousSession)
+        {
+            KickPlayer();
+            delete holder;
+            m_playerLoading = false;
+            return;
+        }
+
         // Hacking attempt
-        if (pCurrChar->GetSession()->GetAccountId() != GetAccountId())
+        if (previousSession->GetAccountId() != GetAccountId())
         {
             ProcessAnticheatAction("PassiveAnticheat", "Attempt to login to character on different account", CHEAT_ACTION_LOG);
             KickPlayer();
@@ -471,9 +483,24 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
             return;
         }
 
+        // Network login may reclaim only a manager-owned headless session.
+        if (previousSession->IsHeadless())
+        {
+            if (!sWorld.ReclaimHeadlessSession(playerGuid, previousSession, this, GetAccountId()))
+            {
+                KickPlayer();
+                delete holder;
+                m_playerLoading = false;
+                return;
+            }
+        }
+        else
+        {
+            previousSession->SetPlayer(nullptr);
+            pCurrChar->SetSession(this);
+        }
+
         alreadyOnline = true;
-        pCurrChar->GetSession()->SetPlayer(nullptr);
-        pCurrChar->SetSession(this);
 
         // Need to attach packet bcaster to the new socket
         if (pCurrChar->m_broadcaster)
@@ -523,7 +550,8 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     SetPlayer(pCurrChar);
     if (pCurrMasterPlayer)
     {
-        pCurrMasterPlayer->GetSession()->SetMasterPlayer(nullptr);
+        if (WorldSession* previousSession = pCurrMasterPlayer->GetSession())
+            previousSession->SetMasterPlayer(nullptr);
         pCurrMasterPlayer->SetSession(this);
         m_masterPlayer = pCurrMasterPlayer;
     }
@@ -642,8 +670,12 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     SqlStatement stmt = CharacterDatabase.CreateStatement(updChars, "UPDATE `characters` SET `online` = 1 WHERE `guid` = ?");
     stmt.PExecute(pCurrChar->GetGUIDLow());
 
-    stmt = LoginDatabase.CreateStatement(updAccount, "UPDATE `account` SET current_realm = ?, online = 1 WHERE id = ?");
-    stmt.PExecute(realmID, GetAccountId());
+    // Headless character sessions never own LoginDatabase account state.
+    if (!IsHeadless())
+    {
+        stmt = LoginDatabase.CreateStatement(updAccount, "UPDATE `account` SET current_realm = ?, online = 1 WHERE id = ?");
+        stmt.PExecute(realmID, GetAccountId());
+    }
 
     pCurrChar->SetInGameTime(WorldTimer::getMSTime());
 
@@ -754,6 +786,7 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         pCurrChar->SetStandState(UNIT_STAND_STATE_STAND);
 
     m_playerLoading = false;
+    m_headlessLoginRequested = false;
     delete holder;
 
     if (alreadyOnline)

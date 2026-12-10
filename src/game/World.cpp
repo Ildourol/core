@@ -31,6 +31,7 @@
 #include "Log.h"
 #include "Opcodes.h"
 #include "WorldSession.h"
+#include "HeadlessSessionMgr.h"
 #include "WorldPacket.h"
 #include "Weather.h"
 #include "Player.h"
@@ -161,6 +162,7 @@ World::World():
 
     m_timeRate = 1.0f;
     m_charDbWorkerThread    = nullptr;
+    m_headlessSessionMgr = std::make_unique<HeadlessSessionMgr>(*this);
 }
 
 // World destructor
@@ -173,6 +175,8 @@ World::~World()
         delete m_sessions.begin()->second;
         m_sessions.erase(m_sessions.begin());
     }
+
+    m_headlessSessionMgr->Shutdown();
 
     CliCommandHolder* command = nullptr;
     while (cliCmdQueue.next(command))
@@ -212,6 +216,7 @@ void World::Shutdown()
     });
 
     sPlayerBotMgr.DeleteAll();
+    m_headlessSessionMgr->Shutdown();              // save and stop all headless sessions before the DB closes
     KickAll();                                     // save and kick all players
     UpdateSessions(1);                             // real players unload required UpdateSessions call
 
@@ -225,6 +230,38 @@ void World::Shutdown()
         m_asyncPacketsThread->join();
 
     sAnticheatMgr->StopWardenUpdateThread();
+}
+
+HeadlessSessionStartResult World::StartHeadlessSession(uint32 accountId, ObjectGuid characterGuid,
+    LocaleConstant locale, std::string const& tag)
+{
+    return m_headlessSessionMgr->Start(accountId, characterGuid, locale, tag);
+}
+
+bool World::StopHeadlessSession(ObjectGuid characterGuid, bool save)
+{
+    return m_headlessSessionMgr->Stop(characterGuid, save);
+}
+
+HeadlessSessionState World::GetHeadlessSessionState(ObjectGuid characterGuid) const
+{
+    return m_headlessSessionMgr->GetState(characterGuid);
+}
+
+void World::HandleHeadlessLoginCallback(LoginQueryHolder* holder)
+{
+    m_headlessSessionMgr->HandleLoginCallback(holder);
+}
+
+bool World::ReclaimHeadlessSession(ObjectGuid characterGuid, WorldSession* session,
+    WorldSession* replacement, uint32 accountId)
+{
+    return m_headlessSessionMgr->ReclaimForNetwork(characterGuid, session, replacement, accountId);
+}
+
+void World::StopHeadlessSessionsForAccount(uint32 accountId, bool save)
+{
+    m_headlessSessionMgr->StopForAccount(accountId, save);
 }
 
 /// Find a session by its accountId. Might return nullptr if not found.
@@ -2639,6 +2676,8 @@ void World::BanAccount(uint32 accountId, uint32 duration, std::string reason, st
     else
         sAccountMgr.BanAccount(accountId, 0xFFFFFFFF);
 
+    StopHeadlessSessionsForAccount(accountId, true);
+
     if (WorldSession* sess = FindSession(accountId))
     {
         if (std::string(sess->GetPlayerName()) != author)
@@ -2715,6 +2754,8 @@ public:
                     sAccountMgr.BanAccount(account, time(nullptr) + holder->GetDuration());
                 else
                     sAccountMgr.BanAccount(account, 0xFFFFFFFF);
+
+                sWorld.StopHeadlessSessionsForAccount(account, true);
             }
             // Don't immediately kick if we're banning ourselves (destroys session, crash)
             if (account != holder->GetAuthorAccountId())
@@ -2986,6 +3027,10 @@ void World::UpdateSessions(uint32 diff)
     while (addSessQueue.next(sess))
         AddSession_(sess);
 
+    // Headless sessions are keyed by character and bypass the account-keyed
+    // session map, login queue and population counters.
+    m_headlessSessionMgr->PromotePending();
+
     // Then send an update signal to remaining ones
     time_t timeNow = time(nullptr);
     for (SessionMap::iterator itr = m_sessions.begin(), next; itr != m_sessions.end(); itr = next)
@@ -3023,6 +3068,10 @@ void World::UpdateSessions(uint32 diff)
             m_disconnectedSessions.erase(itr);
         }
     }
+
+    // Update headless sessions; the manager reaps one whose login never
+    // produced a Player.
+    m_headlessSessionMgr->Update(diff);
 }
 
 // This handles the issued and queued CLI/RA commands

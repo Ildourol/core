@@ -513,6 +513,13 @@ bool ChatHandler::HandleKickPlayerCommand(char *args)
 
     // send before target pointer invalidate
     PSendSysMessage(LANG_COMMAND_KICKMESSAGE, GetNameLink(target).c_str());
+    // A headless (module-driven) session has no socket to close.
+    if (target->GetSession()->IsHeadless())
+    {
+        sWorld.StopHeadlessSession(target->GetObjectGuid(), true);
+        return true;
+    }
+
     // First kick: close socket but keep player online
     if (target->GetSession()->IsConnected())
         target->GetSession()->KickPlayer();

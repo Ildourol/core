@@ -36,6 +36,7 @@
 #include "Multithreading/Messager.h"
 #include "LFGQueue.h"
 #include "LockedQueue.h"
+#include "HeadlessSessionMgr.h"
 
 #include <atomic>
 #include <map>
@@ -705,6 +706,18 @@ class World
         WorldSession* FindSession(uint32 accountId) const;
         void AddSession(WorldSession* session);
         bool RemoveSession(uint32 accountId);
+
+        // Headless sessions (TortoiseWoW module API). Trusted native-module
+        // interface; calls must run on the world thread. The manager owns
+        // construction, login callbacks, lifetime and network reclaim.
+        HeadlessSessionStartResult StartHeadlessSession(uint32 accountId, ObjectGuid characterGuid,
+            LocaleConstant locale, std::string const& tag);
+        bool StopHeadlessSession(ObjectGuid characterGuid, bool save = true);
+        HeadlessSessionState GetHeadlessSessionState(ObjectGuid characterGuid) const;
+        void HandleHeadlessLoginCallback(LoginQueryHolder* holder);
+        bool ReclaimHeadlessSession(ObjectGuid characterGuid, WorldSession* session,
+            WorldSession* replacement, uint32 accountId);
+        void StopHeadlessSessionsForAccount(uint32 accountId, bool save);
         // Get the number of current active sessions
         void UpdateMaxSessionCounters();
         uint32 GetActiveAndQueuedSessionCount() const { return m_sessions.size(); }
@@ -968,6 +981,7 @@ class World
         IntervalTimer m_timers[WUPDATE_COUNT];
 
         SessionMap m_sessions; // Sessions by accountId
+        std::unique_ptr<HeadlessSessionMgr> m_headlessSessionMgr;
         SessionSet m_disconnectedSessions;
         std::map<uint32 /*accountId*/, AccountPlayHistory> m_accountsPlayHistory;
         bool CanSkipQueue(WorldSession const* session);

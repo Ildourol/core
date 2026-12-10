@@ -167,7 +167,10 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         return;
     }
 
-    if (!IsLanguageAllowedForChatType(packet.lang, packet.type))
+    // A session without a client (a bot of a module) has no client that picks
+    // the language: it talks in the universal one, as on TortoiseWoW.
+    if (!IsLanguageAllowedForChatType(packet.lang, packet.type) &&
+        !(packet.lang == LANG_UNIVERSAL && IsHeadless()))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CHAT: Wrong language %u received for chat type %u.", packet.lang, packet.type);
         return;

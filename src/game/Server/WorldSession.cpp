@@ -71,9 +71,9 @@ bool MapSessionFilter::Process(std::unique_ptr<ClientPacket const> const& packet
 static uint32 g_sessionCounter = 1;
 
 // WorldSession constructor
-WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, AccountTypes sec, time_t mute_time, LocaleConstant locale) :
+WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, AccountTypes sec, time_t mute_time, LocaleConstant locale, SessionTransport transport) :
     m_guid(g_sessionCounter++), m_muteTime(mute_time), m_connected(true), m_disconnectTimer(0), m_who_recvd(false), m_ah_list_recvd(false),
-    m_accountFlags(0), m_idleTime(WorldTimer::getMSTime()), _player(nullptr), m_socket(sock), m_security(sec), m_accountId(id),
+    m_accountFlags(0), m_idleTime(WorldTimer::getMSTime()), _player(nullptr), m_socket(sock), m_transport(transport), m_security(sec), m_accountId(id),
     m_exhaustionState(0), m_createTime(time(nullptr)), m_previousPlayTime(0), m_logoutTime(0), m_inQueue(false),
     m_playerLoading(false), m_playerLogout(false), m_playerRecentlyLogout(false), m_playerSave(false), m_sessionDbcLocale(sWorld.GetAvailableDbcLocale(locale)),
     m_sessionDbLocaleIndex(sObjectMgr.GetIndexForLocale(locale)), m_latency(0), m_tutorialState(TUTORIALDATA_UNCHANGED), m_warden(nullptr), m_cheatData(nullptr),
@@ -81,7 +81,23 @@ WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, Account
     m_charactersCount(std::numeric_limits<uint32>::max()), m_characterMaxLevel(0), m_lastPubChannelMsgTime(0), m_moveRejectTime(0), m_masterPlayer(nullptr), m_receivedPacketType{},
     m_floodPacketsCount{}, m_tutorials{}
 {
-    m_remoteIpAddress = sock ? sock->GetRemoteIpString() : "<BOT>";
+    // A remote socket must never be routed through the trusted headless path.
+    MANGOS_ASSERT(!sock || transport == SessionTransport::Network);
+
+    m_remoteIpAddress = sock ? sock->GetRemoteIpString() : (transport == SessionTransport::Headless ? "<HEADLESS>" : "<BOT>");
+}
+
+void WorldSession::InitHeadlessSession()
+{
+    MANGOS_ASSERT(IsHeadless());
+    m_connected = true;
+    m_disconnectTimer = 0;
+    m_playerLoading = false;
+    m_headlessLoginRequested = false;
+    m_playerLogout = false;
+    m_playerSave = false;
+    m_loginRequestGuid.Clear();
+    m_loginRequestToken = 0;
 }
 
 // WorldSession destructor
@@ -364,6 +380,13 @@ void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
             processingStrategy = GetChatPacketProcessingType(chatMessage->type);
     }
 
+    // The async stage walks the client sessions only (World::ProcessAsyncPackets).
+    // A session without a client is updated by HeadlessSessionMgr, on the world
+    // thread: what it queues for the async stage is handled there, as on
+    // TortoiseWoW, or it would never be handled.
+    if (processingStrategy == PACKET_PROCESS_ASYNC && IsHeadless())
+        processingStrategy = PACKET_PROCESS_WORLD;
+
     if (processingStrategy >= PACKET_PROCESS_MAX_TYPE)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SESSION: opcode %s (0x%.4X) will be skipped", opHandle.name, packet->GetOpcode());
@@ -513,6 +536,12 @@ bool WorldSession::Update(PacketFilter& updater)
     // Retrieve packets from the receive queue and call the appropriate handlers
     ProcessPackets(updater);
 
+    // A headless session has no character-screen timeout and no socket whose
+    // absence means disconnect: HeadlessSessionMgr owns its lifetime. It ends
+    // here only when its dispatched login failed to produce a Player.
+    if (IsHeadless() && updater.ProcessLogout())
+        return _player || m_playerLoading || !m_headlessLoginRequested;
+
     if (CharacterScreenIdleKick(sessionUpdateTime))
         return false;
 
@@ -594,7 +623,9 @@ bool WorldSession::Update(PacketFilter& updater)
 
 bool WorldSession::CanProcessPackets() const
 {
-    return ((m_socket && !m_socket->IsClosing()) || (_player && (m_bot || sPlayerBotMgr.IsChatBot(_player->GetGUIDLow()))));
+    // Headless sessions have no socket, but trusted native modules may enqueue
+    // packets for them.
+    return IsHeadless() || (m_socket && !m_socket->IsClosing()) || (_player && (m_bot || sPlayerBotMgr.IsChatBot(_player->GetGUIDLow())));
 }
 
 void WorldSession::ProcessPackets(PacketFilter& updater)
@@ -829,10 +860,14 @@ void WorldSession::LogoutPlayer(bool Save)
         // Reset the online field in the account table
         // no point resetting online in character table here as Player::SaveToDB() will set it to 1 since player has not been removed from world at this stage
         // No SQL injection as AccountID is uint32
-        static SqlStatementID id;
+        // Headless character sessions never own LoginDatabase account state.
+        if (!IsHeadless())
+        {
+            static SqlStatementID id;
 
-        SqlStatement stmt = LoginDatabase.CreateStatement(id, "UPDATE `account` SET `current_realm` = ?, `online` = 0 WHERE `id` = ?");
-        stmt.PExecute(uint32(0), GetAccountId());
+            SqlStatement stmt = LoginDatabase.CreateStatement(id, "UPDATE `account` SET `current_realm` = ?, `online` = 0 WHERE `id` = ?");
+            stmt.PExecute(uint32(0), GetAccountId());
+        }
 
         // If the player is in a guild, update the guild roster and broadcast a logout message to other guild members
         if (Guild* guild = sGuildMgr.GetGuildById(_player->GetGuildId()))
