@@ -247,6 +247,13 @@ struct boss_razorgoreAI : public ScriptedAI
     {
         if (m_creature->HasUnitState(UNIT_STATE_POSSESSED))
         {
+            // Turtle: the mind control breaks when he is taken out of the room
+            if (m_creature->GetDistance(razorgoreRoomCenter.x, razorgoreRoomCenter.y, razorgoreRoomCenter.z) > 80.0f)
+            {
+                m_creature->InterruptSpellsCastedOnMe(true, true);
+                return;
+            }
+
             DoMeleeAttackIfReady();
             return;
         }

@@ -65,6 +65,7 @@ enum Nefarian : uint32
     NPC_CORRUPTED_HEALING_STREAM_TOTEM_V = 14664,
     NPC_CORRUPTED_WINDFURY_TOTEM_III     = 14666,
     NPC_CORRUPTED_FIRE_NOVA_TOTEM_V      = 14662,
+    NPC_FIELD_REPAIR_BOT_75B             = 50041, // Turtle
 };
 
 struct ClassCallInfo
@@ -195,6 +196,11 @@ struct boss_nefarianAI : ScriptedAI
                 pPlayer->IsAlive() &&
                 !pPlayer->IsGameMaster())
             {
+                // Turtle: class calls dismiss the Field Repair Bot 75B
+                if (Pet* pMiniPet = pPlayer->GetMiniPet())
+                    if (pMiniPet->GetEntry() == NPC_FIELD_REPAIR_BOT_75B)
+                        pPlayer->RemoveMiniPet();
+
                 if (pPlayer->GetClass() == ClassCalled)
                 {
                     bClassFound = true;

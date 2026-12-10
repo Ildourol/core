@@ -548,8 +548,10 @@ struct npc_death_talon_CaptainAI : public ScriptedAI
         if (!pUnit || m_creature->GetVictim())
             return;
 
-        if (pUnit->IsPlayer() && m_creature->GetDistance2d(pUnit) < 29.0f && m_creature->IsWithinLOSInMap(pUnit)
-          && pUnit->IsTargetableBy(m_creature) && pUnit->IsInAccessablePlaceFor(m_creature))
+        // Turtle: not in combat, no feigning or unattackable players
+        if (pUnit->IsPlayer() && !m_creature->IsInCombat() && m_creature->GetDistance2d(pUnit) < 29.0f && m_creature->IsWithinLOSInMap(pUnit)
+          && pUnit->IsTargetableBy(m_creature) && pUnit->IsInAccessablePlaceFor(m_creature)
+          && !pUnit->HasAuraType(SPELL_AURA_FEIGN_DEATH) && !pUnit->HasAuraType(SPELL_AURA_MOD_UNATTACKABLE))
             AttackStart(pUnit);
     }
 

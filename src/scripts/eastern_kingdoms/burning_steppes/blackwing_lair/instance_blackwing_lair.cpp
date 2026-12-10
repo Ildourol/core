@@ -909,6 +909,42 @@ struct instance_blackwing_lair : public ScriptedInstance
         OUT_LOAD_INST_DATA_COMPLETE;
     }
 
+    // Turtle
+    void Update(uint32 /*diff*/) override
+    {
+        if (GetData(TYPE_RAZORGORE) != DONE)
+        {
+            // Players cannot leave the first room before Razorgore is defeated.
+            for (auto const& itr : instance->GetPlayers())
+            {
+                Player* pPlayer = itr.getSource();
+                if (pPlayer && !pPlayer->IsGameMaster() && !pPlayer->IsBeingTeleported() &&
+                    (pPlayer->GetDistance(razorgoreRoomCenter.x, razorgoreRoomCenter.y, razorgoreRoomCenter.z) > 100.0f || pPlayer->GetPositionZ() > 420.0f))
+                {
+                    ChatHandler(pPlayer).SendSysMessage("Cheating detected. Cannot leave boss room before encounter is complete.");
+                    pPlayer->TeleportTo(pPlayer->GetMapId(), razorgoreRoomCenter.x, razorgoreRoomCenter.y, razorgoreRoomCenter.z, razorgoreRoomCenter.o, TELE_TO_NOT_LEAVE_COMBAT);
+                }
+            }
+        }
+        else
+        {
+            // The other bosses only spawn once Razorgore has been defeated.
+            static std::pair<uint32, uint32> const bosses[] =
+            {
+                { TYPE_VAELASTRASZ, DB_GUID_VAELASTRASZ },
+                { TYPE_LASHLAYER,   DB_GUID_LASHLAYER },
+                { TYPE_FIREMAW,     DB_GUID_FIREMAW },
+                { TYPE_EBONROC,     DB_GUID_EBONROC },
+                { TYPE_FLAMEGOR,    DB_GUID_FLAMEGOR },
+                { TYPE_CHROMAGGUS,  DB_GUID_CHROMAGGUS },
+            };
+            // DATA_<boss>_GUID equals TYPE_<boss> for these six
+            for (auto const& boss : bosses)
+                if (!m_auiData[boss.first] && GetData(boss.first) != DONE)
+                    instance->LoadCreatureSpawn(boss.second);
+        }
+    }
+
     void RespawnEggs()
     {
         Creature* pCreature = instance->GetCreature(m_auiData[DATA_RAZORGORE_GUID]);

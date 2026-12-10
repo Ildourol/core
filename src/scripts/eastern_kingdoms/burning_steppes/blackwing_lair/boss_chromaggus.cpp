@@ -151,7 +151,8 @@ struct boss_chromaggusAI : public ScriptedAI
         if (!pUnit || m_creature->GetVictim())
             return;
 
-        if (m_bEngagedOnce && pUnit->IsPlayer() && m_creature->GetDistance2d(pUnit) < 55.0f && m_creature->IsWithinLOSInMap(pUnit)
+        // Turtle: !IsInCombat()
+        if (m_bEngagedOnce && pUnit->IsPlayer() && !m_creature->IsInCombat() && m_creature->GetDistance2d(pUnit) < 55.0f && m_creature->IsWithinLOSInMap(pUnit)
           && pUnit->IsTargetableBy(m_creature) && pUnit->IsInAccessablePlaceFor(m_creature))
             AttackStart(pUnit);
     }

@@ -47,6 +47,15 @@ enum
     DATA_SCEPTER_RUN_TIME       = 25,
     MAX_DATAS                   = 26,
 
+    // Turtle: the bosses after Razorgore are disabled spawns, loaded by the
+    // instance once Razorgore is done
+    DB_GUID_VAELASTRASZ         = 84512,
+    DB_GUID_LASHLAYER           = 84387,
+    DB_GUID_FIREMAW             = 84572,
+    DB_GUID_EBONROC             = 85780,
+    DB_GUID_FLAMEGOR            = 85783,
+    DB_GUID_CHROMAGGUS          = 85784,
+
     GO_DRAKONID_BONES           = 179804,
 
     SPELL_POSSESS               = 19832,
@@ -97,5 +106,8 @@ enum
 
     RAZORGORE_MAX_HEALTH_DURING_POSESSION = 450000
 };
+
+// Turtle
+static Position const razorgoreRoomCenter(-7596.10f, -1053.41f, 408.15f, 0.0f);
 
 #endif
