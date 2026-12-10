@@ -237,6 +237,7 @@ set (SCRIPTS_SRCS
     kalimdor/silithus/temple_of_ahnqiraj/mob_anubisath_sentinel.cpp
     kalimdor/stonetalon_mountains/stonetalon_mountains.cpp
     kalimdor/tanaris/tanaris.cpp
+    kalimdor/tanaris/zulfarrak/farraki_arena.cpp
     kalimdor/tanaris/zulfarrak/instance_zulfarrak.cpp
     kalimdor/tanaris/zulfarrak/zulfarrak.cpp
     kalimdor/the_barrens/the_barrens.cpp

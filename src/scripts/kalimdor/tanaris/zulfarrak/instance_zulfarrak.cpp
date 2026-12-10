@@ -110,6 +110,9 @@ public:
     uint64 RavenGUID;
     uint64 MurtaGUID;
     uint64 EndDoorGUID;
+    uint64 KathzenGUID;
+    uint64 JuthzaGUID;
+    uint64 RazjalGUID;
     uint32 PyramidPhase;
     uint32 major_wave_Timer;
     uint32 minor_wave_Timer;
@@ -137,6 +140,9 @@ public:
         RavenGUID = 0;
         MurtaGUID = 0;
         EndDoorGUID = 0;
+        KathzenGUID = 0;
+        JuthzaGUID = 0;
+        RazjalGUID = 0;
     }
 
     void OnCreatureCreate(Creature* pCreature) override
@@ -168,6 +174,15 @@ public:
                 break;
             case ENTRY_UKORZ:
                 UkorzGUID = pCreature->GetGUID();
+                break;
+            case ENTRY_KATHZEN:
+                KathzenGUID = pCreature->GetGUID();
+                break;
+            case ENTRY_JUTHZA:
+                JuthzaGUID = pCreature->GetGUID();
+                break;
+            case ENTRY_RAZJAL:
+                RazjalGUID = pCreature->GetGUID();
                 break;
             case NPC_GAHZRILLA:
                 if (GahzRillaEncounter >= IN_PROGRESS)
@@ -222,6 +237,12 @@ public:
                 return MurtaGUID;
             case ENTRY_UKORZ:
                 return UkorzGUID;
+            case ENTRY_KATHZEN:
+                return KathzenGUID;
+            case ENTRY_JUTHZA:
+                return JuthzaGUID;
+            case ENTRY_RAZJAL:
+                return RazjalGUID;
             case GO_END_DOOR:
                 return EndDoorGUID;
         }

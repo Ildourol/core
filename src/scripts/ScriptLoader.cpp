@@ -221,6 +221,7 @@ void AddSC_instance_temple_of_ahnqiraj();
 void AddSC_instance_wailing_caverns();               //Wailing caverns
 void AddSC_zulfarrak();                              //zulfarrak
 void AddSC_instance_zulfarrak();
+void AddSC_farraki_arena();
 
 void AddSC_ashenvale();
 void AddSC_azshara();
@@ -542,6 +543,7 @@ void AddScripts()
     AddSC_instance_wailing_caverns();
     AddSC_zulfarrak();                                      //zulfarrak
     AddSC_instance_zulfarrak();
+    AddSC_farraki_arena();
 
     AddSC_ashenvale();
     AddSC_azshara();

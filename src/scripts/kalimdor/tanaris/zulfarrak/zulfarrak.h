@@ -14,6 +14,9 @@ enum zfEntries
     ENTRY_WEEGLI = 7607,
     ENTRY_MURTA = 7608,
     ENTRY_UKORZ = 7267,
+    ENTRY_KATHZEN = 62496,                                  // Turtle: Farraki arena
+    ENTRY_JUTHZA = 62497,
+    ENTRY_RAZJAL = 62498,
 
     GO_END_DOOR = 146084,
 
