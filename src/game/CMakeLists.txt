@@ -76,6 +76,8 @@ set (game_SRCS
     Battlegrounds/BattleGround.cpp
     Battlegrounds/BattleGroundAB.cpp
     Battlegrounds/BattleGroundAV.cpp
+    Battlegrounds/BattleGroundBR.cpp
+    Battlegrounds/BattleGroundSV.cpp
     Battlegrounds/BattleGroundMgr.cpp
     Battlegrounds/BattleGroundWS.cpp
     Chat/Channel.cpp
@@ -346,6 +348,8 @@ set (game_SRCS
     Battlegrounds/BattleGround.h
     Battlegrounds/BattleGroundAB.h
     Battlegrounds/BattleGroundAV.h
+    Battlegrounds/BattleGroundBR.h
+    Battlegrounds/BattleGroundSV.h
     Battlegrounds/BattleGroundMgr.h
     Battlegrounds/BattleGroundDefines.h
     Battlegrounds/BattleGroundWS.h

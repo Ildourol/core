@@ -1150,5 +1150,28 @@ enum MangosStrings
     // opvp si
     LANG_OPVP_SI_CAPTURE_H              = 10049,
     LANG_OPVP_SI_CAPTURE_A              = 10050,
+
+    // Turtle: Sunnyglade Valley (Tortoise's ids; its 10051 and 10052 clash
+    // with VMaNGOS's texts and are renumbered into the custom range)
+    LANG_BG_SV_HAS_BEGUN                = 10053,
+    LANG_BG_SV_NODE_TAKEN               = 10054,
+    LANG_BG_SV_NODE_DEFENDED            = 10055,
+    LANG_BG_SV_NODE_ASSAULTED           = 10056,
+    LANG_BG_SV_NODE_CLAIMED             = 10057,
+    LANG_BG_SV_DEFEAT_TEXT              = 10058,
+    LANG_BG_SV_END_TEXT                 = 10059,
+    LANG_BG_SV_SUMMON_DRAGON            = 10060,
+    LANG_BG_SV_HUMAN_TOWER              = 10061,
+    LANG_BG_SV_ORC_TOWER                = 10062,
+    LANG_BG_SV_HERALD_POINT             = 10063,
+
+    // Turtle texts renumbered from ids VMaNGOS uses for others (the world
+    // dump copies them here)
+    LANG_ARENA_ONE_MINUTE               = 11101,            // Tortoise 701
+    LANG_ARENA_THIRTY_SECONDS           = 11102,            // Tortoise 702
+    LANG_ARENA_FIFTEEN_SECONDS          = 11103,            // Tortoise 703
+    LANG_BG_SV_START_ONE_MINUTE         = 11104,            // Tortoise 10051
+    LANG_BG_SV_START_HALF_MINUTE        = 11105,            // Tortoise 10052
+    LANG_ARENA_BEGUN                    = 704,
 };
 #endif

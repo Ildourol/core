@@ -380,7 +380,7 @@ void BattleGround::Update(uint32 diff)
             //first start warning - 2 or 1 minute, only if defined
             if (m_startMessageIds[BG_STARTING_EVENT_FIRST])
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-                SendMessageToAll(m_startMessageIds[BG_STARTING_EVENT_FIRST], CHAT_MSG_BG_SYSTEM_NEUTRAL);
+                SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_FIRST]);
 #else
                 DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_FIRST], GetHeraldEntry(), GetBgMap());
 #endif
@@ -390,7 +390,7 @@ void BattleGround::Update(uint32 diff)
         {
             m_events |= BG_STARTING_EVENT_2;
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendMessageToAll(m_startMessageIds[BG_STARTING_EVENT_SECOND], CHAT_MSG_BG_SYSTEM_NEUTRAL);
+            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_SECOND]);
 #else
             DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_SECOND], GetHeraldEntry(), GetBgMap());
 #endif
@@ -400,7 +400,7 @@ void BattleGround::Update(uint32 diff)
         {
             m_events |= BG_STARTING_EVENT_3;
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendMessageToAll(m_startMessageIds[BG_STARTING_EVENT_THIRD], CHAT_MSG_BG_SYSTEM_NEUTRAL);
+            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_THIRD]);
 #else
             DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_THIRD], GetHeraldEntry(), GetBgMap());
 #endif
@@ -415,7 +415,7 @@ void BattleGround::Update(uint32 diff)
             ReturnPlayersToHomeGY();
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendMessageToAll(m_startMessageIds[BG_STARTING_EVENT_FOURTH], CHAT_MSG_BG_SYSTEM_NEUTRAL);
+            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_FOURTH]);
 #else
             DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_FOURTH], GetHeraldEntry(), GetBgMap());
 #endif
@@ -424,8 +424,8 @@ void BattleGround::Update(uint32 diff)
 
             PlaySoundToAll(SOUND_BG_START);
 
-            //Announce BG starting
-            if (sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_QUEUE_ANNOUNCER_START))
+            //Announce BG starting (Turtle: not the arena)
+            if (sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_QUEUE_ANNOUNCER_START) && !IsArena())
                 sWorld.SendWorldText(LANG_BG_STARTED_ANNOUNCE_WORLD, GetName(), GetMinLevel(), GetMaxLevel());
         }
     }
@@ -563,8 +563,23 @@ void BattleGround::CastSpellOnTeam(uint32 spellId, Team teamId)
     }
 }
 
+// Turtle's per-battleground honor and reputation rates
+float BattleGround::GetRewardRate(bool honor) const
+{
+    switch (GetTypeID())
+    {
+        case BATTLEGROUND_AV: return sWorld.getConfig(honor ? CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_AV : CONFIG_FLOAT_BATTLEGROUND_REPUTATION_RATE_AV);
+        case BATTLEGROUND_WS: return sWorld.getConfig(honor ? CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_WS : CONFIG_FLOAT_BATTLEGROUND_REPUTATION_RATE_WS);
+        case BATTLEGROUND_AB: return sWorld.getConfig(honor ? CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_AB : CONFIG_FLOAT_BATTLEGROUND_REPUTATION_RATE_AB);
+        case BATTLEGROUND_SV: return sWorld.getConfig(honor ? CONFIG_FLOAT_BATTLEGROUND_HONOR_RATE_SV : CONFIG_FLOAT_BATTLEGROUND_REPUTATION_RATE_SV);
+        default:              return 1.0f;
+    }
+}
+
 void BattleGround::RewardHonorToTeam(uint32 honor, Team teamId)
 {
+    honor = std::max(1u, uint32(honor * GetRewardRate(true)));
+
     for (const auto& itr : m_players)
     {
         Player* pPlayer = sObjectMgr.GetPlayer(itr.first);
@@ -589,6 +604,8 @@ void BattleGround::RewardReputationToTeam(uint32 factionId, uint32 reputation, T
 
     if (!factionEntry)
         return;
+
+    reputation = std::max(1u, uint32(reputation * GetRewardRate(false)));
 
     for (const auto& itr : m_players)
     {
@@ -666,7 +683,7 @@ void BattleGround::EndBattleGround(Team winner)
         SetWinner(WINNER_NONE);
 
     SetStatus(STATUS_WAIT_LEAVE);
-    SetEndTime(TIME_TO_AUTOREMOVE);
+    SetEndTime(IsArena() ? 15000 : TIME_TO_AUTOREMOVE);     // Turtle: the arena empties after 15 s
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_4_2
     if (m_finalScore.empty())
@@ -1587,6 +1604,9 @@ void BattleGround::SpawnBGObject(ObjectGuid guid, uint32 respawnTime)
         obj->SetRespawnTime(respawnTime);
         if (obj->GetEntry() == 178786 || obj->GetEntry() == 178787 || obj->GetEntry() == 178788 || obj->GetEntry() == 178789)
             obj->SetRespawnDelay(60);
+        // Turtle: Sunnyglade Valley's chests
+        if (obj->GetEntry() == 179311)
+            obj->SetRespawnDelay(10 * MINUTE);
 
         if (justLoaded || !obj->GetRespawnTime())
             map->Add(obj);
@@ -1652,6 +1672,67 @@ void BattleGround::SpawnBGCreature(ObjectGuid guid, BattleGroundCreatureSpawnMod
     }
 }
 
+Creature* BattleGround::AddCreature(uint32 entry, uint32 type, float x, float y, float z, float o, TeamId /*teamId*/, uint32 respawnTime)
+{
+    Map* map = GetBgMap();
+    if (!map)
+        return nullptr;
+
+    CreatureInfo const* cinfo = sObjectMgr.GetCreatureTemplate(entry);
+    if (!cinfo)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "BattleGround::AddCreature: creature template %u does not exist (map %u)", entry, GetMapId());
+        return nullptr;
+    }
+
+    Creature* creature = new Creature();
+    CreatureCreatePos pos(map, x, y, z, o);
+    if (!creature->Create(map->GenerateLocalLowGuid(HIGHGUID_UNIT), pos, cinfo, entry))
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "BattleGround::AddCreature: cannot create creature %u (map %u)", entry, GetMapId());
+        delete creature;
+        return nullptr;
+    }
+
+    creature->SetHomePosition(x, y, z, o);
+    map->Add(creature);
+
+    if (type >= m_bgCreatures.size())
+        m_bgCreatures.resize(type + 1);
+    m_bgCreatures[type] = creature->GetObjectGuid();
+
+    if (respawnTime)
+        creature->SetRespawnDelay(respawnTime);
+
+    return creature;
+}
+
+bool BattleGround::DelCreature(uint32 type)
+{
+    if (type >= m_bgCreatures.size() || !m_bgCreatures[type])
+        return true;
+
+    if (Creature* creature = GetBgMap()->GetCreature(m_bgCreatures[type]))
+    {
+        creature->AddObjectToRemoveList();
+        m_bgCreatures[type].Clear();
+        return true;
+    }
+
+    m_bgCreatures[type].Clear();
+    return false;
+}
+
+GameObject* BattleGround::GetBGObject(uint32 type)
+{
+    return type < m_bgObjects.size() ? GetBgMap()->GetGameObject(m_bgObjects[type]) : nullptr;
+}
+
+Creature* BattleGround::GetBGCreature(uint32 type)
+{
+    return type < m_bgCreatures.size() ? GetBgMap()->GetCreature(m_bgCreatures[type]) : nullptr;
+}
+
 bool BattleGround::DelObject(uint32 type)
 {
     if (!m_bgObjects[type])
@@ -1668,6 +1749,19 @@ bool BattleGround::DelObject(uint32 type)
     obj->Delete();
     m_bgObjects[type].Clear();
     return true;
+}
+
+// VMaNGOS's start messages are broadcast texts, Turtle's battlegrounds use
+// mangos_string ids.
+void BattleGround::SendStartMessage(int32 entry)
+{
+    if (!entry)
+        return;
+
+    if (m_startMessagesAreMangosStrings)
+        PSendMessageToAll(entry, CHAT_MSG_BG_SYSTEM_NEUTRAL, nullptr);
+    else
+        SendMessageToAll(entry, CHAT_MSG_BG_SYSTEM_NEUTRAL);
 }
 
 void BattleGround::SendMessageToAll(int32 entry, ChatMsg type, Player const* source)

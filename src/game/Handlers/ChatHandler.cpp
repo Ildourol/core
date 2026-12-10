@@ -800,6 +800,41 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
     if (msg.empty())
         return false;
 
+    // Turtle's minimap battleground queue: opens the queue window of a
+    // battleground away from its battlemasters.
+    if (HasAddonPrefix(msg, "TW_BGQueue"))
+    {
+        if (_player->IsInCombat())
+            SendNotification("You cannot to queue for battlegrounds while in combat.");
+        else if (_player->InBattleGround())
+            SendNotification("You cannot to queue for battlegrounds while in a battleground.");
+        else if (_player->GetDeathState() == CORPSE || _player->GetDeathState() == DEAD)
+            SendNotification("You cannot queue for battlegrounds while dead.");
+        else if (_player->IsBeingTeleported())
+            ChatHandler(_player).SendSysMessage("You do not meet the conditions to queue for battlegrounds.");
+        else
+        {
+            static std::pair<char const*, BattleGroundTypeId> const names[] =
+            {
+                { "Warsong", BATTLEGROUND_WS }, { "Arathi", BATTLEGROUND_AB }, { "Alterac", BATTLEGROUND_AV },
+                { "Sunnyglade", BATTLEGROUND_SV }, { "Arena", BATTLEGROUND_BR },
+            };
+            bool any = false;
+            for (auto const& name : names)
+            {
+                if (msg.find(name.first) == std::string::npos)
+                    continue;
+                if (!any)
+                    _player->SetBattleGroundEntryPoint();
+                any = true;
+                SendBattleGroundList(_player->GetObjectGuid(), name.second);
+            }
+            if (any)
+                _player->SetBGQueueAllowed(true);
+        }
+        return true;
+    }
+
     // Turtle's group finder (TW_LFG); its party role answers go on to the party.
     if (sLFTMgr.HandleAddonMessage(_player, type, msg))
         return true;

@@ -598,6 +598,7 @@ enum SpellAuraInterruptFlags
     AURA_INTERRUPT_STEALTH_INVIS_CANCELS            = 0x00100000,   // 20
     AURA_INTERRUPT_INVULNERABILITY_BUFF_CANCELS     = 0x00200000,   // 21
     AURA_INTERRUPT_ENTER_WORLD_CANCELS              = 0x00400000,   // 22
+    AURA_INTERRUPT_ENTER_PVP_COMBAT_CANCELS         = 0x00800000,   // 23   removed by entering pvp combat (Turtle's Sunnyglade Valley flags)
 };
 
 enum SpellModOp

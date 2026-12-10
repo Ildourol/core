@@ -7,6 +7,7 @@
 //battlegrounds
 void AddSC_battleground();
 void AddSC_bg_alterac();
+void AddSC_bg_sunnyglade();
 
 //custom
 void AddSC_zero_scripts();
@@ -250,6 +251,7 @@ void AddScripts()
     //battlegrounds
     AddSC_battleground();
     AddSC_bg_alterac();
+    AddSC_bg_sunnyglade();
 
     //custom
     AddSC_zero_scripts();

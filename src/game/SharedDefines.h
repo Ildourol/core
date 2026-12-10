@@ -871,6 +871,8 @@ enum HolidayIds
     HOLIDAY_CALL_TO_ARMS_AV          = 283,
     HOLIDAY_CALL_TO_ARMS_WS          = 284,
     HOLIDAY_CALL_TO_ARMS_AB          = 285,
+    HOLIDAY_CALL_TO_ARMS_BR          = 286,                 // Turtle
+    HOLIDAY_CALL_TO_ARMS_SV          = 287,                 // Turtle
     HOLIDAY_FISHING_EXTRAVAGANZA     = 301,
     HOLIDAY_HARVEST_FESTIVAL         = 321,
     HOLIDAY_HALLOWS_END              = 324,
@@ -1636,8 +1638,14 @@ enum BattleGroundTypeId
     BATTLEGROUND_AV            = 1,
     BATTLEGROUND_WS            = 2,
     BATTLEGROUND_AB            = 3,
+    BATTLEGROUND_BR            = 4,                         // Turtle: the Blood Ring arena (3 vs 3)
+    BATTLEGROUND_SV            = 5,                         // Turtle: Sunnyglade Valley
 };
-#define MAX_BATTLEGROUND_TYPE_ID 4
+#define MAX_BATTLEGROUND_TYPE_ID 6
+
+// Turtle's battleground maps
+#define MAP_BLOOD_RING          26
+#define MAP_SUNNYGLADE_VALLEY   27
 
 inline BattleGroundTypeId GetBattleGroundTypeIdByMapId(uint32 mapId)
 {
@@ -1646,6 +1654,8 @@ inline BattleGroundTypeId GetBattleGroundTypeIdByMapId(uint32 mapId)
         case MAP_ALTERAC_VALLEY: return BATTLEGROUND_AV;
         case MAP_WARSONG_GULCH:  return BATTLEGROUND_WS;
         case MAP_ARATHI_BASIN:   return BATTLEGROUND_AB;
+        case MAP_BLOOD_RING:     return BATTLEGROUND_BR;
+        case MAP_SUNNYGLADE_VALLEY: return BATTLEGROUND_SV;
         default:                 return BATTLEGROUND_TYPE_NONE;
     }
 }
@@ -1657,6 +1667,8 @@ inline uint32 GetBattleGrounMapIdByTypeId(BattleGroundTypeId bgTypeId)
         case BATTLEGROUND_AV:   return MAP_ALTERAC_VALLEY;
         case BATTLEGROUND_WS:   return MAP_WARSONG_GULCH;
         case BATTLEGROUND_AB:   return MAP_ARATHI_BASIN;
+        case BATTLEGROUND_BR:   return MAP_BLOOD_RING;
+        case BATTLEGROUND_SV:   return MAP_SUNNYGLADE_VALLEY;
         default:                return 0;   //none
     }
 }

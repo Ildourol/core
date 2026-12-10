@@ -27,6 +27,8 @@
 #include "BattleGroundMgr.h"
 #include "BattleGroundAV.h"
 #include "BattleGroundAB.h"
+#include "BattleGroundBR.h"
+#include "BattleGroundSV.h"
 #include "BattleGroundWS.h"
 #include "MapManager.h"
 #include "Map.h"
@@ -37,8 +39,38 @@
 #include "Language.h"
 #include "GameEventMgr.h"
 #include "Policies/SingletonImp.h"
+#include "Server/Packets/Battleground.h"
 #include <chrono>
 #include <random>
+
+namespace
+{
+    // Turtle: a character that is not hardcore enters the arena by itself a
+    // second after the invitation (Tortoise queues the port packet for it).
+    class ArenaAutoPortEvent : public BasicEvent
+    {
+        public:
+            explicit ArenaAutoPortEvent(ObjectGuid guid) : m_guid(guid) {}
+
+            bool Execute(uint64 /*e_time*/, uint32 /*p_time*/) override
+            {
+                Player* player = sObjectMgr.GetPlayer(m_guid);
+                if (!player || !player->IsInWorld() || player->InBattleGround() || !player->GetSession()->IsConnected() || player->GetSession()->IsLogingOut())
+                    return true;
+
+                auto packet = std::make_unique<WorldPackets::Battleground::BattleFieldPort>();
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
+                packet->mapId = MAP_BLOOD_RING;
+#endif
+                packet->action = 1;
+                player->GetSession()->QueuePacket(std::move(packet));
+                return true;
+            }
+
+        private:
+            ObjectGuid m_guid;
+    };
+}
 
 INSTANTIATE_SINGLETON_1(BattleGroundMgr);
 
@@ -433,6 +465,9 @@ bool BattleGroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, BattleGround* bg,
             // create automatic remove events
             BGQueueRemoveEvent* removeEvent = new BGQueueRemoveEvent(player->GetObjectGuid(), ginfo->isInvitedToBgInstanceGuid, bgTypeId, bgQueueTypeId, ginfo->removeInviteTime);
             player->m_Events.AddEvent(removeEvent, player->m_Events.CalculateTime(INVITE_ACCEPT_WAIT_TIME));
+
+            if (bgTypeId == BATTLEGROUND_BR && !player->IsHardcore())
+                player->m_Events.AddEvent(new ArenaAutoPortEvent(player->GetObjectGuid()), player->m_Events.CalculateTime(1000));
 
             uint32 queueSlot = player->GetBattleGroundQueueIndex(bgQueueTypeId);
 
@@ -1261,6 +1296,12 @@ BattleGround* BattleGroundMgr::CreateNewBattleGround(BattleGroundTypeId bgTypeId
             bg = new BattleGroundAB(*(BattleGroundAB*)bgTemplate);
             break;
 #endif
+        case BATTLEGROUND_BR:
+            bg = new BattleGroundBR(*(BattleGroundBR*)bgTemplate);
+            break;
+        case BATTLEGROUND_SV:
+            bg = new BattleGroundSV(*(BattleGroundSV*)bgTemplate);
+            break;
         default:
             //error, but it is handled few lines above
             return 0;
@@ -1296,6 +1337,12 @@ uint32 BattleGroundMgr::CreateBattleGround(BattleGroundTypeId bgTypeId, uint32 m
             bg = new BattleGroundAB;
             break;
 #endif
+        case BATTLEGROUND_BR:
+            bg = new BattleGroundBR;
+            break;
+        case BATTLEGROUND_SV:
+            bg = new BattleGroundSV;
+            break;
         default:
             bg = new BattleGround;
             break;                           // placeholder for non implemented BG
@@ -1482,6 +1529,10 @@ BattleGroundQueueTypeId BattleGroundMgr::BgQueueTypeId(BattleGroundTypeId bgType
             return BATTLEGROUND_QUEUE_AB;
         case BATTLEGROUND_AV:
             return BATTLEGROUND_QUEUE_AV;
+        case BATTLEGROUND_BR:
+            return ARENA_QUEUE_BR;
+        case BATTLEGROUND_SV:
+            return BATTLEGROUND_QUEUE_SV;
         default:
             return BATTLEGROUND_QUEUE_NONE;
     }
@@ -1497,6 +1548,10 @@ BattleGroundTypeId BattleGroundMgr::BgTemplateId(BattleGroundQueueTypeId bgQueue
             return BATTLEGROUND_AB;
         case BATTLEGROUND_QUEUE_AV:
             return BATTLEGROUND_AV;
+        case ARENA_QUEUE_BR:
+            return BATTLEGROUND_BR;
+        case BATTLEGROUND_QUEUE_SV:
+            return BATTLEGROUND_SV;
         default:
             return BattleGroundTypeId(0);                   // used for unknown template (it exist and do nothing)
     }
@@ -1588,6 +1643,10 @@ HolidayIds BattleGroundMgr::BgTypeToWeekendHolidayId(BattleGroundTypeId bgTypeId
             return HOLIDAY_CALL_TO_ARMS_WS;
         case BATTLEGROUND_AB:
             return HOLIDAY_CALL_TO_ARMS_AB;
+        case BATTLEGROUND_BR:
+            return HOLIDAY_CALL_TO_ARMS_BR;
+        case BATTLEGROUND_SV:
+            return HOLIDAY_CALL_TO_ARMS_SV;
         default:
             return HOLIDAY_NONE;
     }
@@ -1603,6 +1662,10 @@ BattleGroundTypeId BattleGroundMgr::WeekendHolidayIdToBgType(HolidayIds holiday)
             return BATTLEGROUND_WS;
         case HOLIDAY_CALL_TO_ARMS_AB:
             return BATTLEGROUND_AB;
+        case HOLIDAY_CALL_TO_ARMS_BR:
+            return BATTLEGROUND_BR;
+        case HOLIDAY_CALL_TO_ARMS_SV:
+            return BATTLEGROUND_SV;
         default:
             return BATTLEGROUND_TYPE_NONE;
     }

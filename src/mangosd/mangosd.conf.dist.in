@@ -2927,6 +2927,17 @@ PvP.PoolSizePerFaction = 0
 #        If the group is bigger than this value, players are queued solo
 #        Default: 40
 #
+#    BattleGround.Rate.Honor.AV, .WS, .AB, .SV
+#    BattleGround.Rate.Reputation.AV, .WS, .AB, .SV
+#        Turtle: factors for the bonus honor and reputation a battleground
+#        awards (at least 1 point stays)
+#        Default: honor 0.75 (AV), 1.25 (WS, AB, SV); reputation 1
+#
+#    BattlegroundSV.MaxSparks
+#        Turtle: sparks both sides together hand in at Sunnyglade Valley
+#        before the final battle with the leaders starts
+#        Default: 100
+#
 #    Alterac.MinPlayersInQueue
 #       Minimum players in queue per faction before starting a match
 #       Default: 0 - use database value
@@ -2949,6 +2960,15 @@ BattleGround.QueuesCount = 0
 BattleGround.TagInBattleGrounds = 1
 BattleGround.RandomizeQueues = 0
 BattleGround.GroupQueueLimit = 40
+BattleGround.Rate.Honor.AV = 0.75
+BattleGround.Rate.Honor.WS = 1.25
+BattleGround.Rate.Honor.AB = 1.25
+BattleGround.Rate.Honor.SV = 1.25
+BattleGround.Rate.Reputation.AV = 1
+BattleGround.Rate.Reputation.WS = 1
+BattleGround.Rate.Reputation.AB = 1
+BattleGround.Rate.Reputation.SV = 1
+BattlegroundSV.MaxSparks = 100
 Alterac.MinPlayersInQueue = 0
 Alterac.InitMaxPlayers = 0
 

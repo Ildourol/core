@@ -2645,6 +2645,11 @@ class Player final: public Unit
         WorldLocation const& GetBattleGroundEntryPoint() const { return m_bgData.joinPos; }
         void SetBattleGroundEntryPoint(uint32 mapId, float x, float y, float z, float orientation);
         void SetBattleGroundEntryPoint(Player const* leader = nullptr, bool queuedAtBGPortal = false);
+        // Turtle's minimap battleground queue (TW_BGQueue): once used, the
+        // character may join a battleground queue without a battlemaster.
+        void SetBGQueueAllowed(bool allow) { m_bgQueueAllowed = allow; }
+        bool IsBGQueueAllowed() const { return m_bgQueueAllowed; }
+        bool m_bgQueueAllowed = false;
         void SetSoulShardCountBeforeBgJoin(uint32 count) { m_bgData.soulShardCount = count; }
         uint32 GetSoulShardCountBeforeBgJoin() const { return m_bgData.soulShardCount; }
 

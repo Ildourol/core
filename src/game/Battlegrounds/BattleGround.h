@@ -206,6 +206,7 @@ class BattleGround
         void PlaySoundToAll(uint32 soundId);
         void CastSpellOnTeam(uint32 spellId, Team team);
         void RewardHonorToTeam(uint32 honor, Team team);
+        float GetRewardRate(bool honor) const;
         void RewardReputationToTeam(uint32 factionId, uint32 reputation, Team team);
         void RewardMark(Player* player, bool winner);
         void SendRewardMarkByMail(Player* player,uint32 mark, uint32 count);
@@ -305,6 +306,17 @@ class BattleGround
         void SpawnBGCreature(ObjectGuid guid, BattleGroundCreatureSpawnMode mode);
         bool DelObject(uint32 type);
 
+        // Turtle (Tortoise's battleground API): creatures a battleground
+        // spawns itself, kept by type like m_bgObjects.
+        BGCreatures m_bgCreatures;
+        Creature* AddCreature(uint32 entry, uint32 type, float x, float y, float z, float o, TeamId teamId = TEAM_NEUTRAL, uint32 respawnTime = 0);
+        bool DelCreature(uint32 type);
+        GameObject* GetBGObject(uint32 type);
+        Creature* GetBGCreature(uint32 type);
+
+        // Turtle: the Blood Ring is an arena
+        bool IsArena() const { return GetTypeID() == BATTLEGROUND_BR; }
+
         void DoorOpen(ObjectGuid guid);
         void DoorClose(ObjectGuid guid);
 
@@ -357,6 +369,8 @@ class BattleGround
         BattleGroundStartTimeIntervals  m_startDelayTimes[BG_STARTING_EVENT_COUNT];
         //this must be filled in constructors!
         uint32 m_startMessageIds[BG_STARTING_EVENT_COUNT];
+        bool m_startMessagesAreMangosStrings = false;     // Turtle's battlegrounds
+        void SendStartMessage(int32 entry);
 
         bool   m_buffChange;
 

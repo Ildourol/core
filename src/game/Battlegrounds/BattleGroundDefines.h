@@ -111,6 +111,8 @@ enum BattleGroundMarks
     SPELL_AB_MARK_WINNER            = 24953,
     SPELL_AV_MARK_LOSER             = 24954,
     SPELL_AV_MARK_WINNER            = 24955,
+    SPELL_BR_MARK_LOSER             = 29128,                // Turtle
+    SPELL_BR_MARK_WINNER            = 29129,                // Turtle
 };
 
 enum BattleGroundTimeIntervals
@@ -132,6 +134,7 @@ enum BattleGroundStartTimeIntervals
     BG_START_DELAY_2M               = 120000,               // ms (2 minutes)
     BG_START_DELAY_1M               = 60000,                // ms (1 minute)
     BG_START_DELAY_30S              = 30000,                // ms (30 seconds)
+    BG_START_DELAY_15S              = 15000,                // ms (15 seconds), Turtle's arena
     BG_START_DELAY_NONE             = 0,                    // ms
 };
 
@@ -165,8 +168,10 @@ enum BattleGroundQueueTypeId
     BATTLEGROUND_QUEUE_AV       = 1,
     BATTLEGROUND_QUEUE_WS       = 2,
     BATTLEGROUND_QUEUE_AB       = 3,
+    ARENA_QUEUE_BR              = 4,                        // Turtle
+    BATTLEGROUND_QUEUE_SV       = 5,                        // Turtle
 };
-#define MAX_BATTLEGROUND_QUEUE_TYPES 4
+#define MAX_BATTLEGROUND_QUEUE_TYPES 6
 
 enum BattleGroundBracketId                                  // bracketId for level ranges
 {

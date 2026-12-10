@@ -1987,6 +1987,10 @@ void Spell::DoCreateItem(SpellEffectIndex effIdx, uint32 itemtype)
         case SPELL_AB_MARK_LOSER:
             bgType = BATTLEGROUND_AB;
             break;
+        case SPELL_BR_MARK_WINNER:
+        case SPELL_BR_MARK_LOSER:
+            bgType = BATTLEGROUND_BR;
+            break;
         default:
             break;
     }
@@ -2210,7 +2214,7 @@ void Spell::EffectOpenLock(SpellEffectIndex effIdx)
             if (BattleGround *bg = player->GetBattleGround())
             {
                 // check if it's correct bg
-                if (bg->GetTypeID() == BATTLEGROUND_AB || bg->GetTypeID() == BATTLEGROUND_AV)
+                if (bg->GetTypeID() == BATTLEGROUND_AB || bg->GetTypeID() == BATTLEGROUND_AV || bg->GetTypeID() == BATTLEGROUND_SV)
                     bg->EventPlayerClickedOnFlag(player, gameObjTarget);
                 return;
             }
