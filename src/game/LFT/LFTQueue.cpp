@@ -1,4 +1,5 @@
 #include "LFTMgr.h"
+#include "ScriptMgr.h"
 
 #include "Group.h"
 #include "ObjectMgr.h"
@@ -101,7 +102,7 @@ void LFTManager::HandleQueueJoin(Player* player, std::vector<std::string> const&
 {
     // A managed bot never queues on its own behalf: a group formed for one steals
     // members from groups formed for people, and nobody at the other end wanted it.
-    if (player && LFTIsBotManaged(player))
+    if (player && sScriptMgr.IsBotManaged(player))
         return;
 
     if (fields.size() < 3)
@@ -294,9 +295,9 @@ void LFTManager::StartRolecheck(Player* leader, std::vector<std::string> const& 
             // There is nothing to ask and nobody to ask, so
             // the response is simply written down, and no message is sent to a client
             // that does not exist.
-            if (LFTIsBotManaged(member))
+            if (sScriptMgr.IsBotManaged(member))
             {
-                if (uint8 roles = LFTGetBotRoles(member))
+                if (uint8 roles = sScriptMgr.GetBotRoles(member))
                     m_rolechecks[rolecheck.leaderGuid].responses[guid] = roles;
 
                 continue;

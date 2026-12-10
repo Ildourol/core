@@ -22,12 +22,6 @@ enum LFTRoles
     LFT_ROLE_DAMAGE = 0x04
 };
 
-// TortoiseBots' module hooks (sScriptMgr.IsBotManaged/GetBotRoles on
-// Tortoise). The fork has no module loader yet (phase 6), so no character is
-// managed by a module and the module API below refuses everything.
-inline bool LFTIsBotManaged(Player const* /*player*/) { return false; }
-inline uint8 LFTGetBotRoles(Player const* /*player*/) { return 0; }
-
 class LFTManager
 {
     public:

@@ -6031,6 +6031,20 @@ void Player::RepopAtGraveyard()
     m_repopAtGraveyardPending = false;
     WorldSafeLocsEntry const* pClosestGrave = nullptr;
 
+    // A module-managed bot cannot click an instance portal: released to the
+    // outdoor graveyard it would stand there as a ghost for good while its
+    // group carried on. So it comes back alive just inside the entrance.
+    if (!IsAlive() && GetMap() && GetMap()->IsDungeon() && sScriptMgr.IsBotManaged(this))
+    {
+        if (AreaTriggerTeleport const* entrance = sObjectMgr.GetMapEntranceTrigger(GetMapId()))
+        {
+            ResurrectPlayer(1.0f);
+            SpawnCorpseBones();
+            TeleportTo(entrance->destination, TELE_TO_NOT_UNSUMMON_PET);
+            return;
+        }
+    }
+
     // Special handle for battleground maps
     std::function<void()> recover;
     if (BattleGround* bg = GetBattleGround())
@@ -17593,7 +17607,7 @@ void Player::_LoadGuild(std::unique_ptr<QueryResult> result)
 /***                   SAVE SYSTEM                     ***/
 /*********************************************************/
 
-bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string const& name, uint8 raceId, uint8 classId, uint8 gender, uint8 skin, uint8 face, uint8 hairStyle, uint8 hairColor, uint8 facialHair)
+bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string const& name, uint8 raceId, uint8 classId, uint8 gender, uint8 skin, uint8 face, uint8 hairStyle, uint8 hairColor, uint8 facialHair, bool direct)
 {
     PlayerInfo const* info = sObjectMgr.GetPlayerInfo(raceId, classId);
     if (!info)
@@ -17738,7 +17752,12 @@ bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string co
     sObjectMgr.SetPlayerWorldMask(guidlow, WORLD_DEFAULT_CHAR);
     session->SaveTutorialsData(); // changed only while character in game
 
-    CharacterDatabase.CommitTransaction();
+    // direct: the row must exist when the call returns (CharacterCreation,
+    // a module may start a headless login right after).
+    if (direct)
+        CharacterDatabase.CommitTransactionDirect();
+    else
+        CharacterDatabase.CommitTransaction();
 
     uint32 zoneId = 0;
     uint32 areaId = 0;

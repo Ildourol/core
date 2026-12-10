@@ -1692,6 +1692,54 @@ void BattleGroundMgr::ToggleTesting()
         sWorld.SendWorldText(LANG_DEBUG_BG_OFF);
 }
 
+std::vector<BattleGroundQueue::QueuedParticipantInfo> BattleGroundQueue::GetQueuedParticipants(BattleGroundBracketId bracketId) const
+{
+    std::vector<QueuedParticipantInfo> out;
+
+    auto appendBracket = [&](BattleGroundBracketId bid)
+    {
+        for (auto const& queuedGroups : m_queuedGroups[bid])
+        {
+            for (GroupQueueInfo const* ginfo : queuedGroups)
+            {
+                if (!ginfo)
+                    continue;
+
+                for (auto const& kv : ginfo->players)
+                {
+                    QueuedParticipantInfo info;
+                    info.guid = kv.first;
+                    info.team = ginfo->groupTeam;
+                    info.bgTypeId = ginfo->bgTypeId;
+                    info.bracketId = bid;
+                    info.joinTime = ginfo->joinTime;
+                    info.invitedInstanceId = ginfo->isInvitedToBgInstanceGuid;
+                    info.isInvited = ginfo->isInvitedToBgInstanceGuid != 0;
+                    info.online = kv.second ? kv.second->online : false;
+                    out.push_back(info);
+                }
+            }
+        }
+    };
+
+    if (bracketId == BG_BRACKET_ID_NONE)
+    {
+        for (int bid = 0; bid < MAX_BATTLEGROUND_BRACKETS; ++bid)
+            appendBracket(BattleGroundBracketId(bid));
+    }
+    else if (bracketId >= 0 && bracketId < MAX_BATTLEGROUND_BRACKETS)
+        appendBracket(bracketId);
+
+    return out;
+}
+
+std::vector<BattleGroundQueue::QueuedParticipantInfo> BattleGroundMgr::GetQueuedParticipants(BattleGroundQueueTypeId queueTypeId, BattleGroundBracketId bracketId) const
+{
+    if (queueTypeId < BATTLEGROUND_QUEUE_NONE || queueTypeId >= MAX_BATTLEGROUND_QUEUE_TYPES)
+        return {};
+    return m_battleGroundQueues[queueTypeId].GetQueuedParticipants(bracketId);
+}
+
 void BattleGroundMgr::ScheduleQueueUpdate(BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId)
 {
     //ACE_Guard<ACE_Thread_Mutex> guard(schedulerLock);

@@ -117,6 +117,7 @@ set (game_SRCS
     Handlers/AuctionHouseHandler.cpp
     Handlers/BattleGroundHandler.cpp
     Handlers/ChannelHandler.cpp
+    Handlers/CharacterCreation.cpp
     Handlers/CharacterHandler.cpp
     Handlers/PlayerLoginQueryHolder.cpp
     Handlers/ChatHandler.cpp
@@ -383,6 +384,7 @@ set (game_SRCS
     Guild/GuildBank.h
     LFT/LFTMgr.h
     Handlers/AddonHandler.h
+    Handlers/CharacterCreation.h
     Handlers/NPCHandler.h
     Handlers/PlayerLoginQueryHolder.h
     LFG/LFGDefines.h

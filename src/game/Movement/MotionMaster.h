@@ -23,6 +23,7 @@
 #define MANGOS_MOTIONMASTER_H
 
 #include "Common.h"
+#include "MoveSplineInitArgs.h"
 #include <stack>
 #include <vector>
 
@@ -151,6 +152,10 @@ class MotionMaster : std::stack<MovementGenerator *>
         void MoveCharge(Unit* target, uint32 delay = 0, bool triggerAutoAttack = false, bool useCombatReach = true);
         bool MoveDistance(Unit const* target, float distance);
         void ReInitializePatrolMovement();
+
+        // A module (TortoiseWoW) supplies a precomputed path: a spline through
+        // the points, walk == false selects run speed.
+        void MovePath(Movement::PointsArray const& pointPath, uint32 moveMode, bool flying, bool walk = false);
 
         MovementGeneratorType GetCurrentMovementGeneratorType() const;
         static char const* GetMovementGeneratorTypeName(MovementGeneratorType generator);

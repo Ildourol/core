@@ -60,6 +60,7 @@ class DynamicObject : public WorldObject
         bool IsChanneled() const { return m_channeled; }
         void AddAffected(Unit* unit);
         void RemoveAffected(Unit* unit);
+        bool IsAffecting(Unit const* unit) const; // TortoiseWoW module API
         uint32 GetAffectedCount() const { return m_affected.size(); } // TortoiseWoW script API
         void Delay(int32 delaytime);
         char const* GetName() const final { return "DynamicObject"; }

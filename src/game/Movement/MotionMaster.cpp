@@ -479,6 +479,28 @@ void MotionMaster::MovePoint(uint32 id, Movement::Location const& location, uint
     MovePoint(id, location.x, location.y, location.z, options, speed, finalOrientation);
 }
 
+void MotionMaster::MovePath(Movement::PointsArray const& pointPath, uint32 /*moveMode*/, bool flying, bool walk)
+{
+    // Need at least a start and an end vertex to build a spline.
+    if (pointPath.size() < 2)
+        return;
+
+    DEBUG_FILTER_LOG(LOG_FILTER_AI_AND_MOVEGENSS, "%s movement by path (%u points)",
+                     m_owner->GetGuidStr().c_str(), uint32(pointPath.size()));
+
+    // Interrupt any active spline so the path starts from the unit's current
+    // position (Launch() rewrites the first vertex to the live position).
+    if (!m_owner->IsStopped())
+        m_owner->StopMoving();
+
+    Movement::MoveSplineInit init(*m_owner, "MotionMaster::MovePath");
+    init.MovebyPath(pointPath);
+    init.SetWalk(walk);
+    if (flying)
+        init.SetFly();
+    init.Launch();
+}
+
 void MotionMaster::MoveSeekAssistance(float x, float y, float z)
 {
     if (m_owner->IsPlayer())

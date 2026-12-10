@@ -103,6 +103,23 @@ class BattleGroundQueue
         void PlayerLoggedOut(ObjectGuid guid);
         bool PlayerLoggedIn(Player* player);
 
+        // Read-only demand snapshot for modules (TortoiseWoW). Copied values, no
+        // queue pointers. World thread only, which owns queue mutation.
+        struct QueuedParticipantInfo
+        {
+            ObjectGuid guid;
+            Team team = TEAM_NONE;
+            BattleGroundTypeId bgTypeId = BATTLEGROUND_TYPE_NONE;
+            BattleGroundBracketId bracketId = BG_BRACKET_ID_NONE;
+            uint32 joinTime = 0;
+            uint32 invitedInstanceId = 0;
+            bool isInvited = false;
+            bool online = false;
+        };
+
+        // BG_BRACKET_ID_NONE: all brackets.
+        std::vector<QueuedParticipantInfo> GetQueuedParticipants(BattleGroundBracketId bracketId = BG_BRACKET_ID_NONE) const;
+
         // mutex that should not allow changing private data, nor allowing to update Queue during private data change.
         //std::recursive_mutex  m_lock;
 
@@ -254,6 +271,8 @@ class BattleGroundMgr
         BgFreeSlotQueueType m_bgFreeSlotQueue[MAX_BATTLEGROUND_TYPE_ID];
 
         void ScheduleQueueUpdate(BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId);
+        // Read-only world-thread demand snapshot for modules (TortoiseWoW).
+        std::vector<BattleGroundQueue::QueuedParticipantInfo> GetQueuedParticipants(BattleGroundQueueTypeId queueTypeId, BattleGroundBracketId bracketId = BG_BRACKET_ID_NONE) const;
         void ScheduleArenaQueueJoin(ObjectGuid playerGuid, bool asGroup); // TortoiseWoW: any thread
         uint32 GetPrematureFinishTime() const;
 
