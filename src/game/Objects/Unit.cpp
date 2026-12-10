@@ -5531,21 +5531,14 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
 #endif
                     switch (i->GetModifier()->m_miscvalue)
                     {
-                        // Shatter
+                        // Shatter: TortoiseWoW reads the bonus from the talent (7-35%)
                         case 849:
-                            if (pVictim->IsFrozen()) critChance += 10.0f;
-                            break;
                         case 910:
-                            if (pVictim->IsFrozen()) critChance += 20.0f;
-                            break;
                         case 911:
-                            if (pVictim->IsFrozen()) critChance += 30.0f;
-                            break;
                         case 912:
-                            if (pVictim->IsFrozen()) critChance += 40.0f;
-                            break;
                         case 913:
-                            if (pVictim->IsFrozen()) critChance += 50.0f;
+                            if (pVictim->IsFrozen())
+                                critChance += i->GetModifier()->m_amount;
                             break;
                         default:
                             break;
@@ -9167,6 +9160,8 @@ uint32 CreateProcExtendMask(SpellNonMeleeDamage* damageInfo, SpellMissInfo missC
                 // On absorb
                 if (damageInfo->absorb)
                     procEx |= PROC_EX_ABSORB;
+                if (damageInfo->resist > 0 && damageInfo->damage > 0)
+                    procEx |= PROC_EX_PARTIAL_RESIST;
                 // On crit
                 if (damageInfo->hitTypeFlags & SPELL_HIT_TYPE_CRIT)
                     procEx |= PROC_EX_CRITICAL_HIT;
