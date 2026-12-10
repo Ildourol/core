@@ -342,6 +342,10 @@ enum eScriptCommand
 
     SCRIPT_COMMAND_MAX,
 
+    // TortoiseWoW commands, from 120 up so that VMaNGOS can add its own below.
+    SCRIPT_COMMAND_TAKE_MONEY               = 120,          // source = Player (from provided source or target)
+                                                            // datalong = amount in copper; stops the script if the player has less
+
     SCRIPT_COMMAND_DISABLED                 = 9999          // Script action was disabled during loading.
 };
 
@@ -1084,6 +1088,11 @@ struct ScriptInfo
         {
             uint32 doFollow;                                // datalong
         } followEscort;
+
+        struct                                              // SCRIPT_COMMAND_TAKE_MONEY (120)
+        {
+            uint32 amount;                                  // datalong
+        } takeMoney;
 
         struct
         {

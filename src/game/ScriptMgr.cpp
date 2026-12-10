@@ -1237,6 +1237,26 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
                 }
                 break;
             }
+            case SCRIPT_COMMAND_TAKE_MONEY:
+            {
+                if (!tmp.takeMoney.amount || tmp.takeMoney.amount > 0x7FFFFFFF)
+                {
+                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid amount (%u) in SCRIPT_COMMAND_TAKE_MONEY for script id %u",
+                        tablename, tmp.takeMoney.amount, tmp.id);
+                    continue;
+                }
+                break;
+            }
+            default:
+            {
+                // The command table is indexed by command: an unknown one would read past it.
+                if (tmp.command >= SCRIPT_COMMAND_MAX)
+                {
+                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has unknown command %u for script id %u", tablename, tmp.command, tmp.id);
+                    continue;
+                }
+                break;
+            }
         }
 
         if (scripts.find(tmp.id) == scripts.end())

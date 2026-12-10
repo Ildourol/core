@@ -867,6 +867,8 @@ class Map : public GridRefManager<NGridType>
         bool ScriptCommand_LoadCreatureSpawn(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_StartScriptOnZone(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_FollowEscort(ScriptInfo const& script, WorldObject* source, WorldObject* target);
+        bool ScriptCommand_TakeMoney(ScriptInfo const& script, WorldObject* source, WorldObject* target);
+        bool CallScriptCommand(ScriptInfo const& script, WorldObject* source, WorldObject* target);
 
         // Add any new script command functions to the array.
         ScriptCommandFunction const m_ScriptCommands[SCRIPT_COMMAND_MAX] =

@@ -2546,6 +2546,34 @@ bool Map::ScriptCommand_StartScriptOnZone(ScriptInfo const& script, WorldObject*
 }
 
 // SCRIPT_COMMAND_FOLLOW_ESCORT (93)
+// SCRIPT_COMMAND_TAKE_MONEY (120)
+bool Map::ScriptCommand_TakeMoney(ScriptInfo const& script, WorldObject* source, WorldObject* target)
+{
+    Player* player = ToPlayer(target);
+    if (!player)
+        player = ToPlayer(source);
+
+    if (!player)
+    {
+        sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "SCRIPT_COMMAND_TAKE_MONEY (script id %u) call for a nullptr or non-player object (TypeIdSource: %u)(TypeIdTarget: %u), skipping.", script.id, source ? source->GetTypeId() : 0, target ? target->GetTypeId() : 0);
+        return true;
+    }
+
+    // Too little money always stops the script: what follows is what was paid for.
+    if (player->GetMoney() < script.takeMoney.amount)
+    {
+        Creature* creature = ToCreature(source);
+        if (!creature)
+            creature = ToCreature(target);
+
+        player->SendBuyError(BUY_ERR_NOT_ENOUGHT_MONEY, creature, 0, 0);
+        return true;
+    }
+
+    player->ModifyMoney(-int32(script.takeMoney.amount));
+    return false;
+}
+
 bool Map::ScriptCommand_FollowEscort(ScriptInfo const& script, WorldObject* source, WorldObject* target)
 {
     Creature* pSource = ToCreature(source);
