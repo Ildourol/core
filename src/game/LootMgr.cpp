@@ -512,6 +512,12 @@ void Loot::AddItem(LootStoreItem const& storeItem)
 }
 
 // Calls processor of corresponding LootTemplate (which handles everything including references)
+void Loot::ProcessLootTemplate(LootTemplate const& lootTemplate, LootStore const& lootStore, Player const* lootOwner)
+{
+    // VMaNGOS's Process takes a non-const owner; the hook hands modules a const one.
+    lootTemplate.Process(*this, lootStore, const_cast<Player*>(lootOwner), lootStore.IsRatesAllowed());
+}
+
 bool Loot::FillLoot(uint32 loot_id, LootStore const& store, Player* lootOwner, bool personal, bool noEmptyError, WorldObject const* looted)
 {
     LootTemplate const* tab = store.GetLootFor(loot_id);

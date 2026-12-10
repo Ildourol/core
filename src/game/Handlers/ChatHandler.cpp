@@ -74,6 +74,11 @@ bool WorldSession::SanitizeChatMessageAndProcessCommand(std::string& msg, uint32
     if (!SanitizeChatMessage(msg, lang, msgType))
         return false; // was invalid message
 
+    // An addon payload sent to a channel is not a chat command: its
+    // destination is checked in the channel handling (TortoiseWoW).
+    if (lang == LANG_ADDON && msgType == CHAT_MSG_CHANNEL)
+        return true;
+
     ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_BEFORE_SEND_CHAT_MESSAGE, [&](PlayerScript* script)
     {
         script->OnBeforeSendChatMessage(GetPlayer(), msgType, lang, msg);

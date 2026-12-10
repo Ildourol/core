@@ -348,6 +348,8 @@ struct Loot
 
     // Inserts the item into the loot (called by LootTemplate processors)
     void AddItem(LootStoreItem const& item);
+    // Helper for modules that take over loot generation via LootScript::OnBeforeLootGenerated.
+    void ProcessLootTemplate(LootTemplate const& lootTemplate, LootStore const& lootStore, Player const* lootOwner);
 
     LootItem* LootItemInSlot(uint32 lootslot, uint32 playerGuid, QuestItem** qitem = nullptr, QuestItem** ffaitem = nullptr, QuestItem** conditem = nullptr);
     uint32 GetMaxSlotInLootFor(uint32 playerGuid) const;
