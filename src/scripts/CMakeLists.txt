@@ -237,6 +237,7 @@ set (SCRIPTS_SRCS
     world/elemental_invasions.cpp
     world/fireworks_show.cpp
     world/go_scripts.cpp
+    world/mirage_raceway.cpp
     world/npc_j_eevee.cpp
     world/npcs_special.cpp
     world/npcs_turtle.cpp

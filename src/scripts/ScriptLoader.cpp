@@ -34,6 +34,7 @@ void AddSC_go_scripts();
 void AddSC_event_fireworks();
 void AddSC_npcs_special();
 void AddSC_turtle_npcs();
+void AddSC_mirage_raceway();
 void AddSC_Totems();
 void AddSC_scourge_invasion();
 
@@ -277,6 +278,7 @@ void AddScripts()
     AddSC_event_fireworks();
     AddSC_npcs_special();
     AddSC_turtle_npcs();
+    AddSC_mirage_raceway();
     AddSC_Totems();
     AddSC_scourge_invasion();
 
