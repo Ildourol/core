@@ -206,7 +206,7 @@ bool GameObject::Create(uint32 guidlow, uint32 name_id, Map* map, float x, float
         return false;
     }
 
-    SetObjectScale(goinfo->size);
+    SetObjectScale(sObjectMgr.GetGuidObjectScale(GetObjectGuid(), goinfo->size));
 
 #if SUPPORTED_CLIENT_BUILD < CLIENT_BUILD_1_12_1
     SetUInt32Value(GAMEOBJECT_TIMESTAMP, (uint32)time(nullptr));

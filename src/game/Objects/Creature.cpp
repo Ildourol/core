@@ -429,6 +429,7 @@ bool Creature::InitEntry(uint32 entry, GameEventCreatureData const* eventData /*
 
     displayId = minfo->display_id;                          // it can be different (for another gender)
 
+    scale = sObjectMgr.GetGuidObjectScale(GetObjectGuid(), scale); // TortoiseWoW: `object_scaling`
     SetObjectScale(scale);
     // Reset native scale before we apply creature info multiplier, otherwise we are
     // stuck at 1 from the previous m_nativeScaleOverride if the unit's entry is

@@ -1566,6 +1566,9 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Gameobject Data...");
     sObjectMgr.LoadGameobjects();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Object Scaling...");
+    sObjectMgr.LoadGuidObjectScales();
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Gameobject Requirements...");
     sObjectMgr.LoadGameobjectsRequirements();
 

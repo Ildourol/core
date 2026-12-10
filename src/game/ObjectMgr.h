@@ -945,6 +945,13 @@ class ObjectMgr
         void LoadEquipmentTemplates();
         void LoadGameObjectLocales();
         void LoadGameobjects(bool reload = false);
+        // TortoiseWoW: scales of single spawns by full guid (`object_scaling`)
+        void LoadGuidObjectScales();
+        float GetGuidObjectScale(ObjectGuid const& guid, float defaultScale) const
+        {
+            auto itr = m_guidObjectScales.find(guid.GetRawValue());
+            return itr != m_guidObjectScales.end() ? itr->second : defaultScale;
+        }
         void LoadItemPrototypes();
         void FillObtainedItemsList(std::set<uint32>&);
         void CorrectItemEffects(uint32, _ItemSpell&);
@@ -1642,6 +1649,7 @@ class ObjectMgr
         CreatureCLSMap m_CreatureCLSMap;
         CreatureEquipmentMap m_CreatureEquipmentMap;
         GameObjectDataMap m_GameObjectDataMap;
+        std::unordered_map<uint64, float> m_guidObjectScales;
         GameObjectLocaleMap m_GameObjectLocaleMap;
         ItemLocaleMap m_ItemLocaleMap;
         QuestLocaleMap m_QuestLocaleMap;

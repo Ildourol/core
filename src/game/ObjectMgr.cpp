@@ -2526,6 +2526,25 @@ void ObjectMgr::RemoveCreatureFromGrid(uint32 guid, CreatureData const* data)
     cell_guids.creatures.erase(guid);
 }
 
+void ObjectMgr::LoadGuidObjectScales()
+{
+    m_guidObjectScales.clear();
+
+    std::unique_ptr<QueryResult> result = WorldDatabase.Query("SELECT `fullGuid`, `scale` FROM `object_scaling`");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            float const scale = fields[1].GetFloat();
+            if (scale > 0.0f)
+                m_guidObjectScales[fields[0].GetUInt64()] = scale;
+        } while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u object scales", uint32(m_guidObjectScales.size()));
+}
+
 void ObjectMgr::LoadGameobjects(bool reload)
 {
     //                                                                            0                    1     2      3             4             5             6
