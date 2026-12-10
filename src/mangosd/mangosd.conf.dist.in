@@ -573,7 +573,7 @@ Progression.AccuratePVEEvents = 1
 Progression.NoRespecPriceDecay = 1
 Progression.NoQuestXpToGold = 1
 Progression.UnlinkedAuctionHouses = 1
-DebuffLimit = 0
+DebuffLimit = 40
 
 ###################################################################################################################
 # SERVER LOGGING
@@ -1325,7 +1325,7 @@ CharactersPerRealm = 10
 LimitPlayTime = 0
 RestrictUnverifiedAccounts = 0
 SkipCinematics = 0
-ShowHealthValues = 0
+ShowHealthValues = 1
 MaxPlayerLevel = 60
 StartPlayerLevel = 1
 StartPlayerMoney = 0
@@ -1417,17 +1417,17 @@ Motd = "Welcome to World of Warcraft!"
 #
 ###################################################################################################################
 
-AllowTwoSide.Accounts = 0
-AllowTwoSide.Interaction.Chat = 0
-AllowTwoSide.Interaction.Channel = 0
+AllowTwoSide.Accounts = 1
+AllowTwoSide.Interaction.Chat = 1
+AllowTwoSide.Interaction.Channel = 1
 GM.JoinOppositeFactionChannels = 0
-AllowTwoSide.Interaction.Group = 0
-AllowTwoSide.Interaction.Guild = 0
-AllowTwoSide.Interaction.Trade = 0
-AllowTwoSide.Interaction.Auction = 0
-AllowTwoSide.Interaction.Mail = 0
-AllowTwoSide.WhoList = 0
-AllowTwoSide.AddFriend = 0
+AllowTwoSide.Interaction.Group = 1
+AllowTwoSide.Interaction.Guild = 1
+AllowTwoSide.Interaction.Trade = 1
+AllowTwoSide.Interaction.Auction = 1
+AllowTwoSide.Interaction.Mail = 1
+AllowTwoSide.WhoList = 1
+AllowTwoSide.AddFriend = 1
 
 ###################################################################################################################
 # CREATURE AND GAMEOBJECT SETTINGS
