@@ -41,6 +41,13 @@ struct Loot;
 
 #define CAST_OK SPELL_CAST_OK
 
+// TortoiseWoW script API: its scripts compare cast results with
+// CanCastResult::CAST_OK (which the macro above turns into SPELL_CAST_OK).
+namespace CanCastResult
+{
+    using ::SPELL_CAST_OK;
+}
+
 struct CreatureAISpellsEntry : CreatureSpellsEntry
 {
     uint32 cooldown;
