@@ -142,8 +142,13 @@ struct instance_shadowfang_keep : public ScriptedInstance
                 m_uiCmdSpringvaleGUID = pCreature->GetGUID();
                 break;
             case NPC_WOLF_GUARD:
-                pCreature->SetVisibility(VISIBILITY_OFF);
-                pCreature->SetFactionTemplateId(35);
+                // Turtle: only the patrol spawns (respawn delay 7201/7202) wait for their
+                // boss; Turtle's world DB has none and spawns its wolf guards as normal mobs.
+                if (pCreature->GetRespawnDelay() == 7201 || pCreature->GetRespawnDelay() == 7202)
+                {
+                    pCreature->SetVisibility(VISIBILITY_OFF);
+                    pCreature->SetFactionTemplateId(35);
+                }
                 break;
         }
     }
