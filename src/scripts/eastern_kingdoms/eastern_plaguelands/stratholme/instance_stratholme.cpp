@@ -39,6 +39,10 @@ enum
     NPC_VENGEFUL_PHANTOM        = 10387,
     NPC_THE_UNFORGIVEN          = 10516,
 
+    // Turtle: npc_Aurius, VMaNGOS's script from before its move into the database
+    NPC_AURIUS_1                = 10917,
+    NPC_AURIUS_2                = 10931,
+
     RIVENDARE_YELL_45MIN        = 11812,
     RIVENDARE_YELL_10MIN        = 11813,
     RIVENDARE_YELL_5MIN         = 11815,
@@ -104,6 +108,8 @@ struct instance_stratholme : public ScriptedInstance
     uint64 m_uiYsidaGUID;
     uint64 m_uiRamsteinGUID;
     uint64 m_uiDathrohanGUID;
+    uint64 m_uiAuriusGUID = 0;      // Turtle
+    uint64 m_uiQuestPlayerGUID = 0; // Turtle
     std::set<uint64> crystalsGUID;
     std::set<uint64> abomnationGUID;
     std::list<uint64> slaugtherAboGUID;
@@ -226,6 +232,9 @@ struct instance_stratholme : public ScriptedInstance
             case NPC_YSIDA_TRIGGER:
                 m_uiYsidaTriggerGUID = pCreature->GetGUID();
                 break;
+            case NPC_AURIUS_1: // Turtle
+                m_uiAuriusGUID = pCreature->GetGUID();
+                break;
             case NPC_YSIDA:
                 m_uiYsidaGUID = pCreature->GetGUID();
                 break;
@@ -338,6 +347,30 @@ struct instance_stratholme : public ScriptedInstance
                         DoScriptText(RIVENDARE_YELL_READY, pBaron);
                 }
                 break;
+            case NPC_BARON:
+            {
+                // Turtle: the Scarlet Citadel attunement. A player on To Wake the Ashbringer
+                // who has done Seek Help Elsewhere gets a chest for it (15 minutes), unless
+                // the Baron run failed.
+                if (m_auiEncounter[TYPE_BARON_RUN] == FAIL)
+                    break;
+                uint32 const QUEST_SEEK_HELP_ELSEWHERE = 20001;
+                uint32 const QUEST_TO_WAKE_THE_ASHBRINGER = 20002;
+                uint32 const GO_CHEST_TO_WAKE_THE_ASHBRINGER = 5000050;
+                for (auto const& itr : instance->GetPlayers())
+                {
+                    Player* pPlayer = itr.getSource();
+                    if (pPlayer && pPlayer->GetQuestStatus(QUEST_TO_WAKE_THE_ASHBRINGER) == QUEST_STATUS_INCOMPLETE &&
+                        pPlayer->GetQuestStatus(QUEST_SEEK_HELP_ELSEWHERE) == QUEST_STATUS_COMPLETE)
+                    {
+                        if (GameObject* pChest = who->SummonGameObject(GO_CHEST_TO_WAKE_THE_ASHBRINGER,
+                            4032.98f, -3350.54f, 115.061f, 4.72157f, 0.0f, 0.0f, 0.703852f, -0.710346f, 900000))
+                            pChest->SetOwnerGuid(pPlayer->GetObjectGuid());
+                        break;
+                    }
+                }
+                break;
+            }
         }
     }
 
@@ -363,10 +396,20 @@ struct instance_stratholme : public ScriptedInstance
                 return m_uiBaronGUID;
             case DATA_YSIDA_TRIGGER:
                 return m_uiYsidaTriggerGUID;
+            case DATA_AURIUS:
+                return m_uiAuriusGUID;
+            case DATA_QUESTPLAYER:
+                return m_uiQuestPlayerGUID;
             case NPC_DATHROHAN:
                 return m_uiDathrohanGUID;
         }
         return 0;
+    }
+
+    void SetData64(uint32 uiType, uint64 uiData) override // Turtle
+    {
+        if (uiType == DATA_QUESTPLAYER)
+            m_uiQuestPlayerGUID = uiData;
     }
 
     void SetData(uint32 uiType, uint32 uiData) override
@@ -512,6 +555,15 @@ struct instance_stratholme : public ScriptedInstance
             {
                 if (uiData == IN_PROGRESS)
                 {
+                    // Turtle: Aurius joins the fight of the player who gave him the medallion
+                    if (GetData(TYPE_EVENT_AURIUS) == SPECIAL)
+                    {
+                        if (Player* pPlayer = instance->GetPlayer(GetData64(DATA_QUESTPLAYER)))
+                        {
+                            pPlayer->SummonCreature(NPC_AURIUS_2, 4045.71f, -3357.38f, 115.10f, 2.08f, TEMPSUMMON_CORPSE_TIMED_DESPAWN, 1800000);
+                            SetData(TYPE_EVENT_AURIUS, IN_PROGRESS);
+                        }
+                    }
                     if (GameObject* pGob = instance->GetGameObject(m_uiZiggurat4GUID))
                         if (pGob->GetGoState() != GO_STATE_READY) // Si pas ferm�e
                             UpdateGoState(m_uiZiggurat4GUID, GO_STATE_READY, false);

@@ -49,7 +49,7 @@ struct boss_ramstein_the_gorgerAI : public ScriptedAI
     {
         Trample_Timer = 3000;
         Knockout_Timer = 12000;
-        if (Engaged)
+        if (Engaged && m_pInstance)
             m_pInstance->SetData(TYPE_RAMSTEIN, FAIL);
         Engaged = false;
     }

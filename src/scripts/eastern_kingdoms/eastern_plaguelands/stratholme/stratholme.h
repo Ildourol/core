@@ -20,6 +20,8 @@ enum
 
 #define DATA_BARON              10
 #define DATA_YSIDA_TRIGGER      11
+#define DATA_AURIUS             12 // Turtle (npc_Aurius)
+#define DATA_QUESTPLAYER        13 // Turtle (npc_Aurius)
 
 #define TYPE_SH_QUEST           20
 #define TYPE_SH_CATHELA         21

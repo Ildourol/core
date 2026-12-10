@@ -117,6 +117,7 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/eastern_plaguelands/naxxramas/boss_sapphiron.cpp
     eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp
     eastern_kingdoms/eastern_plaguelands/naxxramas/instance_naxxramas.cpp
+    eastern_kingdoms/eastern_plaguelands/stratholme/boss_atiesh.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_baroness_anastari.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_cannon_master_willey.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_dathrohan_balnazzar.cpp
@@ -126,6 +127,7 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_order_of_silver_hand.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_postmaster_malown.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_ramstein_the_gorger.cpp
+    eastern_kingdoms/eastern_plaguelands/stratholme/boss_sc_attunement.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/boss_timmy_the_cruel.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/instance_stratholme.cpp
     eastern_kingdoms/eastern_plaguelands/stratholme/stratholme.cpp

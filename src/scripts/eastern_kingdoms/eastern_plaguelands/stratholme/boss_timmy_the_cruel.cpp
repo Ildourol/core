@@ -27,7 +27,7 @@ enum : uint32
 {
     SAY_SPAWN          = 6150,
     SPELL_RAVENOUSCLAW = 17470,
-    SPELL_ENRAGE       = 8599,
+    SPELL_ENRAGE       = 8269, // Turtle: was 8599
     TIMMY_ENTRY        = 10808
 };
 
