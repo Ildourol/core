@@ -2236,6 +2236,14 @@ void SpellCaster::InterruptNonMeleeSpells(bool withDelayed, uint32 spell_id)
         InterruptSpell(CURRENT_CHANNELED_SPELL, true);
 }
 
+void SpellCaster::CastStop()
+{
+    for (uint32 i = CURRENT_FIRST_NON_MELEE_SPELL; i < CURRENT_MAX_SPELL; ++i)
+        if (Spell* spell = GetCurrentSpell(CurrentSpellTypes(i)))
+            if (spell->getState() == SPELL_STATE_PREPARING && spell->GetCastedTime())
+                InterruptSpell(CurrentSpellTypes(i), false);
+}
+
 void SpellCaster::InterruptSpell(CurrentSpellTypes spellType, bool withDelayed)
 {
     MANGOS_ASSERT(spellType < CURRENT_MAX_SPELL);

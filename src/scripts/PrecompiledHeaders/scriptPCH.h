@@ -34,5 +34,6 @@
 // TortoiseWoW script API: its scripts get these through their precompiled header
 #include "Utilities/EventMap.h"
 #include "Chat.h"
+#include "Group.h"
 
 #endif

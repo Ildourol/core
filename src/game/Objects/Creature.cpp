@@ -1828,6 +1828,18 @@ void Creature::SelectLevel(float percentHealth, float percentMana)
     InitStatsForLevel(percentHealth, percentMana);
 }
 
+float Creature::GetTemplateMeleeDamage(WeaponDamageRange damageRange) const
+{
+    CreatureInfo const* cinfo = GetCreatureInfo();
+    CreatureClassLevelStats const* pCLS = GetClassLevelStats();
+    if (!pCLS)
+        return GetWeaponDamageRange(BASE_ATTACK, damageRange);
+
+    float const average = pCLS->melee_damage * cinfo->damage_multiplier * _GetDamageMod(IsPet() ? 0 : cinfo->rank);
+    float const variance = average * cinfo->damage_variance;
+    return damageRange == MINDAMAGE ? average - variance : average + variance;
+}
+
 void Creature::InitStatsForLevel(float percentHealth, float percentMana)
 {
     CreatureInfo const* cinfo = GetCreatureInfo();
@@ -3784,7 +3796,7 @@ int32 Creature::GetDefaultArmor() const
     return pCLS->agility + pCLS->armor * m_creatureInfo->armor_multiplier;
 }
 
-Unit* Creature::GetNearestVictimInRange(float min, float max)
+Unit* Creature::GetNearestVictimInRange(float min, float max, bool includeCreatures)
 {
     if (!CanHaveThreatList())
         return nullptr;
@@ -3796,7 +3808,7 @@ Unit* Creature::GetNearestVictimInRange(float min, float max)
     for (const auto i : tList)
     {
         Unit* pTarget = i->getTarget();
-        if (!pTarget)
+        if (!pTarget || (!includeCreatures && !pTarget->IsPlayer()))
             continue;
 
         float currRange = GetDistance(pTarget);
@@ -4081,6 +4093,8 @@ SpellCastResult Creature::TryToCast(Unit* pTarget, SpellEntry const* pSpellInfo,
         InterruptNonMeleeSpells(false);
 
     Spell* spell = new Spell(this, pSpellInfo, uiCastFlags & CF_TRIGGERED);
+    if (uiCastFlags & CF_IGNORE_LOS)
+        spell->SetIgnoreLineOfSight();
 
     SpellCastTargets targets;
 

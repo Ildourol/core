@@ -619,6 +619,10 @@ class WorldObject : public Object
         float GetAngle(float const x, float const y) const;
         bool HasInArc(WorldObject const* target, float const arcangle = M_PI_F, float offset = 0.0f) const;
         bool HasInArc(float const arcangle, float const x, float const y) const;
+        // TortoiseWoW script API: facing the location within the tolerance on either side
+        bool isFacing(Position const& location, float tolerance = M_PI_F / 2) const { return HasInArc(2 * tolerance, location.x, location.y); }
+        // TortoiseWoW script API: a reachable point the distance behind the object
+        void GetPointBehindObject(WorldLocation& location, float distance) const;
         bool IsFacingTarget(WorldObject const* target) const;
 
         bool CanReachWithMeleeSpellAttack(WorldObject const* pVictim, float flat_mod = 0.0f) const;
@@ -692,6 +696,9 @@ class WorldObject : public Object
         void PMonsterSay(int32 text, ...) const;
         void PMonsterYell(char const* text, ...) const;
         void PMonsterYell(int32 text, ...) const;
+        // TortoiseWoW script API. The flag is an int: va_start after a bool is undefined.
+        void PMonsterEmote(char const* text, Unit const* target = nullptr, int IsBossEmote = false, ...) const;
+        void PMonsterEmote(int32 text, Unit const* target = nullptr, int IsBossEmote = false, ...) const;
 
         void MonsterSay(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterYell(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
@@ -703,6 +710,8 @@ class WorldObject : public Object
         void MonsterWhisper(int32 textId, Unit const* receiver, bool IsBossWhisper = false) const;
         void MonsterYellToZone(int32 textId, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterScriptToZone(int32 textId, ChatMsg type, uint32 language = 0, Unit const* target = nullptr) const;
+        // TortoiseWoW script API: a literal text to every player in the zone
+        void MonsterSendTextToZone(char const* text, ChatMsg messageType, Language language = LANG_UNIVERSAL, Unit const* target = nullptr, char const* senderName = nullptr) const;
 
         void SendObjectSpawnAnim() const;
         void SendObjectDeSpawnAnim() const;

@@ -4,6 +4,7 @@
 
 #include "WorldPacket.h"
 #include "ScriptedAI.h"
+#include "Utilities/Random.h"
 #include "GridSearchers.h"
 
 ScriptedAI::ScriptedAI(Creature* pCreature) : BasicAI(pCreature),
@@ -169,6 +170,26 @@ void ScriptedAI::GetPlayersWithinRange(std::list<Player*>& players, float range)
     MaNGOS::PlayerListSearcher<MaNGOS::AnyPlayerInObjectRangeCheck> searcher(players, check);
 
     Cell::VisitWorldObjects(m_creature, searcher, range);
+}
+
+Player* ScriptedAI::GetRandomPlayerInRange(float radius, bool mustBeAlive, std::list<Player*> const* excludedPlayers)
+{
+    std::list<Player*> players;
+    GetPlayersWithinRange(players, radius);
+    // Unlike Tortoise, mustBeAlive applies also without excluded players.
+    players.remove_if([excludedPlayers, mustBeAlive](Player* player)
+    {
+        if (mustBeAlive && player->IsDead())
+            return true;
+        return excludedPlayers && std::find(excludedPlayers->begin(), excludedPlayers->end(), player) != excludedPlayers->end();
+    });
+
+    if (players.empty())
+        return nullptr;
+
+    auto itr = players.begin();
+    std::advance(itr, urand(0, players.size() - 1));
+    return *itr;
 }
 
 void ScriptedAI::SetEquipmentSlots(bool bLoadDefault, int32 uiMainHand, int32 uiOffHand, int32 uiRanged)

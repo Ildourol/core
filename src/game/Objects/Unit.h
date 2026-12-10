@@ -999,6 +999,11 @@ class Unit : public SpellCaster
         void AttackerStateUpdate(Unit* pVictim, WeaponAttackType attType = BASE_ATTACK, bool extra = false);
         void SendAttackStateUpdate(CalcDamageInfo const* damageInfo) const;
         void SendAttackStateUpdate(uint32 hitInfo, Unit const* target, SpellSchoolMask damageSchoolMask, uint32 damage, uint32 absorbDamage, int32 resist, VictimState targetState, uint32 blockedAmount) const;
+        // TortoiseWoW script API: its variant with a swing type (this core sends none)
+        void SendAttackStateUpdate(uint32 hitInfo, Unit const* target, uint8 /*swingType*/, SpellSchoolMask damageSchoolMask, uint32 damage, uint32 absorbDamage, int32 resist, VictimState targetState, uint32 blockedAmount) const
+        {
+            SendAttackStateUpdate(hitInfo, target, damageSchoolMask, damage, absorbDamage, resist, targetState, blockedAmount);
+        }
         std::unique_ptr<ServerPacket const> BuildMeleeAttackStopPacket(ObjectGuid victimGuid = ObjectGuid()) const;
         void SendMeleeAttackStop(Unit const* victim) const;
         void SendMeleeAttackStart(Unit const* pVictim) const;

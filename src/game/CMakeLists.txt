@@ -53,6 +53,7 @@ set (game_SRCS
     World.cpp
     AI/BasicAI.cpp
     AI/CreatureAI.cpp
+    AI/GenericSpellAI.cpp
     AI/CreatureAIRegistry.cpp
     AI/CreatureAISelector.cpp
     AI/CreatureEventAI.cpp
@@ -312,6 +313,7 @@ set (game_SRCS
     AI/CreatureEventAIMgr.h
     AI/CritterAI.h
     AI/GameObjectAI.h
+    AI/GenericSpellAI.h
     AI/GuardAI.h
     AI/GuardEventAI.h
     AI/NullCreatureAI.h

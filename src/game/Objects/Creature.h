@@ -108,6 +108,9 @@ class Creature : public Unit
         CreatureClassLevelStats const* GetClassLevelStats() const;
         void SelectLevel(float percentHealth = 100.0f, float percentMana = 100.0f);
         void InitStatsForLevel(float percentHealth = 100.0f, float percentMana = 100.0f);
+        // TortoiseWoW script API: the melee damage InitStatsForLevel gives at the current
+        // level (Tortoise's scripts read it from the template's dmg_min/dmg_max).
+        float GetTemplateMeleeDamage(WeaponDamageRange damageRange) const;
         void LoadEquipment(uint32 equipmentId, bool force = false);
         void LoadDefaultEquipment(GameEventCreatureData const* eventData = nullptr);
 
@@ -444,7 +447,7 @@ class Creature : public Unit
         uint64 m_castingTargetGuid;
 
         // - Victim selection (from aggro list)
-        Unit* GetNearestVictimInRange(float min, float max);
+        Unit* GetNearestVictimInRange(float min, float max, bool includeCreatures = true);  // TortoiseWoW script API: includeCreatures
         Unit* GetFarthestVictimInRange(float min, float max);
         Unit* GetVictimInRange(float min, float max);
         Unit* GetHostileCasterInRange(float min, float max);

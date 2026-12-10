@@ -381,6 +381,8 @@ class Spell
         bool m_isClientStarted = false;
         void SetClientStarted(bool isClientStarted);
         bool IsTriggered() const       { return m_IsTriggeredSpell; }
+        // TortoiseWoW: a creature script's cast with CF_IGNORE_LOS (only the cast check, as on Tortoise)
+        void SetIgnoreLineOfSight() { m_ignoreLineOfSight = true; }
         bool IsTriggeredByAura() const { return m_triggeredByAuraSpell; }
         bool IsTriggeredByPermanentAura() const;
         bool IsTriggeredByProc() const;
@@ -586,6 +588,7 @@ class Spell
 
         Position m_castPosition;
         bool m_IsTriggeredSpell = false;
+        bool m_ignoreLineOfSight = false;
 
         // if need this can be replaced by Aura copy
         // we can't store original aura link to prevent access to deleted auras

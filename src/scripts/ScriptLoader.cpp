@@ -33,6 +33,7 @@ void AddSC_dragons_of_nightmare();
 void AddSC_go_scripts();
 void AddSC_event_fireworks();
 void AddSC_npcs_special();
+void AddSC_generic_spell_ai();
 void AddSC_turtle_npcs();
 void AddSC_mirage_raceway();
 void AddSC_Totems();
@@ -300,6 +301,7 @@ void AddScripts()
     AddSC_go_scripts();
     AddSC_event_fireworks();
     AddSC_npcs_special();
+    AddSC_generic_spell_ai();
     AddSC_turtle_npcs();
     AddSC_mirage_raceway();
     AddSC_Totems();

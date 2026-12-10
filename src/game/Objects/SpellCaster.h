@@ -325,6 +325,8 @@ public:
     void InterruptSpellsWithInterruptFlags(uint32 flags, uint32 except = 0);
     void InterruptSpellsWithChannelFlags(uint32 flags, uint32 except = 0);
     void InterruptSpell(CurrentSpellTypes spellType, bool withDelayed = true);
+    // TortoiseWoW script API: stops the spells still being cast (not channeled ones)
+    void CastStop();
     void FinishSpell(CurrentSpellTypes spellType, bool ok = true);
 
     virtual bool IsSpellCrit(Unit const* pVictim, SpellEntry const* spellProto, SpellSchoolMask schoolMask, WeaponAttackType attackType = BASE_ATTACK, Spell* spell = nullptr) const { return false; }

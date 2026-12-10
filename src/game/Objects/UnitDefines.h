@@ -376,6 +376,7 @@ enum UnitState
     UNIT_STATE_NO_SEARCH_FOR_OTHERS   = 0x08000000, // MoveInLineOfSight will not be called
     UNIT_STATE_NO_BROADCAST_TO_OTHERS = 0x10000000, // ScheduleAINotify will not be called
     UNIT_STATE_AI_USES_MOVE_IN_LOS    = 0x20000000, // AI overrides MoveInLineOfSight so always search for others
+    UNIT_STATE_CANT_ROTATE            = 0x40000000, // TortoiseWoW: the creature does not turn to its target (scripts)
 
     // masks (only for check)
 
@@ -427,6 +428,7 @@ enum TortoiseUnitStateNames : uint32
     UNIT_STAT_POSSESSED             = UNIT_STATE_POSSESSED,
     UNIT_STAT_ROOT                  = UNIT_STATE_ROOT,
     UNIT_STAT_STUNNED               = UNIT_STATE_STUNNED,
+    UNIT_STAT_CANT_ROTATE           = UNIT_STATE_CANT_ROTATE,
 };
 
 static char const* UnitStateToString(uint32 state)

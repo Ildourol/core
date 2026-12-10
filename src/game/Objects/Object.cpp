@@ -3455,6 +3455,28 @@ void WorldObject::PMonsterYell(int32 textId, ...) const
     va_end(ap);
 }
 
+void WorldObject::PMonsterEmote(char const* text, Unit const* target, int IsBossEmote, ...) const
+{
+    va_list ap;
+    char str[2048];
+    va_start(ap, IsBossEmote);
+    vsnprintf(str, 2048, text, ap);
+    va_end(ap);
+    MonsterTextEmote(str, target, IsBossEmote != 0);
+}
+
+void WorldObject::PMonsterEmote(int32 textId, Unit const* target, int IsBossEmote, ...) const
+{
+    va_list ap;
+    va_start(ap, IsBossEmote);
+    float range = sWorld.getConfig(IsBossEmote ? CONFIG_FLOAT_LISTEN_RANGE_YELL : CONFIG_FLOAT_LISTEN_RANGE_TEXTEMOTE);
+    MaNGOS::MonsterChatBuilderFormat emote_build(*this, IsBossEmote ? CHAT_MSG_RAID_BOSS_EMOTE : CHAT_MSG_MONSTER_EMOTE, textId, LANG_UNIVERSAL, target, &ap);
+    MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> emote_do(emote_build);
+    MaNGOS::CameraDistWorker<MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> > emote_worker(this, range, emote_do);
+    Cell::VisitWorldObjects(this, emote_worker, range);
+    va_end(ap);
+}
+
 void WorldObject::PMonsterYell(char const* text, ...) const
 {
     va_list ap;
@@ -3529,6 +3551,30 @@ void WorldObject::MonsterYellToZone(int32 textId, uint32 language, Unit const* t
     for (const auto& itr : pList)
         if (itr.getSource()->GetZoneId() == zoneid)
             say_do(itr.getSource());
+}
+
+void WorldObject::GetPointBehindObject(WorldLocation& location, float distance) const
+{
+    WorldLocation behind;
+    GetPosition(behind);
+    behind.x -= distance * cos(GetOrientation());
+    behind.y -= distance * sin(GetOrientation());
+    behind.z = GetTerrain()->GetWaterOrGroundLevel(behind.x, behind.y, behind.z);
+    // Stop short of a wall between the object and the point.
+    GetMap()->GetLosHitPosition(GetPositionX(), GetPositionY(), GetPositionZ(), behind.x, behind.y, behind.z, -0.5f);
+    location = behind;
+}
+
+void WorldObject::MonsterSendTextToZone(char const* text, ChatMsg messageType, Language language, Unit const* target, char const* senderName) const
+{
+    WorldPacket data;
+    ChatHandler::BuildChatPacket(data, messageType, text, language, CHAT_TAG_NONE, GetObjectGuid(), senderName ? senderName : GetName(),
+        target ? target->GetObjectGuid() : ObjectGuid(), target ? target->GetName() : "");
+
+    uint32 const zoneId = GetZoneId();
+    for (auto const& itr : GetMap()->GetPlayers())
+        if (itr.getSource()->GetZoneId() == zoneId)
+            itr.getSource()->SendDirectMessage(&data);
 }
 
 void WorldObject::MonsterScriptToZone(int32 textId, ChatMsg type, uint32 language, Unit const* target) const
