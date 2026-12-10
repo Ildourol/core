@@ -17,7 +17,8 @@ boss_omenAI::boss_omenAI(Creature* pCreature) : ScriptedAI(pCreature)
 
 void boss_omenAI::Reset()
 {
-
+    m_uiCleaveTimer = urand(8000, 12000);
+    m_uiStarfallTimer = urand(8000, 12000);
 }
 
 void boss_omenAI::OnRemoveFromWorld()
@@ -49,6 +50,26 @@ void boss_omenAI::UpdateAI(uint32 const uiDiff)
 
     if (!m_CreatureSpells.empty())
         UpdateSpellsList(uiDiff);
+    else
+    {
+        // Turtle: Turtle's world has no spell list for Omen
+        if (m_uiCleaveTimer <= uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_CLEAVE) == CAST_OK)
+                m_uiCleaveTimer = urand(8000, 12000);
+        }
+        else
+            m_uiCleaveTimer -= uiDiff;
+
+        if (m_uiStarfallTimer <= uiDiff)
+        {
+            if (Unit* target = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0))
+                if (DoCastSpellIfCan(target, SPELL_STARFALL) == CAST_OK)
+                    m_uiStarfallTimer = urand(8000, 12000);
+        }
+        else
+            m_uiStarfallTimer -= uiDiff;
+    }
 
     DoMeleeAttackIfReady();
 }
@@ -79,7 +100,8 @@ void boss_omenAI::OnFireworkLaunch(Unit* pSummoner)
     {
         ++OmenData.m_uiFireworksCount;
 
-        if (OmenData.m_uiFireworksCount >= 3 &&
+        // Turtle's world has no event 43; its minions are always spawned.
+        if (OmenData.m_uiFireworksCount >= 3 && sGameEventMgr.IsValidEvent(GAME_EVENT_MINIONS_OF_OMEN) &&
             !sGameEventMgr.IsActiveEvent(GAME_EVENT_MINIONS_OF_OMEN))
             sGameEventMgr.StartEvent(GAME_EVENT_MINIONS_OF_OMEN);
 
@@ -126,6 +148,30 @@ CreatureAI* GetAI_boss_omen(Creature* creature)
     return new boss_omenAI(creature);
 }
 
+// Turtle: VMaNGOS moved the minions to the database (4ee22bb33); Turtle's
+// world still names this script.
+struct npc_minion_of_omenAI : ScriptedAI
+{
+    explicit npc_minion_of_omenAI(Creature* creature) : ScriptedAI(creature)
+    {
+    }
+
+    void Reset() override
+    {
+    }
+
+    void SpellHit(SpellCaster* /*pCaster*/, SpellEntry const* pSpellEntry) override
+    {
+        if (pSpellEntry->Id == SPELL_ELUNES_CANDLE)
+            DoCastSpellIfCan(m_creature, SPELL_FIREWORK_EFFECT);
+    }
+};
+
+CreatureAI* GetAI_npc_minion_of_omen(Creature* pCreature)
+{
+    return new npc_minion_of_omenAI(pCreature);
+}
+
 void AddSC_boss_omen()
 {
     Script* pNewScript;
@@ -133,5 +179,10 @@ void AddSC_boss_omen()
     pNewScript = new Script;
     pNewScript->Name = "boss_omen";
     pNewScript->GetAI = &GetAI_boss_omen;
+    pNewScript->RegisterSelf();
+
+    pNewScript = new Script;
+    pNewScript->Name = "npc_minion_of_omen";
+    pNewScript->GetAI = &GetAI_npc_minion_of_omen;
     pNewScript->RegisterSelf();
 }

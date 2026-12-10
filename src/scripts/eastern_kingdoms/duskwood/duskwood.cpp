@@ -367,22 +367,22 @@ CreatureAI* GetAI_commanderFelstrom(Creature* pCreature)
 }
 
 /*
-* Sirra Von'Indi
+* Lord Ello Ebonlocke
 */
 
-enum SiraVonIndiData
+enum LordElloEbonlockeData
 {
     NPC_STITCHES = 412,
 
-    QUEST_WAIT_FOR_SIRRA_TO_FINISH = 401
+    QUEST_TRANSLATION_TO_ELO = 252
 };
 
-struct npc_sirra_vonindiAI : ScriptedAI
+struct elloEbonlockeAI : ScriptedAI
 {
-    explicit npc_sirra_vonindiAI(Creature* pCreature) : ScriptedAI(pCreature)
+    explicit elloEbonlockeAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
-        npc_sirra_vonindiAI::Reset();
-        npc_sirra_vonindiAI::ResetCreature();
+        elloEbonlockeAI::Reset();
+        elloEbonlockeAI::ResetCreature();
     }
 
     ObjectGuid m_stitchesGuid;
@@ -480,7 +480,7 @@ struct npc_stitchesAI : npc_escortAI
     }
 
     ObjectGuidSet m_watchmenGuids;
-    ObjectGuid m_townCrierGuid, m_sirraVonIndiGuide;
+    ObjectGuid m_townCrierGuid, m_lordElloGuid;
     uint32 m_uiAuraOfRotTimer;
     uint32 m_uiLaunchTimer;
     bool m_bLaunchChecked;
@@ -500,10 +500,10 @@ struct npc_stitchesAI : npc_escortAI
 
         DespawnWatchers();
 
-        if (auto pSirra = m_creature->GetMap()->GetCreature(m_sirraVonIndiGuide))
+        if (auto pEllo = m_creature->GetMap()->GetCreature(m_lordElloGuid))
         {
-            if (auto pSirraAI = static_cast<npc_sirra_vonindiAI*>(pSirra->AI()))
-                pSirraAI->StitchesDied();
+            if (auto pElloAI = static_cast<elloEbonlockeAI*>(pEllo->AI()))
+                pElloAI->StitchesDied();
         }
     }
 
@@ -583,6 +583,18 @@ struct npc_stitchesAI : npc_escortAI
                 pSummoned->SetCombatStartPosition(-10902.211914f, -375.488495f, 40.000954f);
                 pSummoned->SetHomePosition(-10902.211914f, -375.488495f, 40.000954f, 0.0f);
                 break;
+            case NPC_WATCHER_CUTFORD:
+                pSummoned->SetWalk(false);
+                if (pSummoned->GetDistance2d(m_creature) > 40.0f)
+                {
+                    pSummoned->GetMotionMaster()->MovePoint(0, -10904.632f, -425.087f, 42.189217f, MOVE_PATHFINDING);
+                    pSummoned->SetCombatStartPosition(-10904.632f, -425.087f, 42.189217f);
+                    pSummoned->SetHomePosition(-10904.632f, -425.087f, 42.189217f, 0.0f);
+                }
+                else
+                    pSummoned->AI()->AttackStart(m_creature);
+                pSummoned->MonsterYell(CUTFORD_YELL);
+                break;
             case NPC_WATCHER_SELKIN:
                 if (auto pSummonedAI = static_cast<npc_watcher_selkinAI*>(pSummoned->AI()))
                     pSummonedAI->Start(true);
@@ -615,19 +627,7 @@ struct npc_stitchesAI : npc_escortAI
                 SummonWatchman(1);
                 break;
             case 34:
-                if (Creature* pCatford = m_creature->FindNearestCreature(NPC_WATCHER_CUTFORD, 300.0f))
-                {
-                    m_watchmenGuids.insert(pCatford->GetObjectGuid());
-                    pCatford->SetWalk(false);
-                    if (pCatford->GetDistance2d(m_creature) > 40.0f)
-                    {
-                        pCatford->GetMotionMaster()->MovePoint(0, -10904.632f, -425.087f, 42.189217f, MOVE_PATHFINDING);
-                        pCatford->SetCombatStartPosition(-10904.632f, -425.087f, 42.189217f);
-                        pCatford->SetHomePosition(-10904.632f, -425.087f, 42.189217f, 0.0f);
-                    }
-                    else
-                        pCatford->AI()->AttackStart(m_creature);
-                }
+                SummonWatchman(2);
                 break;
             case 35:
             {
@@ -709,10 +709,10 @@ CreatureAI* GetAI_stitches(Creature* pCreature)
 }
 
 /*
- * Sirra Von'Indi
+ * Lord Ello Ebonlocke
  */
 
-bool npc_sirra_vonindiAI::SummonStitches()
+bool elloEbonlockeAI::SummonStitches()
 {
     if (m_creature->GetMap()->GetCreature(m_stitchesGuid))
         return false;
@@ -733,14 +733,14 @@ bool npc_sirra_vonindiAI::SummonStitches()
     return false;
 }
 
-void npc_sirra_vonindiAI::LaunchStitches(Creature* pStitches) const
+void elloEbonlockeAI::LaunchStitches(Creature* pStitches) const
 {
     if (auto stitchesAI = static_cast<npc_stitchesAI*>(pStitches->AI()))
     {
         if (auto pTownCrier = m_creature->FindNearestCreature(NPC_TOWN_CRIER, 400.0f))
             stitchesAI->m_townCrierGuid = pTownCrier->GetObjectGuid();
 
-        stitchesAI->m_sirraVonIndiGuide = m_creature->GetObjectGuid();
+        stitchesAI->m_lordElloGuid = m_creature->GetObjectGuid();
 
         stitchesAI->Start();
     }
@@ -748,16 +748,16 @@ void npc_sirra_vonindiAI::LaunchStitches(Creature* pStitches) const
         sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "[Duskwood.Stitches] Failed to cast AI.");
 }
 
-CreatureAI* GetAI_npc_sirra_vonindi(Creature* pCreature)
+CreatureAI* GetAI_ElloEbonlocke(Creature* pCreature)
 {
-    return new npc_sirra_vonindiAI(pCreature);
+    return new elloEbonlockeAI(pCreature);
 }
 
-bool QuestRewarded_npc_sirra_vonindi(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
+bool QuestRewarded_npc_lord_ello_ebonlocke(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
 {
-    if (pQuest->GetQuestId() == QUEST_WAIT_FOR_SIRRA_TO_FINISH)
+    if (pQuest->GetQuestId() == QUEST_TRANSLATION_TO_ELO)
     {
-        if (auto pCreatureAI = static_cast<npc_sirra_vonindiAI*>(pCreature->AI()))
+        if (auto pCreatureAI = static_cast<elloEbonlockeAI*>(pCreature->AI()))
             return !pCreatureAI->SummonStitches();
     }
 
@@ -789,9 +789,9 @@ void AddSC_duskwood()
     newscript->RegisterSelf();
 
     newscript = new Script;
-    newscript->Name = "npc_sirra_vonindi";
-    newscript->GetAI = &GetAI_npc_sirra_vonindi;
-    newscript->pQuestRewardedNPC = &QuestRewarded_npc_sirra_vonindi;
+    newscript->Name = "npc_lord_ello_ebonlocke";
+    newscript->GetAI = &GetAI_ElloEbonlocke;
+    newscript->pQuestRewardedNPC = &QuestRewarded_npc_lord_ello_ebonlocke;
     newscript->RegisterSelf();
 
     newscript = new Script;

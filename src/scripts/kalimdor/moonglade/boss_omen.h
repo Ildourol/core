@@ -43,6 +43,10 @@ struct boss_omenAI : ScriptedAI
 {
     explicit boss_omenAI(Creature* creature);
 
+    // Turtle: his abilities when the world DB gives him no spell list
+    uint32 m_uiCleaveTimer;
+    uint32 m_uiStarfallTimer;
+
     void Reset() override;
     void OnRemoveFromWorld() override;
     void MovementInform(uint32 movementType, uint32 data) override;

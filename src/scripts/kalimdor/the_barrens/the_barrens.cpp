@@ -1567,6 +1567,33 @@ void AddSC_the_barrens()
     Script *newscript;
 
     newscript = new Script;
+    newscript->Name = "npc_regthar_deathgate";
+    newscript->GetAI = &GetAI_npc_regthar_deathgate;
+    newscript->pQuestAcceptNPC = &QuestAccept_npc_regthar_deathgate;
+    newscript->pGossipSelect = &GossipSelect_npc_regthar_deathgate;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_kolkar_invader";
+    newscript->GetAI = &GetAI_npc_kolkar_invader;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_axe_thrower";
+    newscript->GetAI = &GetAI_npc_axe_thrower;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_warlord_kromzar";
+    newscript->GetAI = &GetAI_npc_warlord_kromzar;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_razormane_stalker";
+    newscript->GetAI = &GetAI_npc_razormane_stalker;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
     newscript->Name = "npc_gilthares";
     newscript->GetAI = &GetAI_npc_gilthares;
     newscript->pQuestAcceptNPC = &QuestAccept_npc_gilthares;

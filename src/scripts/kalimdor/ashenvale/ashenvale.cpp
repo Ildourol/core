@@ -1059,6 +1059,17 @@ void AddSC_ashenvale()
     Script* newscript;
 
     newscript = new Script;
+    newscript->Name = "npc_muglash";
+    newscript->GetAI = &GetAI_npc_muglash;
+    newscript->pQuestAcceptNPC = &QuestAccept_npc_muglash;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_naga_brazier";
+    newscript->pGOHello = &GOHello_go_naga_brazier;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
     newscript->Name = "npc_ruul_snowhoof";
     newscript->GetAI = &GetAI_npc_ruul_snowhoofAI;
     newscript->pQuestAcceptNPC = &QuestAccept_npc_ruul_snowhoof;
