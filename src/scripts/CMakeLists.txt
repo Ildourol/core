@@ -21,6 +21,19 @@ set (SCRIPTS_SRCS
     kalimdor/dustwallow_marsh/onyxias_lair/instance_onyxia_lair.h
     kalimdor/feralas/dire_maul/dire_maul.h
     kalimdor/moonglade/boss_omen.h
+    kalimdor/silithus/field_duty_alliance/defines.h
+    kalimdor/silithus/field_duty_alliance/npc_arcanist_nozzlespring.h
+    kalimdor/silithus/field_duty_alliance/npc_captain_blackanvil.h
+    kalimdor/silithus/field_duty_alliance/npc_hivezora_abomination.h
+    kalimdor/silithus/field_duty_alliance/npc_janela_stouthammer.h
+    kalimdor/silithus/field_duty_alliance/trigger_field_duty_alliance.h
+    kalimdor/silithus/field_duty_horde/defines.h
+    kalimdor/silithus/field_duty_horde/npc_hiveregal_hunterkiller.h
+    kalimdor/silithus/field_duty_horde/npc_krug_skullsplit.h
+    kalimdor/silithus/field_duty_horde/npc_merok_longstride.h
+    kalimdor/silithus/field_duty_horde/npc_orgrimmar_legion_grunt.h
+    kalimdor/silithus/field_duty_horde/npc_shadow_priestess_shai.h
+    kalimdor/silithus/silithus.h
     kalimdor/silithus/ruins_of_ahnqiraj/ruins_of_ahnqiraj.h
     kalimdor/silithus/temple_of_ahnqiraj/temple_of_ahnqiraj.h
     kalimdor/tanaris/zulfarrak/zulfarrak.h
@@ -190,6 +203,11 @@ set (SCRIPTS_SRCS
     kalimdor/moonglade/moonglade.cpp
     kalimdor/mulgore/mulgore.cpp
     kalimdor/silithus/silithus.cpp
+    kalimdor/silithus/field_duty_alliance/npc_arcanist_nozzlespring.cpp
+    kalimdor/silithus/field_duty_alliance/npc_captain_blackanvil.cpp
+    kalimdor/silithus/field_duty_alliance/npc_hivezora_abomination.cpp
+    kalimdor/silithus/field_duty_alliance/npc_janela_stouthammer.cpp
+    kalimdor/silithus/field_duty_alliance/trigger_field_duty_alliance.cpp
     kalimdor/silithus/ruins_of_ahnqiraj/boss_ayamiss.cpp
     kalimdor/silithus/ruins_of_ahnqiraj/boss_buru.cpp
     kalimdor/silithus/ruins_of_ahnqiraj/boss_kurinnaxx.cpp

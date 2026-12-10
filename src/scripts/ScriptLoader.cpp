@@ -3,6 +3,7 @@
 * Please see the included DOCS/LICENSE.TXT for more information */
 
 #include "scriptPCH.h"
+#include "kalimdor/silithus/silithus.h" // Turtle: Field Duty scripts
 
 //battlegrounds
 void AddSC_battleground();
@@ -536,6 +537,7 @@ void AddScripts()
     AddSC_moonglade();
     AddSC_mulgore();
     AddSC_silithus();
+    RegisterScripts_Silithus(); // Turtle: Field Duty scripts
     AddSC_stonetalon_mountains();
     AddSC_tanaris();
     AddSC_the_barrens();

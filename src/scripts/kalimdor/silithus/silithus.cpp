@@ -128,7 +128,7 @@ struct go_wind_stoneAI: public GameObjectAI
                 break;
         }
         
-        if (Creature* pCreature = me->SummonCreature(npcEntry, x, y, z, o, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, MINUTE * IN_MILLISECONDS))
+        if (Creature* pCreature = me->SummonCreature(npcEntry, x, y, z, o, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, MINUTE * IN_MILLISECONDS, false, 7000))
         {
             pCreature->m_Events.AddLambdaEventAtOffset([pCreature, casterGuid = caster->GetObjectGuid()]
             {
@@ -147,6 +147,7 @@ struct go_wind_stoneAI: public GameObjectAI
             
             pCreature->m_Events.AddLambdaEventAtOffset([pCreature, casterGuid = caster->GetObjectGuid()]
             {
+                pCreature->AddUnitState(UNIT_STAT_IGNORE_PATHFINDING); // Turtle
                 pCreature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER);
                 if (Player* pPlayer = pCreature->GetMap()->GetPlayer(casterGuid))
                 {
@@ -214,8 +215,6 @@ struct npc_solenorAI : public ScriptedAI
         switch (m_creature->GetEntry())
         {
             case NPC_NELSON_THE_NICE:
-                m_creature->SetRespawnDelay(35*MINUTE);
-                m_creature->SetRespawnTime(35*MINUTE);
                 m_creature->SetHomePosition(-7724.21f, 1676.43f, 7.0571f, 4.80044f);
                 m_creature->NearTeleportTo(-7724.21f, 1676.43f, 7.0571f, 4.80044f);
                 if (m_creature->GetMotionMaster()->GetCurrentMovementGeneratorType() != WAYPOINT_MOTION_TYPE)
@@ -293,23 +292,13 @@ struct npc_solenorAI : public ScriptedAI
     void JustDied(Unit* /*pKiller*/) override
     {
         m_creature->SetHomePosition(-7724.21f, 1676.43f, 7.0571f, 4.80044f);
-        // DRSS
-        uint32 m_respawn_delay_Timer = 3*HOUR;
-        if (sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-            m_respawn_delay_Timer *= float(BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount());
-
-        m_creature->SetRespawnDelay(m_respawn_delay_Timer);
-        m_creature->SetRespawnTime(m_respawn_delay_Timer);
-        m_creature->SaveRespawnTime();
+        // Turtle: the respawn time comes from the world DB
     }
 
     void DemonDespawn(bool triggered = true)
     {
         m_creature->RemoveGuardians();
         m_creature->SetHomePosition(-7724.21f, 1676.43f, 7.0571f, 4.80044f);
-        m_creature->SetRespawnDelay(15*MINUTE);
-        m_creature->SetRespawnTime(15*MINUTE);
-        m_creature->SaveRespawnTime();
 
         if (triggered)
         {
@@ -338,10 +327,17 @@ struct npc_solenorAI : public ScriptedAI
 
     void SpellHit(SpellCaster* pCaster, SpellEntry const* pSpell) override
     {
-        if (pSpell && pSpell->Id == 14268)   // Wing Clip (Rank 3)
+        if (!pSpell)
+            return;
+
+        switch (pSpell->Id)
         {
-            if (DoCastSpellIfCan(m_creature, SPELL_CRIPPLING_CLIP, CF_TRIGGERED) == CAST_OK)
-                DoScriptText(EMOTE_IMMOBILIZED, m_creature);
+            case 2974:  // Wing Clip (Rank 1)
+            case 14267: // Wing Clip (Rank 2)
+            case 14268: // Wing Clip (Rank 3)
+                if (DoCastSpellIfCan(m_creature, SPELL_CRIPPLING_CLIP, CF_TRIGGERED) == CAST_OK)
+                    DoScriptText(EMOTE_IMMOBILIZED, m_creature);
+                break;
         }
     }
 
@@ -411,19 +407,23 @@ struct npc_solenorAI : public ScriptedAI
         else
             m_uiCreepingDoom_Timer -= uiDiff;
 
-        if (m_uiDreadfulFright_Timer < uiDiff)
+        // Turtle: only while rooted
+        if (m_creature->HasUnitState(UNIT_STAT_ROOT))
         {
-            if (Unit* pUnit = m_creature->GetVictim())
+            if (m_uiDreadfulFright_Timer < uiDiff)
             {
-                if (m_creature->GetDistance2d(pUnit) > 5.0f)
+                if (Unit* pUnit = m_creature->GetVictim())
                 {
-                    if (DoCastSpellIfCan(pUnit, SPELL_DREADFUL_FRIGHT) == CAST_OK)
-                        m_uiDreadfulFright_Timer = urand(15000, 20000);
+                    if (m_creature->GetDistance2d(pUnit) > 5.0f)
+                    {
+                        if (DoCastSpellIfCan(pUnit, SPELL_DREADFUL_FRIGHT) == CAST_OK)
+                            m_uiDreadfulFright_Timer = urand(15000, 20000);
+                    }
                 }
             }
+            else
+                m_uiDreadfulFright_Timer -= uiDiff;
         }
-        else
-            m_uiDreadfulFright_Timer -= uiDiff;
 
         DoMeleeAttackIfReady();
     }
@@ -438,6 +438,27 @@ struct npc_solenorAI : public ScriptedAI
 CreatureAI* GetAI_npc_solenor(Creature* pCreature)
 {
     return new npc_solenorAI(pCreature);
+}
+
+// Turtle: the gossip also opens for level 60 hunters with item 51636
+#define GOSSIP_ITEM_SOLENOR "Show me your real face, demon."
+
+bool GossipHello_npc_solenor(Player* pPlayer, Creature* pCreature)
+{
+    if (pPlayer->GetQuestStatus(QUEST_STAVE_OF_THE_ANCIENTS) == QUEST_STATUS_INCOMPLETE ||
+        (pPlayer->GetLevel() >= 60 && pPlayer->GetClass() == CLASS_HUNTER && pPlayer->HasItemCount(51636, 1)))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_SOLENOR, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
+
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetObjectGuid());
+    return true;
+}
+
+bool GossipSelect_npc_solenor(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 /*uiAction*/)
+{
+    pPlayer->CLOSE_GOSSIP_MENU();
+    if (npc_solenorAI* pSolenorAI = dynamic_cast<npc_solenorAI*>(pCreature->AI()))
+        pSolenorAI->BeginEvent(pPlayer->GetObjectGuid());
+    return true;
 }
 
 /*#####
@@ -2230,648 +2251,191 @@ bool QuestRewarded_scarab_gong(Player* player, GameObject* go, Quest const* ques
     return true;
 }
 
+/*###
+ ## npc_highlord_demitrian
+ ###*/
 
-
-/*########################
- ## npc_Krug_SkullSplit ##
- ########################*/
-
-#define GOSSIP_ITEM_KRUG_SKULLSPLIT_1 "Continue."
-#define GOSSIP_ITEM_KRUG_SKULLSPLIT_2 "Very well, let's go!"
-
-/* Hunterkiller */
-#define HUNTERKILLER_SPAWN_POS_X -7765.0f
-#define HUNTERKILLER_SPAWN_POS_Y 536.0f
-#define HUNTERKILLER_SPAWN_POS_Z -43.0f
-
-#define HUNTERKILLER_DEST_POS_X -7549.78f
-#define HUNTERKILLER_DEST_POS_Y 711.901f
-#define HUNTERKILLER_DEST_POS_Z -16.4527f
-
-struct HunterMove
-{
-    float X;
-    float Y;
-    float Z;
-    float O;
-};
-
-#define HUNTERKILLER_WAYPOINTS_NUMBER 16
-static HunterMove HunterKillerWaypoint[HUNTERKILLER_WAYPOINTS_NUMBER] =
-{
-    { -7769.14f, 549.365f, -44.1111f, 0.868761f},
-    { -7762.88f, 564.709f, -45.9125f, 1.17899f},
-    { -7749.28f, 589.14f, -47.1617f, 1.05334f},
-    { -7748.5f, 622.853f, -45.2946f, 0.982653f},
-    { -7730.37f, 643.343f, -46.7866f, 0.456442f},
-    { -7694.24f, 660.321f, -51.0377f, 0.441519f},
-    { -7674.25f, 671.264f, -50.4592f, 0.0841609f},
-    { -7655.01f, 671.601f, -47.9161f, 1.13424f},
-    { -7634.07f, 672.497f, -47.8617f, 0.0857299f},
-    { -7603.06f, 667.321f, -48.6429f, 6.0249f},
-    { -7571.59f, 665.263f, -48.3899f, 0.0480175f},
-    { -7562.58f, 687.328f, -49.9864f, 1.36749f},
-    { -7559.18f, 689.958f, -40.8654f, 1.44927f},
-    { -7555.3f, 692.953f, -30.7562f, 0.671711f},
-    { -7548.27f, 697.037f, -25.6632f, 1.09582f},
-    { -7547.07f, 706.949f, -17.7001f, 4.68419f},
-};
-
-/* Shai */
-#define SHAI_SPAWN_POS_X -7556.600098f
-#define SHAI_SPAWN_POS_Y 749.007019f
-#define SHAI_SPAWN_POS_Z -17.578800f
-
-#define SHAI_DEST_POS_X -7553.46f
-#define SHAI_DEST_POS_Y 720.924f
-#define SHAI_DEST_POS_Z -16.715f
-
-/* Merok */
-#define MEROK_SPAWN_POS_X -7537.149902f
-#define MEROK_SPAWN_POS_Y 731.184021f
-#define MEROK_SPAWN_POS_Z -16.418100f
-
-#define MEROK_DEST_POS_X -7542.45f
-#define MEROK_DEST_POS_Y 720.155f
-#define MEROK_DEST_POS_Z -15.6801f
+#define GOSSIP_ITEM_DEMITRIAN1 "What do you know of it?"
+#define GOSSIP_ITEM_DEMITRIAN2 "I am listening , Demitrian."
+#define GOSSIP_ITEM_DEMITRIAN3 "Continue, please."
+#define GOSSIP_ITEM_DEMITRIAN4 "A battle?"
+#define GOSSIP_ITEM_DEMITRIAN5 "<Nod>"
+#define GOSSIP_ITEM_DEMITRIAN6 "Caught unaware? How?"
+#define GOSSIP_ITEM_DEMITRIAN7 "So what did Ragnaros do next?"
 
 enum
 {
-    QUEST_FIELD_DUTY = 8731,
-    QUEST_FIELD_DUTY_PAPERS = 8732,
-
-    NPC_HUNTERKILLER = 15620,
-    NPC_KRUG_SKULLSPLIT = 15612,
-    NPC_MEROK_LONGSTRIDE = 15613,
-    NPC_SHADOW_PRIESTESS_SHAI = 15615,
-    NPC_ORGRIMMAR_LEGION_GRUNT = 15616,
-
-    /* Emotes */
-    SAY_LINE_1 = -1780131, // NO SNIFFED BROADCAST_TEXT DATA FOR THESE EXISTS!!
-    SAY_LINE_2 = -1780132,
-    SAY_LINE_3 = -1780133,
-    SAY_LINE_4 = -1780134,
-    SAY_LINE_5 = -1780135,
-    SAY_LINE_6 = -1780136,
-    SAY_LINE_7 = -1780137,
-    SAY_LINE_8 = -1780138,
-    SAY_LINE_9 = -1780139,
-
-    /* Hunterkiller */
-    SPELL_THUNDERCLAP = 15588,
-    SPELL_CHARGE = 25821,
-    SPELL_CLEAVE = 11427,
-    SPELL_FEAR = 25815,
-
-    /* Merok */
-    SPELL_HEALING_WAVE = 15982,
-
-    /* Shai */
-    SPELL_FLASH_HEAL = 17138
+    QUEST_EXAMINE_THE_VESSEL = 7785,
+    QUEST_THUNDERAAN_WINDSEEKER = 7786,
+    QUEST_RISE_THUNDERFURY = 7787,
+    ITEM_BINDINGS_WINDSEEKER_LEFT = 18563,
+    ITEM_BINDINGS_WINDSEEKER_RIGHT = 18564,
+    ITEM_VESSEL_OF_REBIRTH = 19016,
+    ITEM_DORMANT_BLADE = 19018,
+    GOSSIP_TEXTID_DEMITRIAN1 = 6842,
+    GOSSIP_TEXTID_DEMITRIAN2 = 6843,
+    GOSSIP_TEXTID_DEMITRIAN3 = 6844,
+    GOSSIP_TEXTID_DEMITRIAN4 = 6867,
+    GOSSIP_TEXTID_DEMITRIAN5 = 6868,
+    GOSSIP_TEXTID_DEMITRIAN6 = 6869,
+    GOSSIP_TEXTID_DEMITRIAN7 = 6870,
+    GOSSIP_TEXTID_DEMITRIAN8 = 6984,
+    BROADCAST_TEXTID_DEMITRIAN = 9574,
+    NPC_PRINCE_THUNDERAAN = 14435
 };
 
-struct mob_HiveRegal_HunterKillerAI : public ScriptedAI
+bool GossipHello_npc_highlord_demitrian(Player* pPlayer, Creature* pCreature)
 {
-    mob_HiveRegal_HunterKillerAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-        m_bReachedCamp = false;
-        m_uiMoveTimer = 0;
-        m_uiWaypoint = 0;
-        pCreature->SetFactionTemplateId(35);
-    }
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
 
-    uint32 m_uiThunderClapTimer;
-    uint32 m_uiChargeTimer;
-    uint32 m_uiCleaveTimer;
-    uint32 m_uiFearTimer;
-    uint32 m_uiMoveTimer;
-    uint32 m_uiWaypoint;
+    if (pPlayer->GetQuestStatus(QUEST_EXAMINE_THE_VESSEL) == QUEST_STATUS_NONE &&
+        (pPlayer->HasItemCount(ITEM_BINDINGS_WINDSEEKER_LEFT, 1, false) || pPlayer->HasItemCount(ITEM_BINDINGS_WINDSEEKER_RIGHT, 1, false)))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
 
-    bool m_bReachedCamp;
+    if (pPlayer->GetQuestStatus(QUEST_THUNDERAAN_WINDSEEKER) == QUEST_STATUS_COMPLETE && pPlayer->GetQuestStatus(QUEST_RISE_THUNDERFURY) == QUEST_STATUS_NONE &&
+        !pPlayer->HasItemCount(ITEM_DORMANT_BLADE, 1, true))
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, BROADCAST_TEXTID_DEMITRIAN, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 7);
 
-    void Reset() override
-    {
-        m_uiThunderClapTimer = 17000;
-        m_uiChargeTimer = urand(15000, 20000);
-        m_uiCleaveTimer = urand(4000, 8000);
-        m_uiFearTimer = urand(5000, 10000);
-        // m_creature->MonsterTextEmote("Reset", nullptr); // pour debug
-    }
+    pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
 
-    Unit* GetVictimInRangePlayerOnly(float min, float max)
-    {
-        ThreatList const& tList = m_creature->GetThreatManager().getThreatList();
-        for (const auto itr : tList)
-        {
-            if (Player* pTarget = itr->getTarget()->ToPlayer())
-            {
-                if (m_creature->IsInRange(pTarget, min, max))
-                    return pTarget;
-            }
-        }
-        return nullptr;
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_bReachedCamp)
-        {
-            if (m_uiMoveTimer < uiDiff)
-            {
-                if (m_uiWaypoint == HUNTERKILLER_WAYPOINTS_NUMBER)
-                {
-                    m_creature->SetFactionTemplateId(14);
-                    if (Creature* krug = GetClosestCreatureWithEntry(m_creature, NPC_KRUG_SKULLSPLIT, 50.0f))
-                        AttackStart(krug);
-
-                    // Update home position to the camp in the case that the killer evades for whatever reason
-                    m_creature->SetHomePosition(m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), m_creature->GetOrientation());
-                    m_bReachedCamp = true;
-                }
-                else
-                {
-                    float X = 0.0f;
-                    float Y = 0.0f;
-                    m_creature->GetMotionMaster()->MovePoint(0, HunterKillerWaypoint[m_uiWaypoint].X, HunterKillerWaypoint[m_uiWaypoint].Y, HunterKillerWaypoint[m_uiWaypoint].Z);
-                    X = m_creature->GetPositionX() - HunterKillerWaypoint[m_uiWaypoint].X;
-                    Y = m_creature->GetPositionY() - HunterKillerWaypoint[m_uiWaypoint].Y;
-                    m_uiMoveTimer = sqrt((X * X) + (Y * Y)) / (m_creature->GetSpeed(MOVE_WALK) * 0.003f);
-                }
-                m_uiWaypoint++;
-            }
-            else
-                m_uiMoveTimer -= uiDiff;
-
-            return;
-        }
-
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        if (m_creature->IsNonMeleeSpellCasted(false))
-            return;
-
-        // THUNDERCLAP
-        if (m_uiThunderClapTimer <= uiDiff)
-        {
-            DoCastSpellIfCan(m_creature->GetVictim(), SPELL_THUNDERCLAP);
-            m_uiThunderClapTimer = 20000;
-        }
-        else
-            m_uiThunderClapTimer -= uiDiff;
-
-        // CHARGE
-        if (m_uiChargeTimer <= uiDiff)
-        {
-            if (Unit* pTarget = GetVictimInRangePlayerOnly(5.0f, 30.0f))
-            {
-                DoCastSpellIfCan(pTarget, SPELL_CHARGE);
-                m_uiChargeTimer = urand(30000, 35000);
-            }
-        }
-        else
-            m_uiChargeTimer -= uiDiff;
-
-        // CLEAVE
-        if (m_uiCleaveTimer <= uiDiff)
-        {
-            DoCastSpellIfCan(m_creature->GetVictim(), SPELL_CLEAVE);
-            m_uiCleaveTimer = urand(5000, 12000);
-        }
-        else
-            m_uiCleaveTimer -= uiDiff;
-
-        // FEAR
-        if (m_uiFearTimer <= uiDiff)
-        {
-            DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FEAR);
-            m_uiFearTimer = urand(58000, 63000);
-        }
-        else
-            m_uiFearTimer -= uiDiff;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-/* TODO: Fixer les lanceurs de hache au sol */
-
-CreatureAI* GetAI_mob_HiveRegal_HunterKiller(Creature* pCreature)
-{
-    return new mob_HiveRegal_HunterKillerAI(pCreature);
-}
-
-
-typedef enum
-{
-    EVENT_NOT_STARTED,
-    EVENT_STARTED,
-    EVENT_COMPLETE
-} FieldDutyPaperEventStatus;
-
-/**
- * Originally written by Ivina & Malkins < Nostalrius >
- * Various improvements by additional authors
- */
-
-struct npc_Krug_SkullSplitAI : public ScriptedAI
-{
-    npc_Krug_SkullSplitAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-        ResetEvent();
-    }
-
-    FieldDutyPaperEventStatus eEventStatus;
-    uint32 m_uiEventResetTimer;
-    uint32 m_uiSpeechNum;
-    uint32 m_uiGruntSpeachTimer;
-    uint32 m_uiMoveTimer;
-    uint32 InitTimer;
-    uint32 m_uiSpeechTimer;
-    bool m_bAlreadyMoved;
-    bool m_bIsDoingSpeach;
-    bool m_bGruntSpeech;
-    ObjectGuid m_uiShaiGUID;
-    ObjectGuid m_uiMerokGUID;
-    ObjectGuid m_uiHunterKillerGUID;
-
-    void Reset() override
-    {
-    }
-
-    FieldDutyPaperEventStatus GetEventStatus()
-    {
-        return eEventStatus;
-    }
-
-    void ResetEvent()
-    {
-        eEventStatus = EVENT_NOT_STARTED;
-        if (Creature* pHunterKiller = m_creature->GetMap()->GetCreature(m_uiHunterKillerGUID))
-        {
-            pHunterKiller->ForcedDespawn();
-            pHunterKiller->AddObjectToRemoveList();
-        }
-        m_uiSpeechTimer = 0;
-        m_uiSpeechNum = 0;
-        m_uiHunterKillerGUID.Clear();
-        m_uiEventResetTimer = 120000;
-        m_bAlreadyMoved = true;
-        m_bIsDoingSpeach = false;
-        m_bGruntSpeech = false;
-        m_uiMoveTimer = 10000;
-        ResetOtherNPCsPosition();
-        InitTimer = 2000;
-
-        //m_creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-    }
-
-    void StartEvent()
-    {
-        if (eEventStatus == EVENT_NOT_STARTED)
-        {
-            DoScriptText(SAY_LINE_1, m_creature);
-
-            m_uiGruntSpeachTimer = 3000;
-            m_uiSpeechTimer = 10000;
-            m_uiSpeechNum = 0;
-            m_bIsDoingSpeach = true;
-            m_bGruntSpeech = false;
-
-            Creature* pHunterKiller = m_creature->SummonCreature(NPC_HUNTERKILLER,
-                                      HUNTERKILLER_SPAWN_POS_X, HUNTERKILLER_SPAWN_POS_Y, HUNTERKILLER_SPAWN_POS_Z, 0.8f,
-                                      TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 450000, true);
-            if (pHunterKiller)
-            {
-                pHunterKiller->SetRespawnDelay(460);
-                eEventStatus = EVENT_STARTED;
-                m_bAlreadyMoved = false;
-                m_uiHunterKillerGUID = pHunterKiller->GetObjectGuid();
-                InitOtherNPCsGuids();
-                pHunterKiller->SetFactionTemplateId(35);
-            }
-
-            m_creature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-        }
-    }
-
-    void CompleteEvent()
-    {
-        m_uiEventResetTimer = 1800000;
-        eEventStatus = EVENT_COMPLETE;
-        m_bIsDoingSpeach = false;
-        m_bGruntSpeech = true;
-
-        m_creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-    }
-
-    void InitOtherNPCsGuids()
-    {
-        m_uiMerokGUID = 0;
-        m_uiShaiGUID = 0;
-
-        if (Creature* pMerok = m_creature->FindNearestCreature(15613, 100.0f, true))
-            m_uiMerokGUID = pMerok->GetObjectGuid();
-
-        if (Creature* pShai = m_creature->FindNearestCreature(15615, 100.0f, true))
-            m_uiShaiGUID = pShai->GetObjectGuid();
-    }
-
-    void ResetOtherNPCsPosition()
-    {
-        if (Creature* pMerok = m_creature->GetMap()->GetCreature(m_uiMerokGUID))
-            pMerok->GetMotionMaster()->MovePoint(0, MEROK_SPAWN_POS_X, MEROK_SPAWN_POS_Y, MEROK_SPAWN_POS_Z);
-
-        if (Creature* pShai = m_creature->GetMap()->GetCreature(m_uiShaiGUID))
-            pShai->GetMotionMaster()->MovePoint(0, SHAI_SPAWN_POS_X, SHAI_SPAWN_POS_Y, SHAI_SPAWN_POS_Z);
-    }
-
-    void SummonedCreatureJustDied(Creature* pSummoned) override
-    {
-        if (pSummoned->GetObjectGuid() == m_uiHunterKillerGUID)
-        {
-            CompleteEvent();
-        }
-    }
-
-    void SummonedCreatureDespawn(Creature* pSummoned) override
-    {
-        if (pSummoned->GetObjectGuid() == m_uiHunterKillerGUID && eEventStatus != EVENT_COMPLETE)
-        {
-            ResetEvent();
-        }
-    }
-
-    void JustDied(Unit* pKiller) override
-    {
-        ResetEvent();
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        /**
-         * Note: The blizzlike behaviour here is probably to require the Hunter-Killer
-         * to be killed much more often than our current timers. It'd be pretty aids
-         * killing it every run though or requiring many players to wait each attempt.
-         */
-        if (eEventStatus == EVENT_COMPLETE)
-        {
-            if (m_uiEventResetTimer <= uiDiff)
-            {
-                ResetEvent();
-            }
-            else
-                m_uiEventResetTimer -= uiDiff;
-        }
-
-        /* Speech */
-        if (m_bIsDoingSpeach)
-        {
-            if (m_uiSpeechTimer < uiDiff)
-            {
-                switch (m_uiSpeechNum)
-                {
-                    case 0:
-                        // 8 seconds till next line
-                        DoScriptText(SAY_LINE_2, m_creature);
-                        m_uiSpeechTimer = 10000;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 1:
-                        // 8 seconds till next line
-                        DoScriptText(SAY_LINE_3, m_creature);
-                        m_uiSpeechTimer = 10000;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 2:
-                        // 8 seconds till next line
-                        DoScriptText(SAY_LINE_4, m_creature);
-                        m_uiSpeechTimer = 10000;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 3:
-                        // 6,5 seconds till next line
-                        DoScriptText(SAY_LINE_5, m_creature);
-                        m_uiSpeechTimer = 6500;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 4:
-                        // 2 seconds till next line
-                        DoScriptText(SAY_LINE_6, m_creature);
-                        m_uiSpeechTimer = 1000;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 5:
-                        if (Creature* pMerok = m_creature->GetMap()->GetCreature(m_uiMerokGUID))
-                            pMerok->GetMotionMaster()->MovePoint(0, MEROK_DEST_POS_X, MEROK_DEST_POS_Y, MEROK_DEST_POS_Z);
-
-                        if (Creature* pShai = m_creature->GetMap()->GetCreature(m_uiShaiGUID))
-                            pShai->GetMotionMaster()->MovePoint(0, SHAI_DEST_POS_X, SHAI_DEST_POS_Y, SHAI_DEST_POS_Z);
-                        // 7 seconds till next line
-                        DoScriptText(SAY_LINE_7, m_creature);
-                        m_uiSpeechTimer = 6000;
-                        ++m_uiSpeechNum;
-                        break;
-                    case 6:
-                        DoScriptText(SAY_LINE_8, m_creature);
-                        ++m_uiSpeechNum;
-                        break;
-                }
-            }
-            else
-                m_uiSpeechTimer -= uiDiff;
-        }
-
-        /* Grunt */
-        if (m_bGruntSpeech)
-        {
-            if (m_uiGruntSpeachTimer < uiDiff)
-            {
-                std::list<Creature*> gruntList;
-                m_creature->GetCreatureListWithEntryInGrid(gruntList, NPC_ORGRIMMAR_LEGION_GRUNT, 100.0f);
-
-                if (!gruntList.empty())
-                {
-                    for (const auto& itr : gruntList)
-                    {
-                        if (itr->IsAlive())
-                            DoScriptText(SAY_LINE_9, itr);
-                    }
-                }
-                m_bGruntSpeech = false;
-            }
-            else
-                m_uiGruntSpeachTimer -= uiDiff;
-        }
-
-        /* Clean unwanted states */
-        if (Creature* pHunterKiller = m_creature->GetMap()->GetCreature(m_uiHunterKillerGUID))
-        {
-            if (eEventStatus == EVENT_NOT_STARTED)
-            {
-                pHunterKiller->ForcedDespawn();
-                pHunterKiller->AddObjectToRemoveList();
-            }
-        }
-        else
-        {
-            if (eEventStatus == EVENT_STARTED)
-            {
-                ResetEvent();
-            }
-        }
-
-        /* Start of combat script */
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-
-CreatureAI* GetAI_npc_Krug_SkullSplit(Creature* pCreature)
-{
-    return new npc_Krug_SkullSplitAI(pCreature);
-}
-
-
-bool GossipHello_npc_Krug_SkullSplit(Player* pPlayer, Creature* pCreature)
-{
-    /* TO DO : la tous les SEND_GOSSIP_MENU renvoient le menu par defaut,
-       or il faut mettre le gossip adapte a chaque cas */
-    FieldDutyPaperEventStatus eEventStatus = EVENT_NOT_STARTED;
-
-    if (npc_Krug_SkullSplitAI* pKrugSkullSplitAI = dynamic_cast<npc_Krug_SkullSplitAI*>(pCreature->AI()))
-        eEventStatus = pKrugSkullSplitAI->GetEventStatus();
-
-    if ((pPlayer->GetQuestStatus(QUEST_FIELD_DUTY) == QUEST_STATUS_INCOMPLETE)
-            && (eEventStatus == EVENT_NOT_STARTED))
-    {
-        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KRUG_SKULLSPLIT_1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
-        pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
-    }
-    else if ((pPlayer->GetQuestStatus(QUEST_FIELD_DUTY) == QUEST_STATUS_INCOMPLETE)
-             && (eEventStatus == EVENT_COMPLETE))
-    {
-        if (pCreature->IsQuestGiver())
-            pPlayer->PrepareQuestMenu(pCreature->GetGUID());
-        pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
-    }
-    else
-        pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
     return true;
 }
 
-
-bool GossipSelect_npc_Krug_SkullSplit(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
+bool GossipSelect_npc_highlord_demitrian(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
 {
-    if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+    switch (uiAction)
     {
-        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_KRUG_SKULLSPLIT_2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
-        pPlayer->SEND_GOSSIP_MENU(pPlayer->GetGossipTextId(pCreature), pCreature->GetGUID());
-    }
+    case GOSSIP_ACTION_INFO_DEF:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN1, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 1:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN3, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN2, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 2:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN4, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN3, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 3:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN5, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 4);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN4, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 4:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN6, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 5);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN5, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 5:
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, GOSSIP_ITEM_DEMITRIAN7, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 6);
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN6, pCreature->GetGUID());
+        break;
+    case GOSSIP_ACTION_INFO_DEF + 6:
+    {
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN7, pCreature->GetGUID());
 
-    if (uiAction == GOSSIP_ACTION_INFO_DEF + 2)
+        ItemPosCountVec dest;
+        uint8 msg = pPlayer->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, ITEM_VESSEL_OF_REBIRTH, 1);
+        if (msg == EQUIP_ERR_OK)
+            pPlayer->StoreNewItem(dest, ITEM_VESSEL_OF_REBIRTH, true);
+        break;
+    }
+    case GOSSIP_ACTION_INFO_DEF + 7:
     {
-        if (npc_Krug_SkullSplitAI* pKrugSkullSplitAI = dynamic_cast<npc_Krug_SkullSplitAI*>(pCreature->AI()))
-            pKrugSkullSplitAI->StartEvent();
-        pPlayer->CLOSE_GOSSIP_MENU();
+        pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN8, pCreature->GetGUID());
+
+        if (Creature* pThunderaan = GetClosestCreatureWithEntry(pCreature, NPC_PRINCE_THUNDERAAN, 200.0f))
+            return true;
+
+        pCreature->SummonCreature(NPC_PRINCE_THUNDERAAN, -6255.0f, 1706.59f, 6.137f, 1.323f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 1800000);
+        break;
+    }
     }
     return true;
 }
 
-struct npc_MerokAI : public ScriptedAI
+/*#####
+ ## npc_prince_thunderaan
+ ######*/
+
+enum
 {
-    npc_MerokAI(Creature* pCreature) : ScriptedAI(pCreature)
+    SPELL_TENDRILS_OF_AIR = 23009, // KB
+    SPELL_TEARS_OF_THE_WIND_SEEKER = 23011
+};
+
+struct npc_prince_thunderaanAI : public ScriptedAI
+{
+    npc_prince_thunderaanAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
+        engaged = false;
+        emerged = false;
         Reset();
     }
 
-    uint32 m_uiHealingWave;
+    uint32 m_uiTendrilsTimer;
+    uint32 m_uiTearsTimer;
+    bool engaged;
+    bool emerged;
 
     void Reset() override
     {
-        m_uiHealingWave = 12000;
+        m_uiTendrilsTimer = 8000;
+        m_uiTearsTimer = 15000;
     }
 
-    void UpdateAI(uint32 const uiDiff) override
+    void SpellHitTarget(Unit* pCaster, const SpellEntry* pSpell) override
     {
+        if (pCaster->GetTypeId() != TYPEID_PLAYER)
+            return;
+
+        if (pSpell->Id == SPELL_TENDRILS_OF_AIR)
+            m_creature->GetThreatManager().modifyThreatPercent(pCaster, -100);
+    }
+
+    void Aggro(Unit* pWho) override
+    {
+        if (!engaged)
+        {
+            m_creature->MonsterYell("My power is discombobulatingly devastating! It is ludicrous that these mortals even attempt to enter my realm!", 0);
+            engaged = true;
+        }
+    }
+
+    void UpdateAI(const uint32 uiDiff) override
+    {
+        if (!emerged)
+        {
+            m_creature->CastSpell(m_creature, 20568, false);     // Ragnaros Emerge
+            emerged = true;
+        }
+
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
 
-        if (m_creature->IsNonMeleeSpellCasted(false))
-            return;
-
-        // HEALING WAVE
-        if (m_uiHealingWave <= uiDiff)
+        if (m_uiTendrilsTimer < uiDiff)
         {
-            Unit* pUnit = m_creature->FindLowestHpFriendlyUnit(60.0f, 1);
-            if (!pUnit)
-                return;
-
-            if (DoCastSpellIfCan(pUnit, SPELL_HEALING_WAVE) == CAST_OK)
-                m_uiHealingWave = 12000;
+            if (DoCastSpellIfCan(m_creature, SPELL_TENDRILS_OF_AIR) == CAST_OK) // KB
+                m_uiTendrilsTimer = urand(12000, 20000);
         }
         else
-            m_uiHealingWave -= uiDiff;
+            m_uiTendrilsTimer -= uiDiff;
+
+        if (m_uiTearsTimer < uiDiff)
+        {
+            if (DoCastSpellIfCan(m_creature, SPELL_TEARS_OF_THE_WIND_SEEKER) == CAST_OK)
+                m_uiTearsTimer = urand(8000, 11000);
+        }
+        else
+            m_uiTearsTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
     }
 };
 
-
-CreatureAI* GetAI_npc_Merok(Creature* pCreature)
+CreatureAI* GetAI_npc_prince_thunderaan(Creature* pCreature)
 {
-    return new npc_MerokAI(pCreature);
-}
-
-
-struct npc_ShaiAI : public ScriptedAI
-{
-    npc_ShaiAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-    }
-
-    uint32 m_uiFlashHeal;
-
-    void Reset() override
-    {
-        m_uiFlashHeal = 12000;
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        if (m_creature->IsNonMeleeSpellCasted(false))
-            return;
-
-        // FLASH HEAL
-        if (m_uiFlashHeal <= uiDiff)
-        {
-            Unit* pUnit = m_creature->FindLowestHpFriendlyUnit(60.0f, 1);
-            if (!pUnit)
-                return;
-
-            if (DoCastSpellIfCan(pUnit, SPELL_FLASH_HEAL) == CAST_OK)
-                m_uiFlashHeal = 12000;
-        }
-        else
-            m_uiFlashHeal -= uiDiff;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-
-CreatureAI* GetAI_npc_Shai(Creature* pCreature)
-{
-    return new npc_ShaiAI(pCreature);
+    return new npc_prince_thunderaanAI(pCreature);
 }
 
 void AddSC_silithus()
@@ -2905,29 +2469,6 @@ void AddSC_silithus()
     pNewScript->RegisterSelf();
 
 
-    // FIELD PAPERS - Ivina & Malkins
-    pNewScript = new Script;
-    pNewScript->Name = "npc_Krug_SkullSplit";
-    pNewScript->GetAI = &GetAI_npc_Krug_SkullSplit;
-    pNewScript->pGossipHello = &GossipHello_npc_Krug_SkullSplit;
-    pNewScript->pGossipSelect = &GossipSelect_npc_Krug_SkullSplit;
-    pNewScript->RegisterSelf();
-
-    pNewScript = new Script;
-    pNewScript->Name = "mob_HiveRegal_HunterKiller";
-    pNewScript->GetAI = &GetAI_mob_HiveRegal_HunterKiller;
-    pNewScript->RegisterSelf();
-    /*
-    pNewScript = new Script;
-    pNewScript->Name = "npc_Merok";
-    pNewScript->GetAI = &GetAI_npc_Merok;
-    pNewScript->RegisterSelf();
-    */
-    pNewScript = new Script;
-    pNewScript->Name = "npc_Shai";
-    pNewScript->GetAI = &GetAI_npc_Shai;
-    pNewScript->RegisterSelf();
-
     pNewScript = new Script;
     pNewScript->Name = "npc_anachronos_the_ancient";
     pNewScript->GetAI = &GetAI_npc_anachronos_the_ancient;
@@ -2941,6 +2482,8 @@ void AddSC_silithus()
     pNewScript = new Script;
     pNewScript->Name = "npc_solenor";
     pNewScript->GetAI = &GetAI_npc_solenor;
+    pNewScript->pGossipHello = &GossipHello_npc_solenor;
+    pNewScript->pGossipSelect = &GossipSelect_npc_solenor;
     pNewScript->RegisterSelf();
 
     pNewScript = new Script;
@@ -2953,5 +2496,15 @@ void AddSC_silithus()
     pNewScript->GOGetAI = &GetAIscarab_gong;
     pNewScript->pQuestRewardedGO = &QuestRewarded_scarab_gong;
     pNewScript->pGOGossipHello = &GOHello_scarab_gong;
+    pNewScript->RegisterSelf();
+
+    pNewScript = new Script;
+    pNewScript->Name = "npc_highlord_demitrian";
+    pNewScript->pGossipHello = &GossipHello_npc_highlord_demitrian;
+    pNewScript->pGossipSelect = &GossipSelect_npc_highlord_demitrian;
+    pNewScript->RegisterSelf();
+    pNewScript = new Script;
+    pNewScript->Name = "npc_prince_thunderaan";
+    pNewScript->GetAI = &GetAI_npc_prince_thunderaan;
     pNewScript->RegisterSelf();
 }
