@@ -340,6 +340,15 @@ void AddSC_alahthalas();
 void AddSC_grim_reaches();
 void AddSC_northwind();
 void AddSC_moonwhisper_coast();
+void AddSC_boss_lord_kazzak();   // events
+void AddSC_boss_dark_reaver();   // events
+void AddSC_boss_nerubian_overseer();   // events
+void AddSC_boss_ostarius();   // events
+void AddSC_boss_avatar_of_pompa();   // events
+void AddSC_boss_rares();   // events
+void AddSC_boss_xmas_wolf();   // events
+void AddSC_boss_turtlhu();   // events
+void AddSC_arena_tournament();   // events
 
 void AddScripts()
 {
@@ -676,4 +685,13 @@ void AddScripts()
     AddSC_grim_reaches();
     AddSC_northwind();
     AddSC_moonwhisper_coast();
+    AddSC_boss_lord_kazzak();
+    AddSC_boss_dark_reaver();
+    AddSC_boss_nerubian_overseer();
+    AddSC_boss_ostarius();
+    AddSC_boss_avatar_of_pompa();
+    AddSC_boss_rares();
+    AddSC_boss_xmas_wolf();
+    AddSC_boss_turtlhu();
+    AddSC_arena_tournament();
 }

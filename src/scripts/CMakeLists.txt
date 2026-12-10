@@ -370,6 +370,16 @@ set (SCRIPTS_SRCS
     kalimdor/hyjal/emerald_sanctum/emerald_sanctum.h
     kalimdor/hyjal/emerald_sanctum/instance_emerald_sanctum.cpp
     kalimdor/moonwhisper_coast/moonwhisper_coast.cpp
+    world/boss_dark_reaver.cpp
+    world/boss_lord_kazzak.cpp
+    world/boss_nerubian_overseer.cpp
+    world/boss_ostarius.cpp
+    world/boss_ostarius.h
+    world/boss_pompa.cpp
+    world/boss_rares.cpp
+    world/boss_snowball.cpp
+    world/boss_turtlhu.cpp
+    world/event_bloody_coins.cpp
     kalimdor/tanaris/black_morass/black_morass.h
     kalimdor/tanaris/black_morass/black_morass_trash.cpp
     kalimdor/tanaris/black_morass/black_morass_trash.hpp
