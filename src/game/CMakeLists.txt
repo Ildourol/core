@@ -105,6 +105,7 @@ set (game_SRCS
     Group/GroupReference.cpp
     Guild/Guild.cpp
     Guild/GuildMgr.cpp
+    Guild/GuildBank.cpp
     Handlers/AddonHandler.cpp
     Handlers/AuctionHouseHandler.cpp
     Handlers/BattleGroundHandler.cpp
@@ -365,6 +366,7 @@ set (game_SRCS
     Group/GroupRefManager.h
     Guild/Guild.h
     Guild/GuildMgr.h
+    Guild/GuildBank.h
     Handlers/AddonHandler.h
     Handlers/NPCHandler.h
     LFG/LFGDefines.h

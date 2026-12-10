@@ -26,6 +26,7 @@
 #include "Opcodes.h"
 #include "ObjectMgr.h"
 #include "Guild.h"
+#include "GuildBank.h"
 #include "GuildMgr.h"
 #include "Chat.h"
 #include "SocialMgr.h"
@@ -730,7 +731,7 @@ void Guild::AddRank(std::string const& name_, uint32 rights)
     m_Ranks.push_back(RankInfo(name_, rights));
 }
 
-void Guild::DelRank()
+void Guild::DelRank(Player* player)
 {
     // client won't allow to have less than GUILD_RANKS_MIN_COUNT ranks in guild
     if (m_Ranks.size() <= GUILD_RANKS_MIN_COUNT)
@@ -740,7 +741,18 @@ void Guild::DelRank()
     uint32 rank = GetLowestRank();
     CharacterDatabase.PExecute("DELETE FROM `guild_rank` WHERE `id`>='%u' AND `guild_id`='%u'", rank, m_Id);
 
+    GetBank(false)->UpdateMinranks(rank, player);
+    GetBank(true)->UpdateMinranks(rank, player);
+
     m_Ranks.pop_back();
+}
+
+GuildBank* Guild::GetBank(bool inferno)
+{
+    std::unique_ptr<GuildBank>& bank = m_banks[inferno ? 1 : 0];
+    if (!bank)
+        bank.reset(new GuildBank(this, inferno));
+    return bank.get();
 }
 
 std::string Guild::GetRankName(uint32 rankId) const
@@ -800,7 +812,13 @@ void Guild::Disband()
     CharacterDatabase.PExecute("DELETE FROM `guild` WHERE `guild_id` = '%u'", m_Id);
     CharacterDatabase.PExecute("DELETE FROM `guild_rank` WHERE `guild_id` = '%u'", m_Id);
     CharacterDatabase.PExecute("DELETE FROM `guild_eventlog` WHERE `guild_id` = '%u'", m_Id);
+    CharacterDatabase.PExecute("DELETE FROM `guild_bank` WHERE `guildid` = '%u'", m_Id);
+    CharacterDatabase.PExecute("DELETE FROM `guild_bank_log` WHERE `guildid` = '%u'", m_Id);
+    CharacterDatabase.PExecute("DELETE FROM `guild_bank_money` WHERE `guildid` = '%u'", m_Id);
+    CharacterDatabase.PExecute("DELETE FROM `guild_bank_tabs` WHERE `guildid` = '%u'", m_Id);
     CharacterDatabase.CommitTransaction();
+    m_banks[0].reset();
+    m_banks[1].reset();
     sGuildMgr.RemoveGuild(m_Id);
 }
 

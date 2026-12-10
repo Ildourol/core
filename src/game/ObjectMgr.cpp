@@ -12637,6 +12637,7 @@ void ObjectMgr::LoadItemTransmogrifyTemplates()
         }
 
         if (!CharacterDatabase.DirectPExecute("UPDATE `item_instance` SET `transmogrify_id` = CASE `transmogrify_id`%s END WHERE `transmogrify_id` IN (%s)", cases.str().c_str(), oldIds.str().c_str()) ||
+            !CharacterDatabase.DirectPExecute("UPDATE `guild_bank` SET `transmogrifyId` = CASE `transmogrifyId`%s END WHERE `transmogrifyId` IN (%s)", cases.str().c_str(), oldIds.str().c_str()) ||
             !CharacterDatabase.DirectPExecute("UPDATE `item_transmogs` SET `ID` = CASE `ID`%s END WHERE `ID` IN (%s)", cases.str().c_str(), oldIds.str().c_str()))
         {
             // The ids stay reserved for this run: some items may have moved to them already.

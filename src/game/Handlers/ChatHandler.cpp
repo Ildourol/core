@@ -32,6 +32,7 @@
 #include "Group.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "GuildBank.h"
 #include "Player.h"
 #include "SpellAuras.h"
 #include "Language.h"
@@ -827,6 +828,20 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
 
     if (sShopMgr.HandleAddonMessage(_player, msg))
         return true;
+
+    // The guild bank frame; Inferno (HC60) characters use their guild's
+    // second bank, other hardcore characters none.
+    if (HasAddonPrefix(msg, "TW_GUILDBANK"))
+    {
+        bool const inferno = _player->IsHC60();
+        if (_player->IsHardcore() && !inferno)
+            _player->SendAddonMessage("TW_GUILDBANK", "Access:Error:HC");
+        else if (Guild* guild = sGuildMgr.GetGuildById(_player->GetGuildId()))
+            guild->GetBank(inferno)->HandleAddonMessages(msg, _player);
+        else
+            _player->SendAddonMessage("TW_GUILDBANK", "Player:Unguilded");
+        return true;
+    }
 
     // The transmog frame works only next to a fashion NPC.
     if (HasAddonPrefix(msg, "TW_TRANSMOG"))
