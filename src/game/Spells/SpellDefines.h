@@ -1033,8 +1033,8 @@ enum SpellAttributesCustom
     SPELL_CUSTOM_STACK_WITH_SPELL_SPECIFIC  = 0x4000,    // Stacks with other auras from caster with same spell specific type
     SPELL_CUSTOM_AURA_NON_EXCLUSIVE         = 0x10000,   // Aura stacks with normally exclusive auras
     SPELL_CUSTOM_AURA_EXCLUSIVE             = 0x20000,   // Aura is always treated as exclusive
-    SPELL_CUSTOM_MOUNT_SPEED_100            = 0x40000,   // Mount aura is always normalized to 100% speed (comes with Turtle's mount speed)
-    SPELL_CUSTOM_IGNORE_RIDING_SKILL_MOUNT_SPEED = 0x80000, // Mount aura keeps DBC speed amount (comes with Turtle's mount speed)
+    SPELL_CUSTOM_MOUNT_SPEED_100            = 0x40000,   // Mount aura is always normalized to 100% speed
+    SPELL_CUSTOM_IGNORE_RIDING_SKILL_MOUNT_SPEED = 0x80000, // Mount aura keeps DBC speed amount
     SPELL_CUSTOM_TEMPORARY_HEALTH_BONUS     = 0x100000,  // Increases max health and current health together
     SPELL_CUSTOM_AURA_STACKS_WITH_EXCLUSIVE = 0x200000,  // Aura stacks with normally exclusive aura categories
     SPELL_CUSTOM_AURA_EFFECT0_STACKS_WITH_EXCLUSIVE = 0x400000, // Effect 0 stacks with normally exclusive aura categories

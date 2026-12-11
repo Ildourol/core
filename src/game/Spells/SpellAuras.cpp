@@ -4149,6 +4149,21 @@ void Aura::HandleAuraModIncreaseMountedSpeed(bool /*apply*/, bool Real)
     if (!Real)
         return;
 
+    // TortoiseWoW: a mount's speed comes from the rider's riding skill, not the mount
+    Player* player = GetTarget()->ToPlayer();
+    SpellEntry const* spellProto = GetSpellProto();
+    if (player && spellProto->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_MOUNTED &&
+        !(spellProto->Custom & SPELL_CUSTOM_IGNORE_RIDING_SKILL_MOUNT_SPEED))
+    {
+        uint16 const riding = player->GetSkillValue(SKILL_RIDING);
+        if (spellProto->Custom & SPELL_CUSTOM_MOUNT_SPEED_100 || riding >= 150)
+            m_modifier.m_amount = 100;
+        else if (riding >= 75)
+            m_modifier.m_amount = 60;
+        else
+            m_modifier.m_amount = player->GetLevel() / 2;
+    }
+
     GetTarget()->UpdateSpeed(MOVE_RUN, false);
 }
 
