@@ -188,7 +188,7 @@ ModelInstance::ModelInstance(MPQFile& f, const char* ModelInstName, uint32 mapID
     if (tileX == 65 && tileY == 65)
         flags |= MOD_WORLDSPAWN;
 
-    uint32 uniqueId = GenerateUniqueObjectId(id, 0);
+    uint32 uniqueId = GenerateUniqueObjectId(id, 0, ModelInstName, pos);
     // write mapID, tileX, tileY, Flags, ID, Pos, Rot, Scale, name
     fwrite(&mapID, sizeof(uint32), 1, pDirfile);
     fwrite(&tileX, sizeof(uint32), 1, pDirfile);
@@ -220,7 +220,7 @@ ModelInstance::ModelInstance(MPQFile& f, const char* ModelInstName, uint32 mapID
         ); */
 }
 
-void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, uint32 mapID, uint32 tileX, uint32 tileY, FILE* pDirfile)
+void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, char const* wmoName, uint32 mapID, uint32 tileX, uint32 tileY, FILE* pDirfile)
 {
     if (wmo.DoodadSet >= doodadData.Sets.size())
         return;
@@ -281,7 +281,7 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, u
         rotation.y = G3D::toDegrees(rotation.y);
 
         uint16 nameSet = 0;     // not used for models
-        uint32 uniqueId = GenerateUniqueObjectId(wmo.UniqueId, doodadId);
+        uint32 uniqueId = GenerateUniqueObjectId(wmo.UniqueId, doodadId, wmoName, wmo.Position);
         uint32 flags = MOD_M2;
         if (tileX == 65 && tileY == 65)
             flags |= MOD_WORLDSPAWN;

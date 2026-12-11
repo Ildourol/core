@@ -105,7 +105,7 @@ bool WDTFile::init(char* map_id, unsigned int mapID)
                     uint32 id;
                     WDT.read(&id, 4);
                     WMOInstance inst(WDT, m_wmoNames[id].c_str(), mapID, 65, 65, dirfile);
-                    Doodad::ExtractSet(WmoDoodads[m_wmoNames[id]], inst.m_wmo, mapID, 65, 65, dirfile);
+                    Doodad::ExtractSet(WmoDoodads[m_wmoNames[id]], inst.m_wmo, m_wmoNames[id].c_str(), mapID, 65, 65, dirfile);
                 }
             }
         }

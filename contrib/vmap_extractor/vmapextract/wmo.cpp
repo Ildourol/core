@@ -592,7 +592,7 @@ WMOInstance::WMOInstance(MPQFile& f, const char* WmoInstName, uint32 mapID, uint
     m_wmo.Bounds.min = fixCoords(m_wmo.Bounds.min);
     m_wmo.Bounds.max = fixCoords(m_wmo.Bounds.max);
 
-    uint32 uniqueId = GenerateUniqueObjectId(m_wmo.UniqueId, 0);
+    uint32 uniqueId = GenerateUniqueObjectId(m_wmo.UniqueId, 0, WmoInstName, m_wmo.Position);
 
     float scale = 1.0f;
     uint32 flags = MOD_HAS_BOUND;

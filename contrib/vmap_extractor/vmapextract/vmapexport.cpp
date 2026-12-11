@@ -47,6 +47,7 @@
 #include "libmpq/mpq_libmpq.h"
 
 #include "vmapexport.h"
+#include "vec3d.h"
 
 //------------------------------------------------------------------------------
 // Defines
@@ -84,11 +85,43 @@ std::unordered_map<std::string, WMODoodadData> WmoDoodads;
 const char* szWorkDirWmo = "./Buildings";
 const char* RAW_VMAP_MAGIC = "VMAPs05";
 
+// The client's unique id alone does not tell placements apart: edited map files
+// (TortoiseWoW's) give the same id to different placements, a WMO here and a
+// doodad elsewhere. The assembler keeps one model per id, so every further
+// placement with that id would lose its collision. A placement is therefore
+// the client id plus the model and where it stands. The same placement listed
+// by several map tiles keeps one id; its position can differ in the last
+// digits there (Orgrimmar.wmo by 0.2 yd), so half a yard still counts as the
+// same place.
+struct ObjectPlacement
+{
+    std::string model;
+    Vec3D position;
+    uint32 number;
+};
+std::map<uint32, std::vector<ObjectPlacement> > objectPlacements;
+uint32 objectPlacementCount = 0;
 std::map<std::pair<uint32, uint16>, uint32> uniqueObjectIds;
 
-uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId)
+uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId, char const* model, Vec3D const& position)
 {
-    return uniqueObjectIds.emplace(std::make_pair(clientId, clientDoodadId), uniqueObjectIds.size() + 1).first->second;
+    std::vector<ObjectPlacement>& placements = objectPlacements[clientId];
+    uint32 number = 0;
+    for (ObjectPlacement const& placement : placements)
+    {
+        Vec3D const distance = placement.position - position;
+        if (placement.model == model && distance.lengthSquared() < 0.5f * 0.5f)
+        {
+            number = placement.number;
+            break;
+        }
+    }
+    if (!number)
+    {
+        number = ++objectPlacementCount;
+        placements.push_back(ObjectPlacement{ model, position, number });
+    }
+    return uniqueObjectIds.emplace(std::make_pair(number, clientDoodadId), uniqueObjectIds.size() + 1).first->second;
 }
 
 // Local testing functions

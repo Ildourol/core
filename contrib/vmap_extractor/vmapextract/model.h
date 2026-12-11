@@ -76,7 +76,7 @@ class ModelInstance
 
 namespace Doodad
 {
-    void ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, uint32 mapID, uint32 tileX, uint32 tileY, FILE* pDirfile);
+    void ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, char const* wmoName, uint32 mapID, uint32 tileX, uint32 tileY, FILE* pDirfile);
 }
 
 #endif

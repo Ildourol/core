@@ -42,7 +42,15 @@ extern const char* szWorkDirWmo;
 extern const char* RAW_VMAP_MAGIC;                          // vmap magic string for extracted raw vmap data
 extern std::unordered_map<std::string, WMODoodadData> WmoDoodads;
 
-uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId);
+class Vec3D;
+
+/* The id a placement gets in dir_bin.
+ * @param clientId = the placement's unique id in the map file
+ * @param clientDoodadId = 0 for the placement itself, or the number of a doodad inside a placed WMO
+ * @param model = the placed model's name (the WMO's for the doodads inside one)
+ * @param position = the placement's position (the WMO's for the doodads inside one)
+ */
+uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId, char const* model, Vec3D const& position);
 
 bool FileExists(const char* file);
 void strToLower(char* str);
