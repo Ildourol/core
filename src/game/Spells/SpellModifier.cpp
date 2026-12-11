@@ -37,5 +37,11 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
     // False if affect_spell == nullptr or spellFamily not equal
     if (!affect_spell || affect_spell->SpellFamilyName != spell->SpellFamilyName)
         return false;
+
+    // TortoiseWoW: Arcane Potency's critical damage bonus covers every arcane spell of the mage
+    if (op == SPELLMOD_CRIT_DAMAGE_BONUS && spell->SpellFamilyName == SPELLFAMILY_MAGE &&
+        affect_spell->SpellIconID == 1708 && spell->School == SPELL_SCHOOL_ARCANE)
+        return true;
+
     return spell->IsFitToFamilyMask(mask);
 }
