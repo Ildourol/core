@@ -1,0 +1,213 @@
+== Schema
+175 VMaNGOS tables, 46 Turtle-only tables copied: ai_boss_stand, ai_boss_tactic, ai_bot_lfg_plan, ai_combat_aura_watch, ai_dungeon_boss, ai_dungeon_leg, ai_dungeon_leg_need, ai_dungeon_plan, ai_dungeon_step, ai_playerbot_camp_spot, ai_playerbot_enchant_candidates, ai_playerbot_enchants, ai_playerbot_help_texts, ai_playerbot_named_location, ai_playerbot_texts, ai_playerbot_travelnode, ai_playerbot_travelnode_link, ai_playerbot_travelnode_path, ai_playerbot_weightscale_data, ai_playerbot_weightscales, ai_playerbot_zone_level, cartographer, chat_channels, collection_mount, collection_pet, collection_toy, custom_character_skins, custom_graveyards, custom_merchant, daily_quest_timer, dynamic_visibility_template, gm_ticket_template, item_transmogrify_template, itemextendedcost, miraclerace_checkpoint, miraclerace_creaturespool, miraclerace_gameobject, module_string, module_string_locale, object_scaling, quest_cast_objective, shop_categories, shop_items, skill_race_class_info_mod, taxipathnode, tortoise_bots_hire_gear
+100 Turtle-only tables left out (client DBC dumps, empty or runtime tables); non-empty ones: player_census, scripted_areatrigger, spell_affect, warden_checks
+== Columns widened for Turtle data (VMaNGOS column too narrow)
+  gameobject_template.data5 int(10) -> bigint(20) (Turtle 0..4294967295)
+  gossip_menu.entry smallint(6) unsigned -> mediumint(8) unsigned (Turtle 21..8045202)
+  gossip_menu_option.menu_id smallint(6) unsigned -> mediumint(8) unsigned (Turtle 0..6311903)
+  item_template.spellid_1 smallint(5) unsigned -> mediumint(8) unsigned (Turtle 0..460339)
+  item_template.spellid_2 smallint(5) unsigned -> mediumint(8) unsigned (Turtle 0..460338)
+  item_template.spellid_3 smallint(5) unsigned -> mediumint(8) unsigned (Turtle 0..460335)
+  item_template.spellid_4 smallint(5) unsigned -> mediumint(8) unsigned (Turtle 0..460340)
+  item_template.spellid_5 smallint(5) unsigned -> mediumint(8) unsigned (Turtle 0..460336)
+  pool_gameobject.pool_entry smallint(5) unsigned -> mediumint(8) unsigned (Turtle 1..7530114)
+  pool_template.entry smallint(5) unsigned -> mediumint(8) unsigned (Turtle 1..7530114)
+  quest_template.SpecialFlags tinyint(3) unsigned -> smallint(5) unsigned (Turtle 0..1024)
+  sound_entries.id smallint(6) -> mediumint(9) (Turtle 3..60758)
+  spell_proc_event.entry smallint(5) unsigned -> mediumint(8) unsigned (Turtle 324..460340)
+  spell_template.entry smallint(5) unsigned -> mediumint(8) unsigned (Turtle 1..460341)
+== Shared tables (Turtle data, VMaNGOS schema)
+  areatrigger_tavern: VMaNGOS-only columns at default: ['patch_min']; Turtle columns dropped: -
+  battleground_template: VMaNGOS-only columns at default: ['patch']; Turtle columns dropped: -
+  cinematic_waypoints: VMaNGOS-only columns at default: -; Turtle columns dropped: ['id']
+  creature: VMaNGOS-only columns at default: ['id5', 'patch_min', 'patch_max']; Turtle columns dropped: -
+  creature_addon: VMaNGOS-only columns at default: ['patch']; Turtle columns dropped: -
+  creature_involvedrelation: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  creature_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  creature_movement: VMaNGOS-only columns at default: ['path_id']; Turtle columns dropped: -
+  creature_movement_special: VMaNGOS-only columns at default: ['path_id']; Turtle columns dropped: -
+  creature_movement_template: VMaNGOS-only columns at default: ['path_id']; Turtle columns dropped: -
+  creature_onkill_reputation: VMaNGOS-only columns at default: ['patch']; Turtle columns dropped: -
+  creature_questrelation: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  disenchant_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  faction_template: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  fishing_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  game_event_creature_data: VMaNGOS-only columns at default: ['patch']; Turtle columns dropped: -
+  game_event_quest: VMaNGOS-only columns at default: ['patch_min']; Turtle columns dropped: -
+  game_graveyard_zone: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  game_weather: VMaNGOS-only columns at default: -; Turtle columns dropped: ['comment']
+  gameobject: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  gameobject_involvedrelation: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  gameobject_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  gameobject_questrelation: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  item_enchantment_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  item_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  item_template: VMaNGOS-only columns at default: ['patch']; Turtle columns dropped: -
+  locales_area: VMaNGOS-only columns at default: -; Turtle columns dropped: ['NameLoc0']
+  locales_broadcast_text: VMaNGOS-only columns at default: -; Turtle columns dropped: ['male_text_loc0', 'female_text_loc0']
+  locales_creature: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0', 'subname_loc0']
+  locales_faction: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0', 'description_loc0']
+  locales_gameobject: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0']
+  locales_gossip_menu_option: VMaNGOS-only columns at default: -; Turtle columns dropped: ['option_text_loc0', 'box_text_loc0']
+  locales_item: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0', 'description_loc0']
+  locales_page_text: VMaNGOS-only columns at default: -; Turtle columns dropped: ['Text_loc0']
+  locales_points_of_interest: VMaNGOS-only columns at default: -; Turtle columns dropped: ['icon_name_loc0']
+  locales_quest: VMaNGOS-only columns at default: -; Turtle columns dropped: ['Title_loc0', 'Details_loc0', 'Objectives_loc0', 'OfferRewardText_loc0', 'RequestItemsText_loc0', 'EndText_loc0', 'ObjectiveText1_loc0', 'ObjectiveText2_loc0', 'ObjectiveText3_loc0', 'ObjectiveText4_loc0']
+  locales_spell: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0', 'nameSubtext_loc0', 'description_loc0', 'auraDescription_loc0']
+  locales_taxi_node: VMaNGOS-only columns at default: -; Turtle columns dropped: ['name_loc0']
+  mail_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  npc_trainer: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  npc_trainer_template: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  pet_spell_data: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  petcreateinfo_spell: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  pickpocketing_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  playercreateinfo_spell: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  pool_creature: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  pool_creature_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  pool_gameobject: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  pool_gameobject_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  pool_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  reference_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  skill_line_ability: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  skinning_loot_template: VMaNGOS-only columns at default: ['patch_min', 'patch_max']; Turtle columns dropped: -
+  spell_chain: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_elixir: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_group: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_group_stack_rules: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  spell_learn_spell: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_proc_event: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_script_target: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_target_position: VMaNGOS-only columns at default: ['build_min', 'build_max']; Turtle columns dropped: -
+  spell_template: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  taxi_nodes: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: -
+  taxi_path_transitions: VMaNGOS-only columns at default: ['build_min']; Turtle columns dropped: -
+  transports: VMaNGOS-only columns at default: ['build']; Turtle columns dropped: ['guid']
+== VMaNGOS-only tables (VMaNGOS data)
+  areatrigger_scripts: 4 rows
+  command: 2 rows
+  creature_classlevelstats: 189 rows
+  creature_groups_entry_limit: 9 rows
+  custom_texts: 0 rows
+  forbidden_items: 4084 rows
+  locales_areatrigger: 48 rows
+  player_crit_per_agility: 440 rows
+  player_dodge_per_agility: 440 rows
+  player_premade_item: 1505 rows
+  player_premade_item_template: 86 rows
+  player_premade_spell: 2360 rows
+  player_premade_spell_template: 53 rows
+  spell_cone: 102 rows
+== creature_template
+  14425 Turtle creatures, 9159 also in VMaNGOS; same level, class and rank as at the fork (VMaNGOS multipliers times Turtle's change): 8228; unchanged since the fork: flags 8302, displays 8968
+  Turtle flags_extra bits without a VMaNGOS meaning: 0 creatures (bits 0)
+  creature_charm_spells: 3082 rows
+== Other tables with changed columns
+  areatrigger_template: script names from Turtle scripted_areatrigger: 51
+  spell_threat: Turtle ap_bonus not representable for spells NULL
+  map_template: Turtle time_offset left out (phase 3): 1=43200
+== Enum translations
+  script target types >5 shifted by 2 (10 script tables, summon attack target, threat command, spell lists)
+  movement types >=3 in SCRIPT_COMMAND_MOVEMENT shifted by 1
+  script command 93 -> 120 (Turtle TAKE_MONEY; 93 is FOLLOW_ESCORT in VMaNGOS): [['gossip_scripts', '6229802']]
+  condition type 59 -> 120 (Turtle-only): conditions 21171,21173,21425,21427
+  condition type 60 -> 121 (Turtle-only): conditions 7100
+  condition type 61 -> 122 (Turtle-only): conditions 61003
+  condition type 11 (war effort stage) -> saved variable 30050: conditions 264
+  conditions of type 24 (Turtle CONTENT_PHASE / VMaNGOS WOW_PATCH) or 44 (IS_HOSTILE_TO / REACTION): NULL
+  spell customFlags: Turtle 0x1000/0x2000 -> 0x1000000/0x2000000 (45862), 0x8000 -> 0x2000; VMaNGOS separate aura per caster: 2855,16598,20007
+  spell_proc_event: 47 cooldowns from seconds to milliseconds
+  spell_affect: 244 class masks moved into spell_template.effectItemTypeN (271 rows; 11 on other effects, which Tortoise rejects too)
+== Held back for later phases (Turtle features the core does not have yet)
+      item_character_rename: spell script spell_item_turtle_character_token on the item's spell: 1
+      shop_racechange: spell script spell_item_turtle_character_token on the item's spell: 0
+      item_chronoboon_displacer: spell script spell_item_chronoboon_displacer on the item's spell: 1
+      item_supercharged_chronoboon_displacer: spell script spell_item_supercharged_chronoboon_displacer on the item's spell: 1
+  Magmadar: VMaNGOS's EventAI and spell list instead of boss_magmadar: 10
+  Thekal, Lor'Khan, Zath: VMaNGOS's EventAI and spell lists instead of boss_thekal: 112
+  Atal'ai statues: VMaNGOS's event scripts instead of go_atalai_light: 20
+  Uldaman altars: VMaNGOS's event scripts instead of event_awaken_*: 4
+  Tharnariun, Keeshan, Mist: VMaNGOS's quest scripts instead of the old C++: 199
+  Alterac Valley commanders and riders: VMaNGOS's data instead of AV_commander, AV_dismount: 45
+  Edge of Madness: VMaNGOS's scripts instead of npc_brazier and go_pile_dechets: 222
+  script names without a script in the core: 127 (heldback/scripts.sql)
+      creature_template: VMaNGOS script where Turtle has none: 15
+      gameobject_template: VMaNGOS script where Turtle has none: 29
+      spell_template: VMaNGOS script where Turtle has none: 45
+      map_template: VMaNGOS script where Turtle has none: 0
+      areatrigger_template: VMaNGOS script where Turtle has none: 0
+      scripted_event_id: VMaNGOS script where Turtle has none: 0
+  script_waypoint rows of creatures without a script: 0
+  Darrowshire: Turtle's custom script effect of spell 18987: 2
+  cast spell lines with Turtle cast flags (flags removed): 0
+  script lines no data refers to: 65
+  rows only Turtle scripts can use: 64
+  Item 17182: Turtle's item instead of the maintainer's local version: 10
+  Moon Priestess Amara: the branch's patrol route (migration 20261211140000): 200
+  Alah'Thalas Sentinel 2581365 stands on the pier deck: 0
+  quests with Turtle SpecialFlags: 141
+  Turtle mangos_string texts copied to their new ids: 5
+  Turtle mangos_string texts under ids VMaNGOS uses: 21
+== Cleanup (rows the core skips, values it corrects while loading)
+  script lines saying script_texts lines (31 texts copied to broadcast_text from 9000000): 31
+  pools above 65535 renumbered: 99 (from 43526)
+  Jed Runewatcher moved from thorium pool 5004 to pool 43625
+  creature_movement for missing spawns (LoadCreatureMovement): 374
+  creature_addon for missing spawns: 13
+  pool members whose spawn does not exist: 15
+  pool members of pools that do not exist: 38
+  empty pools (PoolManager: "Pool Id is empty"): 83
+  creature_linking with a missing master or slave: 37
+  game_event_creature_data / game_event_quest for missing spawns or quests: 16
+  creature_groups with a missing leader or member: 21
+  creature_groups members on another map than their leader: 12
+  creature_charm_spells for creatures that do not exist (skipped at load): 16
+  locales for missing rows: 54
+  loot references to missing reference loot: 6
+  loot and vendor rows for items that do not exist (skipped at load): 3
+  collection rows for items that do not exist (skipped at load; Turtle has no such items either): 5
+  creature loot ids without loot (LoadLootTemplates: "not exist but used as loot id"): 165
+  condition ids that do not exist (the core ignores the condition): 12
+  creature_spells probabilities outside 1..100 (set to 100 at load): 5
+  creature_spells entries whose repeat minimum exceeds the maximum (skipped at load): 4
+  creature spell lists, pet spell lists, equipment and gossip menus that do not exist: 266
+  linked trap ids naming no trap gameobject: 32
+  npc_vendor items its vendor template already sells (ignored as duplicates): 60
+  npc_vendor_template lists no vendor uses: 192
+  creature auras "0" (no spell; reported as a wrong spell): 30
+  transport periods for Turtle's taxi paths: 11
+  trainer reqlevel equal to the spell level (the default; LoadTrainers: "redundant reqlevel"): 37
+  VMaNGOS breadcrumbs on quests Turtle chains itself: 22
+  quest reputation factions with no reputation value (never rewarded): 14
+  item corrections made at load (BuyCount 0 -> 1, unknown reputation faction -> 0, empty entry 0): 19
+  disenchant loot ids on items that cannot be disenchanted (removed at load): 7
+  creature_equip_template items that are no hand items (forced to 0): 11
+  inhabit_type outside 1..7 (set to anywhere at load): 6
+  creature_groups_entry_limit for leaders without a group (LoadCreatureGroups: "Bad leader guid"): 5
+  script lines targeting a spawn that does not exist (skipped at load): 9
+  creature_ai_events actions naming a missing script (ignored at load): 5
+  generic scripts Turtle refers to, taken from VMaNGOS: 5
+  AI event repeat flags the core removes (one-shot event types; percent events without timers): 7
+  creature_ai_events of creatures that do not exist (skipped): 2
+  quest corrections made at load (missing kill/use targets, next quest in chain, spillover bits): 19
+  spell_proc_event procFlags equal to the spell's own (0 means "use the spell's"): 6
+  rows naming spawns, creatures or gameobjects that do not exist (skipped at load): 9
+  gossip options leading to a menu that does not exist (the core ignores the link): 14
+  area trigger conditions that do not exist: 1
+  item pages that do not exist: 1
+  loot groups whose chances add up to more than 101 % (scaled to 100): 35
+  creature_ai_scripts delays (not supported; the lines run at once): 1
+  battleground player loot ids without reference loot (set to 0 at load): 1
+  spell_script_target rows of spells without a script target (skipped): 3
+  VMaNGOS's mangos_string and broadcast_text rows that Turtle lacks (the core's code uses them): 77
+  display info without bounding radius (1.5 yd radius and reach, as the core falls back to): 637
+  EventAI on creatures without events (no AI name): 2925
+  waypoint spawns without a path (idle, as the core leaves them): 82
+  npc_trainer rows of creatures without the trainer flag (ignored): 1547
+  spawn movement corrected as at load (idle with wander distance, random without): 50
+  spawn mana below 100 % for creatures that regenerate mana (set to 100 at load): 148
+  spawn health below 100 % for living creatures that regenerate health (set to 100 at load): 1
+== migrations
+  1166 VMaNGOS migrations registered (the dump has their schema)
+  tortoise-1181 world migrations registered as contained in Turtle's data: NULL
+== Row counts (Turtle -> out)
+  differing: areatrigger_tavern 65->63, battleground_events 251->249, broadcast_text 14419->14450, collection_pet 232->227, conditions 1645->1648, creature_addon 8674->8661, creature_ai_events 6176->6196, creature_ai_scripts 7240->7270, creature_display_info_addon 13049->13047, creature_equip_template 5990->5984, creature_groups 5621->5588, creature_linking 610->573, creature_loot_template 427953->427943, creature_movement 90107->89733, creature_movement_template 8125->8201, creature_spells 3307->3321, creature_template 14425->14417, event_scripts 291->289, game_event_creature_data 621->609, game_event_gameobject 9655->9639, game_event_quest 330->326, gameobject 66127->66108, gameobject_involvedrelation 265->264, gameobject_loot_template 10264->10213, gameobject_questrelation 322->321, gameobject_scripts 110->119, gameobject_template 21202->21198, generic_scripts 2275->2314, gossip_menu 5272->5271, gossip_menu_option 2838->2836, item_required_target 57->55, item_template 26544->26543, locales_creature 12509->12496, locales_gameobject 9938->9914, locales_gossip_menu_option 1430->1414, locales_page_text 1517->1516, mangos_string 967->1028, migrations 494->1166, npc_gossip 1191->1188, npc_trainer 38036->36489, npc_vendor 12610->12549, npc_vendor_template 2353->2161, pickpocketing_loot_template 6941->6940, pool_creature 190->181, pool_creature_template 13->4, pool_gameobject 21737->21731, pool_gameobject_template 34->7, pool_pool 846->767, pool_template 1860->1778, quest_end_scripts 1405->1408, quest_start_scripts 519->528, reference_loot_template 59119->59118, script_texts 1194->1185, script_waypoint 3179->3125, scripted_event_id 13->11, spell_effect_mod 321->320, spell_proc_event 278->277, spell_script_target 987->984, spell_scripts 40->39, spell_template 27923->27917, warden_scans 92->97
