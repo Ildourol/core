@@ -1522,6 +1522,52 @@ struct spell_moonwhisper_bundle_of_beads : public AuraScript
         CreditMoonwhisperBundleOfBeadsShrine(static_cast<Player*>(target));
     }
 };
+
+// 52322 - +5 to All Weapons (Armor of Wrath, 5 pieces). The spell's data names one skill (Unarmed), which the
+// core's aura handler raises; this adds the other weapon skills.
+struct spell_item_all_weapon_skills : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Player* player = aura->GetTarget()->ToPlayer();
+        if (!player)
+            return;
+
+        static uint16 const weaponSkills[] =
+        {
+            SKILL_SWORDS, SKILL_AXES, SKILL_BOWS, SKILL_GUNS, SKILL_MACES, SKILL_2H_SWORDS, SKILL_STAVES,
+            SKILL_2H_MACES, SKILL_UNARMED, SKILL_2H_AXES, SKILL_DAGGERS, SKILL_THROWN, SKILL_CROSSBOWS,
+            SKILL_WANDS, SKILL_POLEARMS, SKILL_FIST_WEAPONS
+        };
+
+        bool const permanent = aura->GetModifier()->m_auraname == SPELL_AURA_MOD_SKILL_TALENT;
+        std::vector<RaisedSkill>& raised = m_raised[aura->GetEffIndex()];
+
+        // The removal takes back what the apply gave: a weapon skill learned
+        // while the set is worn was never raised.
+        for (RaisedSkill const& skill : raised)
+            player->ModifySkillBonus(skill.id, -skill.amount, permanent);
+        raised.clear();
+        if (!apply)
+            return;
+
+        uint16 const ownSkill = uint16(aura->GetSpellProto()->EffectMiscValue[aura->GetEffIndex()]);
+        int16 const amount = int16(aura->GetModifier()->m_amount);
+        for (uint16 skill : weaponSkills)
+            if (skill != ownSkill && player->ModifySkillBonus(skill, amount, permanent))
+                raised.push_back({ skill, amount });
+    }
+
+private:
+    struct RaisedSkill
+    {
+        uint16 id;
+        int16 amount;
+    };
+
+    // One script per aura holder: the skills each of its effects raised.
+    std::vector<RaisedSkill> m_raised[MAX_EFFECT_INDEX];
+};
 }
 
 // VMaNGOS scripts that TortoiseWoW does not have
@@ -1612,6 +1658,7 @@ void AddSC_item_spell_scripts()
     RegisterAuraScript("spell_item_totemic_power", &GetAuraScript<spell_item_totemic_power>);
     RegisterAuraScript("spell_item_lesser_healing_wave_relic", &GetAuraScript<spell_item_lesser_healing_wave_relic>);
     RegisterAuraScript("spell_item_ten_storms_lightning_shield", &GetAuraScript<spell_item_ten_storms_lightning_shield>);
+    RegisterAuraScript("spell_item_all_weapon_skills", &GetAuraScript<spell_item_all_weapon_skills>);
     RegisterAuraScript("spell_item_mana_surge", &GetAuraScript<spell_item_mana_surge>);
     RegisterAuraScript("spell_item_unrelenting_strikes", &GetAuraScript<spell_item_unrelenting_strikes>);
     RegisterSpellScript("spell_item_purging_flames", &GetSpellScript<spell_item_purging_flames>);

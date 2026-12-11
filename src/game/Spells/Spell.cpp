@@ -2174,6 +2174,13 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
     uint32 unMaxTargets = m_spellInfo->MaxAffectedTargets;
     bool selectClosestTargets = false;
 
+    // TortoiseWoW: "hits additional targets" bonuses use the jump target modifier on spells with a target cap too
+    // (Whirlwind Extra Targets, 53204)
+    if (unMaxTargets)
+        if (Unit* realCaster = GetAffectiveCaster())
+            if (Player* modOwner = realCaster->GetSpellModOwner())
+                modOwner->ApplySpellMod(m_spellInfo->Id, SPELLMOD_JUMP_TARGETS, unMaxTargets, this);
+
     if (m_spellScript)
         m_spellScript->OnSetTargetMap(this, effIndex, targetMode, radius, unMaxTargets, selectClosestTargets);
 
