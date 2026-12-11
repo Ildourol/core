@@ -78,6 +78,14 @@ namespace VMAP
             // build global map tree
             std::vector<ModelSpawn*> mapSpawns;
             UniqueEntryMap::iterator entry;
+            // The client data lists a model only in some of the map tiles it stands on:
+            // Stormwind.wmo in 6 of the 16 tiles under it, the Slag Pit's cave in 1 of 4.
+            // A tile that is loaded alone (always the case in MoveMapGen) then knows
+            // nothing of the model, so it gets no collision and no navmesh there.
+            // Every model is therefore also written into each tile its bounds reach.
+            TileMap& listedTiles = map_iter->second->TileEntries;
+            std::set<std::pair<uint32, uint32> > listedPairs(listedTiles.begin(), listedTiles.end());
+            uint32 addedPairs = 0;
             printf("Calculating model bounds for map %u...\n", map_iter->first);
             for (entry = map_iter->second->UniqueEntries.begin(); entry != map_iter->second->UniqueEntries.end(); ++entry)
             {
@@ -101,7 +109,31 @@ namespace VMAP
                 }
                 mapSpawns.push_back(&(entry->second));
                 spawnedModelFiles.insert(entry->second.name);
+
+                if (entry->second.flags & MOD_WORLDSPAWN)   // WDT spawn, stays in tile 65/65
+                    continue;
+
+                // tile x runs along the bound's y axis and tile y along its x axis
+                float constexpr invTileSize = 1.0f / 533.33333f;
+                AABox const& bound = entry->second.iBound;
+                int const lowX = std::max(0, int(bound.low().y * invTileSize));
+                int const lowY = std::max(0, int(bound.low().x * invTileSize));
+                int const highX = std::min(63, int(bound.high().y * invTileSize));
+                int const highY = std::min(63, int(bound.high().x * invTileSize));
+                for (int x = lowX; x <= highX; ++x)
+                {
+                    for (int y = lowY; y <= highY; ++y)
+                    {
+                        uint32 const tileId = StaticMapTree::packTileID(x, y);
+                        if (listedPairs.insert(std::make_pair(tileId, entry->first)).second)
+                        {
+                            listedTiles.insert(std::make_pair(tileId, entry->first));
+                            ++addedPairs;
+                        }
+                    }
+                }
             }
+            printf("Map %u: %u times a model was added to a tile it reaches into\n", map_iter->first, addedPairs);
 
             printf("Creating map tree...\n");
             BIH pTree;
