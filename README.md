@@ -1,3 +1,74 @@
+# TortoiseWoW 1.18.1 on VMaNGOS (branch `tortoise-1181`)
+
+This branch is current VMaNGOS `development` plus the
+[TortoiseWoW](https://github.com/tortoise-wow/tortoise-wow) core (version
+1.18.1), ported onto VMaNGOS's code. It runs a realm for the 1.18.1 client
+(build 7272) that the Tortoise core serves. Everything below "Progressive
+Vanilla" is VMaNGOS's own README.
+
+## What was done
+
+- **A commit series, one commit per feature** (about 260), rebased on
+  VMaNGOS `development`:
+  - the Tortoise core's client and login support, the Goblin and High Elf
+    races;
+  - its classes, talents, auras and spell scripts, and spell and quest rules;
+  - its systems: titles, challenges and hardcore mode, transmog, shop,
+    guild bank, group finder, battlegrounds, barbershop;
+  - its instance and zone scripts;
+  - a module loader for [TortoiseBots](https://gitlab.com/tortoisebots/TortoiseBots).
+
+  Tortoise's code was rewritten into VMaNGOS's structure, not copied over it.
+  Where Tortoise changed gameplay on purpose, Tortoise's behaviour wins.
+  Fixes of bugs VMaNGOS has too are separate commits.
+- **Tortoise's world as a VMaNGOS database** in `sql/turtle`: a full dump,
+  the converter that builds it from TortoiseWoW's world, and the data that
+  waits for features not ported yet. Later changes are migrations in
+  `sql/migrations`, as in VMaNGOS.
+- **Every TortoiseWoW commit up to its development branch of 2026-11-09 has
+  a status** (ported, in the dump, covered, dropped, deferred) in
+  `docs/turtle-port/`. The ledgers also cover the hunks of Tortoise's initial
+  upload.
+- **TortoiseWoW's open pull requests and issues were reviewed** (December
+  2026). Fixes that apply here are ported, each naming its pull request or
+  issue.
+- **Fixes TortoiseWoW can take back**: `docs/turtle-port/tortoise_fixes.md`
+  lists the problems in Tortoise's own core, world and extractors that this
+  branch fixed, with the commit and the issue or pull request of each.
+- **The server starts with Tortoise's world without new errors**: only the
+  known log lines that `.claude/skills/port-tortoise/SKILL.md` lists. Each
+  feature was tested in game on a test realm.
+
+Not ported (yet): Eluna, Tortoise's anticheat extensions, its web and Discord
+services.
+
+## Building and running
+
+1. Build as VMaNGOS does, with the extractors
+   (`cmake -DBUILD_EXTRACTORS=ON ...`).
+2. The bots are the module
+   [TortoiseBots](https://gitlab.com/tortoisebots/TortoiseBots), checked out
+   as `modules/TortoiseBots`. Support for this core is being added to it
+   together with its author; until then, build without the module.
+3. Extract the DBCs, maps, vmaps and mmaps with the built extractors from a
+   1.18.1 client (build 7272).
+4. Create the databases from `sql/logon.sql`, `sql/characters.sql` and
+   `sql/logs.sql`. Load the world from `sql/turtle/world_full_*.7z`, then
+   apply `sql/migrations` in name order.
+5. The client logs in with build 7272; mangosd adds it to the realm's
+   builds on start.
+
+`sql/turtle/README.md` explains the world dump, and `AGENTS.md` the rules
+of the commit series.
+
+## License
+
+VMaNGOS is GPL-2.0 (`LICENSE`). TortoiseWoW is AGPL-3.0, and this branch
+contains its code, so the branch as a whole is distributed under AGPL-3.0.
+Ported commits name their TortoiseWoW commit and authors.
+
+---
+
 [![CI Build](https://github.com/vmangos/core/actions/workflows/ci-build.yaml/badge.svg)](https://github.com/vmangos/core/actions/workflows/ci-build.yaml)
 
 

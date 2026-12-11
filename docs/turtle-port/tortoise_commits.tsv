@@ -1,0 +1,398 @@
+sha	date	author	kind	plus	minus	subject	status	commit	note
+4f2c52f	2025-12-16	Flerp	code	2	0	Update CONTRIBUTING.md	dropped		documentation or repository files
+c974d93	2025-12-16	Flerp	sql	17	0	Added proc event for Improved Shred	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+ae8a136	2025-12-16	Flerp	sql	1	1	Fixed proc on all shapeshift to cat only	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+c71853d	2025-12-16	Flerp	sql	19	1	Added proc for Feral Adrenaline	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+61daa04	2025-12-16	Flerp	sql	21	1	Added cat and bear form heart of the wild proc event	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+d82ff03	2025-12-16	Flerp	sql	3	3	Swapped INSERT statements with REPLACE	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+5be423a	2025-12-16	Flerp	sql	40	1	Added proc, ranks, and learnspell for Ancient Brutality Bear	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+cfe4dab	2025-12-16	Flerp	code	35	0	Implemented Preservation druid talent	superseded		Preservation reworked later in main
+ec737c2	2025-12-16	Flerp	code	34	0	Implemented Genesis Druid Talent	superseded		Genesis is aura 108 data in main
+ad90881	2025-12-17	Flerp	both	55	1	WIP Aessina's Bloom implementation	covered		Aessina's Bloom is a spell script in main
+0153ae2	2025-12-17	Flerp	sql	106	95	Pushed druid sql changes to update	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+daccbd0	2025-12-24	Flerp	sql	5	0	Fix for Inner Focus spell effects	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+f09332c	2025-12-24	Flerp	sql	3	4	Added spell_proc_event for Searing Light	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+b74e860	2025-12-24	Flerp	sql	19	1	Added proc event for Purifying flames	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+299e392	2025-12-24	Flerp	code	44	1	Implemented Resurgent Shield logic	superseded		Resurgent Shield moved to spell_priest.cpp
+ba5101e	2025-12-24	Flerp	both	75	0	Implemented Enlighten logic	covered		Enlighten in spell_priest.cpp; hidden auras by the fork's own SPELL_ATTR_DO_NOT_DISPLAY rule
+d339f0a	2025-12-24	Flerp	sql	3	3	Updated WIP SQL statements to REPLACE INTO (I forgot again)	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+abc6799	2025-12-25	Flerp	sql	67	0	Added Chastise spell ranks and removed champion's resolve to trainers	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+a7d681b	2026-04-24	Penqle	code	2	2	Fixed url typo in readme for recast	dropped		documentation or repository files
+cdd7c7e	2026-04-29	Penqle	sql	0	0	Moved WIP SQL data for better organization	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+acb227f	2026-04-29	Penqle	sql	5	0	Removing deprecated spell ranks for Hemorrage and Wound Poison	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+8e4d653	2026-04-29	Penqle	sql	29	0	Added Ghostly Strike to trainers	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+f04d4fb	2026-04-29	Penqle	both	33	0	Improved Ambush - Added spell_proc_event sql and passing energy amount returned from the aura	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+74e92b6	2026-04-30	Penqle	both	38	3	Added Irritating Agent implementation	ported	TortoiseWoW: Irritating Agent	proc data comes with the world dump
+36a8bd7	2026-04-30	Penqle	sql	20	0	Added proc event for Blinding Haze	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+57bc96f	2026-04-30	Penqle	code	6	0	Added Dust of Disappearance aura application after main expires or is removed	superseded		Dust of Disappearance deprecated in main
+e6ba9ec	2026-04-30	Penqle	both	31	0	Implemented Bloody Mess Hemorrage aura buff	ported	Bloody Mess: effect past first mod on Hemorrhage's third effect	
+53fb328	2026-04-30	Penqle	sql	136	121	Pushed Sublety Rogue talent fixes to sql update	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+875661b	2026-05-01	Penqle	both	36	0	Implemented Honor Among Thieves aura behavior and proc event	covered		all added lines in the fork
+ce9d973	2026-05-01	Penqle	code	2	0	Adding missing Rogue ClassFlag enums	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+39cf945	2026-05-01	Penqle	code	49	6	Added all missing ClassFlag enums	covered		class flags in the fork
+cf9ed06	2026-05-01	Penqle	sql	6	0	Added 1h axe skill to Rogues	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+1ff8b47	2026-05-01	Penqle	code	31	3	Implemented logic for Surprise Attack	covered		Surprise Attack enums present
+8595acb	2026-05-01	Penqle	sql	12	0	Added spell_affect for Blade Rush	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+4107355	2026-05-01	Penqle	sql	10	0	Added spell_learn_spell entry for Rogue talent Weapon Espertise	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+e10bd05	2026-05-01	Penqle	sql	13	0	Adding spell_affect entry for Rogue talent Aggression	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+dab3f52	2026-05-01	Penqle	sql	79	59	Pushing Combat Rogue fixes to sql update	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+d59b900	2026-05-02	Penqle	code	5	40	Updated docs	dropped		documentation or repository files
+fd154f0	2026-05-02	Penqle	sql	19	0	Added taste for blood proc event	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+3425209	2026-05-02	Penqle	both	64	0	Added logic and sql for Throwing Weapon Specialization Deadly Throw poison application	covered		all added lines in the fork
+88da7a2	2026-05-02	Penqle	code	27	6	Implemented poison consume chance reduction	covered		poison consume chance in the fork
+ce989a7	2026-05-02	Penqle	sql	57	0	Fixed cooldown behavior for Vigor	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+93f491c	2026-05-02	Penqle	sql	106	86	Pushed Assassin rogue sql to update	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+e1a48b4	2026-05-03	Penqle	both	39573	1575796	Initial 1.18.1-7272 spell implimentation	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+055deba	2026-05-03	Penqle	code	84	19	Fixed extractors	ported	Extractors: TortoiseWoW's patch archives and shallow coast tiles	
+8a56686	2026-05-04	Penqle	sql	2487	0	Added update to bring trainers up to date	in-dump		
+77c7b5d	2026-05-04	Penqle	sql	48	0	Updated racial spells	in-dump		
+1f52a7c	2026-05-04	Penqle	sql	1660	158	Pushing a large chunk of missing spell_affect and spell_proc_event data	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+8f2080b	2026-05-05	Penqle	sql	22080	0	Updated items to 1.18.1	in-dump		
+8527cf5	2026-05-06	Sam	code	72	1	Change authentication flow for Turtle_General and Turtle_GroupUI to required format	ported	Addons: answer Tortoise's signed addons with Tortoise's public key	
+600b4b4	2026-05-06	Rundao Lu	code	2	2	Fix std::optional compilation errors under C++17	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+663d236	2026-05-07	Rundao Lu	code	2	2	Fix Issue#68 with rapidjson when compiling with document.h	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+d8d5596	2026-05-06	Penqle	code	24	1	Gating turtle addon behavior behind cmake option ALLOW_TURTLE_ADDONS, defaulting to off for now	dropped		build switch for Turtle addon messages; the fork always handles them (Tortoise defaults it on)
+9a89e3a	2026-05-06	Penqle	code	1	1	Fixed cmake definition for ALLOW_TURTLE_ADDONS	dropped		build switch for Turtle addon messages; the fork always handles them (Tortoise defaults it on)
+00478a9	2026-05-06	Penqle	sql	263	0	Updating 331 stale or missing items	in-dump		
+3a0008d	2026-05-07	Penqle	sql	19821	0	Refreshing stale quest data and adding 1.18.1 quest data	in-dump		
+9725708	2026-05-08	Penqle	sql	36844	0	Final npc_trainer info	in-dump		
+dc37554	2026-05-08	Penqle	sql	21036	0	Updating gameobject definitions to 1.18.1	in-dump		
+b8c8c3b	2026-05-09	Penqle	sql	14880	0	Updated NPC Vendor tables to 1.18.1	in-dump		
+a7f2223	2026-05-10	Penqle	sql	14705	0	Updated all NPC info to 1.18.1	in-dump		
+20f5340	2026-05-11	Penqle	sql	520370	0	Updated loot tables to 1.18.1	in-dump		
+84d21e6	2026-05-11	Rundao Lu	code	61	45	Fix Issue #63 (Cannot build tools)	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+f2f3ee7	2026-05-11	Penqle	sql	33499	0	Fixed OfferRewardText and RequestItemsText strings for all quests	in-dump		
+9c7a7b9	2026-05-11	Penqle	sql	583	0	Re-applied npc vendor mapping	in-dump		
+8e21dc1	2026-05-11	Penqle	sql	4640	0	Updated map and area definitions for new zones and dungeons	in-dump		
+08d8f66	2026-05-12	Penqle	sql	71	0	Added faction definitions for Earthen Ring and Dranei Exiles	in-dump		
+a3c98d9	2026-05-12	Penqle	both	6205	3	Initializing Survival Profession	ported	Survival is a gathering profession	
+c718f2f	2026-05-12	Penqle	sql	274	0	Updated spells from 2026-04-12 hotfix	in-dump		
+660ea7c	2026-05-13	Penqle	sql	23473	0	Updating new data from hotfix DBC	in-dump		
+35fd104	2026-05-13	Penqle	both	34	1	Tweaks to item_template, mangos_string, and survival logic	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+8930bfa	2026-05-13	Penqle	code	1	1	Updated RealmBuildInfo expected client version string	covered		the fork accepts build 7272 (phase 1)
+d62bc55	2026-05-14	Crogic	code	12	0	Add missing leveling challenges	covered		challenge spells in [TortoiseWoW's leveling challenges]
+20068bf	2026-05-14	Crogic	code	39	1	Add support for leveling challenges selection on character creation	ported	Read TortoiseWoW's challenge mask in CMSG_CHAR_CREATE	complete: challenge mask in CMSG_CHAR_CREATE ([Read TortoiseWoW's challenge mask in CMSG_CHAR_CREATE]); the challenges themselves came with phase 4
+2f99d09	2026-05-14	Crogic	code	9	6	Update TW_SHOP message to expected 1.18.1 client format	covered		ShopMgr sends the 1.18.1 format
+f4344f9	2026-05-14	Penqle	sql	4197	0	Added placeholder NPC spawns for Balor, Northwind, and Grim Reaches	in-dump		
+48a19b0	2026-05-14	Rundao Lu	code	29	0	add .go graveyard command to help graveyard debug	covered		VMaNGOS has .go graveyard
+abb6bb1	2026-05-14	Rundao Lu	sql	16	0	add graveyard SQL query tool in sql/tools	dropped		sql/tools helper script, not applied to any database
+38195d9	2026-05-14	Rundao Lu	sql	237	0	update tw_world.game_graveyard_zone database	in-dump		
+5e7e97a	2026-05-14	Rundao Lu	sql	200	229	fix 20260514011114_world.sql for game_graveyard_zone table	in-dump		
+cc1ae30	2026-05-14	Penqle	sql	682	0	Adding placeholder gobject spawns to Balor, Northwind, and Grim Reaches	in-dump		
+0e7c80e	2026-05-16	Penqle	code	661	0	Update LICENSE	dropped		documentation or repository files
+cee839b	2026-05-16	Penqle	sql	2573	0	Added basic NPC spawns to Moonwhisper Coast	in-dump		
+4593971	2026-05-16	Penqle	sql	10295	0	Restored previous quest requirements	in-dump		
+1104ff2	2026-05-17	Penqle	sql	732	0	Updated creature_template data with known good cache values	in-dump		
+55d917f	2026-05-17	Penqle	sql	243	0	Updated page_text entries to 1.18.1	in-dump		
+17f3a36	2026-05-17	Penqle	sql	294	0	Adding stat data and playercreateinfo for Dwarf Warlock and Tauren Priest	in-dump		
+ce76253	2026-05-17	Rundao Lu	sql	32	0	Fix dungeon teleports loop by updating areatrigger_teleport table	in-dump		
+a18e18e	2026-05-18	Penqle	sql	2862	0	Restored npc data for creatures missing from web databse	in-dump		
+4b7ad9c	2026-05-22	Penqle	sql	290	0	Adding basic spawns to Windhorn Canyon	in-dump		
+999ab32	2026-05-23	Penqle	sql	208	0	Adding spawns to Frostmane Hollow	in-dump		
+4763b1a	2026-05-24	Flerp	code	40	77	Implemented new Seal of Righteousness damage handling	covered		only a formatting line differs
+5c1add6	2026-05-25	Penqle	code	6	6	Updating default config values	ported	TortoiseWoW's configuration defaults	
+49daf8f	2026-05-26	Penqle	sql	716	0	Adding NPCs, Objects, and teleport for Dragonmaw Retreat	in-dump		
+f3810db	2026-05-27	Penqle	both	712	0	Adding boss behavior for Dragonmaw Retreat bosses	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+5dac31c	2026-05-27	Penqle	sql	106	0	Adding spell behavior to trash mobs for Dragonmaw Retreat	in-dump		
+fde574b	2026-05-28	Penqle	sql	23994	0	Moving tree spawn guids to make way for real guids	in-dump		
+44a21c5	2026-05-29	Penqle	both	2061	97	Dragonmaw Retreat polishing	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+fee5caf	2026-05-30	Penqle	sql	16391	0	Moving new zone creatures guid to make room for real guids	in-dump		
+7560637	2026-05-09	faemWow	code	8	6	fix: add warden stuff to prevent crash	covered		VMaNGOS's Warden returns no module when none is loaded
+8430245	2026-06-02	Penqle	both	3360	0	Adding Stormwrought Ruins Dungeon	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+c85b257	2026-06-03	Penqle	sql	3889	0	Huge Balor update	in-dump		
+63fde13	2026-06-04	Penqle	sql	261	0	Fixing quest chains for new quests	in-dump		
+0fbd657	2026-06-04	Penqle	sql	1900	0	Adding missing quest reward items for new quests	in-dump		
+89dc170	2026-06-05	Penqle	code	124	12	Redefining the bounding north edge of Stormiwnd instance and south edge of Ironforge instance for Northwind	deferred		continent instance borders; Continents.Instanciate is 0
+4651569	2026-06-05	Penqle	sql	8148	0	Large Northwind update and pet and mount fixes	in-dump		
+17333bc	2026-06-06	Penqle	sql	126	0	Updating gobject flags and faction value for objects in Balor, Stormwrought, and Dragonmaw	in-dump		
+0a77549	2026-06-07	Penqle	sql	1751	1762	Fixing typo in old update that broke auras on creatures	in-dump		
+44da503	2026-06-08	Penqle	both	3326	0	Adding Windhorn Canyon Proper	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+9b85bb8	2026-06-10	Penqle	both	1481	1	Polishing of Frostmane Hollow	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+2431313	2026-06-14	Penqle	both	6813	0	Adding Grim Reaches properly, along with Dragonmaw Retreat entrance	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+17c3462	2026-06-14	Penqle	sql	2455	0	Restoring some spell and item data that was lost in the 1.18.1 update	in-dump		
+a0f73ae	2026-06-14	Rundao Lu	code	33	21	add an option to do database autoupdate alphabetically or by file modification time acending.	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+8af5cc3	2026-06-18	Penqle	both	14872	0	Adding moonwhisper zone	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+07ebc9c	2026-06-19	Penqle	sql	320	0	Fixing required gameobject definitions for quests	in-dump		
+f21deeb	2026-06-19	Penqle	both	1026	0	Adding Slickwick Oil Rig	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+07d2d23	2026-06-20	Penqle	code	78	158	Overhaul of continent instance arrays for Eastern Kingdoms	deferred		continent instance borders; Continents.Instanciate is 0
+b9def56	2026-06-20	Penqle	sql	653	0	Updating Thousand Needles to 1.18.1	in-dump		
+8e8b12c	2026-06-20	Penqle	sql	466	0	Adding Temple of Agamaggan - Razorfen Downs	in-dump		
+89e0e2c	2026-06-20	Penqle	sql	368	0	Adding The Brambled Grotto to Razorfen Karul	in-dump		
+f71e344	2026-06-20	Penqle	sql	1393	0	Adding Earthen Ring and tertiary creatures and objects for its quests	in-dump		
+32a04a7	2026-06-22	Penqle	both	676	0	Adding Temple of Elune in BFD	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+0fc2c18	2026-06-24	Penqle	sql	1277	0	Adding gossip menus and texts	in-dump		
+dec8955	2026-06-25	Penqle	sql	724	0	Updating Dun Morogh to 1.18.1	in-dump		
+1cd338a	2026-06-26	Penqle	both	1368	1	Adding Farraki Arena and Tombs to Zul Farrak	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+2f58e87	2026-06-27	Penqle	code	0	1	Updating Farraki Arena script	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+461f510	2026-06-28	Penqle	sql	552	0	Adding Ursan Heights	in-dump		
+3e346a9	2026-06-29	Penqle	sql	1888	0	Adding item_template data that was lost in 1.18.1 update	in-dump		
+b684fde	2026-06-29	Penqle	code	1	1	Defaulting autoupdater to alphabetical	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+52e645d	2026-06-29	Penqle	sql	1	5	cleaning old migrations from base sql	in-dump		
+4388467	2026-06-29	Penqle	sql	26078	26078	Cleaning up old updates adding backtick encapsulation where needed	in-dump		
+9d17586	2026-06-30	Penqle	sql	1958	0	Updating Dragonmaw Trash Mobs	in-dump		
+32123d9	2026-07-01	Penqle	sql	3285	0	Polish pass for Stormwrought	in-dump		
+5f668fc	2026-07-01	Penqle	code	12	11	Updating rented mount spells to new 40% 5 minute mounts	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+b406c87	2026-07-02	Penqle	sql	134	0	Adding Tauren Priest starter trainer	in-dump		
+9fda199	2026-07-02	Penqle	sql	1977	0	Setting up Timbermaw Hold	in-dump		
+ed16e47	2026-07-06	Penqle	sql	3751	0	Balor polishing	in-dump		
+3ff3cce	2026-07-07	Penqle	both	1456	1	Adding new Molten Core wings	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+273b158	2026-07-07	Penqle	sql	103	0	Adding some quick database setup scripts	dropped		database setup scripts; the wrapper has init_db
+88d9c18	2026-07-09	Penqle	both	538	0	Adding Northwind Jousting Tournament	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+5e89429	2026-07-10	Penqle	sql	3595	0	Northwind combat polishing	in-dump		
+e5582ac	2026-07-11	Penqle	sql	1773	0	Grim Reaches combat polish	in-dump		
+c65c298	2026-07-11	Penqle	code	3	1	Updating HandlePageTextQueryOpcode to accept full 12 bytes sent by the client	covered		fork packet reader skips the optional guid
+5247508	2026-07-11	Penqle	sql	117	0	Updating 21 old page_text entries that were modified between 1.17.2 and 1.18.1	in-dump		
+98bc45c	2026-07-11	Penqle	both	174	197	Updating transmog system to new gossip trigger based system to match the behavior observed in 1.18.1	covered		the fork's TransmogMgr ([TortoiseWoW's transmogrification]) is written from this state: shirts, tabards, the validity rules
+8700466	2026-07-11	Penqle	sql	17	0	Adding missing transport between Moonhoof and Shadowprey	in-dump		
+6435c51	2026-07-12	Penqle	both	1815	0	Adding LFT Support	covered		group finder in [TortoiseWoW's group finder (LFT)], its SQL escaped
+e74b43c	2026-07-14	Penqle	code	459	23	Implementing new Aura Types for spells introduced after 1.17.2	ported	Auras: TortoiseWoW's aura numbers 193 to 226 | Auras: TortoiseWoW's mechanic duration modifier (209) | Auras: TortoiseWoW's chance to save a reagent (208) | Auras: TortoiseWoW's armor penetration in percent (212) | Auras: TortoiseWoW's spell damage from intellect (213) | Auras: TortoiseWoW's mana gain modifier (214) | Auras: TortoiseWoW's damage taken from the caster's pets (220) | Auras: TortoiseWoW's self-resurrection recovery (210) | Auras: TortoiseWoW's faster regeneration ticks (217) | Auras: TortoiseWoW's item proc chance modifier (223) | Auras: TortoiseWoW's block damage and rage from damage (224, 226) | Auras: TortoiseWoW's pets scaling from their owner (202-206, 211, 215, 216) | Auras: TortoiseWoW's attack and spell range (207) | Auras: TortoiseWoW's totem threat transfer and auras on totems (200, 201) | Auras: TortoiseWoW's periodic trigger 2 and area attack power (218, 221, 222) | Auras: TortoiseWoW's gathering item chance (225) | Area auras: a player's owner aura reaches their pet | TortoiseWoW warrior: Shield Slam dispels once, Berserker Rage rage	
+935d7d9	2026-07-14	Penqle	sql	192	0	Adding a few missing items	in-dump		
+d5eb65e	2026-07-14	Penqle	code	165	0	Adding issue templates	dropped		documentation or repository files
+4af984d	2026-07-14	Penqle	code	48	0	Update issue templates	dropped		documentation or repository files
+8dd5002	2026-07-15	Penqle	sql	98	0	Adding gameobjects for Tobacco Thieves and irontree roots	in-dump		
+d7577ac	2026-07-15	Penqle	sql	178	0	Adding tier swapping dwarves and Forgewrights Brazier to Blackrock Mountain	in-dump		
+bf7c661	2026-07-15	Penqle	sql	245	0	Updating Thunder Bluff to 1.18.1	in-dump		
+05ff1f1	2026-07-15	Penqle	sql	303	0	Updating npc_vendor entries	in-dump		
+8315614	2026-07-15	Penqle	sql	221	0	Updating a few items	in-dump		
+bb68b9c	2026-07-15	Penqle	sql	11	0	Fixing throwing weapon buy count	in-dump		
+8b3d749	2026-07-18	Penqle	code	14	10	Fixing the high precision -l arg for the vmapextractor tool	dropped		Tortoise's vmap extractor; the fork extracts with VMaNGOS's tools
+b0b210b	2026-07-18	Penqle	sql	428	0	A few quest fixes	in-dump		
+1b9cbe4	2026-07-18	Penqle	sql	931	0	Blackstone Isle fixes	in-dump		
+355ef3a	2026-07-18	Penqle	both	386	1	Some Trainer fixes	ported	Survival is a gathering profession	complete: trainer fixes complete with Survival ([Survival is a gathering profession])
+ac473a2	2026-07-21	Penqle	both	9018	6364	Adding a more modern spell and aura scripting system	ported	Spell scripts: more of TortoiseWoW's script API | Spell scripts: TortoiseWoW script API for item scripts | TortoiseWoW: custom spell flags | TortoiseWoW: mount speed from the riding skill | Spells: drop core cases that Tortoise's spell scripts replace	complete: script hooks and API ported (nonstd::optional for std::optional), per-spell code in the class script files, the core cases that doubled or blocked scripts removed ([Spells: drop core cases that Tortoise's spell scripts replace]), mount speed bits with the riding skill mount speed; dungeon spell scripts are VMaNGOS's own under the same names (Turtle's spell_loatheb_corrupted_mind, spell_mutating_injection and spell_sapphiron_ice_block stay held back, VMaNGOS's equivalents run)
+81c7f9a	2026-07-21	Penqle	both	108	6	Base druid spell fixes and added a new custom flag	ported	"A refreshed HoT or replaced spell specific is removed ""by stack"""	complete: core part: the attack power coefficient is in SpellCaster.cpp and VMaNGOS has the stacking remove mode; spell scripts in the spell script port
+780b944	2026-07-21	Penqle	both	569	109	Druid Talent Fixes	covered		OnPeriodicHealingBonus/OnSpellCritChanceCalculate in the fork
+4bda862	2026-07-22	Penqle	code	60	11	Implemented new SpellEffects, SpellModOps, AuraStates, and ReactStates	ported	Spell effects 132-134: raid, owner and pet auras	complete: effect 122, the spell mods, aura states and react states are in the fork; Baited Shot is deprecated in Tortoise
+d872e14	2026-07-21	rosh	both	50	0	Rogue talent fix: Shadow of Death and Envenom Wound Poison scaling	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+ed70e09	2026-07-21	rosh	sql	2	0	Fix Improved Ambush proc mask incorrectly matching other combo builders	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+55b987b	2026-07-24	Penqle	both	1765	121	Shaman fixes	ported	Shaman fire totems: owner's spell hit and crit, range talents | Spells: drop core cases that Tortoise's spell scripts replace	complete: totem owner hit/crit (GetFireTotemShamanOwner), PROC_COOLDOWN and the healing-taken hook in the fork; the core Healing Way bonus that doubled the script removed in [Spells: drop core cases that Tortoise's spell scripts replace]
+acbac13	2026-07-25	Penqle	code	2	2	defaulting ALLOW_TURTLE_ADDONS to ON	dropped		build switch for Turtle addon messages; the fork always handles them (Tortoise defaults it on)
+29d1a09	2026-07-25	fidlerja	sql	3	3	fix broken comment syntax	in-dump		
+44223c4	2026-07-26	Penqle	both	704	91	Paladin fixes	ported	Spells: drop core cases that Tortoise's spell scripts replace	judgement mask and dither in the fork
+95efad4	2026-07-27	Penqle	sql	457	0	Fixing incorectly scaled objects	in-dump		
+0e5cac6	2026-07-30	Penqle	both	506	27	Warrior update	ported	Auras: TortoiseWoW's attack and spell range (207) | Weapon-bound armor and resistance auras follow the main hand | Weapon-bound armor and resistance auras follow the main hand | TortoiseWoW warrior: Shield Slam dispels once, Berserker Rage rage	complete: range aura 207, Shield Slam (one dispel roll, [TortoiseWoW warrior: Shield Slam dispels once, Berserker Rage rage]), weapon-dependent resistances for the player's own auras ([Weapon-bound armor and resistance auras follow the main hand]); spell scripts in the spell script port
+206ddd2	2026-07-30	Penqle	both	55	66	Moving Sweeping Strikes fully to spell_script and fixing multiproc	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+599f273	2026-07-30	Penqle	sql	16	0	Fixing moonglade druid flight path definitions	in-dump		
+93a4a58	2026-07-30	Penqle	both	107	6	Implementing guild bank	covered		banker entries in the fork; no gossip option uses GOSSIP_OPTION_GUILD_BANKER (18)
+cf29c1f	2026-07-30	Penqle	code	2	2	Updating default connection strings in realmd.conf and mangosd.conf	dropped		connection strings; the wrapper writes them (apply_settings)
+b321b0a	2026-07-30	Penqle	sql	6	0	Adding char_transfer_names table tool	dropped		sql/tools helper script, not applied to any database
+ba943dc	2026-07-31	Penqle	both	50	4	Updated Rested XP System to 1.18.1	ported	TortoiseWoW: 1.18.1 rested experience in taverns	
+d2af631	2026-07-31	Penqle	code	66	15	Updating Tradable Raid Loot	partial	TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding	partial: raid soulbound trade in [TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding] lets everyone in the instance receive, without the present-at-kill list
+054bdc1	2026-07-31	Penqle	both	86	18	Adding Pet Stable Slots 3 and 4	ported	Four pet stable slots	complete: stable slots 3 and 4 are in the fork (the rest differs in whitespace only); spell scripts in the spell script port
+fcf8ba0	2026-07-31	Penqle	code	2	5	Fixing hang on shutdown	superseded		fixes Tortoise's ACE socket shutdown; VMaNGOS's network stops its own threads
+bbd330d	2026-07-31	Penqle	code	2	2	Updating keyring to 32 slots	ported	Keyring of 32 slots from level 1	
+b5c5771	2026-07-31	Penqle	both	779	0	Updating cartographer command and achievement	covered		cartographer in [TortoiseWoW's Cartographer title]
+2e8b11a	2026-08-02	Penqle	both	1178	87	Rogue Updates	ported	Spells: drop core cases that Tortoise's spell scripts replace	Garrote in the fork
+947c60c	2026-08-02	Penqle	sql	175	0	Adding elementals and quest giver to Tower of Azora	in-dump		
+0551a72	2026-08-02	Penqle	code	3	3	Fixing Blackstone Isle gossip flight paths	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+1712b10	2026-08-02	Penqle	sql	184	0	Restoring troggs to Loch Modan	in-dump		
+a698912	2026-08-02	Penqle	both	16	24	Survival training fixes	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+9c7f311	2026-08-02	Penqle	sql	8	0	Fixed exploration trigger for quest 39001	in-dump		
+70443c6	2026-08-02	Penqle	both	128	0	Warrior Fixes	covered		spell scripts in the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa); world sql in the dump
+008f42d	2026-08-03	Penqle	both	434	38	Updated WorldSafeLoc references	ported	Battlegrounds: use Tortoise's WorldSafeLocs ids	complete: WorldSafeLoc ids come with Turtle's DBCs and world dump; core references in the battleground port
+ebeb5da	2026-08-04	Qelzaram	sql	14	0	Fix Blazing Forge Kit objects	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+d25c0fa	2026-08-04	Penqle	sql	304	14	Restoring mistakenly removed gameobjects	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+b6b0e3d	2026-08-06	Penqle	both	1087	43	Mage fixes	ported	Shatter reads its talent value, partial resists can proc	spell scripts covered by the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa); core changes open
+fd3aff5	2026-08-09	Penqle	both	1327	30	Hunter Fixes	ported	Auras: TortoiseWoW's periodic trigger 2 and area attack power (218, 221, 222) | TortoiseWoW hunter talents: trap damage bonuses and Bestial Precision	complete: area attack power handlers (221, 222), trap damage talents and Bestial Precision ([TortoiseWoW hunter talents: trap damage bonuses and Bestial Precision]); spell scripts in the spell script port
+75aacb5	2026-08-10	Qelzaram	sql	17	0	Fix Spirit Tap proc flags	in-dump		
+0e403ed	2026-08-10	Penqle	code	1	0	Adding Sponsor option	dropped		documentation or repository files
+1c3b625	2026-08-10	Penqle	code	1	1	Fixing Sponsor URL	dropped		documentation or repository files
+8916610	2026-08-13	Qelzaram	sql	1	0	Fix Croak Cannon toy collection mapping	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+95376b1	2026-08-13	Qelzaram	code	0	0	Update collection_toy.sql	dropped		empty commit
+4db6bdd	2026-08-13	Penqle	sql	15	1	Adding missing toy mappings	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+66efa32	2026-08-13	Penqle	code	2	1	Allowing learn spells to be cast by non standing creatures	ported	Sitting creatures may cast learn spells	
+f0358da	2026-08-13	Penqle	sql	1480	0	Restoring limited stock settings for vendors	in-dump		
+3917b86	2026-08-13	Penqle	sql	42	0	Updating battlegrounds vendors	in-dump		
+2516c74	2026-08-13	Penqle	sql	1490	0	Adding missing loot tables and fixing pumpkin bag loot	in-dump		
+9cde222	2026-08-14	Penqle	sql	51	0	Adding two missing items, removing graveyard gameobect spawns, and removing invalid stranglekelp spawn	in-dump		
+04f5836	2026-08-15	Penqle	sql	711	0	Cleanup up redundant data	in-dump		
+686b5a3	2026-08-16	Penqle	sql	862	0	Adding 535 missing items	in-dump		
+f8a606d	2026-08-17	Penqle	both	4	4	Reorganizing database migrations	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+7c67018	2026-08-17	Penqle	both	2415	464	Implemented the new honor and rank system Honor gains reduces to 10% of their previous values Rank gains are now immediate and not pool based Honor gains as a currency instead of just a ranking measur	ported	TortoiseWoW's honor and rank system: rank points as honor is earned	
+0bf14fb	2026-08-18	Penqle	both	320	22	Updated Challenge Modes	ported	TortoiseWoW's hardcore mode | TortoiseWoW: experience at the end of a battleground | TortoiseWoW's hardcore mode: creature charms skip hardcore characters	complete: challenges in [TortoiseWoW's leveling challenges]/[TortoiseWoW's hardcore mode]; CF_IGNORE_HARDCORE_TARGETS, the guild leader hand-over and no battleground experience for challenge characters came on 2026-12-11
+f9228f5	2026-08-19	Piotr Zadka	both	8	1687	chore: remove legacy PlayerBots subsystem	dropped		removes Tortoise's legacy PlayerBots; VMaNGOS PlayerBots stay (see f62cd95)
+2128f7a	2026-08-19	Piotr Zadka	code	3	7	chore: finish PlayerBots comment and address-fallback cleanup	dropped		removes Tortoise's legacy PlayerBots; VMaNGOS PlayerBots stay (see f62cd95)
+93a5faa	2026-08-21	Penqle	both	3828	119	Added Module system	partial	TortoiseWoW: module system and script hooks	partial: module system, script objects and hooks ported (no Eluna, no item script dispatch); module_string comes with the bot step, the module SQL auto-updater is left to the wrapper; Turtle scripts on script objects in [Tortoise scripts: Balor explosives, Northwind keg and the first caravan]
+1ce85cf	2026-08-21	Penqle	sql	488	0	Updating survival trainers	in-dump		
+6483533	2026-08-21	Penqle	sql	388	0	Updating taxi_path_transitions to new path IDs	in-dump		
+3bca9d0	2026-08-22	Penqle	code	24	341	Updated Readme and Removed Leech and Autoscale behavior	covered		the fork never had leech or autoscaling
+5fb6339	2026-08-22	Penqle	code	2	2	Updating Rend/Deep Wounds override	ported	Rend and Deep Wounds stack, matched by icon and bleed aura	
+dc22345	2026-08-24	mourendis	code	2	2	Rend/Deep Wounds override rework. #399	ported	Rend and Deep Wounds stack, matched by icon and bleed aura	
+2c520c7	2026-08-25	Piotr Zadka	code	0	1	README.md: take verbatim from upstream/main	dropped		documentation or repository files
+b5ec899	2026-08-25	Penqle	both	2201	141	Warlock Fixes	ported	A warlock's enslaved demon is treated as a pet | Spells: drop core cases that Tortoise's spell scripts replace	spell scripts covered by the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa); core changes open, includes Unit::UpdateEnslavedDemonPetStats (pet auras 202 on enslaved demons)
+df6e971	2026-08-25	Penqle	code	6	2	Narrowing Rend and Deep Wounds stacking carveout	ported	Rend and Deep Wounds stack, matched by icon and bleed aura	
+d1ac7ef	2026-08-25	Penqle	code	25	1	Improved module config import error handling, thanks @mserajnik	ported	TortoiseWoW: module system and script hooks	module config errors logged; the fork has its own config parser
+e951de6	2026-08-26	Penqle	sql	15	0	Corrected warrior dual wield to level 10	in-dump		
+41a968f	2026-08-28	kalistoking	sql	12	0	Create creature.sql	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+d6db86e	2026-08-25	Piotr Zadka	code	266	14	Add generic Headless WorldSession support for native modules	ported	Modules: headless sessions	
+65ada70	2026-08-25	Piotr Zadka	code	22	22	Review fixes: session ownership, account.online semantics, headless anticheat	ported	Modules: headless sessions	
+51dda71	2026-08-25	Piotr Zadka	code	16	46	Trim PR comments to minimum	ported	Modules: headless sessions	comments only
+c645bcb	2026-08-27	Piotr Zadka	code	378	173	refactor: isolate headless session lifecycle	ported	Modules: headless sessions	
+7efe82e	2026-08-27	Piotr Zadka	code	5	5	Fix world startup hook ordering	ported	TortoiseWoW: module system and script hooks	
+f62cd95	2026-08-29	Piotr Zadka	both	449	1855	refactor: finalize manager-owned headless session lifecycle	partial	Modules: headless sessions	partial: headless lifecycle ported; removal of PlayerBotAI/PlayerBotMgr, their config and SQL not taken (VMaNGOS PlayerBots stay)
+8037fc8	2026-08-29	Piotr Zadka	code	42	14	fix: complete headless ownership cleanup	ported	Modules: headless sessions	
+40743de	2026-08-29	Piotr Zadka	code	674	226	feat(core): expose generic participant lifecycle primitives	ported	Modules: character creation and read access for modules	LFT module API came with the group finder port ([TortoiseWoW's group finder (LFT)]); CharacterCreation on SaveNewPlayer (no OnCreate: no Player object at creation), BG queue snapshot and accessors in [Modules: character creation and read access for modules]
+e63161c	2026-08-29	Piotr Zadka	code	52	33	fix: preserve character creation semantics	ported	Modules: character creation and read access for modules	
+437ebcc	2026-08-29	Penqle	code	178	0	Adding quick DBC hash verification script	dropped		documentation or repository files
+37a2392	2026-08-29	Penqle	sql	301	12	Adding Ralthas guid, spawn point, spells, scripts, events, equipment, path, and stats	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+5f9442e	2026-08-29	Penqle	sql	193	0	Adding several missing NPCs	in-dump		
+3abd681	2026-08-29	Penqle	sql	35	0	Restoring pickpocketing loot tables for Kul Tiras Marines and Sailors	in-dump		
+731ad87	2026-08-30	Penqle	code	136655	4	Updating README and providing client file manifest	dropped		documentation or repository files
+0ee0748	2026-08-30	Penqle	both	181	10	Implementing SkillRaceClassInfo DBC Overrride System	ported	SkillRaceClassInfo: apply Tortoise's skill_race_class_info_mod	
+32a29e4	2026-08-31	Penqle	code	1	0	Update CONTRIBUTING.md	dropped		documentation or repository files
+417dd84	2026-08-31	Penqle	sql	0	0	Rename 20260810151900_world.sql to spell_proc_event.sql	in-dump		
+ee1655c	2026-09-01	Penqle	both	1027	126	Priest fixes	ported	Kill procs: the honor or experience check only for the kill itself | Spiritual Healing, Healing Light and Empowered Recovery	spell scripts covered by the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa); core changes open
+874eb1f	2026-09-01	Penqle	sql	143	0	Removing deprecated NPCs	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+db7977e	2026-09-01	Penqle	sql	37	0	Adjusting some spell scaling	in-dump		
+0addf4c	2026-09-02	Piotr Zadka	code	127	31	fix(core): harden headless lifecycle boundaries	ported	Modules: headless sessions | Modules: character creation and read access for modules	headless ban/kick/lifecycle in [Modules: headless sessions], CharacterCreation failure reasons in [Modules: character creation and read access for modules]
+2d1880f	2026-09-02	Penqle	sql	7	0	Removing quest requirement for quest 60007	in-dump		
+6d8be99	2026-09-03	Penqle	both	782	55	Item Set Fixes	ported	Spells: drop core cases that Tortoise's spell scripts replace	spell scripts in the spell script port; Starshards and the Reincarnation mana bonus in the fork
+42fdcce	2026-09-03	Penqle	sql	82	0	Adding a few missing gossips from northwind NPCs, thanks @alexkulya	in-dump		
+6992814	2026-09-03	Penqle	sql	34	0	Fixing shaman clearcasting mask and T3 Earthquake Proc mask	in-dump		
+41a3bd7	2026-09-03	Penqle	sql	12	0	Fixing Troll and Tauren racial spell quest rewards	in-dump		
+2d20c5c	2026-09-05	Penqle	both	865	5	Fixed some unique item effects	covered		spell scripts in the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa) (with DynamicObject::GetAffectedCount); world sql in the dump
+daaf9a7	2026-09-05	Penqle	sql	373	0	Implemented female Satyrs	in-dump		
+59f47f6	2026-09-05	Penqle	code	2	0	Adding module topic info to readme	dropped		documentation or repository files
+3463d77	2026-09-05	Penqle	sql	7	0	Defaulting elemental invasion to disabled	in-dump		
+cea1686	2026-09-05	Penqle	sql	148	6	Updating gossip IDs to mediumint from smallint and adding Balor alliance gossip flight	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+ab6d64a	2026-09-06	Penqle	both	1350	1	Northwind Quest Fixes	ported	Script command TAKE_MONEY (120)	
+551c8c4	2026-09-06	Penqle	sql	29	0	Relinking a few orphaned Alliance Balor gossips	in-dump		
+af7a81a	2026-09-06	Penqle	sql	15	0	Adding some missing custom skin mappings	in-dump		
+53042f0	2026-09-04	Nightdawg	code	20	1	Enforce Traveling Craftmaster equipment rules	covered		Craftmaster rules in [TortoiseWoW's leveling challenges]
+08cf3e7	2026-09-04	Nightdawg	code	36	0	Implement Path of the Brewmaster challenge	covered		Brewmaster in [TortoiseWoW's leveling challenges]
+48825a7	2026-09-07	Penqle	both	861	0	Balor quest fixes	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+114d516	2026-09-07	Vít Barabáš	code	24	2	Containers: recognize Turtle's mining/leatherworking/rations/fishing bags	covered		containers already in the fork
+cae8bc7	2026-09-07	Vít Barabáš	sql	76	0	Clean up dead spell_chain/spell_proc_event rows and one redundant spell_threat row	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+2cd5bba	2026-09-07	Penqle	sql	30	76	Pushing stale spell_proc_event and spell_chain cleanup to migration	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+37b058c	2026-09-08	damodara@vt-bluered-one	code	1	1	Core Fix: Chat Channel load Correct ids	dropped		fixes Tortoise's own channel loader; the fork reads ChatChannels.dbc
+4f9a2c6	2026-09-08	damodara@vt-bluered-one	code	18	11	Core Fix: Chat Channel name Matching	ported	Chat channels: match built-in channel names whole	
+7e63fae	2026-09-08	shyalya	code	15	1	MoveSpline: clamp a negative segment instead of asserting	ported	MoveSpline: clamp a negative segment instead of asserting	
+4355834	2026-09-08	shyalya	code	23	0	VMapManager2: guard the instance tree map with a shared mutex	ported	VMapManager2: guard the instance tree map with a shared mutex	
+51afc4d	2026-09-08	shyalya	code	16	0	game/scripts: apply the USE_PCH=OFF force-include in both PCH modes	dropped		PCH force-include for Tortoise's own CMake; the fork builds without it
+96981a8	2026-09-08	Shyalya	code	2	2	Declare ~MangosSocketMgr noexcept so MSVC accepts the ACE singleton	dropped		Windows build only
+c4141bf	2026-09-08	Vít Barabáš	code	9	2	Windows install: deploy the OpenSSL DLLs the binary actually links against	dropped		Windows build only
+c025c68	2026-09-08	shyalya	code	2	0	WorldSession: restore the block lost in merge #396	dropped		repairs a Tortoise merge; the fork's WorldSession constructor is VMaNGOS's
+aefca4b	2026-09-08	shyalya	code	208	9	Script hooks for bot modules	ported	TortoiseWoW: module system and script hooks	hooks and fire sites came with the hook port; the who-search hooks were removed again in 36552c8
+7bf5ac2	2026-09-08	shyalya	code	74	0	Managed bots in LFT rolechecks and at the graveyard	ported	Modules: character creation and read access for modules	LFT part in [TortoiseWoW's group finder (LFT)] (stubs wired to sScriptMgr in [Modules: character creation and read access for modules]); graveyard repop in [Modules: character creation and read access for modules]
+fe8a220	2026-09-08	shyalya	code	9	4	ChatCommand: a module may bind a free function	ported	Modules: chat commands, addon channel text, loot helper	
+d2a6e3f	2026-09-08	shyalya	code	36	0	Read access for modules: channels, LFG queue entry, MovePath	partial	Modules: character creation and read access for modules	partial: GetChannels and MovePath; LFGQueue::GetPlayerQueueInfo left out (VMaNGOS LFG queue runs on its own thread, unused by TortoiseBots)
+779e074	2026-09-08	shyalya	code	10	0	modules: include the game subdirectories the game headers rely on	ported	TortoiseWoW: module system and script hooks	module include paths are the fork's
+6c921ae	2026-09-08	Penqle	code	9	0	Adding protection from malicious clients sending logon packets with bot player GUIDs forcing WORLDHOOK_ON_BOT_LOGIN_YIELD action	covered		fork checks the account in Player::LoadFromDB; no bot login hook
+859b7ef	2026-09-08	Penqle	code	2	1	Adding additional check to ensure addon messages can only be read from proper addon chat types before hitting hook	superseded		superseded by f8f33ea (the early addon hook was removed)
+36552c8	2026-09-08	Penqle	code	7	56	Removing OnWhoRequest and OnAppendWho	ported	TortoiseWoW: module system and script hooks	the who-search hooks were never taken
+2cdd6a6	2026-09-08	damodara@vt-bluered-one	code	1	0	Core: Fix missing ObjectGuid include in LFTMgr	ported	TortoiseWoW's group finder (LFT)	came with the group finder port
+c6dc5a1	2026-09-08	damodara@vt-bluered-one	code	9	1	Core: Make SpellAuras header self-contained	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+f7e3338	2026-09-08	damodara@vt-bluered-one	code	3	0	Core: Add missing Conditions forward declarations	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+0cbab00	2026-09-08	Sagiroth	code	3	1	fix(core): allow headless sessions to process queued packets	ported	Modules: headless sessions	
+f8f33ea	2026-09-08	Sagiroth	code	43	26	fix(core): harden module chat hooks behind delivery checks	ported	Modules: chat commands, addon channel text, loot helper	hook placements in [TortoiseWoW: module system and script hooks]; addon channel text not parsed as a command in [Modules: chat commands, addon channel text, loot helper]
+bc2eea7	2026-09-08	Penqle	sql	576	0	Grim Reaches quest fixes	in-dump		
+0099834	2026-09-10	Penqle	code	8	21	Updating Weapon Skill hit and glance formulas	ported	Weapon skill: Tortoise's hit and glancing formulas	
+95e674f	2026-09-10	Penqle	sql	51	0	Adding a set of optional test weapons	dropped		sql/tools helper script, not applied to any database
+284f9df	2026-09-10	Penqle	sql	183	0	Updating Hateforge Quarry creature stats	in-dump		
+7e67f72	2026-09-10	damodara	code	210	97	Battleground: make queue state world-thread owned	deferred		BG queue world-thread ownership refactor; same race upstream, phase 8
+44c236b	2026-09-10	damodara	code	117	95	Battleground: route arena queue joins through world thread	covered		arena joins reach BattleGroundMgr::Update through a mailbox ([TortoiseWoW's battlegrounds Blood Ring and Sunnyglade Valley])
+9a765d3	2026-09-11	damodara	code	12	3	Build: generate revision header in the build tree	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
+67478ec	2026-09-09	staney	code	2	2	Quote the groups table in Group::Create and ConvertToRaid	covered		fork quotes groups everywhere
+4fa52ba	2026-09-09	staney	code	6	6	Quote the rank column in four SQL statements	covered		fork quotes rank everywhere
+a686bc5	2026-09-10	Penqle	sql	368	0	Updating Lower Karazhan creatures	in-dump		
+e228a5a	2026-09-10	Penqle	code	23	5	Adding some guards to the battlegrounds queue system	deferred		arena queue; arenas are content (phase 5)
+12f9d3e	2026-09-07	shyalya	code	5879	902	mangosd: re-add the SOAP remote-command interface (ns1__executeCommand)	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
+e04f495	2026-09-08	shyalya	code	32	9	mangosd: make SOAP optional via ENABLE_SOAP (fixes Windows build)	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
+07be1a3	2026-09-10	Shyalya	code	43	0	core: add Player::BeginTradeWith for server-side trade initiation	deferred		module API without a caller; TortoiseBots does not use BeginTradeWith yet
+b9219ea	2026-09-11	Shyalya	code	7	0	core: add PlayerScript OnChatYell hook	ported	TortoiseWoW: module system and script hooks	
+c90a3c0	2026-09-12	pjerra	code	28	1	mangosd: SOAP reads the account rank from the database, not the startup cache	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
+35d62bf	2026-09-13	Shyalya	code	23	4	fix(chat): fire the module channel hook on the world thread, not in the broadcaster	covered	TortoiseWoW: module system and script hooks	VMaNGOS has no channel broadcaster thread: Channel::Say runs on the caller thread, the hook fires there after the delivery checks
+2beb53e	2026-09-13	Penqle	code	2	2	Make OnChatYell hook follow normal yell delivery rules	ported	TortoiseWoW: module system and script hooks	VMaNGOS has no fingerprint bans
+3d995fd	2026-09-12	kalistoking	code	37	0	Windows install: deploy the OpenSSL 3 DLLs mangosd.exe also needs	dropped		Windows build only
+7c59919	2026-09-13	kalistoking	sql	34	0	Silence out-of-range ChatType boot warnings on two custom bosses	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+662d2e0	2026-09-14	Shyalya	code	43	15	fix(chat): validate the sender before the channel hook fires	covered	TortoiseWoW: module system and script hooks	the player hook fires after Say's membership, mute and moderation checks
+2414a67	2026-09-14	kalistoking	code	31	8	Windows install: also deploy ACE.dll, not just the OpenSSL 3 pair	dropped		Windows build only
+55cb75a	2026-09-14	kalistoking	code	60	45	Windows: eliminate the OpenSSL 3 dependency instead of deploying it	dropped		Windows build only
+23bf1fe	2026-09-14	kalistoking	code	22	0	Windows: fix modules/CMakeLists.txt's own OpenSSL include gap	dropped		Windows only
+08abac0	2026-09-15	pjerra	code	91	14	mangosd: SOAP refuses banned accounts, and refuses before reading the body	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
+16e064e	2026-09-15	Penqle	both	1739	0	Update Moonwhisper Quests	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+0fba5ae	2026-09-16	kalistoking	code	12	82	Windows: trim the explanatory comments down to one line each	dropped		Windows build only
+78db224	2026-09-16	Penqle	both	136	34	Fixed Holy Strike healing	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+1e1f119	2026-09-16	kalistoking	code	20	9	Windows: address Penqle's two review points on #496	dropped		Windows build only
+4f4fcaa	2026-09-16	Penqle	both	2273131	0	Merge pull request #519 from kalistoking/docs-windows-build-fix	ported	Spell scripts: TortoiseWoW's script hooks | Rogue: TortoiseWoW's reactive state after a dodge (Surprise Attack) | Rogue: TortoiseWoW's rogue spell scripts | Spell scripts: more of TortoiseWoW's script API | TortoiseWoW: aura state for a resisted spell | Warrior: TortoiseWoW's warrior spell scripts | Priest: TortoiseWoW's priest spell scripts | Mage: TortoiseWoW's mage spell scripts | TortoiseWoW: class flags of Tortoise's new and changed spells | Spell scripts: TortoiseWoW script API for the other classes | Hunter: TortoiseWoW's hunter spell scripts | Druid: TortoiseWoW's druid spell scripts | Paladin: TortoiseWoW's paladin spell scripts | Shaman: TortoiseWoW's shaman spell scripts | Warlock: TortoiseWoW's warlock spell scripts | Items: TortoiseWoW's item spell scripts | Special: TortoiseWoW's special spell scripts | Spell scripts: TortoiseWoW's spells_turtle.cpp | spell_mod: add custom flags instead of replacing spell_template's | TortoiseWoW: custom spell flags | TortoiseWoW: non-damaging weapon abilities skip damaging weapon procs | TortoiseWoW: aura states for crits, low health and shapeshift | TortoiseWoW: Winter Veil Gourmet, Polly and the object summon hook | TortoiseWoW: Lightning Reflexes adds melee attack power | Daily quests | Tortoise scripts: Balor explosives, Northwind keg and the first caravan	complete: a new root commit holding the whole tree; against 1e1f119 it adds the spell script files (ported, origin/main 48cb227), Channel::AsyncSay (superseded: VMaNGOS has no channel broadcaster thread), BeginTradeWith (deferred with 07be1a3), the bot hooks' new places in ChatHandler and the addon channel command guard (in the fork), Moonwhisper's missing caravans trigger (a player script in the fork)
+5d79486	2026-09-16	pjerra	code	16070	7539	mangosd: build gsoap from source, stop SOAP before the databases, ENABLE_SOAP off by default	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
+b1828ea	2026-09-16	pjerra	code	32	0	README: document the optional SOAP remote-command interface (ENABLE_SOAP)	dropped		documentation or repository files
+010cdb6	2026-09-17	Penqle	code	80	31	Move SOAP guidance from README to docs	dropped		documentation or repository files
+0695ec0	2026-09-17	aloofbit	code	8	0	Give a creature 1 HP when a rate truncates its max health to 0	covered		fork uses std::max(1u, ...) for health
+1c21c05	2026-09-23	dr1s	code	37	7	Core/Scripts: add LootScript hooks for loot generation takeover and item mutation	ported	Modules: chat commands, addon channel text, loot helper | TortoiseWoW: module system and script hooks	hooks in [TortoiseWoW: module system and script hooks], Loot::ProcessLootTemplate in [Modules: chat commands, addon channel text, loot helper]
+c85e709	2026-10-06	Sagiroth	code	1	0	Shut down headless sessions during World::Shutdown before DB close	ported	Modules: headless sessions	
+ff26036	2026-10-07	Penqle	sql	41	0	Several minor NPC fixes and starter throwing weapons quantity Fixed Moss Agate limited quantity for Dagran in Ironforge Fixed Kingsblood and Wild Steelbloom limited quantity for Flourette DeMure in Am	in-dump		
+0cc8167	2026-10-08	Sagiroth	code	18	12	fix(spells): don't read freed spell mods in Healing Touch OnFinish	covered		spell scripts in the spell script port (files taken from origin/main 48cb227, fork commits name 4f4fcaa)
+3f4b508	2026-10-08	Penqle	sql	45	0	Adding missing gameobjects for Dark Iron Aggression	in-dump		
+c975e85	2026-10-09	Shyalya	sql	157	0	Give Turtle items with no disenchant id one (#568)	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+5784fb0	2026-10-11	Penqle	code	1	1	Store SpellCooldown item IDs as uint32 to preserve IDs above 65535	covered		fork stores cooldown item ids as uint32
+4ab06ee	2026-10-11	pjerra	code	5	3	Keep threatless non-player hits out of the player branch of DealDamage	covered		fork branches on !pVictim->IsPlayer()
+ae34971	2026-10-12	pjerra	code	12	1	pdump load: add the imported character to the player cache	ported	Imported characters log in at once; the realm is offline while loading	
+d802054	2026-10-12	pjerra	code	1	0	Delete character_transmogs rows when a character is deleted	covered		Player::DeleteFromDB deletes character_transmogs
+2a98907	2026-10-12	pjerra	code	1	1	Fix instant logout closing the socket via the character screen idle kick	covered		fork guards currTime > m_idleTime
+9e11d30	2026-10-12	pjerra	code	1	0	Skip the heartbeat check for the knockback ack	covered		VMaNGOS skips the speed and heartbeat checks on the knockback ack
+ca6234d	2026-10-13	pjerra	code	6	0	ChannelBroadcaster: sleep briefly when the queue is empty instead of spinning	superseded		VMaNGOS has no channel broadcaster thread (see 35d62bf)
+4f133ab	2026-10-13	pjerra	code	57	13	ChannelBroadcaster: wait on a condition variable instead of sleeping	superseded		VMaNGOS has no channel broadcaster thread (see 35d62bf)
+392f381	2026-10-13	pjerra	code	1	1	Map: take the terrain grid reference for the right grid	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
+b48b076	2026-10-15	pjerra	code	1548	21	Re-apply TuringKi's Eluna integration (Nighthawk42, aa0b2be)	deferred		backlog: Eluna (phase 7)
+e5a36da	2026-10-15	pjerra	code	516	31	Re-apply TuringKi's SpellInfo compatibility layer (Nighthawk42, e649428)	deferred		backlog: Eluna (phase 7); compatibility layer for Eluna only
+abe52e0	2026-10-15	pjerra	code	18	7	Re-apply TuringKi's continent motion fix (Nightdawg, bdbe530)	deferred		backlog: Eluna (phase 7); only matters when Eluna turns off parallel motion updates
+00f1cae	2026-10-15	pjerra	code	344	206	Eluna: opt-in build, runtime switch, every core change behind ENABLE_ELUNA, threading rules	deferred		backlog: Eluna (phase 7)
+0bf6dad	2026-10-15	pjerra	code	47	7	Eluna: pin Eluna to 1b06f28 again, fix hook placement and build errors	deferred		backlog: Eluna (phase 7)
+a36e2d1	2026-10-15	pjerra	code	5	0	Eluna: give SpellSchoolMask the uint32 underlying type Eluna declares (from aa0b2be)	deferred		backlog: Eluna (phase 7)
+b6ca49d	2026-10-15	pjerra	code	184	185	Eluna: docs/ELUNA.md for this port, credits in AUTHORS.md, sample smoke script	deferred		backlog: Eluna (phase 7)
+3085cf8	2026-10-15	pjerra	code	4	1	Eluna: OnFirstLogin keys on AT_LOGIN_FIRST (this core has no showedIntroCinematic)	deferred		backlog: Eluna (phase 7)
+6bcd2de	2026-10-15	pjerra	code	10	0	Eluna: include ScriptObjects.h in Creature.cpp and dispatch OnCreatureAddWorld (the bridge listened for it, nothing called it)	deferred		backlog: Eluna (phase 7)
+ab277c7	2026-10-15	pjerra	code	31	7	Eluna: dispatch the hooks the bridge listens for	deferred		backlog: Eluna (phase 7)
+4a41e92	2026-10-15	pjerra	code	67	2	Eluna: core helpers Eluna's VMaNGOS methods call (Eluna builds only)	deferred		backlog: Eluna (phase 7)
+8448fe6	2026-10-15	pjerra	code	6	1	Eluna: define Unit::IsSpellReady(SpellEntry const*) in Unit.cpp	deferred		backlog: Eluna (phase 7)
+b5bd740	2026-10-15	pjerra	code	2	2	Eluna: SpellInfo range getters use Spells:: helpers	deferred		backlog: Eluna (phase 7)
+813e927	2026-10-16	pjerra	code	18	13	Eluna: game events from GameEventMgr, not the GameEventScript registry	deferred		backlog: Eluna (phase 7)
+80d7cb0	2026-10-16	pjerra	code	67	7	Eluna: game-event hooks queued to the world thread; dialog status documented	deferred		backlog: Eluna (phase 7)
+374daae	2026-10-19	Michael Serajnik	code	12	2	Keep transports visible on routes within one map	ported	Transports: Tortoise path ids and the client's path length	complete: path ids in [Transports: Tortoise path ids and the client's path length]; within-map teleports already resend the transport (Map::Remove/Add)
+3e8449a	2026-10-19	Michael Serajnik	code	73	30	Match the client's timing for the Feathermoon Stronghold ship	ported	Transports: Tortoise path ids and the client's path length	complete: consecutive TaxiPathNode records in [Transports: Tortoise path ids and the client's path length]; the span timing is VMaNGOS's own path generator (benilla's period for path 122 matches the server's)
+49fc695	2026-10-19	Penqle	sql	12	0	Setting several creatured to 1.0 damage multiplier Originally the db had proper values * mult, but the data used to update the minimum and maximum damage values were sourced from a 'finalized' number,	in-dump		
+d9bbcd5	2026-10-20	pjerra	code	122	23	Eluna: submodule moved to dep/Eluna; core fixes to Eluna as patches	deferred		backlog: Eluna (phase 7)
+fdebefd	2026-10-20	pjerra	code	802	51	Eluna: fixes from the #603 review	deferred		backlog: Eluna (phase 7)
+ceea5b8	2026-10-20	pjerra	code	255	55	Eluna: patches are verified in the copy; git apply no longer skips them	deferred		backlog: Eluna (phase 7)
+5e3d7d8	2026-10-20	pjerra	code	14	5	Eluna: patch fallback verify fails on an unapplied patch; --fuzz=0	deferred		backlog: Eluna (phase 7)
+51aec33	2026-10-21	pjerra	code	7	1	Eluna: docs say how patch application behaves on Windows (tried with Git for Windows)	deferred		backlog: Eluna (phase 7)
+b00e7cd	2026-10-21	pjerra	code	147	29	Eluna: per-type name and decoding table set once (TSan race on reload)	deferred		backlog: Eluna (phase 7)
+748dc97	2026-10-21	pjerra	code	40	10	docs/ELUNA.md: per-state reload, patch 0005, ThreadSanitizer result, limits	deferred		backlog: Eluna (phase 7)
+120db0b	2026-10-21	pjerra	code	4	2	Eluna smoke script: item 4 says what a TSan run must show	deferred		backlog: Eluna (phase 7)
+e5818d1	2026-10-21	pjerra	code	1	1	Eluna: docs give the right TSan run lengths (17 min before 0005, 15 min with it)	deferred		backlog: Eluna (phase 7)
+b38dfcb	2026-10-11	kalistoking	code	32	0	Refuse pdump file names that leave the pdump directory	dropped		guards Tortoise's pdump directory; VMaNGOS's .pdump takes a path by design (administrator command)
+570de82	2026-10-23	Uncle-Jackalope	code	12	1	Include five missing character tables in player dumps	ported	Player dumps include Tortoise's character tables	
+a5e2b4c	2026-10-23	Shyalya	sql	35	0	Let 14 trainers with no type or class train players	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+e124f63	2026-10-23	Vít Barabáš	sql	27	0	Give Duke Dreadmoore his voice back	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+29bf63e	2026-10-24	pjerra	code	207	10	Eluna: free Lua references of timers of objects that are gone; gameobject spawn event once in the world	deferred		backlog: Eluna (phase 7)
+212873a	2026-10-24	pjerra	code	101	12	Eluna: a reload also marks replaced processors' events ERASE; smoke items 6 and 8	deferred		backlog: Eluna (phase 7)
+6875a8b	2026-10-24	Penqle	code	3	0	Updating CONTRIBUTING.md	dropped		documentation or repository files
+6e0a8ed	2026-10-25	pjerra	code	3	0	Karazhan Crypt: off-mesh links for the flooded shaft (map 800)	ported	Karazhan Crypt: off-mesh links for the flooded shaft (map 800)	
+271bd7a	2026-10-27	tortoise	code	374	59	LFT: module API for group listings (create, remove, role answers, snapshot)	ported	TortoiseWoW's group finder (LFT)	came with the group finder port
+6c5c7a2	2026-10-27	pjerra	code	23	9	LFT: listing API declines only managed party members; DEL rejected; create returns the id	ported	TortoiseWoW's group finder (LFT)	came with the group finder port
+025752d	2026-10-28	Penqle	sql	19	0	Updated spawn of Daghelm in SM Armory and Crimson Spectral Tiger Mount now learns correct mount spell	in-dump		
+22badbc	2026-10-29	Xapne	code	11	0	mangosd: set the realm offline before loading and on shutdown	ported	Imported characters log in at once; the realm is offline while loading	
+bcefcb1	2026-10-30	Uncle-Jackalope	code	235	3	Eluna: creature AI falls back to the native AI when the creature has no state	deferred		backlog: Eluna (phase 7); on 1181dev
+dca127b	2026-10-31	pjerra	code	88	4	Eluna patch 0008: Spell:GetTarget looks its target up by guid (in-flight projectile crash)	deferred		backlog: Eluna (phase 7); on 1181dev
+a76d9b9	2026-11-02	Penqle	sql	256	62	Several Trainer and NPC fixes, added some missing Hyjal data Pushed Dreadmoore voice fix to migration Pushed missing NPC Trainer assignments to migration Removed Michael Duguder spawns as they seem to	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+5fb00e6	2026-11-04	Penqle	sql	384	157	Validated and pushed disenchant IDs to migration Source of validation is a web db dump from 2026-05-09 Several items may be incorrect, as the web database was not always kept up to date, and even obfu	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
+18c8013	2026-11-05	Penqle	code	34	4	Updated EffectSummonChangeItem, added handling for items swapping to different slot type and for stripping enhancements	covered		in the fork through the upload port
+57f0fcc	2026-11-05	pjerra	code	4	2	cmake: run the Eluna patch tools in the C locale	deferred		backlog: Eluna (phase 7); on 1181dev
+0df1555	2026-11-05	Penqle	sql	193	0	Restored missing Dranei Exile quartermasters Fixed Lothos Riftwalker flags for Molten Core Attunement quest Fixed graveyard assignments for Frostmane Hollow and Dragonmaw Retreat Renamed old broken fr	in-dump		
+217790f	2026-11-06	pjerra	code	34	1	Player script hook: let a module pick the entrance a released bot revives at	ported	Player script hook: a module picks the entrance a released bot revives at	
+eb32f16	2026-11-06	pjerra	code	15	0	Shaman: Totem of Tides casts Tidal Wave when Water Shield procs	ported	Shaman: Totem of Tides casts Tidal Wave when Water Shield procs	
+0f26c3c	2026-11-06	pjerra	code	98	1	Eluna patch 0009: server-wide methods are world-only in the VMaNGOS backend	deferred		backlog: Eluna (phase 7); on 1181dev
+ad89999	2026-11-06	pjerra	code	302	1	Eluna patch 0010: null-safe method chains and instance AI in the VMaNGOS backend	deferred		backlog: Eluna (phase 7); on 1181dev
+38ef824	2026-11-06	pjerra	code	73	4	Eluna: a map hands out its Lua state only to the thread that may enter it	deferred		backlog: Eluna (phase 7); on 1181dev
+7a4cd8c	2026-11-06	pjerra	code	75	13	Eluna docs: patches 0009 and 0010, the map-state tripwire, rules for scripts	deferred		backlog: Eluna (phase 7); on 1181dev
+c526bd9	2026-11-06	pjerra	code	154	0	Eluna smoke: items 9 and 10 for the world-only refusals and a gone caster	deferred		backlog: Eluna (phase 7); on 1181dev
+d2aebb9	2026-11-07	pjerra	code	30	21	Eluna patch 0010: Load keeps its data and Save returns it without a state	deferred		backlog: Eluna (phase 7); on 1181dev
+78575f2	2026-11-07	pjerra	code	12	7	Eluna patch 0009: Player:KickPlayer is world-only too	deferred		backlog: Eluna (phase 7); on 1181dev
+96974e5	2026-11-07	pjerra	code	5	1	Eluna: a map created off the world thread still gets its instance script	deferred		backlog: Eluna (phase 7); on 1181dev
+8625603	2026-11-07	pjerra	code	49	32	Eluna docs and smoke: KickPlayer is world-only	deferred		backlog: Eluna (phase 7); on 1181dev
+fb04ea4	2026-11-07	pjerra	code	22	19	Eluna patch 0010: Save returns NULL without a state, Load keeps its data	deferred		backlog: Eluna (phase 7); on 1181dev
+8275b4a	2026-11-07	pjerra	code	23	8	Eluna 0008: Spell:GetTarget finds a trade enchant item by guid after updateTradeSlotItem as well as by slot	deferred		backlog: Eluna (phase 7); on 1181dev
+5d104ab	2026-11-07	Penqle	both	84	14	Adding taxipathnode override system and adding 3 missing nodes to path 355	ported	Taxi path nodes can be added or replaced from the table taxipathnode	
+b26c3cc	2026-11-08	Penqle	both	1222	2	Added Broodcommander Axelus encounter Cindarion added to Onyxia’s encounter Onyxia now uses Thrash during her ground phases Two Onyxian Hatchers spawn shortly after Onyxia lands for Phase 3 Phase 3 wh	ported	Tortoise scripts: Broodcommander Axelus and Cindarion in Onyxia's Lair	
+959feeb	2026-11-09	Michael Serajnik	code	4	48	Read the pet training skill line from CreatureFamily.dbc	covered		VMaNGOS 09a9a84ae, which development has; on 1181dev

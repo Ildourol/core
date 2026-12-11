@@ -1,0 +1,87 @@
+# Agents on the tortoise-1181 branch
+
+This branch ports TortoiseWoW 1.18.1 onto VMaNGOS.
+Before you port Tortoise code or data, fix a startup error with Turtle's
+world, or rebase on `development`, read
+`.claude/skills/port-tortoise/SKILL.md`. It holds the rules, the known
+differences between the two cores, and the zero-errors check. Claude Code loads
+it as the `port-tortoise` skill.
+
+## The commit series
+
+`tortoise-1181` is VMaNGOS `development` plus one commit per Turtle feature,
+in this order: client and login, races, auras, spell scripts, spell and
+talent rules, quests and world rules, fixes VMaNGOS needs too, Turtle's
+systems (titles, challenges, hardcore, transmog, shop, guild bank, group
+finder, battlegrounds), instance and zone scripts, the module system. The
+first commit holds this file, the skill and the ledgers, the second Turtle's
+world database (`sql/turtle`). The last commits, with subjects starting
+"Local only:", are features of the maintainer's own realm that are not
+Turtle's. They stay last, so that the series without them
+is Turtle as it is; a new commit goes before them. `git log --oneline
+development..tortoise-1181` is the list of what the port consists of.
+
+The series is rewritten, not appended to, so it stays that list:
+
+- A new feature is a new commit.
+- A fix to something the branch added belongs in that feature's commit.
+  Commit it with `git commit --fixup=<feature commit>` and fold it:
+  `./control.sh fold_fixups` in the maintainer's wrapper (it leaves the
+  working tree alone, so the next build stays incremental), or
+  `git rebase -i --autosquash development`. Build and test before folding.
+  When the reason for the fix is worth keeping, add it to the feature's
+  message (`git commit --squash=<feature commit>`).
+- A fix to lines that a later commit changed cannot move before that
+  commit: name the later commit, or keep the change as a commit of its own,
+  named after what it does.
+- A fix to a line that later commits put code right next to (a prefix
+  check in `HandleTurtleAddonMessage`, say) conflicts when folded, although
+  no later commit changed the line. Rewrite the file through the series
+  instead: `git filter-branch --index-filter` with a replacement that does
+  nothing where the old line does not exist yet, then check that the tree
+  is the same as before.
+- Changes to this file, the skill or the ledgers are fixups of the first
+  commit.
+- A bug VMaNGOS has without Turtle is a commit of its own and an upstream
+  candidate.
+- The world dump is built from the maintainer's Tortoise world, which also
+  holds their own changes. A local-only feature is taken out of the dump by a
+  converter rule, and its "Local only:" commit brings the data as a migration
+  marked `-- turtle-dump: on top` (the dump build neither applies nor
+  registers such a migration). A fix of Turtle's data that TortoiseWoW's
+  world does not have (a reported bug fixed here first) carries the same
+  marker in its own commit: unmarked, the next dump would register it as
+  contained and lose it. A local change to data Turtle never touched
+  (VMaNGOS's own rows) is not Turtle's either: ask the maintainer whether to
+  keep it. A kept one is a commit of its own with a normal migration, and the
+  converter takes its rows from the VMaNGOS world with this branch's
+  migrations applied (Moon Priestess Amara's patrol around the Dolanaar inn).
+- Folding and rebasing change commit ids. Name a commit of this branch by
+  its subject (`git log --grep`), never by its id, in messages, docs and
+  ledgers. TortoiseWoW's and VMaNGOS's ids are stable and fine.
+- The branch is published by force-push (`--force-with-lease`), and only
+  when the maintainer asks, without its "Local only:" commits (they are of
+  no use to anyone else): push the commit before the first of them,
+  `git push --force-with-lease origin <that commit>:tortoise-1181`. Tag the tip that is replaced
+  (`archive/tortoise-1181-YYYYMMDD`) when someone else may have it. The
+  series before the first rewrite is `archive/tortoise_version-20261211`.
+
+## Databases
+
+The databases follow VMaNGOS: a full dump, then the files in
+`sql/migrations`, applied once each in name order.
+
+- **World:** the dump is Turtle's world, in `sql/turtle` with the converter
+  that builds it and the data it holds back (see the README there). The
+  converter built it from VMaNGOS's world of the same date and TortoiseWoW's
+  world; it has every VMaNGOS migration up to that date applied and
+  registered, so VMaNGOS's later migrations and this branch's run on top of
+  it as they do on VMaNGOS's own dump. The world holds content only, and a
+  rebuilt dump replaces it at any time without touching a character.
+- **Characters, accounts, logs:** VMaNGOS's schemas plus migrations. A
+  feature that stores something about a character or account adds a
+  `characters` or `logon` migration. Nothing else ever changes these
+  databases, so an update of the server never needs a conversion.
+- **A migration that a realm has applied is never edited**: the realm skips
+  it by name. Correct it with a new migration file (which still belongs in
+  the feature's commit). Write migrations so that they can run twice.
