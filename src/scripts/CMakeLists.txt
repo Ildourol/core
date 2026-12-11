@@ -205,6 +205,7 @@ set (SCRIPTS_SRCS
     kalimdor/desolace/maraudon/instance_maraudon.cpp
     kalimdor/durotar/durotar.cpp
     kalimdor/dustwallow_marsh/dustwallow_marsh.cpp
+    kalimdor/dustwallow_marsh/onyxias_lair/boss_axelus.cpp
     kalimdor/dustwallow_marsh/onyxias_lair/boss_onyxia.cpp
     kalimdor/dustwallow_marsh/onyxias_lair/instance_onyxia_lair.cpp
     kalimdor/felwood/felwood.cpp
