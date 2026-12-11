@@ -4009,6 +4009,11 @@ SpellCastResult Creature::TryToCast(Unit* pTarget, SpellEntry const* pSpellInfo,
     if ((uiCastFlags & CF_AURA_NOT_PRESENT) && pTarget->HasAura(pSpellInfo->Id))
         return SPELL_FAILED_AURA_BOUNCED;
 
+    if ((uiCastFlags & CF_IGNORE_HARDCORE_TARGETS) && pSpellInfo->IsCharmSpell())
+        if (Player const* pPlayerTarget = pTarget->ToPlayer())
+            if (pPlayerTarget->IsHardcore())
+                return SPELL_FAILED_BAD_TARGETS;
+
     if (GetMotionMaster()->GetCurrentMovementGeneratorType() == TIMED_FLEEING_MOTION_TYPE)
         return SPELL_FAILED_FLEEING;
 
