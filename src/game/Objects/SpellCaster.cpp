@@ -137,7 +137,21 @@ uint32 SpellCaster::GetWeaponSkillValue(WeaponAttackType attType, SpellCaster co
         return pPlayer->GetSkillValue(skill);
     }
 
-    return GetUnitMeleeSkill(target);
+    uint32 skill = GetUnitMeleeSkill(target);
+
+    // TortoiseWoW: Bestial Precision raises the hunter pet's weapon skill
+    if (Pet const* pet = ToPet())
+    {
+        if (Unit const* owner = pet->GetOwner())
+        {
+            if (owner->HasAura(51555))      // Rank 2
+                skill += 10;
+            else if (owner->HasAura(51554)) // Rank 1
+                skill += 5;
+        }
+    }
+
+    return skill;
 }
 
 uint32 SpellCaster::GetDefenseSkillValue(SpellCaster const* target) const
@@ -1718,6 +1732,42 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                 continue;
             switch (i->GetModifier()->m_miscvalue)
             {
+                // TortoiseWoW: hunter trap talents
+                case 5066: // Planning Ahead, unless its dummy (51578) is up
+                {
+                    if (!owner->HasAura(51578))
+                        DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
+                    break;
+                }
+                case 5067: // Trap Mastery
+                {
+                    DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
+                    break;
+                }
+                case 5068: // Untamed Trapper: the owner's attack power adds to trap damage
+                {
+                    float const attackPower = owner->GetTotalAttackPowerValue(BASE_ATTACK);
+                    switch (spellProto->Id)
+                    {
+                        case 13797: // Immolation Trap Effect
+                        case 14298:
+                        case 14299:
+                        case 14300:
+                        case 14301:
+                            if (effectIndex == EFFECT_INDEX_0)
+                                DoneTotal += int32(attackPower / 10.0f);
+                            break;
+                        case 13812: // Explosive Trap Effect
+                        case 14314:
+                        case 14315:
+                            if (effectIndex == EFFECT_INDEX_0)
+                                DoneTotal += int32(attackPower / 6.5f);
+                            else if (effectIndex == EFFECT_INDEX_1)
+                                DoneTotal += int32(attackPower / 30.0f);
+                            break;
+                    }
+                    break;
+                }
                 case 4418: // Increased Shock Damage
                 case 4554: // Increased Lightning Damage
                 {
