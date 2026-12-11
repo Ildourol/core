@@ -25,6 +25,7 @@ enum RogueSpells
     SPELL_ROGUE_BLACKJACK_R2                  = 14094,
     SPELL_ROGUE_BLACKJACK_DEBUFF_R1           = 52532,
     SPELL_ROGUE_BLACKJACK_DEBUFF_R2           = 52533,
+    SPELL_ROGUE_BLACKJACK_VANISHED            = 14093,
     SPELL_ROGUE_RELENTLESS_STRIKES            = 14181,
     SPELL_ROGUE_TASTE_FOR_BLOOD_R1            = 14174,
     SPELL_ROGUE_TASTE_FOR_BLOOD_R2            = 14175,
@@ -102,6 +103,25 @@ uint32 GetBlackjackDebuff(Unit const* caster)
 bool IsSapOrBlind(SpellEntry const* spellInfo)
 {
     return spellInfo && spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP, CF_ROGUE_BLIND>();
+}
+
+// Blackjack's passive is a proc aura that triggers "Vanished" (14093, back into Stealth) on Sap. The script below
+// takes every proc away from Sap and Blind, so the talent's chance is rolled when Sap lands.
+void RollBlackjackStealth(Unit* caster)
+{
+    if (!caster)
+        return;
+
+    for (auto const& aura : caster->GetAurasByType(SPELL_AURA_PROC_TRIGGER_SPELL))
+    {
+        SpellEntry const* talent = aura->GetSpellProto();
+        if (talent->EffectTriggerSpell[aura->GetEffIndex()] != SPELL_ROGUE_BLACKJACK_VANISHED)
+            continue;
+
+        if (roll_chance_u(talent->procChance))
+            caster->CastSpell(caster, SPELL_ROGUE_BLACKJACK_VANISHED, true, nullptr, aura);
+        return;
+    }
 }
 
 float GetMeleeAttackPowerAgainst(Unit const* caster, Unit const* target)
@@ -262,10 +282,17 @@ struct spell_rogue_blackjack : public SpellScript, public AuraScript
 
     void OnHit(Spell* spell, SpellMissInfo missInfo) const override
     {
-        if (missInfo != SPELL_MISS_RESIST && missInfo != SPELL_MISS_IMMUNE && missInfo != SPELL_MISS_IMMUNE2)
+        if (!IsSapOrBlind(spell->m_spellInfo))
             return;
 
-        if (!IsSapOrBlind(spell->m_spellInfo))
+        if (missInfo == SPELL_MISS_NONE)
+        {
+            if (spell->m_spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>())
+                RollBlackjackStealth(spell->m_casterUnit);
+            return;
+        }
+
+        if (missInfo != SPELL_MISS_RESIST && missInfo != SPELL_MISS_IMMUNE && missInfo != SPELL_MISS_IMMUNE2)
             return;
 
         CastBlackjackDebuff(spell->m_casterUnit, spell->GetUnitTarget());
