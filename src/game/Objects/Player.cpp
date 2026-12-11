@@ -2267,10 +2267,8 @@ void Player::RewardRage(uint32 damage, bool attacker)
     else
     {
         addRage = damage / rageConversion * 2.5f;
-
-        // Berserker Rage effect
-        if (HasAura(18499, EFFECT_INDEX_0))
-            addRage *= 1.3f;
+        // TortoiseWoW: Berserker Rage no longer adds rage from damage taken; it
+        // gives rage from damage dealt (aura 226).
     }
 
     addRage *= sWorld.getConfig(CONFIG_FLOAT_RATE_POWER_RAGE_INCOME);
