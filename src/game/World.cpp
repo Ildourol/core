@@ -648,6 +648,8 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_UINT32_MIN_HONOR_KILLS, "MinHonorKills", 0);
     setConfig(CONFIG_UINT32_WEEKLY_HONOR_CAP, "WeeklyHonorCap", 20000);
     setConfig(CONFIG_UINT32_SHOP_REFUND_WINDOW, "Shop.RefundWindow", DAY * 2);
+    setConfig(CONFIG_UINT32_HARDCORE_DIFF_PROTECTION, "Hardcore.DiffProtection", 1100);
+    setConfig(CONFIG_BOOL_HARDCORE_DISABLE_DUEL, "Hardcore.Disable.Duel", false);
 
     // TortoiseWoW: limits and maintenance
     setConfig(CONFIG_FLOAT_OPEN_WORLD_HONOR_MULTIPLIER, "PvP.OpenWorldHonorMultiplier", 1.5f);
@@ -2044,6 +2046,12 @@ void World::Update(uint32 diff)
     m_currentMSTime = WorldTimer::getMSTime();
     m_currentTime = std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now());
     m_currentDiff = diff;
+
+    // TortoiseWoW: a slow update counts for the next few; hardcore characters do not die meanwhile.
+    if (diff > getConfig(CONFIG_UINT32_HARDCORE_DIFF_PROTECTION) && m_diffThresholdHits < 20)
+        m_diffThresholdHits += 5;
+    if (m_diffThresholdHits > 0)
+        --m_diffThresholdHits;
 
     // Update the different timers
     for (auto& timer : m_timers)

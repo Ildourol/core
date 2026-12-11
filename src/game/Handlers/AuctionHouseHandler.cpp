@@ -161,6 +161,10 @@ void WorldSession::SendAuctionOutbiddedMail(AuctionEntry* auction, uint32 oldBid
     if (!oldBidder)
         oldBidder_accId = sObjectMgr.GetPlayerAccountIdByGUID(oldBidder_guid);
 
+    // TortoiseWoW: the bid of a character that is hardcore by now is not paid back.
+    if (AuctionHouseMgr::IsHardcoreCharacter(oldBidder_guid))
+        return;
+
     // old bidder exist
     if (oldBidder || oldBidder_accId)
     {
@@ -185,6 +189,9 @@ void WorldSession::SendAuctionCancelledToBidderMail(AuctionEntry* auction)
     uint32 bidder_accId = 0;
     if (!bidder)
         bidder_accId = sObjectMgr.GetPlayerAccountIdByGUID(bidder_guid);
+
+    if (AuctionHouseMgr::IsHardcoreCharacter(bidder_guid))
+        return;
 
     // bidder exist
     if (bidder || bidder_accId)

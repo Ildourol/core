@@ -109,6 +109,15 @@ uint32 AuctionHouseMgr::GetAuctionDeposit(AuctionHouseEntry const* entry, uint32
     return uint32(deposit * sWorld.getConfig(CONFIG_FLOAT_RATE_AUCTION_DEPOSIT));
 }
 
+bool AuctionHouseMgr::IsHardcoreCharacter(ObjectGuid guid)
+{
+    if (Player const* pPlayer = sObjectMgr.GetPlayer(guid))
+        return pPlayer->IsHardcore();
+
+    PlayerCacheData const* pCache = sObjectMgr.GetPlayerDataByGUID(guid.GetCounter());
+    return pCache && IsHardcoreStatus(pCache->uiHardcoreStatus);
+}
+
 // does not clear ram
 void AuctionHouseMgr::SendAuctionWonMail(AuctionEntry* auction)
 {
@@ -162,7 +171,7 @@ void AuctionHouseMgr::SendAuctionWonMail(AuctionEntry* auction)
         bidder_accId = sObjectMgr.GetPlayerAccountIdByGUID(bidder_guid);
 
     // receiver exist
-    if (bidder || bidder_accId)
+    if ((bidder || bidder_accId) && !IsHardcoreCharacter(bidder_guid))
     {
         std::ostringstream msgAuctionWonSubject;
         msgAuctionWonSubject << auction->itemTemplate << ":0:" << AUCTION_WON;
@@ -206,6 +215,9 @@ void AuctionHouseMgr::SendAuctionSuccessfulMail(AuctionEntry* auction)
     uint32 owner_accId = 0;
     if (!owner)
         owner_accId = sObjectMgr.GetPlayerAccountIdByGUID(owner_guid);
+
+    if (IsHardcoreCharacter(owner_guid))
+        return;
 
     // owner exist
     if (owner || owner_accId)
@@ -256,7 +268,7 @@ void AuctionHouseMgr::SendAuctionExpiredMail(AuctionEntry* auction)
         owner_accId = sObjectMgr.GetPlayerAccountIdByGUID(owner_guid);
 
     // owner exist
-    if (owner || owner_accId)
+    if ((owner || owner_accId) && !IsHardcoreCharacter(owner_guid))
     {
         std::ostringstream subject;
         subject << auction->itemTemplate << ":0:" << AUCTION_EXPIRED;

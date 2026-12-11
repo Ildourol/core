@@ -449,7 +449,8 @@ bool WorldSession::ForcePlayerLogoutDelay()
         {
             sLog.Player(this, LOG_CHAR, "LostSocket", LOG_LVL_BASIC, "");
             SetDisconnectedSession();
-            m_disconnectTimer = 120000;
+            // TortoiseWoW: a hardcore character leaves the world sooner
+            m_disconnectTimer = GetPlayer()->IsHardcore() ? 10000 : 120000;
             GetPlayer()->OnDisconnected();
             GetPlayer()->SaveToDB();
             return true;

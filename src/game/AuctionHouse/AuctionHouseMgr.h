@@ -173,6 +173,9 @@ class AuctionHouseMgr
         void SendAuctionSuccessfulMail(AuctionEntry* auction);
         void SendAuctionExpiredMail(AuctionEntry* auction);
         static uint32 GetAuctionDeposit(AuctionHouseEntry const* entry, uint32 time, Item* pItem);
+        // TortoiseWoW: a hardcore character gets no auction mail (it may have
+        // bid or sold before it took the challenge).
+        static bool IsHardcoreCharacter(ObjectGuid guid);
 
         static uint32 GetAuctionHouseId(uint32 factionTemplateId);
         static uint32 GetAuctionHouseTeam(AuctionHouseEntry const* house);

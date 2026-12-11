@@ -202,6 +202,7 @@ enum eConfigUInt32Values
     CONFIG_UINT32_MIN_HONOR_KILLS,
     CONFIG_UINT32_WEEKLY_HONOR_CAP,
     CONFIG_UINT32_SHOP_REFUND_WINDOW,
+    CONFIG_UINT32_HARDCORE_DIFF_PROTECTION,
     CONFIG_UINT32_MAIL_MAX_PER_HOUR,                        // Turtle: limits and maintenance
     CONFIG_UINT32_HIGH_LEVEL_CHARACTER,
     CONFIG_UINT32_WHISPER_TARGETS_MAX,
@@ -516,6 +517,7 @@ enum eConfigBoolValues
     CONFIG_BOOL_SKIP_CINEMATICS,
     CONFIG_BOOL_PLAYER_COMMANDS,
     CONFIG_BOOL_FORCE_LOGOUT_DELAY,
+    CONFIG_BOOL_HARDCORE_DISABLE_DUEL,
     CONFIG_BOOL_SAVE_RESPAWN_TIME_IMMEDIATELY,
     CONFIG_BOOL_ALLOW_TWO_SIDE_ACCOUNTS,
     CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHAT,
@@ -910,6 +912,8 @@ class World
         static uint32 GetCurrentMSTime() { return m_currentMSTime; }
         static TimePoint GetCurrentClockTime() { return m_currentTime; }
         static uint32 GetCurrentDiff() { return m_currentDiff; }
+        // TortoiseWoW: the world has been updating too slowly for hardcore characters to die fairly.
+        bool HitsDiffThreshold() const { return m_diffThresholdHits > 0; }
 
         // Manually override timer update secs to force a faster update
         void SetWorldUpdateTimer(WorldTimers timer, uint32 current);
@@ -1042,6 +1046,7 @@ class World
         static uint32 m_currentMSTime;
         static TimePoint m_currentTime;
         static uint32 m_currentDiff;
+        std::atomic<uint32> m_diffThresholdHits{0};
 
         Messager<World> m_messager;
 };

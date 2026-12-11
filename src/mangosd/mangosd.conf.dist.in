@@ -1082,6 +1082,16 @@ PerformanceLog.SlowPacketBroadcast = 0
 #        takes it back.
 #        Default: 172800 (two days)
 #
+#    Hardcore.DiffProtection
+#        TortoiseWoW: a world update longer than this many milliseconds keeps
+#        hardcore characters from dying for the next few updates.
+#        Default: 1100
+#
+#    Hardcore.Disable.Duel
+#        TortoiseWoW: hardcore characters cannot accept or be accepted for a duel.
+#        Default: 0 (duels allowed)
+#                 1 (no duels)
+#
 #    RpDecay
 #        Determines the percentage of rank points (RP) decay per week
 #        If set to 0 there will be no decay
@@ -1322,6 +1332,8 @@ StartPlayerMoney = 0
 MinHonorKills = 0
 WeeklyHonorCap = 20000
 Shop.RefundWindow = 172800
+Hardcore.DiffProtection = 1100
+Hardcore.Disable.Duel = 0
 RpDecay = 0.2
 MaintenanceDay = 3
 InstantLogout = 1
