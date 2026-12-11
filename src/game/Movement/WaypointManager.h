@@ -45,9 +45,10 @@ struct WaypointNode
     float wander_distance;
     uint32 script_id;
     uint32 path_id;
-    WaypointNode() : x(0.0f), y(0.0f), z(0.0f), orientation(0.0f), delay(0), wander_distance(0.0f), script_id(0), path_id(0) {}
+    bool straight_path; // move to this point in a straight line, without pathfinding (creature_movement only)
+    WaypointNode() : x(0.0f), y(0.0f), z(0.0f), orientation(0.0f), delay(0), wander_distance(0.0f), script_id(0), path_id(0), straight_path(false) {}
     WaypointNode(float _x, float _y, float _z, float _o, uint32 _delay, float _wander_distance, uint32 _script_id, uint32 _path_id)
-      : x(_x), y(_y), z(_z), orientation(_o), delay(_delay), wander_distance(_wander_distance), script_id(_script_id), path_id(_path_id) {}
+      : x(_x), y(_y), z(_z), orientation(_o), delay(_delay), wander_distance(_wander_distance), script_id(_script_id), path_id(_path_id), straight_path(false) {}
 };
 
 typedef std::map < uint32 /*pointId*/, WaypointNode > WaypointPath;

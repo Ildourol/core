@@ -234,7 +234,7 @@ void WaypointMovementGenerator<Creature>::StartMove(Creature &creature)
         init.MovebyPath(genPath);
     }
     else
-        init.MoveTo(nextNode.x, nextNode.y, nextNode.z, (m_PathOrigin == PATH_FROM_SPECIAL) ? MOVE_STRAIGHT_PATH : MOVE_PATHFINDING);
+        init.MoveTo(nextNode.x, nextNode.y, nextNode.z, (m_PathOrigin == PATH_FROM_SPECIAL || nextNode.straight_path) ? MOVE_STRAIGHT_PATH : MOVE_PATHFINDING);
 
     if (nextNode.orientation != 100 && nextNode.delay != 0)
         init.SetFacing(nextNode.orientation);
@@ -606,18 +606,48 @@ void PatrolMovementGenerator::StartMove(Creature& creature)
     creature.GetMap()->GetWalkHitPosition(creature.GetTransport(), last.x, last.y, last.z, x, y, z);
     creature.AddUnitState(UNIT_STATE_ROAMING_MOVE);
 
-    PathInfo p(&creature);
-    p.calculate(x, y, z, true);
-    if (p.Length() < 0.2f)
-        return;
+    // A member takes the same straight segment as its leader. Otherwise a gap
+    // in the navmesh can send it around a building the leader walks through.
+    bool straightPath = false;
+    if (leader->GetMotionMaster()->GetCurrentMovementGeneratorType() == WAYPOINT_MOTION_TYPE)
+    {
+        if (CreatureGroup const* group = creature.GetCreatureGroup())
+        {
+            auto const* waypoints = static_cast<WaypointMovementGenerator<Creature> const*>(leader->GetMotionMaster()->GetCurrent());
+            WaypointPathOrigin origin;
+            waypoints->GetPathInformation(origin);
+            if (WaypointPath const* path = sWaypointMgr.GetPathFromOrigin(leader->GetEntry(), group->GetOriginalLeaderGuid().GetCounter(), 0, origin))
+            {
+                auto const node = path->find(waypoints->GetCurrentNode());
+                straightPath = node != path->end() && node->second.straight_path;
+            }
+        }
+    }
+
+    Movement::MoveSplineInit init(creature, "PatrolMovementGenerator::StartMove");
+    float distance;
+    if (straightPath)
+    {
+        distance = creature.GetDistance(x, y, z);
+        if (distance < 0.2f)
+            return;
+        init.MoveTo(x, y, z, MOVE_STRAIGHT_PATH);
+    }
+    else
+    {
+        PathInfo p(&creature);
+        p.calculate(x, y, z, true);
+        distance = p.Length();
+        if (distance < 0.2f)
+            return;
+        init.Move(&p);
+    }
 
     // Increased speed if late, decreased if in a rotating ...
-    float speed = p.Length() / float(leaderTimeBeforeNextWP) * 1000.0f;
+    float speed = distance / float(leaderTimeBeforeNextWP) * 1000.0f;
     if (speed > creature.GetSpeed(MOVE_RUN) * 1.3f)
         speed = creature.GetSpeed(MOVE_RUN) * 1.3f;
 
-    Movement::MoveSplineInit init(creature, "PatrolMovementGenerator::StartMove");
-    init.Move(&p);
     init.SetWalk(creature.IsWalking());
     init.SetVelocity(speed);
     init.SetFacing(angle);

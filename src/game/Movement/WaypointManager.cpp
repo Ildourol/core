@@ -77,8 +77,8 @@ void WaypointManager::Load()
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Paths loaded");
 
-        //                                    0     1        2             3             4             5           6                  7            8              9
-        result = WorldDatabase.Query("SELECT `id`, `point`, `position_x`, `position_y`, `position_z`, `waittime`, `wander_distance`, `script_id`, `orientation`, `path_id` FROM `creature_movement`");
+        //                                    0     1        2             3             4             5           6                  7            8              9          10
+        result = WorldDatabase.Query("SELECT `id`, `point`, `position_x`, `position_y`, `position_z`, `waittime`, `wander_distance`, `script_id`, `orientation`, `path_id`, `straight_path` FROM `creature_movement`");
 
         BarGoLink barRow((int)result->GetRowCount());
 
@@ -125,6 +125,7 @@ void WaypointManager::Load()
             node.wander_distance = fields[6].GetFloat();
             node.script_id      = fields[7].GetUInt32();
             node.path_id        = fields[9].GetUInt32();
+            node.straight_path  = fields[10].GetBool();
 
             if (node.path_id)
                 specialPathSet.insert(node.path_id);
