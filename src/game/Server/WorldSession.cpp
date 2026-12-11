@@ -44,6 +44,7 @@
 #include "PlayerBroadcaster.h"
 #include "Crypto/Hash/MD5.h"
 #include "LFTMgr.h"
+#include "BarbershopMgr.h"
 #include "ScriptObjects.h"
 
 #include <limits>
@@ -882,6 +883,9 @@ void WorldSession::LogoutPlayer(bool Save)
         }
 
         sLFTMgr.OnPlayerLogout(_player->GetObjectGuid());
+
+        // TortoiseWoW: an open barbershop puts the old look back before the save below.
+        sBarbershopMgr.OnLogout(_player);
 
         // Remove pet
         _player->RemovePet(PET_SAVE_AS_CURRENT);

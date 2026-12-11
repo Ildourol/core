@@ -48,6 +48,7 @@ set (game_SRCS
     SocialMgr.cpp
     StatSystem.cpp
     TransmogMgr.cpp
+    BarbershopMgr.cpp
     UnitAuraProcHandler.cpp
     Weather.cpp
     World.cpp
@@ -305,6 +306,7 @@ set (game_SRCS
     CustomMerchantMgr.h
     ShopMgr.h
     TransmogMgr.h
+    BarbershopMgr.h
     UnitEvents.h
     Weather.h
     World.h

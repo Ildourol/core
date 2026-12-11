@@ -2709,6 +2709,19 @@ Visibility.ForceActiveObjects = 1
 #        Once the player exceeds this multiplier value, they can never drop below it again
 #        Default: 2
 #
+#    Barbershop.Cost.Base
+#        TortoiseWoW's barbershop: a change costs level * level * this, in copper, before
+#        the percentages below (5: 5c at level 1, 5s at 10, 1g 80s at 60 for a new style).
+#        0 makes the barbershop free
+#        Default: 5
+#
+#    Barbershop.Cost.Style
+#    Barbershop.Cost.Color
+#    Barbershop.Cost.FacialHair
+#        The percentage of the base charged for each change. A color change is charged
+#        only when the style stays the same
+#        Default: 100, 50, 75
+#
 #    Rate.Reputation.Gain
 #         Reputation Gain rate
 #         Default: 1
@@ -2856,6 +2869,10 @@ Rate.RespecBaseCost = 1
 Rate.RespecMultiplicativeCost = 5
 Rate.RespecMaxMultiplier = 10
 Rate.RespecMinMultiplier = 2
+Barbershop.Cost.Base = 5
+Barbershop.Cost.Style = 100
+Barbershop.Cost.Color = 50
+Barbershop.Cost.FacialHair = 75
 Rate.Reputation.Gain = 1
 Rate.Honor = 1
 Rate.Reputation.LowLevel.Kill = 0.2

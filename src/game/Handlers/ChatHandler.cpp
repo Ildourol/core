@@ -44,6 +44,7 @@
 #include "CustomMerchantMgr.h"
 #include "ShopMgr.h"
 #include "LFTMgr.h"
+#include "BarbershopMgr.h"
 #include "GMTicketMgr.h"
 #include "ScriptObjects.h"
 
@@ -973,6 +974,9 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
         return true;
 
     if (sShopMgr.HandleAddonMessage(_player, msg))
+        return true;
+
+    if (sBarbershopMgr.HandleAddonMessage(_player, type, msg))
         return true;
 
     // The guild bank frame; Inferno (HC60) characters use their guild's

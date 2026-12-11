@@ -24,6 +24,7 @@
 #include <sstream>
 
 #include "Player.h"
+#include "BarbershopMgr.h"
 #include "Bag.h"
 #include "Language.h"
 #include "Database/DatabaseEnv.h"
@@ -1940,6 +1941,8 @@ void Player::Update(uint32 update_diff, uint32 p_time)
     });
 
     UpdateMirrorTimers(update_diff);
+
+    sBarbershopMgr.Update(this);
 
     //used to implement delayed far teleports
     SetCanDelayTeleport(true);
@@ -17864,9 +17867,15 @@ void Player::SaveToDB(bool online, bool force)
     uberInsert.addUInt32(GetMoney());
     uberInsert.addUInt8(GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_SKIN_ID));
     uberInsert.addUInt8(GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_FACE_ID));
-    uberInsert.addUInt8(GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_STYLE_ID));
-    uberInsert.addUInt8(GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_COLOR_ID));
-    uberInsert.addUInt32(GetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_FACIAL_STYLE));
+
+    // TortoiseWoW: a barbershop preview lives in these fields; save the look the player owns.
+    uint8 hairStyle = GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_STYLE_ID);
+    uint8 hairColor = GetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_COLOR_ID);
+    uint8 facialHair = GetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_FACIAL_STYLE);
+    sBarbershopMgr.GetSaveLook(this, hairStyle, hairColor, facialHair);
+    uberInsert.addUInt8(hairStyle);
+    uberInsert.addUInt8(hairColor);
+    uberInsert.addUInt32(facialHair);
     uberInsert.addUInt32(GetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_BANK_BAG_SLOTS));
 
     UpdateCharacterFlags();
