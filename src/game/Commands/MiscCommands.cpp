@@ -966,7 +966,7 @@ bool ChatHandler::HandleSendItemsHelper(MailDraft& draft, char* args)
         }
 
         ItemPrototype const* item_proto = sObjectMgr.GetItemPrototype(itemId);
-        if (!item_proto)
+        if (!item_proto || item_proto->DestItemId)          // TortoiseWoW: not a transmog replica
         {
             PSendSysMessage(LANG_COMMAND_ITEMIDINVALID, itemId);
             SetSentErrorMessage(true);

@@ -1259,9 +1259,16 @@ bool ChatHandler::HandleNpcAddVendorItemCommand(char* args)
         return false;
     }
 
-    sObjectMgr.AddVendorItem(vendor_entry, itemId, maxcount, incrtime, itemflags);
-
+    // TortoiseWoW: not a transmog replica
     ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(itemId);
+    if (pProto->DestItemId)
+    {
+        PSendSysMessage(LANG_ITEM_NOT_FOUND, itemId);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    sObjectMgr.AddVendorItem(vendor_entry, itemId, maxcount, incrtime, itemflags);
 
     PSendSysMessage(LANG_ITEM_ADDED_TO_LIST, itemId, pProto->Name1, maxcount, incrtime);
     return true;

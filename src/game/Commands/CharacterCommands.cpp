@@ -3453,7 +3453,9 @@ bool ChatHandler::HandleAddItemCommand(char* args)
 
     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, GetMangosString(LANG_ADDITEM), itemId, count);
 
-    if (!sObjectMgr.GetItemPrototype(itemId))
+    // TortoiseWoW: not a transmog replica, which loses its template once the look is reset.
+    ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(itemId);
+    if (!pProto || pProto->DestItemId)
     {
         PSendSysMessage(LANG_COMMAND_ITEMIDINVALID, itemId);
         SetSentErrorMessage(true);

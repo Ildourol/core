@@ -680,6 +680,11 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
             ROLLBACK(DUMP_FILE_BROKEN);
     }
 
+    // TortoiseWoW: a dump has no transmog replicas, and its replica ids may
+    // belong to other characters' items on this realm.
+    if (!CharacterDatabase.PExecute("UPDATE `item_instance` SET `transmogrify_id` = 0 WHERE `owner_guid` = '%u'", guid))
+        ROLLBACK(DUMP_FILE_BROKEN);
+
     // Synchronous: the player cache below reads the new rows, and the login
     // handler refuses a character the cache does not know.
     if (!CharacterDatabase.CommitTransactionDirect())
