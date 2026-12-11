@@ -494,8 +494,12 @@ struct spell_warrior_defensive_tactics : public AuraScript
 
 struct spell_warrior_intimidating_shout : public SpellScript
 {
-    bool OnCheckTarget(Spell const* spell, Unit* target, SpellEffectIndex /*eff*/) const override
+    bool OnCheckTarget(Spell const* spell, Unit* target, SpellEffectIndex eff) const override
     {
+        // the selected enemy cowers (effect 0 triggers 20511 on it), everybody else runs and gets the speed change
+        if (eff == EFFECT_INDEX_0)
+            return true;
+
         return target != spell->m_targets.getUnitTarget();
     }
 };
