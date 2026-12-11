@@ -56,6 +56,10 @@ static DumpTable dumpTables[] =
     { "character_spell_cooldown",         DTT_CHAR_TABLE },
     { "character_variables",              DTT_CHAR_TABLE },
     { "character_titles",                 DTT_CHAR_TABLE },
+    { "character_pvp_currency",           DTT_CHAR_TABLE },
+    { "character_spell_dual_spec",        DTT_CHAR_TABLE },
+    { "character_forgotten_skills",       DTT_CHAR_TABLE },
+    { "character_transmogs",              DTT_CHAR_TABLE },
     { "mail",                             DTT_MAIL       }, // -> mail guids
     { "mail_items",                       DTT_MAIL_ITEM  }, // -> item guids    <- mail guids
     { "pet_aura",                         DTT_PET_TABLE  }, //                  <- pet number
