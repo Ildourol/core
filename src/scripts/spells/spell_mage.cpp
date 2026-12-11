@@ -681,30 +681,11 @@ struct spell_mage_evocation : public SpellScript
     }
 };
 
+// 52502 - Arcane Rupture: 20% more damage (effect 0, on the missiles) and mana cost (effect 1, on the channel) for
+// Arcane Missiles. The spell's own class masks do that. TortoiseWoW's script moved both modifiers to the missiles
+// and added a damage modifier per effect, which made it 60% damage and no cost change.
 struct spell_mage_arcane_rupture_buff : public AuraScript
 {
-    void OnAfterApply(Aura* aura, bool apply) override
-    {
-        if (!apply)
-            return;
-
-        SpellModifier* spellMod = aura->GetSpellModifier();
-        if (!spellMod)
-            return;
-
-        spellMod->mask = uint64(1) << CF_MAGE_ARCANE_MISSILES;
-
-        SpellModifier* damageMod = new SpellModifier(
-            SPELLMOD_DAMAGE,
-            SpellModType(aura->GetModifier()->m_auraname),
-            aura->GetModifier()->m_amount,
-            aura->GetId(),
-            uint64(1) << CF_MAGE_ARCANE_MISSILES,
-            aura->GetHolder()->GetAuraCharges());
-
-        aura->AddExtraSpellModifier(damageMod);
-        aura->GetTarget()->ToPlayer()->AddSpellMod(damageMod, true);
-    }
 };
 
 struct spell_mage_arcane_power : public AuraScript
