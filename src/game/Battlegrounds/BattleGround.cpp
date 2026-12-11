@@ -576,6 +576,32 @@ float BattleGround::GetRewardRate(bool honor) const
     }
 }
 
+// TortoiseWoW: a finished battleground gives experience, 5% of the level to
+// the winners and 2.5% to the others, less above level 20 and in the arena.
+void BattleGround::RewardExperienceToPlayers(Team winner)
+{
+    for (auto const& itr : m_players)
+    {
+        Player* pPlayer = sObjectMgr.GetPlayer(itr.first);
+        if (!pPlayer)
+            continue;
+
+        // These challenges level in the world only.
+        if (pPlayer->IsHardcore() || pPlayer->HasChallenge(CHALLENGE_HEROIC) ||
+            pPlayer->HasChallenge(CHALLENGE_VAGRANT_MODE) || pPlayer->HasChallenge(CHALLENGE_CRAFTMASTER))
+            continue;
+
+        Team const team = itr.second.playerTeam ? itr.second.playerTeam : pPlayer->GetTeam();
+        float factor = team == winner ? 0.05f : 0.025f;
+        if (pPlayer->GetLevel() > 20)
+            factor /= pPlayer->GetLevel() / 10.0f;
+        if (IsArena())
+            factor /= 3;
+
+        pPlayer->GiveXP(uint32(sObjectMgr.GetXPForLevel(pPlayer->GetLevel()) * factor), nullptr);
+    }
+}
+
 void BattleGround::RewardHonorToTeam(uint32 honor, Team teamId)
 {
     honor = std::max(1u, uint32(honor * GetRewardRate(true)));
@@ -689,6 +715,8 @@ void BattleGround::EndBattleGround(Team winner)
     if (m_finalScore.empty())
         m_finalScore = BuildWorldPacket(sBattleGroundMgr.BuildPvpLogDataPacket(this));
 #endif
+
+    RewardExperienceToPlayers(winner);
 
     for (const auto& itr : m_players)
     {

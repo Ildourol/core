@@ -206,6 +206,7 @@ class BattleGround
         void PlaySoundToAll(uint32 soundId);
         void CastSpellOnTeam(uint32 spellId, Team team);
         void RewardHonorToTeam(uint32 honor, Team team);
+        void RewardExperienceToPlayers(Team winner);
         float GetRewardRate(bool honor) const;
         void RewardReputationToTeam(uint32 factionId, uint32 reputation, Team team);
         void RewardMark(Player* player, bool winner);
