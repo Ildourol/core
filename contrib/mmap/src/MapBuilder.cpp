@@ -827,24 +827,53 @@ namespace MMAP
         dtFree(navData);
     }
 
+    // The model file of a gameobject display id, from the list the vmap assembler
+    // writes (vmaps/temp_gameobject_models, the one the server loads). The vmap
+    // extractor renames a model whose file name another model uses as well
+    // (Transport_Zeppelin.wmo -> Transport_Zeppelin_hef60ff39.wmo), so the names
+    // below can miss. Falls back to the given name when the list lacks the id.
+    static std::string GameObjectModelName(uint32 displayId, std::string const& fallback)
+    {
+        FILE* list = fopen("vmaps/temp_gameobject_models", "rb");
+        if (!list)
+            return fallback + ".vmo";
+
+        std::string found = fallback;
+        uint32 id, nameLength;
+        char name[500];
+        while (fread(&id, sizeof(uint32), 1, list) == 1 && fread(&nameLength, sizeof(uint32), 1, list) == 1)
+        {
+            if (nameLength >= sizeof(name) || fread(name, 1, nameLength, list) != nameLength)
+                break;
+            fseek(list, 2 * 3 * sizeof(float), SEEK_CUR);   // the bounding box
+            if (id == displayId)
+            {
+                found.assign(name, nameLength);
+                break;
+            }
+        }
+        fclose(list);
+        return found + ".vmo";
+    }
+
     void MapBuilder::buildTransports()
     {
         // List of MO Transport gameobjects
-        buildGameObject("Transportship.wmo.vmo", 3015);
-        buildGameObject("Transport_Zeppelin.wmo.vmo", 3031);
+        buildGameObject(GameObjectModelName(3015, "Transportship.wmo"), 3015);
+        buildGameObject(GameObjectModelName(3031, "Transport_Zeppelin.wmo"), 3031);
         // List of Transport gameobjects
-        buildGameObject("Elevatorcar.m2.vmo", 360);
-        buildGameObject("Undeadelevator.m2.vmo", 455);
+        buildGameObject(GameObjectModelName(360, "Elevatorcar.m2"), 360);
+        buildGameObject(GameObjectModelName(455, "Undeadelevator.m2"), 455);
         // buildGameObject("Undeadelevatordoor.m2.vmo", 462); // no model on which to path
-        buildGameObject("Ironforgeelevator.m2.vmo", 561);
+        buildGameObject(GameObjectModelName(561, "Ironforgeelevator.m2"), 561);
         // buildGameObject("Ironforgeelevatordoor.m2.vmo", 562); // no model on which to path
-        buildGameObject("Gnomeelevatorcar01.m2.vmo", 807);
-        buildGameObject("Gnomeelevatorcar02.m2.vmo", 808);
-        buildGameObject("Gnomeelevatorcar03.m2.vmo", 827); // missing vmap - reusing 03
-        buildGameObject("Gnomeelevatorcar03.m2.vmo", 852);
-        buildGameObject("Gnomehutelevator.m2.vmo", 1587);
-        buildGameObject("Burningsteppselevator.m2.vmo", 2454);
-        buildGameObject("Subwaycar.m2.vmo", 3831);
+        buildGameObject(GameObjectModelName(807, "Gnomeelevatorcar01.m2"), 807);
+        buildGameObject(GameObjectModelName(808, "Gnomeelevatorcar02.m2"), 808);
+        buildGameObject(GameObjectModelName(852, "Gnomeelevatorcar03.m2"), 827); // missing vmap - reusing 03
+        buildGameObject(GameObjectModelName(852, "Gnomeelevatorcar03.m2"), 852);
+        buildGameObject(GameObjectModelName(1587, "Gnomehutelevator.m2"), 1587);
+        buildGameObject(GameObjectModelName(2454, "Burningsteppselevator.m2"), 2454);
+        buildGameObject(GameObjectModelName(3831, "Subwaycar.m2"), 3831);
     }
 
     bool MapBuilder::IsBusy()

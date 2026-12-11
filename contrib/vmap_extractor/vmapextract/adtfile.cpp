@@ -201,7 +201,7 @@ bool ADTFile::init(uint32 map_num, uint32 tileX, uint32 tileY, StringSet& failed
                     FixNameSpaces(s, strlen(s));
 
                     p = p + strlen(p) + 1;
-                    WmoInstanceNames.emplace_back(s);
+                    WmoInstanceNames.emplace_back(AddCollisionSuffix(s, path));
                 }
                 delete[] buf;
             }

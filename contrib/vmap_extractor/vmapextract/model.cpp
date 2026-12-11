@@ -238,8 +238,9 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, c
 
         WMO::MODD const& doodad = doodadData.Spawns[doodadIndex];
 
+        char const* doodadPath = &doodadData.Paths[doodad.NameIndex];
         char ModelInstName[1024];
-        snprintf(ModelInstName, sizeof(ModelInstName), "%s", GetPlainName(&doodadData.Paths[doodad.NameIndex]));
+        snprintf(ModelInstName, sizeof(ModelInstName), "%s", GetPlainName(doodadPath));
         uint32 nlen = strlen(ModelInstName);
         FixNameCase(ModelInstName, nlen);
         FixNameSpaces(ModelInstName, nlen);
@@ -253,8 +254,11 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, c
                 --nlen;
             }
         }
+        // the name ExtractSingleModel wrote the model under
+        std::string const modelName = AddCollisionSuffix(ModelInstName, doodadPath);
+        nlen = modelName.length();
 
-        std::string tempname = std::string(szWorkDirWmo) + "/" + ModelInstName;
+        std::string tempname = std::string(szWorkDirWmo) + "/" + modelName;
         FILE* input = fopen(tempname.c_str(), "r+b");
         if (!input)
             continue;
@@ -297,6 +301,6 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, c
         fwrite(&rotation, sizeof(Vec3D), 1, pDirfile);
         fwrite(&doodad.Scale, sizeof(float), 1, pDirfile);
         fwrite(&nlen, sizeof(uint32), 1, pDirfile);
-        fwrite(ModelInstName, sizeof(char), nlen, pDirfile);
+        fwrite(modelName.c_str(), sizeof(char), nlen, pDirfile);
     }
 }

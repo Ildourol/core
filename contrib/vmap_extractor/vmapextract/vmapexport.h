@@ -65,4 +65,18 @@ bool ExtractSingleModel(std::string& origPath, std::string& fixedName, StringSet
 
 bool ExtractGameobjectModels();
 
+/* Buildings/ is flat, so two models with the same file name in different
+ * folders would share one extracted file: the first one extracted wins, and
+ * every placement of the other gets its collision. TortoiseWoW's patches add
+ * such models (world\custom\farm\farm.wmo next to the stock
+ * world\wmo\azeroth\buildings\human_farm\farm.wmo).
+ *
+ * FindModelNameCollisions() reads every archive's file list once and remembers
+ * the file names that more than one path uses. AddCollisionSuffix() gives those
+ * models a name of their own, Farm_h1a2b3c4d.wmo (a hash of the full path).
+ * All other models keep their names.
+ */
+void FindModelNameCollisions();
+std::string AddCollisionSuffix(std::string name, std::string const& fullPath);
+
 #endif

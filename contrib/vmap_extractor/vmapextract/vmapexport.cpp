@@ -169,6 +169,94 @@ bool ExtractWmo()
     return success;
 }
 
+// File names (lowercase, "farm.wmo") that more than one model path uses.
+static StringSet gCollidingModelNames;
+
+// One spelling per model path: lowercase, backslashes, spaces as '_'
+// (FixNameSpaces), and .mdx or .mdl read as .m2 (ExtractSingleModel).
+static std::string NormalizeModelPath(std::string const& path)
+{
+    std::string key = path;
+    for (char& c : key)
+    {
+        if (c == '/')
+            c = '\\';
+        else if (c == ' ')
+            c = '_';
+        else
+            c = char(tolower((unsigned char)c));
+    }
+    size_t const n = key.size();
+    if (n > 4 && (key.compare(n - 4, 4, ".mdx") == 0 || key.compare(n - 4, 4, ".mdl") == 0))
+        key.replace(n - 4, 4, ".m2");
+    return key;
+}
+
+static std::string PlainNameOf(std::string const& key)
+{
+    size_t const slash = key.rfind('\\');
+    return slash == std::string::npos ? key : key.substr(slash + 1);
+}
+
+// A WMO group file ends in _NNN.wmo; only root files are models of their own.
+static bool IsWmoGroupFile(std::string const& key)
+{
+    size_t const n = key.size();
+    return n > 8 && key.compare(n - 4, 4, ".wmo") == 0 && key[n - 8] == '_' &&
+           isdigit((unsigned char)key[n - 7]) && isdigit((unsigned char)key[n - 6]) &&
+           isdigit((unsigned char)key[n - 5]);
+}
+
+void FindModelNameCollisions()
+{
+    std::map<std::string, StringSet> pathsByName;
+    for (ArchiveSet::const_iterator ar_itr = gOpenArchives.begin(); ar_itr != gOpenArchives.end(); ++ar_itr)
+    {
+        vector<string> filelist;
+        (*ar_itr)->GetFileListTo(filelist);
+        for (vector<string>::const_iterator fname = filelist.begin(); fname != filelist.end(); ++fname)
+        {
+            std::string const key = NormalizeModelPath(*fname);
+            size_t const n = key.size();
+            bool const isModel = (n > 3 && key.compare(n - 3, 3, ".m2") == 0) ||
+                                 (n > 4 && key.compare(n - 4, 4, ".wmo") == 0);
+            if (isModel && !IsWmoGroupFile(key))
+                pathsByName[PlainNameOf(key)].insert(key);
+        }
+    }
+
+    for (std::map<std::string, StringSet>::const_iterator itr = pathsByName.begin(); itr != pathsByName.end(); ++itr)
+    {
+        if (itr->second.size() < 2)
+            continue;
+        gCollidingModelNames.insert(itr->first);
+        printf("Model name used by %u paths, each gets its own file: %s\n", uint32(itr->second.size()), itr->first.c_str());
+    }
+    printf("%u model file names are shared by different models.\n", uint32(gCollidingModelNames.size()));
+}
+
+std::string AddCollisionSuffix(std::string name, std::string const& fullPath)
+{
+    std::string const key = NormalizeModelPath(fullPath);
+    if (gCollidingModelNames.find(PlainNameOf(key)) == gCollidingModelNames.end())
+        return name;
+
+    uint32 hash = 2166136261u;                              // 32-bit FNV-1a of the path
+    for (char c : key)
+    {
+        hash ^= (unsigned char)c;
+        hash *= 16777619u;
+    }
+
+    // "_h" before the digits: ExtractSingleWmo takes a name that ends in '_'
+    // and three digits for a WMO group file.
+    char suffix[16];
+    snprintf(suffix, sizeof(suffix), "_h%08x", hash);
+    size_t const dot = name.rfind('.');
+    name.insert(dot == std::string::npos ? name.size() : dot, suffix);
+    return name;
+}
+
 bool ExtractSingleWmo(std::string& fname)
 {
     // Copy files from archive
@@ -178,7 +266,8 @@ bool ExtractSingleWmo(std::string& fname)
     char* plain_name = GetPlainName(&fname[0]);
     FixNameCase(plain_name, strlen(plain_name));
     FixNameSpaces(plain_name, strlen(plain_name));
-    snprintf(szLocalFile, sizeof(szLocalFile), "%s/%s", szWorkDirWmo, plain_name);
+    std::string const localName = AddCollisionSuffix(plain_name, fname);
+    snprintf(szLocalFile, sizeof(szLocalFile), "%s/%s", szWorkDirWmo, localName.c_str());
 
     if (FileExists(szLocalFile))
         return true;
@@ -216,7 +305,7 @@ bool ExtractSingleWmo(std::string& fname)
         return false;
     }
     froot.ConvertToVMAPRootWmo(output);
-    WMODoodadData& doodads = WmoDoodads[plain_name];
+    WMODoodadData& doodads = WmoDoodads[localName];
     std::swap(doodads, froot.DoodadData);
     int Wmo_nVertices = 0;
     uint32 RealNbOfGroups = froot.nGroups;
@@ -568,7 +657,10 @@ int main(int argc, char** argv)
 
     // extract data
     if (success)
+    {
+        FindModelNameCollisions();
         success = ExtractWmo();
+    }
 
     //xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     //map.dbc

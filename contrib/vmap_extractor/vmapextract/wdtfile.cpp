@@ -84,7 +84,7 @@ bool WDTFile::init(char* map_id, unsigned int mapID)
                     FixNameCase(s, strlen(s));
                     // FixNameSpaces(s, strlen(s)); // Not needed for WMO names in WDT files
                     p = p + strlen(p) + 1;
-                    m_wmoNames.push_back(s);
+                    m_wmoNames.push_back(AddCollisionSuffix(s, path));
                 }
                 delete[] buf;
             }
