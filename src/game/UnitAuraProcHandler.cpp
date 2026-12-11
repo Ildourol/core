@@ -463,8 +463,13 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
         return SPELL_PROC_TRIGGER_FAILED;
 
     // In most cases req get honor or XP from kill
-    if ((EventProcFlag & PROC_FLAG_KILL) && IsPlayer())
+    // TortoiseWoW: only a kill proc needs an honor or XP target, not the
+    // aura's other proc flags
+    if ((EventProcFlag & procFlag & PROC_FLAG_KILL) && IsPlayer())
     {
+        if (!pVictim)
+            return SPELL_PROC_TRIGGER_FAILED;
+
         bool allow = ((Player*)this)->IsHonorOrXPTarget(pVictim);
         if (!allow)
             return SPELL_PROC_TRIGGER_FAILED;
