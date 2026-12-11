@@ -27,6 +27,10 @@
 namespace MMAP
 {
 // ######################## MMapFactory ########################
+// Size of the A* node pool of each navmesh query. Long paths through dense
+// meshes (across Stormwind) need more than 2048 nodes and came back partial.
+static constexpr int NAVMESH_QUERY_MAX_NODES = 8192;
+
 // our global singelton copy
 MMapManager *g_MMapManager = nullptr;
 
@@ -347,7 +351,7 @@ dtNavMeshQuery const* MMapManager::GetNavMeshQuery(uint32 mapId)
         // allocate mesh query
         navMeshQuery = dtAllocNavMeshQuery();
         MANGOS_ASSERT(navMeshQuery);
-        dtStatus dtResult = navMeshQuery->init(mmap->navMesh, 2048);
+        dtStatus dtResult = navMeshQuery->init(mmap->navMesh, NAVMESH_QUERY_MAX_NODES);
         if (dtStatusFailed(dtResult))
         {
             ulock.unlock();
@@ -453,7 +457,7 @@ dtNavMeshQuery const* MMapManager::GetModelNavMeshQuery(uint32 displayId)
             // allocate mesh query
             dtNavMeshQuery* query = dtAllocNavMeshQuery();
             MANGOS_ASSERT(query);
-            if (dtStatusFailed(query->init(mmap->navMesh, 2048)))
+            if (dtStatusFailed(query->init(mmap->navMesh, NAVMESH_QUERY_MAX_NODES)))
             {
                 dtFreeNavMeshQuery(query);
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:GetModelNavMeshQuery: Failed to initialize dtNavMeshQuery for displayid %03u tid %u", displayId, tid);
