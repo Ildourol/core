@@ -8207,6 +8207,30 @@ void ObjectMgr::LoadGameObjectTemplate(uint32 entry)
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
 }
 
+uint32 ObjectMgr::AddRuntimeGameObjectTemplate(std::unique_ptr<GameObjectInfo> pInfo)
+{
+    std::lock_guard<std::mutex> lock(m_runtimeGameObjectInfoMutex);
+
+    // The client keeps a template it has seen under its entry, also over a
+    // server restart. Entries follow the clock, so one is not used again for
+    // years and a new template is not shown with an old one's name.
+    uint32 entry = RUNTIME_GAMEOBJECT_ENTRY_START +
+        uint32(time(nullptr) / MINUTE) % (RUNTIME_GAMEOBJECT_ENTRY_END - RUNTIME_GAMEOBJECT_ENTRY_START);
+    while (m_runtimeGameObjectInfoMap.count(entry) || m_gameObjectInfoMap.count(entry))
+        entry = entry < RUNTIME_GAMEOBJECT_ENTRY_END ? entry + 1 : RUNTIME_GAMEOBJECT_ENTRY_START;
+
+    pInfo->id = entry;
+    m_runtimeGameObjectInfoMap[entry] = std::move(pInfo);
+    return entry;
+}
+
+GameObjectInfo const* ObjectMgr::GetRuntimeGameObjectTemplate(uint32 id) const
+{
+    std::lock_guard<std::mutex> lock(m_runtimeGameObjectInfoMutex);
+    auto itr = m_runtimeGameObjectInfoMap.find(id);
+    return itr != m_runtimeGameObjectInfoMap.end() ? itr->second.get() : nullptr;
+}
+
 void ObjectMgr::LoadGameObjectInfo(Field* fields)
 {
     uint32 entry = fields[0].GetUInt32();

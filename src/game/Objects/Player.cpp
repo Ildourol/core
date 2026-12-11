@@ -1471,8 +1471,38 @@ void Player::HandleHardcoreDeath()
         });
     }
 
+    SpawnHardcoreGravestone();
     BuildPlayerRepop();
     m_hardcoreKickTimer = 300 * IN_MILLISECONDS;
+}
+
+// A gravestone with the character's name and level marks the place.
+void Player::SpawnHardcoreGravestone()
+{
+    // None below level 10: characters were made and killed to leave their names as messages.
+    if (GetLevel() < 10)
+        return;
+
+    auto pInfo = std::make_unique<GameObjectInfo>();
+    pInfo->type = GAMEOBJECT_TYPE_GENERIC;
+    pInfo->name = std::string("Grave of ") + GetName() + " (level " + std::to_string(GetLevel()) + ")";
+    pInfo->size = 1.0f;
+    pInfo->_generic.floatingTooltip = 1;
+    pInfo->_generic.highlight = 1;
+    if (GetLevel() >= 50)
+        pInfo->displayId = 2452;
+    else if (GetLevel() >= 40)
+        pInfo->displayId = 19;
+    else if (GetLevel() >= 30)
+        pInfo->displayId = 399;
+    else if (GetLevel() >= 20)
+        pInfo->displayId = 403;
+    else
+        pInfo->displayId = GetTeam() == HORDE ? 499 : 22660;
+
+    uint32 const entry = sObjectMgr.AddRuntimeGameObjectTemplate(std::move(pInfo));
+    uint32 const duration = GetLevel() * GetLevel() * 2 * MINUTE;
+    SummonGameObject(entry, GetPositionX(), GetPositionY(), GetPositionZ(), GetOrientation(), 0, 0, 0, 0, duration, false);
 }
 
 // "A tragedy has occurred. Hardcore character %s (level %u) %s." for everyone

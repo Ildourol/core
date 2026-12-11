@@ -2512,6 +2512,7 @@ class Player final: public Unit
         bool SetupHardcoreMode();
         void HandleHardcoreLevelUp(uint32 level);
         void HandleHardcoreDeath();
+        void SpawnHardcoreGravestone();
         void AnnounceHardcoreDeath(Unit const* pKiller);
         void LogHardcoreDeath() const;
         void CheckInfernoInvite();

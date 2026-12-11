@@ -165,6 +165,10 @@ typedef std::unordered_map<uint32/*mapid*/,CellObjectGuidsMap> MapObjectGuids;
 #define MIN_MANGOS_STRING_ID           1                    // 'mangos_string'
 #define MAX_MANGOS_STRING_ID           2000000000
 
+// TortoiseWoW: entries of gameobject templates made at runtime (an entry has 24 bits in a guid).
+#define RUNTIME_GAMEOBJECT_ENTRY_START 0xC00000
+#define RUNTIME_GAMEOBJECT_ENTRY_END   0xFFFFFF
+
 struct MangosStringLocale
 {
     MangosStringLocale() : SoundId(0), Type(0), LanguageId(LANG_UNIVERSAL), Emote(0) { }
@@ -657,8 +661,12 @@ class ObjectMgr
             if (itr != m_gameObjectInfoMap.end())
                 return itr->second.get();
 
-            return nullptr;
+            return id >= RUNTIME_GAMEOBJECT_ENTRY_START ? GetRuntimeGameObjectTemplate(id) : nullptr;
         }
+        // TortoiseWoW: templates made while the server runs (hardcore gravestones).
+        // They live apart from the loaded ones, which the maps read without a lock.
+        uint32 AddRuntimeGameObjectTemplate(std::unique_ptr<GameObjectInfo> pInfo);
+        GameObjectInfo const* GetRuntimeGameObjectTemplate(uint32 id) const;
         GameObjectInfoMap const& GetGameObjectInfoMap() const
         {
             return m_gameObjectInfoMap;
@@ -1669,6 +1677,8 @@ class ObjectMgr
         SoundEntryMap m_SoundEntriesMap;
         CreatureInfoMap m_creatureInfoMap;
         GameObjectInfoMap m_gameObjectInfoMap;
+        GameObjectInfoMap m_runtimeGameObjectInfoMap;
+        mutable std::mutex m_runtimeGameObjectInfoMutex;
         ItemPrototypeMap m_itemPrototypesMap;
 
         // TortoiseWoW: transmog replicas. A deleted one is kept in memory, as
