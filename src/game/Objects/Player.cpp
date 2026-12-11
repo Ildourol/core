@@ -6036,7 +6036,25 @@ void Player::RepopAtGraveyard()
     // group carried on. So it comes back alive just inside the entrance.
     if (!IsAlive() && GetMap() && GetMap()->IsDungeon() && sScriptMgr.IsBotManaged(this))
     {
-        if (AreaTriggerTeleport const* entrance = sObjectMgr.GetMapEntranceTrigger(GetMapId()))
+        AreaTriggerTeleport const* entrance = sObjectMgr.GetMapEntranceTrigger(GetMapId());
+
+        // A module may pick another door than the default one. Its answer is
+        // taken only when it is a registered entrance into this map (a trigger
+        // outside it that teleports into it) with valid coordinates; level and
+        // condition are not checked, exactly as for the default door.
+        float x = GetPositionX(), y = GetPositionY(), z = GetPositionZ();
+        if (Corpse* corpse = GetCorpse())
+            if (corpse->GetMapId() == GetMapId())
+                corpse->GetPosition(x, y, z);
+        if (uint32 const pickId = sScriptMgr.GetBotRepopEntrance(this, GetMapId(), x, y, z))
+            if (AreaTriggerEntry const* trigger = sObjectMgr.GetAreaTrigger(pickId))
+                if (trigger->map_id != GetMapId())
+                    if (AreaTriggerTeleport const* pick = sObjectMgr.GetAreaTriggerTeleport(pickId))
+                        if (pick->destination.mapId == GetMapId() &&
+                            MaNGOS::IsValidMapCoord(pick->destination.x, pick->destination.y, pick->destination.z, pick->destination.o))
+                            entrance = pick;
+
+        if (entrance)
         {
             ResurrectPlayer(1.0f);
             SpawnCorpseBones();
