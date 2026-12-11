@@ -1520,20 +1520,8 @@ void Aura::TriggerSpell()
                     case 768:                               // Cat Form
                         // trigger_spell_id not set and unknown effect triggered in this case, ignoring for while
                         return;
-                    case 22842:                             // Frenzied Regeneration
-                    case 22895:
-                    case 22896:
-                    {
-                        float LifePerRage = GetModifier()->m_amount;
-
-                        int32 lRage = target->GetPower(POWER_RAGE);
-                        if (lRage > 100)                    // rage stored as rage*10
-                            lRage = 100;
-                        target->ModifyPower(POWER_RAGE, -lRage);
-                        float FRTriggerBasePoints = lRage * LifePerRage / 10;
-                        target->CastCustomSpell(target, 22845, rand_dither(FRTriggerBasePoints), {}, {}, true, nullptr, this);
-                        return;
-                    }
+                    // TortoiseWoW: Frenzied Regeneration (22842, 22895, 22896) heals by
+                    // stamina in spell_druid_frenzied_regeneration (OnPeriodicTrigger).
                     default:
                         break;
                 }
@@ -4638,22 +4626,11 @@ float Aura::CalculateDotDamage() const
         case SPELLFAMILY_ROGUE:
         {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
-            // World of Warcraft Client Patch 1.12.0 (2006-08-22)
-            // - Rupture: Rupture now increases in potency with greater attack power.
-            if (spellProto->IsFitToFamilyMask<CF_ROGUE_RUPTURE>())
-            {
-                // Dmg/tick = $AP*min(0.01*$cp, 0.03) [Like Rip: only the first three CP increase the contribution from AP]
-                if (caster->IsPlayer())
-                {
-                    uint8 cp = ((Player*)caster)->GetComboPoints();
-                    if (cp > 3) cp = 3;
-                    damage += caster->GetTotalAttackPowerValue(BASE_ATTACK) * cp / 100;
-                }
-            }
+            // TortoiseWoW: Rupture's attack power share is in spell_rogue_rupture.
             // World of Warcraft Client Patch 1.12.0 (2006-08-22)
             // - Garrote: The damage from this ability has been increased. In
             //   addition, Garrote now increases in potency with greater attack power.
-            else if (spellProto->IsFitToFamilyMask<CF_ROGUE_GARROTE>())
+            if (spellProto->IsFitToFamilyMask<CF_ROGUE_GARROTE>())
                 damage += caster->GetTotalAttackPowerValue(BASE_ATTACK) * 0.03f;
 #endif
             break;
@@ -6192,14 +6169,10 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicCalculateAmount(this, fdamage);
 
-            // Consecration: recalculate the damage on each tick
-            if (spellProto->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_CONSECRATION>())
-                fdamage = pCaster->SpellDamageBonusDone(target, GetSpellProto(), GetEffIndex(), m_currentBasePoints, DOT, GetStackAmount());
-            // Curse of Agony damage-per-tick calculation
-            else if (spellProto->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_CURSE_OF_AGONY>())
-                fdamage += (-1 + ((int)GetAuraTicks() - 1) / 4) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 2.0);
+            // TortoiseWoW: Consecration and Curse of Agony compute their ticks in
+            // their aura scripts (OnPeriodicDamageCalculateAmount below).
             // Starshards damage-per-tick calculation (TortoiseWoW: the first ticks are not reduced)
-            else if (spellProto->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())
+            if (spellProto->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())
                 fdamage += std::max(0.0, (-1 + ((int)GetAuraTicks() - 1) / 2) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 3.0));
 
             if (GetAuraScript())
@@ -6256,9 +6229,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicDamageAfterDeal(this, dealtDamage, &cleanDamage);
-            // Curse of Doom: If the target dies from this damage, there is a chance that a Doomguard will be summoned.
-            if (spellProto->Id == 603 && !target->IsAlive() && !urand(0, 9))
-                pCaster->CastSpell(pCaster, 18662, true);
+            // TortoiseWoW: Curse of Doom's Doomguard needs Dark Harvest (spell_warlock).
             break;
         }
         case SPELL_AURA_PERIODIC_LEECH:

@@ -5682,17 +5682,7 @@ float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const*
     }
 
     // Taken mods
-    // Healing Wave cast
-    if (spellProto->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_HEALING_WAVE>())
-    {
-        // Search for Healing Way on Victim
-        Unit::AuraList const& auraDummy = GetAurasByType(SPELL_AURA_DUMMY);
-        for (const auto& itr : auraDummy)
-            if (itr->GetId() == 29203)
-                takenTotalMod *= (itr->GetModifier()->m_amount + 100.0f) / 100.0f;
-    }
-
-    // TortoiseWoW: scripted target-side healing taken mods
+    // TortoiseWoW: scripted target-side healing taken mods (Healing Way)
     for (const auto& itr : GetAurasByType(SPELL_AURA_DUMMY))
         if (AuraScript* script = itr->GetAuraScript())
             script->OnSpellHealingBonusTaken(itr, const_cast<SpellCaster*>(pCaster), spellProto, effectIndex, int32(healamount), damagetype, stack, spell, takenTotalMod);

@@ -647,25 +647,9 @@ float SpellEntry::CalculateCustomCoefficient(WorldObject const* caster, DamageEf
     {
         case SPELLFAMILY_PALADIN:
         {
-            // Seal of Righteousness
-            if (IsFitToFamilyMask(uint64(0x0000000008000000)) && SpellIconID == 25)
-            {
-                coeff = 0.10f;
-                float speed = BASE_ATTACK_TIME;
-
-                if (caster->IsPlayer())
-                {
-                    if (Item *item = ((Player*)caster)->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
-                    {
-                        coeff = item->isOneHandedWeapon() ? 0.10f : 0.125f;
-
-                    }
-                }
-
-
-
-                return coeff;
-            }
+            // TortoiseWoW: Seal of Righteousness adds its spell power in
+            // spell_paladin_seal_of_righteousness, so its damage spell keeps the
+            // template coefficient.
             // Seal of Command
             if (Id == 20424)
             {
