@@ -331,6 +331,12 @@ void LoadDBCStores(std::string const& dataPath)
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellDurationStore,       dbcPath, "SpellDuration.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellFocusObjectStore,    dbcPath, "SpellFocusObject.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellItemEnchantmentStore, dbcPath, "SpellItemEnchantment.dbc");
+
+    // TortoiseWoW: "Fishing Lure +125" (Premium Fishing Lure) was copied from "+100" and names the next spell id,
+    // which teaches Fire Nova Totem. The skill aura it means is 51388 (Fishing Skill +125).
+    if (SpellItemEnchantmentEntry const* lure = sSpellItemEnchantmentStore.LookupEntry(267))
+        if (lure->type[0] == ITEM_ENCHANTMENT_TYPE_EQUIP_SPELL && lure->spellid[0] == 8086)
+            const_cast<SpellItemEnchantmentEntry*>(lure)->spellid[0] = 51388;
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellRadiusStore,         dbcPath, "SpellRadius.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellRangeStore,          dbcPath, "SpellRange.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellShapeshiftFormStore, dbcPath, "SpellShapeshiftForm.dbc");
