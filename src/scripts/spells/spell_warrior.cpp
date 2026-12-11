@@ -579,7 +579,7 @@ struct spell_warrior_retaliation : public AuraScript
 
 struct spell_adrift_strikes : public AuraScript
 {
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 cooldown) override
     {
         if (!victim || !victim->IsAlive())
             return SPELL_AURA_PROC_FAILED;
@@ -591,6 +591,10 @@ struct spell_adrift_strikes : public AuraScript
             return SPELL_AURA_PROC_FAILED;
 
         if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        // the proc's own cooldown, kept on the aura's spell: the triggered spells are Sweeping Strikes' too
+        if (cooldown && owner->HasSpellCooldown(aura->GetId()))
             return SPELL_AURA_PROC_FAILED;
 
         float radius = ATTACK_DISTANCE;
@@ -629,6 +633,7 @@ struct spell_adrift_strikes : public AuraScript
         else
             owner->CastSpell(target, triggerSpellId, true, nullptr, aura);
 
+        owner->AddProcCooldown(aura->GetId(), cooldown);
         return SPELL_AURA_PROC_OK;
     }
 };

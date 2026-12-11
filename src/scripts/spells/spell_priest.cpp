@@ -739,7 +739,7 @@ struct spell_priest_enlighten_link : public AuraScript
 
 struct spell_priest_shadowguard : public AuraScript
 {
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 cooldown) override
     {
         if (!victim)
             return SPELL_AURA_PROC_FAILED;
@@ -758,7 +758,11 @@ struct spell_priest_shadowguard : public AuraScript
         if (!spellId)
             return SPELL_AURA_PROC_FAILED;
 
+        if (cooldown && owner->HasSpellCooldown(spellId))
+            return SPELL_AURA_PROC_FAILED;
+
         owner->CastSpell(victim, spellId, true, nullptr, aura);
+        owner->AddProcCooldown(spellId, cooldown);
         return SPELL_AURA_PROC_OK;
     }
 };

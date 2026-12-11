@@ -627,12 +627,17 @@ struct spell_item_lesser_healing_wave_relic : public AuraScript
 
 struct spell_item_ten_storms_lightning_shield : public AuraScript
 {
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 cooldown) override
     {
         if (!victim)
             return SPELL_AURA_PROC_FAILED;
 
-        owner->CastSpell(victim, aura->GetId() == 23551 ? 23552 : 27635, true, nullptr, aura);
+        uint32 const triggerSpellId = aura->GetId() == 23551 ? 23552 : 27635;
+        if (cooldown && owner->HasSpellCooldown(triggerSpellId))
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->CastSpell(victim, triggerSpellId, true, nullptr, aura);
+        owner->AddProcCooldown(triggerSpellId, cooldown);
         return SPELL_AURA_PROC_OK;
     }
 };
