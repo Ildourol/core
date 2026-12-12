@@ -1002,6 +1002,9 @@ class ChatHandler
         bool HandleHCChatCommand(char* args);
         bool HandleQuestStatusesCommand(char* args);
         bool HandleRadioCommand(char* args);
+        bool HandlePetNameCommand(char* args);
+        bool HandleGuildNameCommand(char* args);
+        bool HandleCopyCommand(char* args);
         bool HandleToggleInfernoCommand(char* args);
         bool HandleDeleteTransmogCollectionCommand(char* args);
         bool HandleShopLogCommand(char* args);

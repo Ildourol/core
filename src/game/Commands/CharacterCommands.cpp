@@ -35,6 +35,8 @@
 #include "CharacterDatabaseCache.h"
 #include "Config/Config.h"
 #include "ShopMgr.h"
+#include "Guild.h"
+#include "GuildMgr.h"
 
 #include <regex>
 #include <iterator>
@@ -263,6 +265,176 @@ bool ChatHandler::HandleRadioCommand(char* args)
             return true;
     }
     return false;
+}
+
+// TortoiseWoW's shop sells three tokens that a player command redeems, as
+// each token's description says.
+enum ShopTokens
+{
+    ITEM_GUILD_NAME_CHANGE_TOKEN = 80499,
+    ITEM_PET_NAME_CHANGE_TOKEN   = 80555,
+    ITEM_APPEARANCE_CHANGE_TOKEN = 80699,
+};
+
+// TortoiseWoW: ".petname" lets a hunter name the summoned pet once more, the
+// way a new pet is named (right click on its portrait).
+bool ChatHandler::HandlePetNameCommand(char* /*args*/)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    char const* error = nullptr;
+    Pet* pet = pPlayer->GetPet();
+    if (pPlayer->GetClass() != CLASS_HUNTER)
+        error = "Only the Hunters can name their pets!";
+    else if (!pPlayer->HasItemCount(ITEM_PET_NAME_CHANGE_TOKEN))
+        error = "You don't have [Pet Name Change Token].";
+    else if (!pet || pet->GetPetType() != HUNTER_PET)
+        error = "Please summon your pet first.";
+    else if (pet->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PET_RENAME))
+        error = "Pet renaming is already enabled and do so by right-clicking on your portrait.";
+
+    if (error)
+    {
+        m_session->SendNotification("%s", error);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    pet->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PET_RENAME);
+    m_session->SendNotification("Success! Rename your pet by right-clicking on your portrait.");
+    pPlayer->DestroyItemCount(ITEM_PET_NAME_CHANGE_TOKEN, 1, true, false, true);
+    pPlayer->SaveInventoryAndGoldToDB();
+    return true;
+}
+
+// TortoiseWoW: ".guildname "New Name"" renames the guild of its guild master.
+bool ChatHandler::HandleGuildNameCommand(char* args)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    Guild* guild = sGuildMgr.GetGuildById(pPlayer->GetGuildId());
+    if (!guild || guild->GetLeaderGuid() != pPlayer->GetObjectGuid())
+    {
+        m_session->SendNotification("You must be a guild master of your guild to use this service!");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (!pPlayer->HasItemCount(ITEM_GUILD_NAME_CHANGE_TOKEN))
+    {
+        m_session->SendNotification("You must purchase [Guild Name Change Token] first.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    char* newName = ExtractQuotedArg(&args);
+    if (!newName)
+        return false;
+
+    // The rules of a guild charter's name.
+    std::string name(newName);
+    if (sObjectMgr.IsReservedName(name) || !ObjectMgr::IsValidCharterName(name))
+    {
+        SendSysMessage("Guild name contains invalid characters.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (sGuildMgr.GetGuildByName(name))
+    {
+        m_session->SendNotification("A guild with the name '%s' already exists.", name.c_str());
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    guild->Rename(name);
+    SendSysMessage("Your guild has been successfully renamed. Players must log out and log back in to see the changes.");
+
+    pPlayer->DestroyItemCount(ITEM_GUILD_NAME_CHANGE_TOKEN, 1, true, false, true);
+    pPlayer->SaveInventoryAndGoldToDB();
+    return true;
+}
+
+// TortoiseWoW: ".copy <name>" gives the character the skin, face, hair and
+// gender of another character of its race, usually one made for its looks.
+bool ChatHandler::HandleCopyCommand(char* args)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    std::string name = ExtractPlayerNameFromLink(&args);
+    if (name.empty())
+    {
+        SendSysMessage("You must specify the name of the character you want to look like.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (!pPlayer->HasItemCount(ITEM_APPEARANCE_CHANGE_TOKEN))
+    {
+        SendSysMessage("You must purchase [Appearance Change Token] first.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (name == pPlayer->GetName())
+    {
+        SendSysMessage("You must specify a name of a character different than yourself!");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    // Not in a form or under a morph either: the new looks belong on the
+    // character's own model.
+    if (pPlayer->IsInCombat() || pPlayer->InBattleGround() || pPlayer->GetDeathState() == CORPSE ||
+        pPlayer->IsBeingTeleported() || pPlayer->GetDisplayId() != pPlayer->GetNativeDisplayId())
+    {
+        SendSysMessage("You can not change your appearance yet.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    CharacterDatabase.escape_string(name);
+    std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery(
+        "SELECT `race`, `gender`, `skin`, `face`, `hair_style`, `hair_color`, `facial_hair` FROM `characters` WHERE `name` = '%s'",
+        name.c_str());
+    if (!result)
+    {
+        SendSysMessage("You must specify the name of the character you want to look like.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    Field* fields = result->Fetch();
+    if (fields[0].GetUInt8() != pPlayer->GetRace())
+    {
+        SendSysMessage("It should be a character of the same race.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    uint8 const gender = fields[1].GetUInt8();
+    pPlayer->SetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_SKIN_ID, fields[2].GetUInt8());
+    pPlayer->SetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_FACE_ID, fields[3].GetUInt8());
+    pPlayer->SetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_STYLE_ID, fields[4].GetUInt8());
+    pPlayer->SetByteValue(PLAYER_BYTES, PLAYER_BYTES_OFFSET_HAIR_COLOR_ID, fields[5].GetUInt8());
+    pPlayer->SetByteValue(PLAYER_BYTES_2, PLAYER_BYTES_2_OFFSET_FACIAL_STYLE, fields[6].GetUInt8());
+    if (gender != pPlayer->GetGender() && gender <= GENDER_FEMALE)
+    {
+        pPlayer->SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_GENDER, gender);
+        pPlayer->SetUInt16Value(PLAYER_BYTES_3, PLAYER_BYTES_3_OFFSET_GENDER_AND_INEBRIATION, uint16(gender) | (pPlayer->GetDrunkValue() & 0xFFFE));
+        pPlayer->InitPlayerDisplayIds();
+    }
+
+    // New bytes alone do not redraw the model (see BarbershopMgr::ApplyLook).
+    uint32 const display = pPlayer->GetDisplayId();
+    pPlayer->SetDisplayId(UNIT_DISPLAY_ID_BOX);
+    pPlayer->DirectSendPublicValueUpdate(UNIT_FIELD_DISPLAYID);
+    pPlayer->SetDisplayId(display);
+
+    pPlayer->DestroyItemCount(ITEM_APPEARANCE_CHANGE_TOKEN, 1, true, false, true);
+    pPlayer->SaveToDB();
+    PSendSysMessage("Appearance successfully changed to player %s. Please log out and back in.", name.c_str());
+    return true;
 }
 
 // TortoiseWoW: Inferno mode on or off for the selected player.
