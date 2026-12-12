@@ -1005,6 +1005,7 @@ class ChatHandler
         bool HandlePetNameCommand(char* args);
         bool HandleGuildNameCommand(char* args);
         bool HandleCopyCommand(char* args);
+        bool HandleShellcoinCommand(char* args);
         bool HandleToggleInfernoCommand(char* args);
         bool HandleDeleteTransmogCollectionCommand(char* args);
         bool HandleShopLogCommand(char* args);

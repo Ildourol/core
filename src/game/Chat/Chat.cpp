@@ -1329,6 +1329,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "petname",        SEC_PLAYER,         false, &ChatHandler::HandlePetNameCommand,             "", nullptr },
         { "guildname",      SEC_PLAYER,         false, &ChatHandler::HandleGuildNameCommand,           "", nullptr },
         { "copy",           SEC_PLAYER,         false, &ChatHandler::HandleCopyCommand,                "", nullptr },
+        { "shellcoin",      SEC_PLAYER,         true,  &ChatHandler::HandleShellcoinCommand,           "", nullptr },
         { "channel",        SEC_MODERATOR,      false, nullptr,                                        "", channelCommandTable},
         { "log",            SEC_GAMEMASTER,     true,  &ChatHandler::HandleViewLogCommand,             "", nullptr },
         { "sniff",          SEC_ADMINISTRATOR,  false, &ChatHandler::HandleSniffCommand,               "", nullptr },

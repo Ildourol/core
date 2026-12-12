@@ -35,6 +35,7 @@
 #include "CharacterDatabaseCache.h"
 #include "Config/Config.h"
 #include "ShopMgr.h"
+#include "ShellCoinMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
 
@@ -6330,5 +6331,13 @@ bool ChatHandler::HandleShopCoinsCommand(char* args)
 
     sShopMgr.ModifyBalance(accountId, amount);
     PSendSysMessage("Shop tokens of account %s: %i", accountName.c_str(), sShopMgr.GetBalance(accountId));
+    return true;
+}
+
+// TortoiseWoW: the prices of the Shellcoin exchange.
+bool ChatHandler::HandleShellcoinCommand(char* /*args*/)
+{
+    PSendSysMessage("Shellcoin buy price : %s", ShellCoinMgr::MoneyToString(sShellCoinMgr.GetBuyPrice()).c_str());
+    PSendSysMessage("Shellcoin sell price : %s", ShellCoinMgr::MoneyToString(sShellCoinMgr.GetSellPrice()).c_str());
     return true;
 }

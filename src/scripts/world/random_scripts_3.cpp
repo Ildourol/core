@@ -4,6 +4,7 @@
 #include "PetAI.h"
 #include "Language.h"
 #include "ShopMgr.h"
+#include "ShellCoinMgr.h"
 
 // Tortoise's GameObject::Deactivate: players cannot use the object for a while
 static void DeactivateGameObject(GameObject* pGo, uint32 seconds)
@@ -8225,6 +8226,40 @@ bool GossipSelect_npc_kafai(Player* pPlayer, Creature* pCreature, uint32 uiSende
     return true;
 }
 
+// Marlos Catos, Shell Co. Investment Expert (51252): the Shellcoin exchange
+// (ShellCoinMgr). Hardcore characters do not trade in it.
+bool GossipHello_npc_carlos_matos(Player* pPlayer, Creature* pCreature)
+{
+    if (!pPlayer->IsHardcore())
+    {
+        std::string const buy = "Buy for " + ShellCoinMgr::MoneyToString(sShellCoinMgr.GetBuyPrice());
+        std::string const sell = "Sell for " + ShellCoinMgr::MoneyToString(sShellCoinMgr.GetSellPrice());
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TALK, buy.c_str(), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_TALK, sell.c_str(), GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
+    }
+
+    if (pCreature->IsQuestGiver())
+        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
+
+    pPlayer->SEND_GOSSIP_MENU(pCreature->GetEntry() == 51243 ? 47024 : 60903, pCreature->GetGUID());
+    return true;
+}
+
+bool GossipSelect_npc_carlos_matos(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
+{
+    if (!pPlayer->IsHardcore())
+    {
+        if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
+            sShellCoinMgr.Buy(pPlayer);
+        else if (uiAction == GOSSIP_ACTION_INFO_DEF + 2)
+            sShellCoinMgr.Sell(pPlayer);
+    }
+
+    pPlayer->CLOSE_GOSSIP_MENU();
+    GossipHello_npc_carlos_matos(pPlayer, pCreature); // the new prices
+    return true;
+}
+
 void AddSC_random_scripts_3()
 {
     Script* newscript;
@@ -9210,6 +9245,12 @@ void AddSC_random_scripts_3()
     newscript = new Script;
     newscript->Name = "npc_compact_harvest_reaper";
     newscript->GetAI = &GetAI_npc_compact_harvest_reaper;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_carlos_matos";
+    newscript->pGossipHello = &GossipHello_npc_carlos_matos;
+    newscript->pGossipSelect = &GossipSelect_npc_carlos_matos;
     newscript->RegisterSelf();
 
 

@@ -90,6 +90,7 @@
 #include "CustomMerchantMgr.h"
 #include "CollectionMgr.h"
 #include "ShopMgr.h"
+#include "ShellCoinMgr.h"
 #include "LFTMgr.h"
 #include "IO/Multithreading/CreateThread.h"
 
@@ -1783,6 +1784,8 @@ void World::SetInitialWorldSettings()
     sCollectionMgr.Load();
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Shop...");
     sShopMgr.Load();
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Counting Shellcoins...");
+    sShellCoinMgr.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Trainers...");
     sObjectMgr.LoadTrainerTemplates();                      // must be after load CreatureTemplate
@@ -2214,6 +2217,9 @@ void World::Update(uint32 diff)
                 i->second->UpdateOfflineLeader(m_gameTime, delay);
         }
     }
+
+    // TortoiseWoW: Shellcoin owners hear how the price moved.
+    sShellCoinMgr.Update(diff);
 
     uint32 asyncWaitBegin = WorldTimer::getMSTime();
 

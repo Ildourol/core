@@ -31,7 +31,6 @@ UPDATE `creature_template` SET `script_name`='ptr_npc_vendor' WHERE `entry`='220
 UPDATE `creature_template` SET `script_name`='npc_teslinah' WHERE `entry`='40020';
 UPDATE `creature_template` SET `script_name`='npc_car_controller' WHERE `entry`='50529';
 UPDATE `creature_template` SET `script_name`='npc_car_controller' WHERE `entry`='50531';
-UPDATE `creature_template` SET `script_name`='npc_carlos_matos' WHERE `entry`='51252';
 UPDATE `creature_template` SET `script_name`='npc_egg_hunter' WHERE `entry`='60150';
 UPDATE `creature_template` SET `script_name`='npc_breanna_darrowmont' WHERE `entry`='60670';
 UPDATE `creature_template` SET `script_name`='npc_lady_ripper' WHERE `entry`='60673';

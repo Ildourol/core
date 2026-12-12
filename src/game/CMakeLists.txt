@@ -24,6 +24,7 @@ set (game_SRCS
     CollectionMgr.cpp
     CustomMerchantMgr.cpp
     ShopMgr.cpp
+    ShellCoinMgr.cpp
     CreatureGroups.cpp
     DailyQuestHandler.cpp
     GameEventMgr.cpp
@@ -305,6 +306,7 @@ set (game_SRCS
     CollectionMgr.h
     CustomMerchantMgr.h
     ShopMgr.h
+    ShellCoinMgr.h
     TransmogMgr.h
     BarbershopMgr.h
     UnitEvents.h
