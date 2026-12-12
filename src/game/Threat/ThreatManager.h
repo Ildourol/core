@@ -218,6 +218,9 @@ public:
 
     // Don't must be used for explicit modify threat values in iterator return pointers
     ThreatList const& getThreatList() const { return iThreatContainer.getThreatList(); }
+
+    // TortoiseWoW: the threat list of an elite in combat, for the TWThreat addon.
+    static void SendDetailedThreatSituation(Creature* creature, Player* requester, int limit, bool tankMode);
 private:
     HostileReference* iCurrentVictim;
     Unit* iOwner;

@@ -945,6 +945,32 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
         return true;
     }
 
+    // The TWThreat addon asks in party or raid chat for the threat list of
+    // the selected elite ("TWT_UDTSv4", "_TM" for tank mode, "limit=<n>" rows,
+    // 4 by default). The request is not passed on to the group.
+    if ((type == CHAT_MSG_PARTY || type == CHAT_MSG_RAID) && msg.compare(0, 10, "TWT_UDTSv4") == 0)
+    {
+        if (_player->IsGameMaster())
+            return true;
+
+        int limit = 4;
+        std::string::size_type const limitPos = msg.find("limit=");
+        if (limitPos != std::string::npos)
+        {
+            // Up to two digits, as on TortoiseWoW.
+            std::string const digits = msg.substr(limitPos + 6, 2);
+            if (digits.empty() || !isdigit(static_cast<unsigned char>(digits[0])))
+                return true;
+            limit = atoi(digits.c_str());
+        }
+        if (limit <= 0 || limit > 15)
+            return true;
+
+        ThreatManager::SendDetailedThreatSituation(_player->GetSelectedCreature(), _player, limit,
+                                                   msg.find("_TM") != std::string::npos);
+        return true;
+    }
+
     // Turtle's group finder (TW_LFG); its party role answers go on to the party.
     if (sLFTMgr.HandleAddonMessage(_player, type, msg))
         return true;

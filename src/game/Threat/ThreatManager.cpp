@@ -29,6 +29,8 @@
 #include "ObjectAccessor.h"
 #include "UnitEvents.h"
 #include "TargetedMovementGenerator.h"
+#include "Chat.h"
+#include "Group.h"
 
 //==============================================================
 //================= ThreatCalcHelper ===========================
@@ -596,4 +598,146 @@ void ThreatManager::setCurrentVictimIfCan(Unit* pVictim)
     {
         setCurrentVictim(pHRef);
     }
+}
+
+// TortoiseWoW: the answer to the TWThreat addon's request (TWT_UDTSv4 in
+// party or raid chat), sent to the requester alone as an addon message in
+// that chat: "TWT \tTWTv4=<row>;<row>;..." with a row
+// "<name>:<tanking 0|1>:<threat>:<percent>:<in melee range 0|1>" per entry
+// of the selected creature's threat list. The first `limit` entries are
+// sent; a requester further down gets the first limit - 1 and its own. The
+// percent is of the threat that pulls aggro (110% in melee range, 130%
+// beyond), 100 for the tank. Tank mode appends "#TMTv1=" with, for each
+// elite within 5 yards that attacks the requester (when there are at least
+// two such creatures near), "<creature>:<guid>:<next in line>:<percent>".
+// Only for elites, as on TortoiseWoW.
+void ThreatManager::SendDetailedThreatSituation(Creature* creature, Player* requester, int limit, bool tankMode)
+{
+    if (!creature || !creature->IsInCombat() || !creature->IsElite() || !creature->IsAlive() || !creature->CanHaveThreatList())
+        return;
+
+    if (!requester || !requester->IsAlive() || !requester->GetGroup())
+        return;
+
+    ThreatManager& threatManager = creature->GetThreatManager();
+    Unit* tank = threatManager.getHostileTarget();
+    if (!tank || threatManager.isThreatListEmpty())
+        return;
+
+    int const tankThreat = int(std::round(threatManager.getThreat(tank)));
+    if (tankThreat <= 0)
+        return;
+
+    auto percentOf = [](float threat, int aggroThreat, bool melee)
+    {
+        float percent = threat * 100 / (aggroThreat * (melee ? 1.1f : 1.3f));
+        percent = float(int(percent * 10 + .5f)) / 10;
+        return std::min(percent, 100.0f);
+    };
+
+    ThreatList const& threatList = threatManager.getThreatList();
+
+    // The requester's place; past the end of the list it counts as the last.
+    int myPos = -1;
+    for (HostileReference* ref : threatList)
+    {
+        ++myPos;
+        if (ref->getTarget() == requester)
+            break;
+    }
+
+    std::string message = "TWTv4=";
+    int position = -1;
+    for (HostileReference* ref : threatList)
+    {
+        ++position;
+        if (myPos < limit && position >= limit)
+            continue;
+        if (myPos >= limit && position > limit - 2 && position != myPos)
+            continue;
+
+        int const threat = int(std::round(ref->getThreat()));
+        if (threat <= 0)
+            continue;
+
+        Unit* target = ref->getTarget();
+        bool const tanking = target == tank;
+        bool const melee = creature->CanReachWithMeleeAutoAttack(target);
+        float const percent = tanking ? 100.0f : percentOf(float(threat), tankThreat, melee);
+
+        message += target->GetName();
+        message += ':' + std::to_string(int(tanking));
+        message += ':' + std::to_string(threat);
+        message += ':' + std::to_string(percent);
+        message += ':' + std::to_string(int(melee));
+        message += ';';
+    }
+
+    if (message.length() > 3096)
+        return;
+    message.pop_back(); // the last row separator, or the '=' of an empty list as on TortoiseWoW
+
+    if (tankMode)
+    {
+        // The creatures that have the requester on their threat list and stand
+        // within 5 yards of it.
+        std::vector<Creature*> near;
+        for (HostileReference* ref = requester->GetHostileRefManager().getFirst(); ref; ref = ref->next())
+        {
+            Unit* owner = ref->getSourceUnit();
+            if (owner && owner->IsCreature() && owner->IsAlive() && owner->IsWithinDistInMap(requester, 5.0f))
+                near.push_back(static_cast<Creature*>(owner));
+        }
+
+        std::vector<std::string> rows;
+        if (near.size() >= 2)
+        {
+            for (Creature* nearCreature : near)
+            {
+                if (rows.size() >= 5)
+                    break;
+
+                if (!nearCreature->CanHaveThreatList() || !nearCreature->IsElite() || !nearCreature->IsInCombat())
+                    continue;
+
+                ThreatManager& nearThreat = nearCreature->GetThreatManager();
+                if (nearThreat.getHostileTarget() != requester || nearThreat.isThreatListEmpty())
+                    continue;
+
+                ThreatList const& nearList = nearThreat.getThreatList();
+                if (nearList.size() < 2)
+                    continue;
+
+                // The one next in line: the first that is not the requester.
+                HostileReference* next = nearList.front();
+                if (next->getTarget() == requester)
+                    next = *std::next(nearList.begin());
+
+                int const myThreat = int(std::round(nearThreat.getThreat(requester)));
+                if (myThreat <= 0)
+                    continue;
+
+                bool const melee = nearCreature->CanReachWithMeleeAutoAttack(next->getTarget());
+                rows.push_back(std::string(nearCreature->GetName()) + ':' + std::to_string(nearCreature->GetGUIDLow()) + ':' +
+                               next->getTarget()->GetName() + ':' + std::to_string(percentOf(next->getThreat(), myThreat, melee)));
+            }
+        }
+
+        if (rows.size() > 1)
+        {
+            message += "#TMTv1=";
+            for (std::string const& row : rows)
+                message += row + ';';
+            message.pop_back();
+        }
+    }
+
+    if (message.length() > 3096)
+        return;
+
+    WorldPacket data;
+    ChatHandler::BuildChatPacket(data, requester->GetGroup()->isRaidGroup() ? CHAT_MSG_RAID : CHAT_MSG_PARTY,
+                                 ("TWT \t" + message).c_str(), LANG_ADDON, requester->GetChatTag(),
+                                 requester->GetObjectGuid(), requester->GetName());
+    requester->GetSession()->SendPacket(&data);
 }
