@@ -409,6 +409,7 @@ class ChatHandler
         bool HandleAccountLockCommand(char* args);
         bool HandleAccountOnlineListCommand(char* args);
         bool HandleAccountPasswordCommand(char* args);
+        bool HandleAccountEmailCommand(char* args);
         bool HandleAccountSetAddonCommand(char* args);
         bool HandleAccountSetGmLevelCommand(char* args);
         bool HandleAccountSetPasswordCommand(char* args);

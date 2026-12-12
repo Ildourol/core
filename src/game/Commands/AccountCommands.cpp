@@ -371,6 +371,54 @@ bool ChatHandler::HandleAccountLockCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: ".account email <old> <new> <new>" changes the account's
+// email address. The old one has to match (case aside), the new one twice.
+// Whether the address counts as verified does not change.
+bool ChatHandler::HandleAccountEmailCommand(char* args)
+{
+    char* oldArg = ExtractLiteralArg(&args);
+    char* newArg = ExtractLiteralArg(&args);
+    char* repeatArg = ExtractLiteralArg(&args);
+    if (!oldArg || !newArg || !repeatArg)
+        return false;
+
+    std::string const oldEmail = oldArg;
+    std::string newEmail = newArg;
+
+    auto sameAddress = [](std::string a, std::string b)
+    {
+        std::transform(a.begin(), a.end(), a.begin(), ::tolower);
+        std::transform(b.begin(), b.end(), b.begin(), ::tolower);
+        return a == b;
+    };
+
+    char const* error = nullptr;
+    if (newEmail != repeatArg)
+        error = "Email confirmation doesn't match.";
+    else if (sameAddress(oldEmail, newEmail))
+        error = "New email must be different than old.";
+    else if (newEmail.find('@') == std::string::npos || newEmail.size() > 254)
+        error = "New email is not valid.";
+    else
+    {
+        std::unique_ptr<QueryResult> result(LoginDatabase.PQuery("SELECT `email` FROM `account` WHERE `id` = %u", GetAccountId()));
+        if (!result || !sameAddress(result->Fetch()[0].GetCppString(), oldEmail))
+            error = "Old email doesn't match.";
+    }
+
+    if (error)
+    {
+        SendSysMessage(error);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    LoginDatabase.escape_string(newEmail);
+    LoginDatabase.PExecute("UPDATE `account` SET `email` = '%s' WHERE `id` = %u", newEmail.c_str(), GetAccountId());
+    SendSysMessage("Email changed.");
+    return true;
+}
+
 bool ChatHandler::HandleAccountPasswordCommand(char* args)
 {
     // allow use from RA, but not from console (not have associated account id)
