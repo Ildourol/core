@@ -17,6 +17,7 @@
  */
 
 #define _CRT_SECURE_NO_DEPRECATE
+#include <memory>
 #include <cstdio>
 #include <iostream>
 #include <vector>
@@ -257,6 +258,53 @@ std::string AddCollisionSuffix(std::string name, std::string const& fullPath)
     return name;
 }
 
+// The client fills an indoor group (MOGP flag 0x2000) that has a liquid type
+// but no liquid surface of its own (MLIQ) with liquid. The 1.18.1 client uses
+// such groups as submerged passages between groups that hold water (the trench
+// at Fray Island, the Karazhan Crypt's shaft, the Isle of Dread cave). The
+// server and the navmesh read liquid only from MLIQ, so each such group gets
+// the surface of its neighbouring water: the lowest MLIQ surface of a group
+// whose box touches its box and that lies above its bottom.
+static void FloodSubmergedGroups(std::vector<std::unique_ptr<WMOGroup>> const& groups, std::string const& fname)
+{
+    float const tolerance = 0.5f;
+    std::vector<std::pair<WMOGroup*, float>> flooded;
+    for (std::unique_ptr<WMOGroup> const& group : groups)
+    {
+        if (!(group->mogpFlags & 0x2000) || group->liquidType == 15 || group->hlq)
+            continue;
+
+        bool found = false;
+        float level = 0.0f;
+        for (std::unique_ptr<WMOGroup> const& other : groups)
+        {
+            float top;
+            if (other == group || !other->LiquidTop(top) || top <= group->bbcorn1[2])
+                continue;
+
+            bool touch = true;
+            for (int i = 0; i < 3; ++i)
+                if (group->bbcorn1[i] > other->bbcorn2[i] + tolerance || other->bbcorn1[i] > group->bbcorn2[i] + tolerance)
+                    touch = false;
+            if (touch && (!found || top < level))
+            {
+                level = top;
+                found = true;
+            }
+        }
+        if (found)
+            flooded.emplace_back(group.get(), level);
+    }
+
+    // Flooded only now, so that no group takes its water from another
+    // flooded group.
+    for (auto const& f : flooded)
+    {
+        printf("Flooding a submerged group of %s at %.2f\n", fname.c_str(), f.second);
+        f.first->Flood(f.second);
+    }
+}
+
 bool ExtractSingleWmo(std::string& fname)
 {
     // Copy files from archive
@@ -310,45 +358,51 @@ bool ExtractSingleWmo(std::string& fname)
     int Wmo_nVertices = 0;
     uint32 RealNbOfGroups = froot.nGroups;
     //printf("root has %d groups\n", froot->nGroups);
-    if (froot.nGroups != 0)
+    // All groups are read first: a group can take its liquid from the others.
+    std::vector<std::unique_ptr<WMOGroup>> groups;
+    for (uint32 i = 0; i < froot.nGroups; ++i)
     {
-        for (uint32 i = 0; i < froot.nGroups; ++i)
+        char temp[1024];
+        snprintf(temp, sizeof(temp), "%s", fname.c_str());
+        temp[fname.length() - 4] = 0;
+        char groupFileName[1024];
+        snprintf(groupFileName, sizeof(groupFileName), "%s_%03d.wmo", temp, i);
+        //printf("Trying to open groupfile %s\n",groupFileName);
+
+        string s = groupFileName;
+        std::unique_ptr<WMOGroup> fgroup(new WMOGroup(s));
+        if (!fgroup->open())
         {
-            char temp[1024];
-            snprintf(temp, sizeof(temp), "%s", fname.c_str());
-            temp[fname.length() - 4] = 0;
-            char groupFileName[1024];
-            snprintf(groupFileName, sizeof(groupFileName), "%s_%03d.wmo", temp, i);
-            //printf("Trying to open groupfile %s\n",groupFileName);
+            printf("Could not open all Group file for: %s\n", plain_name);
+            file_ok = false;
+            break;
+        }
+        groups.push_back(std::move(fgroup));
+    }
 
-            string s = groupFileName;
-            WMOGroup fgroup(s);
-            if (!fgroup.open())
-            {
-                printf("Could not open all Group file for: %s\n", plain_name);
-                file_ok = false;
-                break;
-            }
+    if (file_ok)
+        FloodSubmergedGroups(groups, fname);
 
-            if (fgroup.ShouldSkip(froot))
-            {
-                printf("Skipped WMOGroup %s %s %d", fname.c_str(), s.c_str(), fgroup.mogpFlags);
-                RealNbOfGroups--;
+    for (std::unique_ptr<WMOGroup> const& fgroup : groups)
+    {
+        if (fgroup->ShouldSkip(froot))
+        {
+            printf("Skipped WMOGroup %s %d", fname.c_str(), fgroup->mogpFlags);
+            RealNbOfGroups--;
+            continue;
+        }
+
+        Wmo_nVertices += fgroup->ConvertToVMAPGroupWmo(output, &froot, preciseVectorData);
+        for (uint16 groupReference : fgroup->DoodadReferences)
+        {
+            if (groupReference >= doodads.Spawns.size())
                 continue;
-            }
 
-            Wmo_nVertices += fgroup.ConvertToVMAPGroupWmo(output, &froot, preciseVectorData);
-            for (uint16 groupReference : fgroup.DoodadReferences)
-            {
-                if (groupReference >= doodads.Spawns.size())
-                    continue;
+            uint32 doodadNameIndex = doodads.Spawns[groupReference].NameIndex;
+            if (froot.ValidDoodadNames.find(doodadNameIndex) == froot.ValidDoodadNames.end())
+                continue;
 
-                uint32 doodadNameIndex = doodads.Spawns[groupReference].NameIndex;
-                if (froot.ValidDoodadNames.find(doodadNameIndex) == froot.ValidDoodadNames.end())
-                    continue;
-
-                doodads.References.insert(groupReference);
-            }
+            doodads.References.insert(groupReference);
         }
     }
 

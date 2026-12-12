@@ -153,6 +153,8 @@ class WMOGroup
         int ConvertToVMAPGroupWmo(FILE* output, WMORoot* rootWMO, bool pPreciseVectorData);
 
         bool ShouldSkip(WMORoot const& root) const;
+        bool LiquidTop(float& top) const;
+        void Flood(float level);
 
     private:
         std::string filename;
