@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <cstring>
 #include <cctype>
+#include <cerrno>
 #include <deque>
 #include <set>
 #include <cstdlib>
@@ -117,13 +118,36 @@ const char* CONF_mpq_list[] =
     "patch-9.MPQ",
 };
 
+// Set by failures that leave the extracted data incomplete.
+bool anyError = false;
+
 void CreateDir(const std::string& Path)
 {
 #ifdef _WIN32
-    _mkdir(Path.c_str());
+    int result = _mkdir(Path.c_str());
 #else
-    mkdir(Path.c_str(), 0777);
+    int result = mkdir(Path.c_str(), 0777);
 #endif
+    if (result != 0 && errno != EEXIST)
+    {
+        printf("Can't create the directory '%s'\n", Path.c_str());
+        anyError = true;
+    }
+}
+
+// Closes an output file; returns false and deletes the file if writing to it
+// failed.
+bool CloseOutputFile(FILE* output, char const* filename)
+{
+    bool written = !ferror(output);
+    if (fclose(output) != 0)
+        written = false;
+    if (!written)
+    {
+        printf("Can't write the output file '%s'\n", filename);
+        remove(filename);
+    }
+    return written;
 }
 
 bool FileExists(const char* FileName)
@@ -836,6 +860,7 @@ bool ConvertADT(char* filename, char* filename2, uint32 mapId, int cell_y, int c
     if (!output)
     {
         printf("Can't create the output file '%s'\n", filename2);
+        anyError = true;
         return false;
     }
     fwrite(&map, sizeof(map), 1, output);
@@ -884,7 +909,11 @@ bool ConvertADT(char* filename, char* filename2, uint32 mapId, int cell_y, int c
     // store hole data
     fwrite(holes, map.holesSize, 1, output);
 
-    fclose(output);
+    if (!CloseOutputFile(output, filename2))
+    {
+        anyError = true;
+        return false;
+    }
 
     return true;
 }
@@ -942,13 +971,18 @@ bool ExtractFile(char const* mpq_name, std::string const& filename)
     if (!output)
     {
         printf("Can't create the output file '%s'\n", filename.c_str());
+        anyError = true;
         return false;
     }
     MPQFile m(mpq_name);
     if (!m.isEof())
         fwrite(m.getPointer(), 1, m.getSize(), output);
 
-    fclose(output);
+    if (!CloseOutputFile(output, filename.c_str()))
+    {
+        anyError = true;
+        return false;
+    }
     return true;
 }
 
@@ -976,7 +1010,8 @@ void ExtractDBCFiles()
     for (ArchiveSet::iterator i = gOpenArchives.begin(); i != gOpenArchives.end(); ++i)
     {
         vector<string> files;
-        (*i)->GetFileListTo(files);
+        if (!(*i)->GetFileListTo(files))
+            anyError = true;
         for (vector<string>::iterator iter = files.begin(); iter != files.end(); ++iter)
             if (IsDBCFile(*iter))
                 dbcfiles.insert(*iter);
@@ -1050,8 +1085,24 @@ void LoadCommonMPQFiles()
     for (int i = 0; i < count; ++i)
     {
         snprintf(filename, sizeof(filename), "%s/Data/%s", input_path, CONF_mpq_list[i]);
-        if (ResolveMPQFilename(filename))
-            new MPQArchive(filename);
+        if (!ResolveMPQFilename(filename))
+        {
+            // Patch archives are optional.
+            if (strncmp(CONF_mpq_list[i], "patch", strlen("patch")) != 0)
+            {
+                printf("Can't open the archive '%s'\n", filename);
+                anyError = true;
+            }
+            continue;
+        }
+
+        // An archive that opens puts itself at the front of gOpenArchives.
+        MPQArchive* archive = new MPQArchive(filename);
+        if (gOpenArchives.empty() || gOpenArchives.front() != archive)
+        {
+            delete archive;
+            anyError = true;
+        }
     }
 }
 
@@ -1118,11 +1169,14 @@ int main(int argc, char* arg[])
     // Close MPQs
     CloseMPQFiles();
 
+    if (anyError)
+        printf("Extraction finished with errors, the extracted data is incomplete.\n");
+
     if (!CONF_silent)
     {
         std::cout << "Extraction complete. Press enter to close..." << std::endl;
         std::cin.get();
     }
 
-    return 0;
+    return anyError ? 1 : 0;
 }
