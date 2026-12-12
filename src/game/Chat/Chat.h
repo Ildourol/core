@@ -1001,6 +1001,7 @@ class ChatHandler
         bool HandleHCMessagesCommand(char* args);
         bool HandleHCChatCommand(char* args);
         bool HandleQuestStatusesCommand(char* args);
+        bool HandleRadioCommand(char* args);
         bool HandleToggleInfernoCommand(char* args);
         bool HandleDeleteTransmogCollectionCommand(char* args);
         bool HandleShopLogCommand(char* args);

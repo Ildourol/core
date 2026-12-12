@@ -243,6 +243,28 @@ bool ChatHandler::HandleQuestStatusesCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: the client's Everlook Broadcasting Co. radio (a minimap
+// button) tunes in with ".radio <station>"; the station is music of the
+// client that only this player hears.
+bool ChatHandler::HandleRadioCommand(char* args)
+{
+    uint32 station;
+    if (!ExtractUInt32(&args, station))
+        return false;
+
+    Player* pPlayer = m_session->GetPlayer();
+    switch (station)
+    {
+        case 1:
+            pPlayer->PlayDirectMusic(60401, pPlayer);
+            return true;
+        case 2:
+            pPlayer->PlayDirectMusic(60423, pPlayer);
+            return true;
+    }
+    return false;
+}
+
 // TortoiseWoW: Inferno mode on or off for the selected player.
 bool ChatHandler::HandleToggleInfernoCommand(char* /*args*/)
 {
