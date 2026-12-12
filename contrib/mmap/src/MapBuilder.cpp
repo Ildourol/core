@@ -466,7 +466,9 @@ namespace MMAP
         if (!navMesh->init(&navMeshParams))
         {
             printf("[Map %03i] Failed creating navmesh!                   \n", mapID);
+            // The caller takes a null navmesh as failed; a freed one would be used.
             dtFreeNavMesh(navMesh);
+            navMesh = nullptr;
             return;
         }
 
@@ -477,6 +479,7 @@ namespace MMAP
         if (!file)
         {
             dtFreeNavMesh(navMesh);
+            navMesh = nullptr;
             char message[1024];
             snprintf(message, sizeof(message), "[Map %03i] Failed to open %s for writing!             \n", mapID, fileName);
             perror(message);
