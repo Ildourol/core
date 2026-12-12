@@ -178,6 +178,14 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
     if (!IsLanguageAllowedForChatType(packet.lang, packet.type) &&
         !(packet.lang == LANG_UNIVERSAL && IsHeadless()))
     {
+        // A chat command has no language. ClassicAPI asks for the quest list
+        // (".queststatuses") in the universal one when the character enters
+        // the world, before the client knows its race. TortoiseWoW takes any
+        // language; here only a command passes, chat stays refused.
+        if (packet.lang == LANG_UNIVERSAL && _player && !packet.message.empty() &&
+            ChatHandler(this).ParseCommands(packet.message.c_str()) == ParseCommandResult::CommandDetectedAndHandled)
+            return;
+
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CHAT: Wrong language %u received for chat type %u.", packet.lang, packet.type);
         return;
     }

@@ -1280,6 +1280,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "cartographer",   SEC_PLAYER,         false, &ChatHandler::HandleCartographerCommand,        "", nullptr },
         { "hcmessages",     SEC_PLAYER,         false, &ChatHandler::HandleHCMessagesCommand,          "", nullptr },
         { "hcchat",         SEC_PLAYER,         false, &ChatHandler::HandleHCChatCommand,              "", nullptr },
+        { "queststatuses",  SEC_PLAYER,         false, &ChatHandler::HandleQuestStatusesCommand,       "", nullptr },
         { "toggleinferno",  SEC_DEVELOPER,      false, &ChatHandler::HandleToggleInfernoCommand,       "", nullptr },
         { "tmogdelete",     SEC_DEVELOPER,      false, &ChatHandler::HandleDeleteTransmogCollectionCommand, "", nullptr },
         { "shop",           SEC_DEVELOPER,      false, nullptr,                                        "", shopCommandTable },

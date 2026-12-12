@@ -209,6 +209,40 @@ bool ChatHandler::HandleHCChatCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: the quests the character has turned in, for the client's
+// addons (the 1.12 protocol has no such list). The answer is addon messages
+// "TWQUEST\t<id> <id> ...": one each time the text reaches 2000 characters,
+// then the rest. The addons take a message shorter than that as the end of
+// the list, so the last one is sent even when it is empty. A repeatable
+// quest is not in the list: rewarding it sets its status back to none.
+bool ChatHandler::HandleQuestStatusesCommand(char* /*args*/)
+{
+    Player* pPlayer = m_session->GetPlayer();
+
+    size_t const maxMessageSize = 2000;
+
+    std::string msg;
+    msg.reserve(maxMessageSize + 16);
+    for (auto const& itr : pPlayer->GetQuestStatusMap())
+    {
+        QuestStatusData const& status = itr.second;
+        if (!status.m_rewarded || status.m_status == QUEST_STATUS_NONE || status.uState == QUEST_DELETED)
+            continue;
+
+        msg += std::to_string(itr.first);
+        msg += ' ';
+
+        if (msg.length() >= maxMessageSize)
+        {
+            pPlayer->SendAddonMessage("TWQUEST", msg);
+            msg.clear();
+        }
+    }
+    pPlayer->SendAddonMessage("TWQUEST", msg);
+
+    return true;
+}
+
 // TortoiseWoW: Inferno mode on or off for the selected player.
 bool ChatHandler::HandleToggleInfernoCommand(char* /*args*/)
 {
