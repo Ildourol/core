@@ -1047,6 +1047,57 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
         return true;
     }
 
+    // The 1.18.1 client's clock asks for the server's time at login and
+    // shows the difference to the local clock: "TW_TIME\t<hour>:<minute>".
+    if (type == CHAT_MSG_GUILD && HasAddonPrefix(msg, "TW_TIME"))
+    {
+        time_t const now = time(nullptr);
+        tm local;
+        localtime_r(&now, &local);
+        char text[8];
+        snprintf(text, sizeof(text), "%02d:%02d", local.tm_hour, local.tm_min);
+        _player->SendAddonMessage("TW_TIME", text);
+        return true;
+    }
+
+    // The 1.18.1 client's target frame and tooltip ask for the leveling
+    // challenges of a player nearby: "TW_UI\tREQUEST_PLAYER_CHALLENGES;<guid>"
+    // with the guid as the client writes it. The answer is
+    // "RESPONSE_PLAYER_CHALLENGES\t<guid>:<mask>", one bit per challenge in
+    // the client's order (Turtle_AvailableChallenges).
+    if (type == CHAT_MSG_GUILD && HasAddonPrefix(msg, "TW_UI"))
+    {
+        static char const request[] = "TW_UI\tREQUEST_PLAYER_CHALLENGES;";
+        if (msg.compare(0, sizeof(request) - 1, request) != 0)
+            return true;
+
+        std::string const guidText = msg.substr(sizeof(request) - 1);
+        char* end = nullptr;
+        uint64 const rawGuid = strtoull(guidText.c_str(), &end, 16);
+        if (guidText.empty() || *end != '\0')
+            return true;
+
+        Player* target = _player->GetMap()->GetPlayer(ObjectGuid(rawGuid));
+        if (!target || !target->IsVisibleGloballyFor(_player))
+            return true;
+
+        static Challenges const clientOrder[] =
+        {
+            CHALLENGE_SLOW_AND_STEADY, CHALLENGE_EXHAUSTION_MODE, CHALLENGE_WAR_MODE, CHALLENGE_HARDCORE,
+            CHALLENGE_VAGRANT_MODE, CHALLENGE_BOARING_MODE, CHALLENGE_LUNATIC, CHALLENGE_CRAFTMASTER,
+            CHALLENGE_BREWMASTER, CHALLENGE_HEROIC,
+        };
+        uint32 mask = 0;
+        for (uint32 i = 0; i < sizeof(clientOrder) / sizeof(clientOrder[0]); ++i)
+        {
+            bool const active = clientOrder[i] == CHALLENGE_HARDCORE ? target->IsHardcore() : target->HasChallenge(clientOrder[i]);
+            if (active)
+                mask |= 1 << i;
+        }
+        _player->SendAddonMessage("RESPONSE_PLAYER_CHALLENGES", guidText + ':' + std::to_string(mask));
+        return true;
+    }
+
     // An addon message for one player: "TW_CHAT_MSG_WHISPER<Name>\t<text>" in
     // guild chat reaches Name alone, as "TW_CHAT_MSG_WHISPER\t\t<text>" from
     // this player. The client asks another one for its talents, its transmogs
