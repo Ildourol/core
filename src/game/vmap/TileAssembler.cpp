@@ -87,6 +87,9 @@ namespace VMAP
             std::set<std::pair<uint32, uint32> > listedPairs(listedTiles.begin(), listedTiles.end());
             uint32 addedPairs = 0;
             printf("Calculating model bounds for map %u...\n", map_iter->first);
+            std::map<uint32, AABox> wmoBounds;
+            calculateWmoCollisionBounds(map_iter->second->UniqueEntries, wmoBounds);
+            uint32 grownBounds = 0;
             for (entry = map_iter->second->UniqueEntries.begin(); entry != map_iter->second->UniqueEntries.end(); ++entry)
             {
                 // M2 models don't have a bound set in WDT/ADT placement data, i still think they're not used for LoS at all on retail
@@ -106,6 +109,23 @@ namespace VMAP
                     // The original TODO comment suggested this is an "extractor hack" that should be resolved properly.
                     Vector3 offset(533.33333f * 32, 533.33333f * 32, 0.f);
                     entry->second.iBound = entry->second.iBound + offset;
+                }
+
+                // A WMO keeps the bound of its placement and grows it to hold
+                // all of its collision (in the same coordinates as iPos, so
+                // after the world spawn offset above).
+                if (!(entry->second.flags & MOD_M2))
+                {
+                    auto const collision = wmoBounds.find(entry->first);
+                    if (collision != wmoBounds.end())
+                    {
+                        AABox const placed = entry->second.iBound;
+                        entry->second.iBound.merge(collision->second);
+                        Vector3 const grownLow = placed.low() - entry->second.iBound.low();
+                        Vector3 const grownHigh = entry->second.iBound.high() - placed.high();
+                        if (grownLow.max() > 0.5f || grownHigh.max() > 0.5f)
+                            ++grownBounds;
+                    }
                 }
                 mapSpawns.push_back(&(entry->second));
                 spawnedModelFiles.insert(entry->second.name);
@@ -133,6 +153,7 @@ namespace VMAP
                     }
                 }
             }
+            printf("Map %u: %u WMO placements got a bound that holds their collision\n", map_iter->first, grownBounds);
             printf("Map %u: %u times a model was added to a tile it reaches into\n", map_iter->first, addedPairs);
 
             printf("Creating map tree...\n");
@@ -323,6 +344,55 @@ namespace VMAP
         spawn.iBound = modelBound + spawn.iPos;
         spawn.flags |= MOD_HAS_BOUND;
         return true;
+    }
+
+    // The client data gives each WMO placement a bound, and some placements
+    // have collision outside it. The server tests rays only against that
+    // bound, and a map tile lists the models whose bound reaches it, so the
+    // bound of each placement is grown to hold all of its collision. Each WMO
+    // file is read once for all of its placements; one that cannot be read
+    // keeps the client's bound.
+    void TileAssembler::calculateWmoCollisionBounds(UniqueEntryMap const& entries, std::map<uint32, AABox>& bounds)
+    {
+        std::map<std::string, std::vector<uint32> > spawnsByModel;
+        for (auto const& entry : entries)
+            if (!(entry.second.flags & MOD_M2))
+                spawnsByModel[entry.second.name].push_back(entry.first);
+
+        for (auto const& model : spawnsByModel)
+        {
+            WorldModel_Raw raw_model;
+            if (!raw_model.Read((iSrcDir + "/" + model.first).c_str()))
+                continue;
+
+            for (uint32 id : model.second)
+            {
+                ModelSpawn const& spawn = entries.find(id)->second;
+                ModelPosition modelPosition;
+                modelPosition.iDir = spawn.iRot;
+                modelPosition.iScale = spawn.iScale;
+                modelPosition.init();
+
+                AABox modelBound;
+                bool boundEmpty = true;
+                for (auto const& group : raw_model.groupsArray)
+                {
+                    for (Vector3 const& vertex : group.vertexArray)
+                    {
+                        Vector3 const v = modelPosition.transform(vertex);
+                        if (boundEmpty)
+                        {
+                            modelBound = AABox(v, v);
+                            boundEmpty = false;
+                        }
+                        else
+                            modelBound.merge(v);
+                    }
+                }
+                if (!boundEmpty)
+                    bounds[id] = modelBound + spawn.iPos;
+            }
+        }
     }
 
     struct WMOLiquidHeader

@@ -103,6 +103,7 @@ namespace VMAP
             bool convertWorld2();
             bool readMapSpawns();
             bool calculateTransformedBound(ModelSpawn& spawn);
+            void calculateWmoCollisionBounds(UniqueEntryMap const& entries, std::map<uint32, G3D::AABox>& bounds);
 
             void exportGameobjectModels();
             bool convertRawFile(std::string const& pModelFilename);
