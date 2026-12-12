@@ -1021,6 +1021,35 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
         return true;
     }
 
+    // An addon message for one player: "TW_CHAT_MSG_WHISPER<Name>\t<text>" in
+    // guild chat reaches Name alone, as "TW_CHAT_MSG_WHISPER\t\t<text>" from
+    // this player. The client asks another one for its talents, its transmogs
+    // or the tooltip of a linked spell this way, and that client answers the
+    // same way. A player the sender cannot see (an invisible game master) is
+    // not found.
+    static char const whisperPrefix[] = "TW_CHAT_MSG_WHISPER<";
+    size_t const whisperPrefixLength = sizeof(whisperPrefix) - 1;
+    if (type == CHAT_MSG_GUILD && msg.compare(0, whisperPrefixLength, whisperPrefix) == 0)
+    {
+        size_t const nameEnd = msg.find('>', whisperPrefixLength);
+        if (nameEnd == std::string::npos || nameEnd == whisperPrefixLength || nameEnd + 1 == msg.size())
+        {
+            _player->SendAddonMessage("TW_CHAT_MSG_WHISPER", "SyntaxError:WrongDestination");
+            return true;
+        }
+
+        std::string to = msg.substr(whisperPrefixLength, nameEnd - whisperPrefixLength);
+        if (!normalizePlayerName(to))
+            return true;
+
+        Player* target = ObjectAccessor::FindPlayerByName(to.c_str());
+        if (target && target->IsVisibleGloballyFor(_player))
+            target->SendAddonMessage("TW_CHAT_MSG_WHISPER", msg.substr(nameEnd + 1), _player);
+        else
+            _player->SendAddonMessage("TW_CHAT_MSG_WHISPER", "Error:CantFindPlayer:" + to);
+        return true;
+    }
+
     return false;
 }
 
