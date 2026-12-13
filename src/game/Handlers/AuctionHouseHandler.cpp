@@ -510,7 +510,11 @@ void WorldSession::HandleAuctionPlaceBid(WorldPackets::AuctionHouse::AuctionPlac
         return;
     }
 
-    if (packet.price > pl->GetMoney())
+    // The high bidder has paid the standing bid already and owes only the
+    // difference, and a buyout costs the buyout price whatever was offered.
+    uint32 const price = (packet.price < auction->buyout || auction->buyout == 0) ? packet.price : auction->buyout;
+    uint32 const debit = (pl->GetGUIDLow() == auction->bidder && price > auction->bid) ? price - auction->bid : price;
+    if (debit > pl->GetMoney())
     {
         // you don't have enough money!, client tests!
         // SendAuctionCommandResult(auction->auctionId, AUCTION_ERR_INVENTORY, EQUIP_ERR_NOT_ENOUGH_MONEY);
