@@ -18043,7 +18043,7 @@ void Player::SaveInventoryAndGoldToDB()
     bool haveTransaction = CharacterDatabase.InTransaction();
     if (!haveTransaction)
         CharacterDatabase.BeginTransaction(GetGUIDLow());
-    else if (CharacterDatabase.GetTransactionSerialId() != GetGUIDLow())
+    else if (!CharacterDatabase.HasSameSerialQueue(CharacterDatabase.GetTransactionSerialId(), GetGUIDLow()))
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[PLAYER SAVE] Player %s items are being saved in a transaction that is not serialized with its own GUID... potential dupe avenue", GetGuidStr().c_str());
 
     _SaveInventory();

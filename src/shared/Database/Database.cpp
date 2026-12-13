@@ -511,6 +511,22 @@ uint32 Database::GetTransactionSerialId()
     return 0;
 }
 
+bool Database::HasSameSerialQueue(uint32 firstSerialId, uint32 secondSerialId) const
+{
+    if (!firstSerialId || !secondSerialId)
+        return false;
+
+    if (firstSerialId == secondSerialId)
+        return true;
+
+    // executed at commit, in the committing thread
+    if (!m_bAllowAsyncTransactions)
+        return true;
+
+    // see AddToSerialDelayQueue
+    return m_numAsyncWorkers && (firstSerialId % m_numAsyncWorkers == secondSerialId % m_numAsyncWorkers);
+}
+
 bool Database::CommitTransaction()
 {
     // We must have a pending transaction

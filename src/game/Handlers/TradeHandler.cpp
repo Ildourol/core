@@ -543,9 +543,17 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPackets::Trade::AcceptTrade cons
         delete trader->m_trade;
         trader->m_trade = nullptr;
 
-        // desynchronized with the other saves here, let players save gold per their own serialized transaction
+        // Both sides are saved in one transaction where one worker orders the
+        // saves of both characters (always, with a single worker thread): a
+        // failure then cannot save one side of the trade without the other.
+        // Otherwise each side keeps its own serialized transaction.
+        bool const jointSave = CharacterDatabase.HasSameSerialQueue(_player->GetGUIDLow(), trader->GetGUIDLow());
+        if (jointSave)
+            CharacterDatabase.BeginTransaction(_player->GetGUIDLow());
         _player->SaveInventoryAndGoldToDB();
         trader->SaveInventoryAndGoldToDB();
+        if (jointSave)
+            CharacterDatabase.CommitTransaction();
 
         trader->GetSession()->SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);
         SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);

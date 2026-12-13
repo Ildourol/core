@@ -238,6 +238,9 @@ class Database
         bool BeginTransaction(uint32 serialId = 0);
         bool InTransaction();
         uint32 GetTransactionSerialId();
+        // True if transactions serialized with these two ids run in the order
+        // they were committed in, so that one transaction may hold both.
+        bool HasSameSerialQueue(uint32 firstSerialId, uint32 secondSerialId) const;
         bool CommitTransaction();
         bool RollbackTransaction();
         //for sync transaction execution
