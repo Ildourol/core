@@ -3896,11 +3896,11 @@ void Player::SendLogXPGain(uint32 givenXP, Unit const* victim, int32 restXP) con
     GetSession()->SendPacket(std::move(packet));
 }
 
-void Player::GiveXP(uint32 xp, Unit const* victim)
+uint32 Player::GiveXP(uint32 xp, Unit const* victim)
 {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
     if (HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_NO_PLAY_TIME))
-        return;
+        return 0;
 
     if (HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_PARTIAL_PLAY_TIME))
         xp /= 2;
@@ -3915,18 +3915,18 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     });
 
     if (xp < 1 || !HasXPGainEnabled())
-        return;
+        return 0;
 
     if (!IsAlive())
-        return;
+        return 0;
 
     // TortoiseWoW: hardcore characters gain no experience in battlegrounds.
     if (IsHardcoreInBattleGround())
-        return;
+        return 0;
 
     // TortoiseWoW: the Brewmaster challenge gains experience only while smashed.
     if (HasChallenge(CHALLENGE_BREWMASTER) && GetDrunkenstateByValue(GetDrunkValue()) != DRUNKEN_SMASHED)
-        return;
+        return 0;
 
     uint32 level = GetLevel();
     uint32 maxLevel = sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL);
@@ -3939,11 +3939,11 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
         {
             AwardTitle(TITLE_HERO_OF_AZEROTH);
             RemoveSpell(SPELL_HEROIC, false, false);
-            return;
+            return 0;
         }
 
         if (victim && victim->GetLevel() < level + 3)
-            return;
+            return 0;
 
         maxLevel = std::min<uint32>(maxLevel, HEROIC_CHALLENGE_MAX_LEVEL);
     }
@@ -3953,15 +3953,15 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     {
         Creature const* pCreature = victim->ToCreature();
         if (!pCreature || pCreature->GetCreatureInfo()->pet_family != CREATURE_FAMILY_BOAR)
-            return;
+            return 0;
     }
 
     // XP to money conversion processed in Player::RewardQuest
     if (level >= maxLevel)
-        return;
+        return 0;
 
     if (level >= TRIAL_MAX_LEVEL && GetSession()->HasTrialRestrictions())
-        return;
+        return 0;
 
     // XP resting bonus for kill
     int32 restedBonusXP = victim ? GetXPRestBonus(xp) : 0;
@@ -3984,6 +3984,7 @@ void Player::GiveXP(uint32 xp, Unit const* victim)
     }
 
     SetUInt32Value(PLAYER_XP, newXP);
+    return xp + restedBonusXP;
 }
 
 // Update player to next level
@@ -7301,7 +7302,7 @@ void Player::CheckAreaExploreAndOutdoor()
                 if (HasChallenge(CHALLENGE_HEROIC))
                     xp = 0;
 
-                GiveXP(xp, nullptr);
+                xp = GiveXP(xp, nullptr);
             }
 
             // Exploration packet should be sent even if no XP is gained.
@@ -14523,8 +14524,12 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
     if (HasChallenge(CHALLENGE_WAR_MODE))
         xp = uint32(xp * 1.2f);
 
-    if (GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
-        GiveXP(xp , nullptr);
+    // The reward message tells what was given: the experience that counted
+    // (none with experience off, for a sober Brewmaster, ...), and the money
+    // instead of it only for a character that was at the level cap already.
+    bool const atMaxLevel = GetLevel() >= sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL);
+    if (!atMaxLevel)
+        xp = GiveXP(xp, nullptr);
     else if (int32 money = pQuest->GetRewMoneyMaxLevelAtComplete())
         LogModifyMoney(money, "QuestMaxLevel", questEnder->GetObjectGuid(), questId);
 
@@ -14563,7 +14568,7 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
         q_status.uState = QUEST_CHANGED;
 
     if (announce)
-        SendQuestReward(pQuest, xp);
+        SendQuestReward(pQuest, xp, atMaxLevel);
 
     bool handled = false;
 
@@ -15771,13 +15776,13 @@ void Player::SendQuestCompleteEvent(uint32 questId) const
     }
 }
 
-void Player::SendQuestReward(Quest const* pQuest, uint32 XP) const
+void Player::SendQuestReward(Quest const* pQuest, uint32 XP, bool atMaxLevel) const
 {
     auto packet = std::make_unique<WorldPackets::Quest::QuestGiverQuestComplete>();
     packet->questId = pQuest->GetQuestId();
     packet->unknown = 0x03;
 
-    if (GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+    if (!atMaxLevel)
     {
         packet->xp = XP;
         packet->money = pQuest->GetRewOrReqMoney();

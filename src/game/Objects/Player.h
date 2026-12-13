@@ -1355,7 +1355,7 @@ class Player final: public Unit
         QuestStatusMap& GetQuestStatusMap() { return mQuestStatus; };
 
         void SendQuestCompleteEvent(uint32 questId) const;
-        void SendQuestReward(Quest const* pQuest, uint32 XP) const;
+        void SendQuestReward(Quest const* pQuest, uint32 XP, bool atMaxLevel) const;
         void SendQuestFailed(uint32 questId) const;
         void SendQuestFailedAtTaker(uint32 questId, uint32 reason = INVALIDREASON_DONT_HAVE_REQ) const;
         void SendQuestTimerFailed(uint32 questId) const;
@@ -1655,7 +1655,8 @@ class Player final: public Unit
         // TortoiseWoW's `.xp off`: no experience at all, kept across logins.
         bool HasXPGainEnabled() const { return m_xpGain; }
         void SetXPGain(bool value) { m_xpGain = value; }
-        void GiveXP(uint32 xp, Unit const* victim);
+        // Returns the experience that counted, with the rest bonus.
+        uint32 GiveXP(uint32 xp, Unit const* victim);
         void GiveNegativeXP(uint32 percent, Unit const* victim);
         bool IsHardcoreInBattleGround() const { return IsHardcore() && InBattleGround(); }
         static uint32 GetChallengeSpell(Challenges challenge);
