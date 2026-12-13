@@ -400,6 +400,10 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
         sWorld.LogTransaction(data);
     }
 
+    // One transaction in the sender's order: the item leaving the inventory,
+    // the mail and the sender's money are saved together or not at all.
+    CharacterDatabase.BeginTransaction(loadedPlayer->GetGUIDLow());
+
     if (req->itemGuid || req->money > 0)
     {
         if (item)
@@ -413,12 +417,10 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
             }
 
             loadedPlayer->MoveItemFromInventory(item->GetBagSlot(), item->GetSlot(), true);
-            CharacterDatabase.BeginTransaction(loadedPlayer->GetGUIDLow());
             item->DeleteFromInventoryDB();                  // deletes item from character's inventory
             item->SaveToDB();                               // recursive and not have transaction guard into self, item not in inventory and can be save standalone
             // owner in data will set at mail receive and item extracting
             CharacterDatabase.PExecute("UPDATE `item_instance` SET `owner_guid` = '%u' WHERE `guid`='%u'", req->receiver.GetCounter(), item->GetGUIDLow());
-            CharacterDatabase.CommitTransaction();
 
             draft.AddItem(item);
         }
@@ -446,7 +448,6 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
     .SetCOD(req->COD)
     .SendMailTo(MailReceiver(req->receiverPtr, req->receiver), loadedPlayer, req->body.empty() ? MAIL_CHECK_MASK_COPIED : MAIL_CHECK_MASK_HAS_BODY, deliver_delay);
 
-    CharacterDatabase.BeginTransaction(loadedPlayer->GetGUIDLow());
     loadedPlayer->SaveInventoryAndGoldToDB();
     CharacterDatabase.CommitTransaction();
 }
