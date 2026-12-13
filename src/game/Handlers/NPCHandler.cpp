@@ -707,6 +707,23 @@ void WorldSession::HandleStablePet(WorldPackets::Npc::StablePet const& packet)
         SendStableResult(STABLE_ERR_STABLE);
 }
 
+// Puts two pets back into the slots they had, when the pet that took the
+// current slot could not be summoned: the swap is then reported as failed.
+static void RestorePetSlots(Player* player, CharacterPetCache const* firstPet, uint32 firstSlot, CharacterPetCache const* secondPet, uint32 secondSlot)
+{
+    CharacterDatabase.BeginTransaction();
+    static SqlStatementID updPet1;
+    SqlStatement stmt = CharacterDatabase.CreateStatement(updPet1, "UPDATE `character_pet` SET `slot` = ? WHERE `owner_guid` = ? AND `id` = ?");
+    stmt.PExecute(firstSlot, player->GetGUIDLow(), firstPet->id);
+    static SqlStatementID updPet2;
+    stmt = CharacterDatabase.CreateStatement(updPet2, "UPDATE `character_pet` SET `slot` = ? WHERE `owner_guid` = ? AND `id` = ?");
+    stmt.PExecute(secondSlot, player->GetGUIDLow(), secondPet->id);
+    CharacterDatabase.CommitTransaction();
+
+    const_cast<CharacterPetCache*>(firstPet)->slot = firstSlot;
+    const_cast<CharacterPetCache*>(secondPet)->slot = secondSlot;
+}
+
 void WorldSession::HandleUnstablePet(WorldPackets::Npc::UnstablePet const& packet)
 {
     if (!CheckStableMaster(packet.npcGuid))
@@ -777,6 +794,7 @@ void WorldSession::HandleUnstablePet(WorldPackets::Npc::UnstablePet const& packe
         stmt.PExecute(uint32(PET_SAVE_AS_CURRENT), _player->GetGUIDLow(), petData->id);
         CharacterDatabase.CommitTransaction();
 
+        uint32 const currentSlot = currentPetData->slot;
         const_cast<CharacterPetCache*>(currentPetData)->slot = slot;
         const_cast<CharacterPetCache*>(petData)->slot = PET_SAVE_AS_CURRENT;
 
@@ -784,6 +802,7 @@ void WorldSession::HandleUnstablePet(WorldPackets::Npc::UnstablePet const& packe
         if (!newpet->LoadPetFromDB(_player, creatureId, packet.petNumber))
         {
             delete newpet;
+            RestorePetSlots(_player, currentPetData, currentSlot, petData, slot);
             SendStableResult(STABLE_ERR_STABLE);
             return;
         }
@@ -940,6 +959,7 @@ void WorldSession::HandleStableSwapPet(WorldPackets::Npc::StableSwapPet const& p
         stmt.PExecute(uint32(PET_SAVE_AS_CURRENT), _player->GetGUIDLow(), swappedPet->id);
         CharacterDatabase.CommitTransaction();
 
+        uint32 const currentSlot = currentPetData->slot;
         const_cast<CharacterPetCache*>(currentPetData)->slot = slot;
         const_cast<CharacterPetCache*>(swappedPet)->slot = PET_SAVE_AS_CURRENT;
 
@@ -948,6 +968,7 @@ void WorldSession::HandleStableSwapPet(WorldPackets::Npc::StableSwapPet const& p
         if (!newpet->LoadPetFromDB(_player, creature_id, packet.petNumber))
         {
             delete newpet;
+            RestorePetSlots(_player, currentPetData, currentSlot, swappedPet, slot);
             SendStableResult(STABLE_ERR_STABLE);
         }
         else
