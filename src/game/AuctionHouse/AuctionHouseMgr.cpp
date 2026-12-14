@@ -116,6 +116,11 @@ uint32 AuctionHouseMgr::GetAuctionDeposit(AuctionHouseEntry const* entry, uint32
     if (deposit < min_deposit)
         deposit = min_deposit;
 
+    // TortoiseWoW: 5% more per item missing from a full stack, against auctions of single items
+    int32 const missing = int32(pItem->GetProto()->GetMaxStackSize()) - int32(pItem->GetCount());
+    if (missing > 0)
+        deposit *= 1.0f + missing * 0.05f;
+
     return uint32(deposit * sWorld.getConfig(CONFIG_FLOAT_RATE_AUCTION_DEPOSIT));
 }
 
