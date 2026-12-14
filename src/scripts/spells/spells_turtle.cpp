@@ -822,6 +822,51 @@ struct spell_item_display_debug : public SpellScript
     }
 };
 
+// Skin change tokens: a custom skin colour for the character's race, from
+// custom_character_skins. The model is swapped out and back so the client
+// draws the new skin at once.
+struct spell_item_skin_change_token : public SpellScript
+{
+    SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || !IsBusyForDeployable(player))
+            return SPELL_CAST_OK;
+
+        player->GetSession()->SendNotification("You cannot use this right now.");
+        return SPELL_FAILED_DONT_REPORT;
+    }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || !spell->m_CastItem)
+            return false;
+
+        CustomCharacterSkinEntry const* customSkin = sObjectMgr.GetCustomCharacterSkin(spell->m_CastItem->GetEntry());
+        if (!customSkin)
+            return false;
+
+        uint8 const skin = player->GetGender() == GENDER_MALE ? customSkin->maleSkin : customSkin->femaleSkin;
+        if (!skin)
+        {
+            ChatHandler(player).SendSysMessage("This skin is not supported by your character's gender.");
+            return false;
+        }
+
+        player->SetPlayerVariable(PlayerVariables::OriginalSkinByte, std::to_string(player->GetByteValue(PLAYER_BYTES, 0)));
+        player->SetByteValue(PLAYER_BYTES, 0, skin);
+        player->SetDisplayId(15435);
+
+        if (skin == 6 && player->GetRace() == RACE_UNDEAD)
+            player->SetByteValue(PLAYER_BYTES_2, 0, 0);
+
+        // On the player's own event queue: the pointer cannot outlive it.
+        player->m_Events.AddLambdaEventAtOffset([player] { player->DeMorph(); }, 250);
+        return false;
+    }
+};
+
 // Toggle GM Flight Mode: a GM flies as a small gryphon or wind rider. The flying
 // is VMaNGOS's fly cheat (.cheat fly), where Tortoise has a flying state of its
 // own; the swim speed ratio Tortoise passes is unused there too. Only for
@@ -1411,9 +1456,8 @@ struct spell_turtle_collection : public SpellScript
 
 } // namespace
 
-// Not yet, they need Turtle systems the core does not have:
-// spell_item_guild_house_teleport (guild houses) and spell_item_skin_change_token
-// (custom skins).
+// Not yet, it needs a Turtle system the core does not have:
+// spell_item_guild_house_teleport (guild houses).
 
 void AddSC_turtle_spell_scripts()
 {
@@ -1436,6 +1480,7 @@ void AddSC_turtle_spell_scripts()
     RegisterSpellScript("spell_item_teresas_copper_coin", &GetSpellScript<spell_item_teresas_copper_coin>);
     RegisterSpellScript("spell_item_spitelash_shrine_offering", &GetSpellScript<spell_item_spitelash_shrine_offering>);
     RegisterSpellScript("spell_item_display_debug", &GetSpellScript<spell_item_display_debug>);
+    RegisterSpellScript("spell_item_skin_change_token", &GetSpellScript<spell_item_skin_change_token>);
     RegisterSpellScript("spell_item_gm_flight_mode", &GetSpellScript<spell_item_gm_flight_mode>);
     RegisterSpellScript("spell_item_illusion", &GetSpellScript<spell_item_illusion>);
     RegisterSpellScript("spell_item_jukebox", &GetSpellScript<spell_item_jukebox>);

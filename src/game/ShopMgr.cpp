@@ -428,7 +428,8 @@ bool ShopMgr::CanRefund(ShopLogEntry const& log, Player* player) const
     if (proto->Spells[0].SpellId == SpellAddCompanionToCollection)
         if (uint32 const spellId = sCollectionMgr.GetSpellId(COLLECTION_COMPANION, log.itemEntry))
             return player->HasSpell(spellId);
-    // Tortoise also takes back an applied custom skin, which this core lacks.
+    // Tortoise also checks for an applied custom skin, but every skin token
+    // in the shop is in category 2, which is never refunded.
     return false;
 }
 

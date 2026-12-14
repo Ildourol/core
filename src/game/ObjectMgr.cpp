@@ -10626,6 +10626,43 @@ void ObjectMgr::LoadFishingBaseSkillLevel()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u areas for fishing base skill level", count);
 }
 
+void ObjectMgr::LoadCustomCharacterSkins()
+{
+    m_customCharacterSkins.clear();                         // for reload case
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `token_id`, `skin_male`, `skin_female` FROM `custom_character_skins`"));
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 custom character skins");
+        return;
+    }
+
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const tokenId = fields[0].GetUInt32();
+        uint32 const maleSkin = fields[1].GetUInt32();
+        uint32 const femaleSkin = fields[2].GetUInt32();
+        if (!GetItemPrototype(tokenId))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Token %u in `custom_character_skins` is not an item, skipped.", tokenId);
+            continue;
+        }
+        if (maleSkin > 0xFF || femaleSkin > 0xFF)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Token %u in `custom_character_skins` has a skin above 255, skipped.", tokenId);
+            continue;
+        }
+
+        CustomCharacterSkinEntry& skin = m_customCharacterSkins[tokenId];
+        skin.maleSkin = uint8(maleSkin);
+        skin.femaleSkin = uint8(femaleSkin);
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u custom character skins", uint32(m_customCharacterSkins.size()));
+}
+
 SkillRangeType GetSkillRangeType(SkillLineEntry const* skill, SkillRaceClassInfoEntry const* rcEntry)
 {
     if (sSkillTiersStore.LookupEntry(rcEntry->skillTierId))

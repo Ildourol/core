@@ -45,6 +45,12 @@
 class Group;
 class Item;
 
+struct CustomCharacterSkinEntry
+{
+    uint8 maleSkin = 0;
+    uint8 femaleSkin = 0;
+};
+
 struct GameTele
 {
     float  x = 0.0f;
@@ -995,6 +1001,7 @@ class ObjectMgr
         void LoadPetNumber();
         void LoadCorpses();
         void LoadFishingBaseSkillLevel();
+        void LoadCustomCharacterSkins();
 
         void LoadReputationRewardRate();
         void LoadReputationOnKill();
@@ -1020,6 +1027,13 @@ class ObjectMgr
         uint32 GetBaseXP(uint32 level) const;
         uint32 GetXPForLevel(uint32 level) const;
         uint32 GetXPForPetLevel(uint32 level) const { return GetXPForLevel(level)/4; }
+
+        // TortoiseWoW's skin change tokens: the skin each one gives, by gender (0 for none).
+        CustomCharacterSkinEntry const* GetCustomCharacterSkin(uint32 tokenId) const
+        {
+            auto itr = m_customCharacterSkins.find(tokenId);
+            return itr != m_customCharacterSkins.end() ? &itr->second : nullptr;
+        }
 
         int32 GetFishingBaseSkillLevel(uint32 entry) const
         {
@@ -1641,6 +1655,8 @@ class ObjectMgr
 
         typedef std::map<uint32,int32> FishingBaseSkillMap; // [areaId][base skill level]
         FishingBaseSkillMap m_FishingBaseSkillMap;
+
+        std::unordered_map<uint32, CustomCharacterSkinEntry> m_customCharacterSkins;
 
         typedef std::map<uint32,std::vector<std::string> > HalfNameMap;
 
