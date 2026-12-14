@@ -3051,6 +3051,11 @@ void World::SendServerMessage(ServerMessageType type, char const* text, Player* 
         SendGlobalMessage(std::move(packet));
 }
 
+bool World::IsAprilFools() const
+{
+    return sObjectMgr.GetSavedVariable(VAR_APRIL_FOOLS_ENABLED, 0) != 0;
+}
+
 void World::UpdateSessions(uint32 diff)
 {
     // Update player limit if needed

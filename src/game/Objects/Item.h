@@ -166,7 +166,7 @@ class Item : public Object
         void SetTransmogrification(uint32 transmogrifyId) { m_transmogrifyId = transmogrifyId; }
         // After LoadFromDB: takes the saved replica if it still exists.
         void LoadTransmogrification(uint32 transmogrifyId);
-        uint32 GetVisibleEntry() const { return m_transmogrifyId ? m_transmogrifyId : GetEntry(); }
+        uint32 GetVisibleEntry() const;
         // TortoiseWoW: destroyed items of this kind can be bought back.
         static bool CanBeRestored(ItemPrototype const* proto);
         // For how many seconds after it was destroyed.

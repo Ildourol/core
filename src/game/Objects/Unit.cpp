@@ -6182,6 +6182,13 @@ float Unit::GetPPMProcChance(uint32 WeaponSpeed, float PPM) const
 
 UnitMountResult Unit::Mount(uint32 mount, uint32 spellId)
 {
+    // TortoiseWoW: April Fools
+    if (sWorld.IsAprilFools())
+    {
+        static uint32 const displayIds[] = { 18524, 18523 };
+        mount = displayIds[urand(0, 1)];
+    }
+
     if (!mount || !sCreatureDisplayInfoStore.LookupEntry(mount))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Attempt by %s to mount invalid display id %u.", this->GetName(), mount);

@@ -848,6 +848,8 @@ class World
         // Are we on a "Player versus Player" server?
         bool IsPvPRealm() const { return (getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_PVP || getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_RPPVP || getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_FFA_PVP); }
         bool IsFFAPvPRealm() const { return getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_FFA_PVP; }
+        // TortoiseWoW: April Fools mode (cats on /purr, dancing NPCs, goggles, mounts, Thunderfury on sale)
+        bool IsAprilFools() const;
 
         void KickAll();
         void KickAllLess(AccountTypes sec);

@@ -1851,7 +1851,9 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
 
     // health
     float const healthMod = _GetHealthMod(rank);
-    uint32 const health = std::max(1u, uint32(roundf(healthMod * pCLS->health * cinfo->health_multiplier)));
+    uint32 health = std::max(1u, uint32(roundf(healthMod * pCLS->health * cinfo->health_multiplier)));
+    if (cinfo->type == CREATURE_TYPE_CRITTER && sWorld.IsAprilFools())
+        health = 100000000;                             // TortoiseWoW: April Fools
     uint32 const baseHealth = std::max(1u, uint32(roundf(healthMod * pCLS->base_health)));
 
     SetCreateHealth(baseHealth);

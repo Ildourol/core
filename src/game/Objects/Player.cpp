@@ -20051,6 +20051,14 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
         return false;
     }
 
+    // TortoiseWoW: April Fools, the Thunderfury on the list is not really for sale
+    if (item == ITEM_APRIL_FOOLS_THUNDERFURY && sWorld.IsAprilFools())
+    {
+        GetSession()->SendNotification("The merchant thinks you're a lousy adventurer for trying to steal.");
+        pCreature->HandleEmote(EMOTE_ONESHOT_NO);
+        return false;
+    }
+
     VendorItemData const* vItems = pCreature->GetVendorItems();
     VendorItemData const* tItems = pCreature->GetVendorTemplateItems();
 

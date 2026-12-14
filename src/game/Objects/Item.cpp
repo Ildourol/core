@@ -1427,3 +1427,12 @@ void Item::GetLocalizedNameWithSuffix(std::string& name, ItemPrototype const* pr
             
     }
 }
+
+uint32 Item::GetVisibleEntry() const
+{
+    // TortoiseWoW: April Fools, everyone wears S.W.A.G Goggles
+    if (GetProto()->InventoryType == INVTYPE_HEAD && sWorld.IsAprilFools())
+        return 51050;
+
+    return m_transmogrifyId ? m_transmogrifyId : GetEntry();
+}

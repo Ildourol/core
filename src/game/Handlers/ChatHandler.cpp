@@ -47,6 +47,7 @@
 #include "BarbershopMgr.h"
 #include "GMTicketMgr.h"
 #include "ScriptObjects.h"
+#include "Utilities/Random.h"
 
 bool WorldSession::SanitizeChatMessage(std::string& msg, uint32 lang, uint32 msgType)
 {
@@ -849,6 +850,13 @@ void WorldSession::HandleTextEmoteOpcode(WorldPackets::Misc::TextEmote const& pa
     EmotesTextEntry const* em = sEmotesTextStore.LookupEntry(packet.textEmote);
     if (!em)
         return;
+
+    // TortoiseWoW: April Fools, /purr turns the player into a cat
+    if (packet.textEmote == TEXTEMOTE_PURR && sWorld.IsAprilFools())
+    {
+        static uint32 const cats[] = { 5585, 9989, 18628 };
+        GetPlayer()->SetDisplayId(cats[urand(0, 2)]);
+    }
 
     switch (em->textid)
     {

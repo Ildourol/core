@@ -485,6 +485,9 @@ struct FactionChangeMountData
 };
 typedef std::vector<FactionChangeMountData> FactionChangeMountsData;
 
+// TortoiseWoW: offered (but not sold) by vendors on April Fools
+#define ITEM_APRIL_FOOLS_THUNDERFURY 19019
+
 enum PermVariables
 {
     // ITEM ID RANGES ARE USED FOR AQ WAR EFFORT
@@ -561,6 +564,9 @@ enum PermVariables
     VAR_WE_GONG_BANG_TIMES          = 30053,    // Track how many times the gong has been rung
     VAR_WE_AUTOCOMPLETE_TIME        = 30054,    // The last time the progress auto complete was performed
     VAR_WE_HIVE_REWARD              = 30055,    // A mask of slain colossus events to start
+
+    // TortoiseWoW
+    VAR_APRIL_FOOLS_ENABLED         = 42000,    // April Fools mode, see World::IsAprilFools
 };
 
 class GameObjectUseRequirement

@@ -31,6 +31,7 @@
 #include "Chat.h"
 #include "Conditions.h"
 #include "Anticheat.h"
+#include "Utilities/Random.h"
 
 void WorldSession::HandleSplitItemOpcode(WorldPackets::Item::SplitItem const& packet)
 {
@@ -827,6 +828,22 @@ void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
 
     size_t count_pos = data.wpos();
     data << uint8(count);
+
+    // TortoiseWoW: April Fools, one vendor list in eleven offers Thunderfury for a silver
+    if (sWorld.IsAprilFools() && urand(0, 10) == 0)
+    {
+        if (ItemPrototype const* proto = sObjectMgr.GetItemPrototype(ITEM_APRIL_FOOLS_THUNDERFURY))
+        {
+            ++count;
+            data << uint32(count);
+            data << uint32(ITEM_APRIL_FOOLS_THUNDERFURY);
+            data << uint32(proto->DisplayInfoID);
+            data << uint32(0xFFFFFFFF);
+            data << uint32(100);
+            data << uint32(1);
+            data << uint32(1);
+        }
+    }
 
     float discountMod = _player->GetReputationPriceDiscount(pCreature);
 
