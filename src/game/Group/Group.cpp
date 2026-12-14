@@ -20,6 +20,7 @@
  */
 
 #include "Common.h"
+#include "Chat.h"
 #include "Opcodes.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -340,11 +341,31 @@ bool Group::AddMember(ObjectGuid guid, char const* name, uint8 joinMethod)
 
     if (Player* player = sObjectMgr.GetPlayer(guid))
     {
+        bool const wasCrossfaction = m_groupTeam == TEAM_CROSSFACTION;
         if ((m_groupTeam == ALLIANCE && player->GetTeam() == HORDE) ||
             (m_groupTeam == HORDE && player->GetTeam() == ALLIANCE))
             m_groupTeam = TEAM_CROSSFACTION;
         if (m_groupTeam == TEAM_NONE)
             m_groupTeam = player->GetTeam();
+
+        // Members of a group with both factions may not fight in open-world
+        // PvP: tell the whole group when it becomes one, and anyone who joins
+        // it later.
+        if (m_groupTeam == TEAM_CROSSFACTION && !isBGGroup())
+        {
+            char const* message = "This party has members from both factions. Engaging in PvP or attacking PvP enabled NPCs in the open world is forbidden.";
+            if (wasCrossfaction)
+                ChatHandler(player).SendSysMessage(message);
+            else
+            {
+                for (auto const& slot : m_memberSlots)
+                {
+                    Player* member = sObjectMgr.GetPlayer(slot.guid);
+                    if (member && member->GetSession() && member->GetGroup() == this)
+                        ChatHandler(member).SendSysMessage(message);
+                }
+            }
+        }
 
         if (!IsLeader(player->GetObjectGuid()) && !isBGGroup())
         {
