@@ -8152,6 +8152,13 @@ bool Unit::IsVisibleForDead() const
     return IsSpiritService();
 }
 
+// TortoiseWoW: line of sight to a unit aims at its collision height (WorldObject: 1 yard up)
+void Unit::GetLosCheckPosition(float& x, float& y, float& z) const
+{
+    GetPosition(x, y, z);
+    z += GetCollisionHeight();
+}
+
 uint32 Unit::GetCreatureType() const
 {
     if (IsPlayer())

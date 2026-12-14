@@ -1413,6 +1413,7 @@ class Unit : public SpellCaster
         }
         bool CanSwimAtPosition(float x, float y, float z) const;
         bool IsInAccessablePlaceFor(Creature const* c) const;
+        void GetLosCheckPosition(float& x, float& y, float& z) const final; // TortoiseWoW
 
         // Inhabit type checks
         virtual bool CanWalk() const = 0;
