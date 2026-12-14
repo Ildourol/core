@@ -2494,6 +2494,12 @@ float Unit::CalculateDamage(WeaponAttackType attType, bool normalized, uint8 ind
     if (max_damage == 0.0f)
         max_damage = 5.0f;
 
+    // TortoiseWoW: .cheat norandomdamage gives the average, for hits by and on the player
+    Unit const* victim = GetVictim();
+    if ((IsPlayer() && ToPlayer()->HasCheatOption(PLAYER_CHEAT_NO_RANDOM_DAMAGE)) ||
+        (victim && victim->IsPlayer() && victim->ToPlayer()->HasCheatOption(PLAYER_CHEAT_NO_RANDOM_DAMAGE)))
+        return (min_damage + max_damage) / 2;
+
     return frand(min_damage, max_damage);
 }
 

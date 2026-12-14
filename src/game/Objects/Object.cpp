@@ -668,6 +668,9 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
             updateMask->SetBit(ITEM_FIELD_FLAGS);
         }
 #endif
+
+        if (IsType(TYPEMASK_UNIT) && target != this && target->HasCheatOption(PLAYER_CHEAT_VIDEO_MODE))
+            updateMask->SetBit(UNIT_FIELD_FLAGS);
     }
     else                                                    // case UPDATETYPE_VALUES
     {
@@ -784,6 +787,9 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
                          (index >= PLAYER_FIELD_RESISTANCEBUFFMODSNEGATIVE  && index <= (PLAYER_FIELD_RESISTANCEBUFFMODSNEGATIVE + 6)) ||
                          (index >= PLAYER_FIELD_POSSTAT0    && index <= PLAYER_FIELD_POSSTAT4))
                     *data << uint32(m_floatValues[index]);
+                // TortoiseWoW: video mode hides the names of other units for recording
+                else if (index == UNIT_FIELD_FLAGS && target != this && target->HasCheatOption(PLAYER_CHEAT_VIDEO_MODE))
+                    *data << (m_uint32Values[index] | UNIT_FLAG_NOT_SELECTABLE);
                 // Gamemasters should be always able to select units and view auras
                 else if (index == UNIT_FIELD_FLAGS && target->IsGameMaster())
                     *data << ((m_uint32Values[index] | UNIT_FLAG_AURAS_VISIBLE) & ~UNIT_FLAG_NOT_SELECTABLE);

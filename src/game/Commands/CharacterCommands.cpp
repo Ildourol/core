@@ -931,6 +931,46 @@ bool ChatHandler::HandleCheatWallclimbCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: damage by and on the player without its random spread, for tests
+bool ChatHandler::HandleCheatNoRandomDamageCommand(char* args)
+{
+    bool value;
+    if (!ExtractOnOff(&args, value))
+    {
+        SendSysMessage(LANG_USE_BOL);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    Player* target;
+    if (!ExtractPlayerTarget(&args, &target))
+        return false;
+
+    target->SetCheatOption(PLAYER_CHEAT_NO_RANDOM_DAMAGE, value);
+    PSendSysMessage("Damage without random spread is %s for %s.", value ? "on" : "off", GetNameLink(target).c_str());
+    return true;
+}
+
+// TortoiseWoW: other units cannot be selected and show no names, for recording videos
+bool ChatHandler::HandleCheatVideoModeCommand(char* args)
+{
+    bool value;
+    if (!ExtractOnOff(&args, value))
+    {
+        SendSysMessage(LANG_USE_BOL);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    Player* target;
+    if (!ExtractPlayerTarget(&args, &target))
+        return false;
+
+    target->SetCheatVideoMode(value);
+    PSendSysMessage("Video mode is %s for %s.", value ? "on" : "off", GetNameLink(target).c_str());
+    return true;
+}
+
 bool ChatHandler::HandleCheatDebugTargetInfoCommand(char* args)
 {
     bool value;

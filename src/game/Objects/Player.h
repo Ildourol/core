@@ -433,6 +433,8 @@ enum PlayerCheatOptions : uint16
     PLAYER_CHEAT_IGNORE_TRIGGERS   = 0x200,
     PLAYER_CHEAT_DEBUG_TARGET_INFO = 0x400,
     PLAYER_CHEAT_DISABLE_GRAVITY   = 0x800,
+    PLAYER_CHEAT_NO_RANDOM_DAMAGE  = 0x1000,                // TortoiseWoW: damage without its random spread
+    PLAYER_CHEAT_VIDEO_MODE        = 0x2000,                // TortoiseWoW: other units unselectable, so no names show
 };
 
 typedef std::map<uint32, QuestStatusData> QuestStatusMap;
@@ -1000,6 +1002,7 @@ class Player final: public Unit
         void SetCheatTriggerPass(bool on, bool notify = false);
         void SetCheatIgnoreTriggers(bool on, bool notify = false);
         void SetCheatDebugTargetInfo(bool on, bool notify = false);
+        void SetCheatVideoMode(bool on);
         uint16 GetCheatOptions() const { return m_cheatOptions; }
         bool HasCheatOption(PlayerCheatOptions o) const { return (m_cheatOptions & o); }
         void EnableCheatOption(PlayerCheatOptions o)    { m_cheatOptions |= o; }

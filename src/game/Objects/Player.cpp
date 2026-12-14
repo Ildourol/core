@@ -3789,6 +3789,19 @@ void Player::SetCheatIgnoreTriggers(bool on, bool notify)
     }
 }
 
+void Player::SetCheatVideoMode(bool on)
+{
+    SetCheatOption(PLAYER_CHEAT_VIDEO_MODE, on);
+
+    UpdateMask mask;
+    mask.SetCount(UNIT_END);
+    mask.SetBit(UNIT_FIELD_FLAGS);
+    RefreshBitsForVisibleUnits(&mask, TYPEMASK_UNIT);
+    mask.SetCount(PLAYER_END);
+    mask.SetBit(UNIT_FIELD_FLAGS);
+    RefreshBitsForVisibleUnits(&mask, TYPEMASK_PLAYER);
+}
+
 void Player::SetCheatDebugTargetInfo(bool on, bool notify)
 {
     SetCheatOption(PLAYER_CHEAT_DEBUG_TARGET_INFO, on);

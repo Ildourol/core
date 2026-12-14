@@ -228,6 +228,8 @@ class ChatHandler
         bool HandleCheatWaterwalkCommand(char* args);
         bool HandleCheatWallclimbCommand(char* args);
         bool HandleCheatDebugTargetInfoCommand(char* args);
+        bool HandleCheatNoRandomDamageCommand(char* args);
+        bool HandleCheatVideoModeCommand(char* args);
 
         //Custom
         bool HandleSendSpellVisualCommand(char *);

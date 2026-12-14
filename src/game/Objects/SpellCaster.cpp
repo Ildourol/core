@@ -1272,6 +1272,10 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
                               ? irand(randomPoints, baseDice)
                               : irand(baseDice, randomPoints);
 
+            // TortoiseWoW: .cheat norandomdamage
+            if (IsPlayer() && ToPlayer()->HasCheatOption(PLAYER_CHEAT_NO_RANDOM_DAMAGE))
+                randvalue = 0;
+
             value += randvalue;
             break;
         }
