@@ -740,6 +740,38 @@ void Loot::NotifyMoneyRemoved()
     }
 }
 
+void Loot::AddLooter(Player const* player)
+{
+    if (m_lootingGroupLeaderGuid.IsEmpty())
+        if (Group const* group = player->GetGroup())
+            m_lootingGroupLeaderGuid = group->GetLeaderGuid();
+
+    m_playersLooting.insert(player->GetObjectGuid());
+}
+
+void Loot::RemoveLooter(Player const* player)
+{
+    m_playersLooting.erase(player->GetObjectGuid());
+
+    Group const* group = player->GetGroup();
+    if (!group || group->GetLeaderGuid() != m_lootingGroupLeaderGuid)
+        return;
+
+    // another group among the remaining looters takes over
+    m_lootingGroupLeaderGuid.Clear();
+    for (auto const& guid : m_playersLooting)
+    {
+        if (Player const* looter = ObjectAccessor::FindPlayer(guid))
+        {
+            if (Group const* looterGroup = looter->GetGroup())
+            {
+                m_lootingGroupLeaderGuid = looterGroup->GetLeaderGuid();
+                break;
+            }
+        }
+    }
+}
+
 void Loot::NotifyQuestItemRemoved(uint8 questIndex)
 {
     // when a free for all questitem is looted

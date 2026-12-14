@@ -315,6 +315,7 @@ struct Loot
         m_playerNonQuestNonFFAConditionalItems.clear();
 
         m_playersLooting.clear();
+        m_lootingGroupLeaderGuid.Clear();
         items.clear();
         gold = 0;
         unlootedCount = 0;
@@ -338,9 +339,11 @@ struct Loot
     void NotifyItemRemoved(uint8 lootIndex);
     void NotifyQuestItemRemoved(uint8 questIndex);
     void NotifyMoneyRemoved();
-    void AddLooter(ObjectGuid guid) { m_playersLooting.insert(guid); }
-    void RemoveLooter(ObjectGuid guid) { m_playersLooting.erase(guid); }
+    void AddLooter(Player const* player);
+    void RemoveLooter(Player const* player);
     bool HasPlayersLooting() const { return !m_playersLooting.empty(); }
+    // TortoiseWoW: the leader of a group one of whose members is looting
+    ObjectGuid const& GetLootingGroupLeaderGuid() const { return m_lootingGroupLeaderGuid; }
     auto const& GetLootingPlayers() const { return m_playersLooting; } // TortoiseWoW module API
 
     void GenerateMoneyLoot(uint32 minAmount, uint32 maxAmount);
@@ -379,6 +382,7 @@ struct Loot
 
         typedef std::set<ObjectGuid> PlayersLooting;
         PlayersLooting m_playersLooting;
+        ObjectGuid m_lootingGroupLeaderGuid;
 
         // All rolls are registered here. They need to know, when the loot is not valid anymore
         LootValidatorRefManager m_LootValidatorRefManager;

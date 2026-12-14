@@ -6253,8 +6253,13 @@ SpellCastResult Spell::CheckCast(bool strict)
                         return SPELL_FAILED_LEVEL_REQUIREMENT;
 
                     // check if its in use only when cast is finished (called from spell::cast() with strict = false)
+                    // TortoiseWoW: members of the group that is looting it may open it too
                     if (!strict && go->GetGoType() == GAMEOBJECT_TYPE_CHEST && go->loot.HasPlayersLooting())
-                        return SPELL_FAILED_CHEST_IN_USE;
+                    {
+                        Group const* group = m_caster->IsPlayer() ? static_cast<Player*>(m_caster)->GetGroup() : nullptr;
+                        if (!group || group->GetLeaderGuid() != go->loot.GetLootingGroupLeaderGuid())
+                            return SPELL_FAILED_CHEST_IN_USE;
+                    }
 
                     if (!strict && go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE))
                         return SPELL_FAILED_CHEST_IN_USE;
