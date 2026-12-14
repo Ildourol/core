@@ -298,6 +298,7 @@ struct CreatureInfo
     uint32  static_flags2 = 0;
     uint32  flags_extra = 0;
     uint32  script_id = 0;
+    uint32  phase_quest_id = 0;                             // TortoiseWoW: visible only after this quest was turned in
 
     // helpers
     static HighGuid GetHighGuid()

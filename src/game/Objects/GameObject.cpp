@@ -1191,6 +1191,12 @@ bool GameObject::IsVisibleForInState(WorldObject const* pDetector, WorldObject c
     if (IsMoTransport() && IsInMap(pDetector))
         return true;
 
+    // TortoiseWoW: some objects appear only after the player turned in a quest
+    if (uint32 phaseQuestId = GetGOInfo()->PhaseQuestId)
+        if (Player const* pPlayer = pDetector->ToPlayer())
+            if (!pPlayer->IsGameMaster() && !pPlayer->GetQuestRewardStatus(phaseQuestId))
+                return false;
+
     // quick check visibility false cases for non-GM-mode
     if (!pDetector->IsPlayer() || !static_cast<Player const*>(pDetector)->IsGameMaster())
     {

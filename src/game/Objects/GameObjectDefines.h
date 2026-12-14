@@ -532,6 +532,7 @@ struct GameObjectInfo
     uint32 MinMoneyLoot;
     uint32 MaxMoneyLoot;
     uint32 ScriptId;
+    uint32 PhaseQuestId;                                    // TortoiseWoW: visible only after this quest was turned in
 
     // helpers
     bool IsDespawnAtAction() const
