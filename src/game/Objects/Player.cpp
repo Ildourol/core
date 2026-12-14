@@ -11227,6 +11227,11 @@ InventoryResult Player::CanBankItem(uint8 bag, uint8 slot, ItemPosCountVec &dest
     if (pItem->IsBindedNotWith(this))
         return EQUIP_ERR_DONT_OWN_THAT_ITEM;
 
+    // TortoiseWoW: items bound to an area or a map stay out of the bank
+    // (items already there still load)
+    if (not_loading && (pProto->Area || pProto->Map))
+        return EQUIP_ERR_ITEM_DOESNT_GO_INTO_BAG;
+
     // check count of items (skip for auto move for same player from bank)
     InventoryResult res = CanTakeMoreSimilarItems(pItem);
     if (res != EQUIP_ERR_OK)
