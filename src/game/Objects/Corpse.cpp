@@ -288,6 +288,9 @@ bool Corpse::IsFriendlyTo(WorldObject const* target) const
 
 bool Corpse::IsExpired(time_t t) const
 {
+    if (m_expired)
+        return true;
+
     if (m_type == CORPSE_BONES)
         return m_time < t - sWorld.getConfig(CONFIG_UINT32_BONES_EXPIRE_MINUTES) * MINUTE;
     else

@@ -42,6 +42,8 @@
 #include "MapManager.h"
 #include "CreatureGroups.h"
 #include "HardcodedEvents.h"
+#include "CellImpl.h"
+#include "GridNotifiersImpl.h"
 
 bool ChatHandler::HandleAnnounceCommand(char* args)
 {
@@ -396,6 +398,40 @@ bool ChatHandler::HandleServerPLimitCommand(char *args)
 bool ChatHandler::HandleServerCorpsesCommand(char* /*args*/)
 {
     sObjectAccessor.RemoveOldCorpses();
+    return true;
+}
+
+// TortoiseWoW: removes the corpses and bones within a distance of the GM
+bool ChatHandler::HandleRemoveCorpsesCommand(char* args)
+{
+    float dist;
+    if (!ExtractFloat(&args, dist) || dist <= 0.0f)
+        return false;
+
+    Player* player = m_session->GetPlayer();
+
+    struct CorpseInRangeCheck
+    {
+        Player const* center;
+        float range;
+        bool operator()(WorldObject* object) const
+        {
+            return object->GetTypeId() == TYPEID_CORPSE && center->IsWithinDistInMap(object, range);
+        }
+    } check{ player, dist };
+
+    std::list<WorldObject*> corpses;
+    MaNGOS::WorldObjectListSearcher<CorpseInRangeCheck> searcher(corpses, check);
+    Cell::VisitAllObjects(player, searcher, dist);
+
+    // Player corpses turn into bones, and expired bones go with the next map update.
+    for (WorldObject* corpse : corpses)
+        static_cast<Corpse*>(corpse)->MarkExpired();
+
+    player->GetMap()->ScheduleBonesRemoval();
+    sObjectAccessor.RemoveOldCorpses();
+
+    PSendSysMessage("%u corpses removed.", uint32(corpses.size()));
     return true;
 }
 

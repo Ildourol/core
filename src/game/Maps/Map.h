@@ -610,6 +610,8 @@ class Map : public GridRefManager<NGridType>
 
         bool ShouldUpdateMap(uint32 now, uint32 inactiveTimeLimit);
         void RemoveBones(Corpse* corpse);
+        // expired bones go with the next update
+        void ScheduleBonesRemoval();
 
     private:
         void LoadMapAndVMap(int gx, int gy);

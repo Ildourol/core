@@ -92,6 +92,7 @@ class Corpse : public WorldObject
         GridReference<Corpse>& GetGridRef() { return m_gridRef; }
 
         bool IsExpired(time_t t) const;
+        void MarkExpired() { m_expired = true; }        // TortoiseWoW: .removecorpses
         void SetFactionTemplate(FactionTemplateEntry const* entry) { m_faction = entry; }
         FactionTemplateEntry const* GetFactionTemplate() const { return m_faction; }
         uint32 GetFactionTemplateId() const final;
@@ -101,6 +102,7 @@ class Corpse : public WorldObject
 
         CorpseType m_type;
         time_t m_time;
+        bool m_expired = false;
         GridPair m_grid;                                    // gride for corpse position for fast search
 };
 

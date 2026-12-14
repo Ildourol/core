@@ -3718,6 +3718,11 @@ void Map::RemoveCorpses(bool unload)
  * Cleanup any old bones. We don't need to check every update, instead let
  * it be configurable
  */
+void Map::ScheduleBonesRemoval()
+{
+    m_bonesCleanupTimer = sWorld.GetWorldUpdateTimerInterval(WUPDATE_CORPSES);
+}
+
 void Map::RemoveOldBones(uint32 const diff)
 {
     m_bonesCleanupTimer += diff;
