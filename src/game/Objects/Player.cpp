@@ -5455,6 +5455,30 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             // Get guids of character's pets, will deleted in transaction
             std::unique_ptr<QueryResult> resultPets = CharacterDatabase.PQuery("SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u'", lowGuid);
 
+            // take the character off the friend and ignore lists of online players,
+            // whose lists in memory would otherwise keep it until they log out
+            if (std::unique_ptr<QueryResult> resultSocial = CharacterDatabase.PQuery("SELECT `guid` FROM `character_social` WHERE `friend` = '%u'", lowGuid))
+            {
+                do
+                {
+                    MasterPlayer* pOwner = ObjectAccessor::FindMasterPlayer(ObjectGuid(HIGHGUID_PLAYER, resultSocial->Fetch()[0].GetUInt32()));
+                    if (!pOwner || !pOwner->GetSocial())
+                        continue;
+
+                    if (pOwner->GetSocial()->HasFriend(playerGuid))
+                    {
+                        pOwner->GetSocial()->RemoveFromSocialList(playerGuid, false);
+                        sSocialMgr.SendFriendStatus(pOwner, FRIEND_REMOVED, playerGuid, false);
+                    }
+                    if (pOwner->GetSocial()->HasIgnore(playerGuid))
+                    {
+                        pOwner->GetSocial()->RemoveFromSocialList(playerGuid, true);
+                        sSocialMgr.SendFriendStatus(pOwner, FRIEND_IGNORE_REMOVED, playerGuid, false);
+                    }
+                }
+                while (resultSocial->NextRow());
+            }
+
             // NOW we can finally clear other DB data related to character
             CharacterDatabase.BeginTransaction();
             if (resultPets)
