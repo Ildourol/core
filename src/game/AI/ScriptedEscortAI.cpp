@@ -179,6 +179,21 @@ void npc_escortAI::EnterEvadeMode()
 
 bool npc_escortAI::IsPlayerOrGroupInRange() const
 {
+    // An escorting player counts while alive, in range and still on the
+    // escort quest: the escort fails once everyone died, left or dropped it.
+    auto const isEscorting = [this](Player const* pPlayer)
+    {
+        if (!pPlayer->IsAlive() || !m_creature->IsWithinDistInMap(pPlayer, m_MaxPlayerDistance))
+            return false;
+
+        if (!m_pQuestForEscort)
+            return true;
+
+        // a completed quest still counts, for escorts that talk after the objective
+        QuestStatus const status = pPlayer->GetQuestStatus(m_pQuestForEscort->GetQuestId());
+        return status == QUEST_STATUS_INCOMPLETE || status == QUEST_STATUS_COMPLETE;
+    };
+
     if (Player* pPlayer = GetPlayerForEscort())
     {
         if (Group* pGroup = pPlayer->GetGroup())
@@ -187,14 +202,14 @@ bool npc_escortAI::IsPlayerOrGroupInRange() const
             {
                 Player* pMember = pRef->getSource();
 
-                if (pMember && m_creature->IsWithinDistInMap(pMember, m_MaxPlayerDistance))
+                if (pMember && isEscorting(pMember))
                     return true;
 
             }
         }
         else
         {
-            if (m_creature->IsWithinDistInMap(pPlayer, m_MaxPlayerDistance))
+            if (isEscorting(pPlayer))
                 return true;
         }
     }
@@ -270,7 +285,7 @@ void npc_escortAI::UpdateAI(uint32 const uiDiff)
         {
             if (!IsPlayerOrGroupInRange())
             {
-                sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "EscortAI failed because player/group was to far away or not found");
+                sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "EscortAI failed because player/group was too far away, dead, off the quest or not found");
 
                 JustDied(nullptr);
                 ResetEscort();
@@ -278,7 +293,7 @@ void npc_escortAI::UpdateAI(uint32 const uiDiff)
                 return;
             }
 
-            m_uiPlayerCheckTimer = 1000;
+            m_uiPlayerCheckTimer = 5000;
         }
         else
             m_uiPlayerCheckTimer -= uiDiff;
