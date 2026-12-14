@@ -2143,6 +2143,12 @@ void Pet::InitPetCreateSpells()
         }
     }
 
+    // TortoiseWoW: a warlock's demon summoned at level 50 or higher takes less area damage
+    if (GetPetType() == SUMMON_PET && GetLevel() >= 50)
+        if (Player const* pOwner = ::ToPlayer(GetOwner()))
+            if (pOwner->GetClass() == CLASS_WARLOCK)
+                AddSpell(46024);                            // Pet: Avoidance
+
     LearnPetPassives();
 
     CastPetAuras(false);
