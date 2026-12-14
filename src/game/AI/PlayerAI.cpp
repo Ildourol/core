@@ -256,6 +256,10 @@ void PlayerControlledAI::UpdateAI(uint32 const uiDiff)
         return;
     }
 
+    // TortoiseWoW: a charmed player is dismounted so that it can attack
+    if (me->HasAuraType(SPELL_AURA_MOUNTED))
+        me->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
+
     Unit* victim = nullptr;
     CharmInfo* charmInfo = me->GetCharmInfo();
     Unit* controller = FindController();
