@@ -293,6 +293,20 @@ void PetAI::UpdateAI(uint32 const diff)
                             spellUsed = true;
                             break;
                         }
+
+                        // TortoiseWoW: the pets of the owner's party members too
+                        if (ally->IsPlayer() && ally->GetObjectGuid() != m_creature->GetCharmerOrOwnerGuid())
+                        {
+                            if (Pet* pAllyPet = ally->GetPet())
+                            {
+                                if (spell->CanAutoCast(pAllyPet))
+                                {
+                                    targetSpellStore.emplace_back(pAllyPet, spell);
+                                    spellUsed = true;
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
 
