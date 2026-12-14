@@ -427,13 +427,18 @@ def hold_back(st, vmangos_src):
             f"AND CASE entry {case} END NOT IN (SELECT entry FROM (SELECT entry FROM mangos_string) m);")
 
     # mangos_string: the core's own texts, looked up by the ids of its Language.h and filled
-    # with its format arguments. VMaNGOS's text wins for every id it uses; Turtle's text under
-    # such an id belongs to Turtle code and is renumbered when that code is ported.
-    n = st.hold_rows('mangos_string', "Turtle texts under mangos_string ids VMaNGOS uses for others "
-                     "(renumber when porting the code that prints them; they do not insert as they are)",
-                     'mangos_string', 'entry IN (SELECT v.entry FROM vm.mangos_string v WHERE '
-                     'BINARY v.content_default <> BINARY mangos_string.content_default)')
-    note(f'  Turtle mangos_string texts under ids VMaNGOS uses: {n}')
+    # with its format arguments. Where Turtle's text under such an id differs, VMaNGOS's wins (its
+    # row comes back with the rows Turtle lacks), except where Turtle's is the same message with
+    # the same arguments in Turtle's own look: the system message (3), the GM warning (283), the
+    # battleground queue and start announcements (712, 717) and the GM announcement (6615).
+    # The others (decided 2026-12-14): 11, 338 and 339 differ in wording only, 1025 is broken in
+    # Turtle's world, Tortoise's 616, 617, 618 and 640 are VMaNGOS's own texts at 600, 601, 602
+    # and 372, 636-638 are Eye of the Storm's, and 701-703, 10051 and 10052 are copied above.
+    turtle_look = (3, 283, 712, 717, 6615)
+    n = st.rule("Turtle mangos_string texts under ids VMaNGOS uses for others, replaced by VMaNGOS's",
+                f"DELETE FROM mangos_string WHERE entry NOT IN ({', '.join(map(str, turtle_look))}) "
+                "AND entry IN (SELECT v.entry FROM vm.mangos_string v WHERE "
+                "BINARY v.content_default <> BINARY mangos_string.content_default);")
 
 
 def renumber_pools(st):
