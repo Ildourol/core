@@ -1501,6 +1501,14 @@ bool ChatHandler::HandleReloadBattleEventCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: the guild house teleport places (.guild house)
+bool ChatHandler::HandleReloadGuildHousesCommand(char* /*args*/)
+{
+    sGuildMgr.LoadGuildHouses();
+    SendSysMessage("DB table `guild_house` reloaded.");
+    return true;
+}
+
 bool ChatHandler::HandleReloadBgPlayerCountsCommand(char* /*args*/)
 {
     sBattleGroundMgr.ReloadBgPlayerCounts();
