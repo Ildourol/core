@@ -68,6 +68,12 @@ bool PetAI::_needToStop() const
         return true;
 
     Unit* pOwner = m_creature->GetCharmerOrOwnerOrSelf();
+
+    // TortoiseWoW: stop chasing a victim that turns invisible, unless the owner still sees it
+    if (!m_creature->GetVictim()->IsVisibleForOrDetect(m_creature, m_creature, true) &&
+        !(pOwner->IsPlayer() && static_cast<Player*>(pOwner)->IsInVisibleList(m_creature->GetVictim())))
+        return true;
+
     Creature* pOwnerCreature = pOwner->ToCreature();
 
     // Prevent creature pets from chasing forever
