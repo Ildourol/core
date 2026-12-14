@@ -2302,6 +2302,10 @@ void SpellCaster::InterruptSpell(CurrentSpellTypes spellType, bool withDelayed)
 
     if (m_currentSpells[spellType] && (withDelayed || m_currentSpells[spellType]->getState() != SPELL_STATE_DELAYED))
     {
+        // TortoiseWoW: taking a dead player's insignia (Remove Insignia) is not interrupted
+        if (m_currentSpells[spellType]->m_spellInfo->Id == 22027)
+            return;
+
         // send autorepeat cancel message for autorepeat spells
         if (spellType == CURRENT_AUTOREPEAT_SPELL)
         {
