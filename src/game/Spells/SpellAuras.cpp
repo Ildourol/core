@@ -5508,6 +5508,10 @@ void Aura::HandleAuraModAttackPower(bool apply, bool /*Real*/)
     }
 
     GetTarget()->HandleAttackPowerModifier(MELEE_AP_MODS, IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, m_modifier.m_amount, apply);
+
+    // TortoiseWoW: Rallying Cry of the Dragonslayer raises ranged attack power too
+    if (GetSpellProto()->Id == 22888)
+        GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, m_modifier.m_amount, apply);
 }
 
 // TortoiseWoW: attack power for melee and ranged attacks (Trueshot Aura, Unity of the Timbermaw)
