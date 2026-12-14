@@ -106,12 +106,15 @@ void BattleGroundAB::Update(uint32 diff)
                 m_reputationScoreTics[team] += BG_AB_TickPoints[points];
                 if (m_reputationScoreTics[team] >= m_reputationTics)
                 {
-                    (team == BG_TEAM_ALLIANCE) ? RewardReputationToTeam(509, 10, ALLIANCE) : RewardReputationToTeam(510, 10, HORDE);
+                    // TortoiseWoW: the call to arms weekend doubles each reward as well
+                    uint32 const amount = BattleGroundMgr::IsBgWeekend(GetTypeID()) ? 20 : 10;
+                    (team == BG_TEAM_ALLIANCE) ? RewardReputationToTeam(509, amount, ALLIANCE) : RewardReputationToTeam(510, amount, HORDE);
                     m_reputationScoreTics[team] -= m_reputationTics;
                 }
                 if (m_honorScoreTics[team] >= m_honorTics)
                 {
-                    RewardHonorToTeam(BG_AB_PerTickHonor[GetBracketId()], (team == BG_TEAM_ALLIANCE) ? ALLIANCE : HORDE);
+                    uint32 const amount = BG_AB_PerTickHonor[GetBracketId()] * (BattleGroundMgr::IsBgWeekend(GetTypeID()) ? 2 : 1);
+                    RewardHonorToTeam(amount, (team == BG_TEAM_ALLIANCE) ? ALLIANCE : HORDE);
                     m_honorScoreTics[team] -= m_honorTics;
                 }
                 if (!m_isInformedNearVictory && m_teamScores[team] > BG_AB_WARNING_NEAR_VICTORY_SCORE)
