@@ -9211,6 +9211,12 @@ void Unit::HandlePetCommand(CommandStates command, Unit* pTarget)
                 return;
             }
 
+            // In dungeons a pet may not pull an idle creature that neither it
+            // nor its master can see (bosses through walls and gates)
+            if (!pTarget->IsInCombat() && GetMap()->IsDungeon() &&
+                !pCharmer->IsWithinLOSInMap(pTarget) && !IsWithinLOSInMap(pTarget))
+                return;
+
             ClearUnitState(UNIT_STATE_FOLLOW);
             // This is true if pet has no target or has target but targets differs.
             if (GetVictim() != pTarget || !GetCharmInfo()->IsCommandAttack() || HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED))
