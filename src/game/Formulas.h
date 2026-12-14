@@ -128,7 +128,11 @@ namespace MaNGOS
 
             if (pCreature->HasStaticFlag(CREATURE_STATIC_FLAG_NO_XP))
                 return 0;
-            
+
+            // TortoiseWoW: no experience after leaving the group inside a dungeon
+            if (pUnit->IsPlayer() && !static_cast<Player const*>(pUnit)->m_instanceValid)
+                return 0;
+
             uint32 ownerLevel = pUnit->GetLevel();
             uint32 unitLevel = pUnit->GetLevel();
             if (pUnit->IsPet())
@@ -166,7 +170,10 @@ namespace MaNGOS
                 xp_gain *= 0.75f;
 
             xp_gain *= pCreature->GetCreatureInfo()->xp_multiplier;
-            xp_gain *= pCreature->GetXPModifierDueToDamageOrigin();
+
+            // TortoiseWoW: in dungeons NPC damage does not cost experience
+            if (!pCreature->GetMap()->IsDungeon())
+                xp_gain *= pCreature->GetXPModifierDueToDamageOrigin();
 
             if (withChallenges)
             {
