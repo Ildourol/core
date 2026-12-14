@@ -91,6 +91,7 @@ struct MapEntry
     float ghostEntranceY;
     char*  name;
     uint32 scriptId;
+    int32  timeOffset;                                      // TortoiseWoW: seconds the map's clock is ahead
 
     bool IsDungeon() const { return mapType == MAP_INSTANCE || mapType == MAP_RAID; }
     bool IsNonRaidDungeon() const { return mapType == MAP_INSTANCE; }

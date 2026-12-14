@@ -461,13 +461,11 @@ UPDATE gameobject_template g JOIN vm.gameobject_template v ON v.entry=g.entry
    AND v.patch=(SELECT MAX(patch) FROM vm.gameobject_template v2 WHERE v2.entry=v.entry AND v2.patch<=10)
   SET g.icon=v.icon;
 """)
-# map_template: Turtle's time_offset has no VMaNGOS column (read by Turtle code, phase 3).
+# map_template: Turtle's time_offset comes along with the shared columns (the port's
+# migration 20261214125411 adds it to VMaNGOS's table).
 mc = [c for c in columns('vm', 'map_template') if c in columns('tw', 'map_template')]
 sql(f"INSERT INTO map_template (patch, {q([c for c in mc if c != 'patch'])}) "
     f"SELECT 0, {q([c for c in mc if c != 'patch'])} FROM tw.map_template;")
-tz = sql("SELECT GROUP_CONCAT(CONCAT(entry, '=', time_offset)) FROM tw.map_template WHERE time_offset<>0",
-         fetch=True)[0][0]
-note(f'  map_template: Turtle time_offset left out (phase 3): {tz}')
 # Warden: Turtle's Warden is off; VMaNGOS's scans.
 sql('INSERT INTO warden_scans SELECT * FROM vm.warden_scans;')
 
