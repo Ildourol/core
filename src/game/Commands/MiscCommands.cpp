@@ -452,6 +452,44 @@ bool ChatHandler::HandleGuildRankCommand(char *args)
     return true;
 }
 
+// TortoiseWoW: makes a character the leader of its guild; the old leader becomes an officer
+bool ChatHandler::HandleGuildLeaderCommand(char* args)
+{
+    Player* target;
+    ObjectGuid targetGuid;
+    std::string targetName;
+    if (!ExtractPlayerTarget(&args, &target, &targetGuid, &targetName))
+        return false;
+
+    uint32 const guildId = target ? target->GetGuildId() : Player::GetGuildIdFromDB(targetGuid);
+    Guild* guild = guildId ? sGuildMgr.GetGuildById(guildId) : nullptr;
+    MemberSlot* newLeader = guild ? guild->GetMemberSlot(targetGuid) : nullptr;
+    if (!newLeader)
+    {
+        SendSysMessage(LANG_GUILD_NOT_FOUND);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (guild->GetLeaderGuid() == targetGuid)
+    {
+        SendSysMessage("Player is already the guild leader.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    MemberSlot* oldLeader = guild->GetMemberSlot(guild->GetLeaderGuid());
+    guild->SetLeader(targetGuid);
+    if (oldLeader)
+    {
+        oldLeader->ChangeRank(GR_OFFICER);
+        guild->BroadcastEvent(GE_LEADER_CHANGED, oldLeader->Name.c_str(), newLeader->Name.c_str());
+    }
+
+    PSendSysMessage("Leader of \"%s\" changed to %s.", guild->GetName().c_str(), targetName.c_str());
+    return true;
+}
+
 bool ChatHandler::HandleGuildDeleteCommand(char* args)
 {
     if (!*args)
