@@ -19,13 +19,36 @@
 #ifndef _VMAPDEFINITIONS_H
 #define _VMAPDEFINITIONS_H
 
+#include <cstdio>
+#include <cstring>
+
 #define LIQUID_TILE_SIZE (533.333f / 128.f)
 
 namespace VMAP
 {
     char const VMAP_MAGIC[] = "VMAP_7.0";                   // used in final vmap files
+    char const VMAP_MAGIC_V6[] = "VMAP_6.0";                // TortoiseWoW / older VMaNGOS vmap files
     char const RAW_VMAP_MAGIC[] = "VMAPs05";                // used in extracted vmap files with raw data
     char const GAMEOBJECT_MODELS[] = "temp_gameobject_models";
+
+    enum class VMapFileVersion
+    {
+        Invalid = 0,
+        V6 = 6,
+        V7 = 7,
+    };
+
+    inline VMapFileVersion readVMapMagic(FILE* rf)
+    {
+        char chunk[8];
+        if (!rf || fread(chunk, sizeof(char), 8, rf) != 8)
+            return VMapFileVersion::Invalid;
+        if (std::memcmp(chunk, VMAP_MAGIC, 8) == 0)
+            return VMapFileVersion::V7;
+        if (std::memcmp(chunk, VMAP_MAGIC_V6, 8) == 0)
+            return VMapFileVersion::V6;
+        return VMapFileVersion::Invalid;
+    }
 
     // defined in TileAssembler.cpp currently...
     bool readChunk(FILE* rf, char* dest, char const* compare, uint32 len);

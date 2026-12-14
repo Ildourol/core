@@ -204,8 +204,10 @@ repeatable checks.
 - **TortoiseBots integration.** Keep legacy VMaNGOS `PlayerBots` gated behind
   `BUILD_PLAYERBOTS` (`ON` by default, `OFF` when isolating `TortoiseBots`),
   keep `HeadlessSessionMgr` unguarded, and keep `/bigobj` enabled on MSVC
-  module targets. Verify with `test_bot_isolation.py` and both enabled and
-  disabled `mangosd` builds.
+  module targets. Store local test builds and test outputs in
+  `../../vmangos-test-builds` (`build-tortoisebots` and `build-core-only`), and
+  verify with `test_bot_isolation.py` and both enabled and disabled `mangosd`
+  builds.
 
 Eluna, the archive's bot stack, and optional realm integrations can stay in
 the backlog until a specific realm feature needs them. Take each optional

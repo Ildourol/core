@@ -72,17 +72,17 @@ DataDir = "."
 LogsDir = ""
 HonorDir = ""
 LoginDatabase.Info = "127.0.0.1;3306;mangos;mangos;realmd"
-LoginDatabase.Connections = 1
-LoginDatabase.WorkerThreads = 1
+LoginDatabase.Connections = 2
+LoginDatabase.WorkerThreads = 2
 WorldDatabase.Info = "127.0.0.1;3306;mangos;mangos;mangos"
-WorldDatabase.Connections = 1
-WorldDatabase.WorkerThreads = 1
+WorldDatabase.Connections = 2
+WorldDatabase.WorkerThreads = 2
 CharacterDatabase.Info = "127.0.0.1;3306;mangos;mangos;characters"
-CharacterDatabase.Connections = 1
-CharacterDatabase.WorkerThreads = 1
+CharacterDatabase.Connections = 3
+CharacterDatabase.WorkerThreads = 3
 LogsDatabase.Info = "127.0.0.1;3306;mangos;mangos;logs"
-LogsDatabase.Connections = 1
-LogsDatabase.WorkerThreads = 1
+LogsDatabase.Connections = 2
+LogsDatabase.WorkerThreads = 4
 Database.AliveCheckInterval = 600
 WorldServerPort = 8085
 BindIP = "0.0.0.0"
@@ -404,7 +404,7 @@ ChangeWeatherInterval = 600000
 PlayerSave.Interval = 900000
 PlayerSave.Stats.MinLevel = 0
 PlayerSave.Stats.SaveOnlyOnLogout = 1
-Terrain.Preload.Continents = 0
+Terrain.Preload.Continents = 1
 Terrain.Preload.Instances = 0
 vmap.enableLOS = 1
 vmap.enableHeight = 1
@@ -837,7 +837,7 @@ DebuffLimit = 40
 #
 ###################################################################################################################
 
-LogSQL = 1
+LogSQL = 0
 PidFile = ""
 LogLevel.Console = 2
 LogLevel.File = 2
@@ -1307,7 +1307,7 @@ PerformanceLog.SlowPacketBroadcast = 0
 #
 ###################################################################################################################
 
-GameType = 1
+GameType = 0
 RealmZone = 1
 TimeZoneOffset = 0
 DBC.Locale = 255
@@ -1339,13 +1339,13 @@ MaintenanceDay = 3
 InstantLogout = 1
 ForceLogoutDelay = 0
 AutoHonorRestart = 1
-AllFlightPaths = 0
+AllFlightPaths = 1
 AlwaysMaxSkillForLevel = 0
 ActivateWeather = 1
 CastUnstuck = 1
 MaxSpellCastsInChain = 10
-Instance.IgnoreLevel = 0
-Instance.IgnoreRaid = 0
+Instance.IgnoreLevel = 1
+Instance.IgnoreRaid = 1
 Instance.ResetTimeHour = 4
 Instance.UnloadDelay = 1800000
 Instance.PerHourLimit = 5
@@ -2548,10 +2548,10 @@ Movement.PendingAckResponseTime = 4000
 #
 ###################################################################################################################
 
-GM.LoginState = 2
-GM.Visible = 2
+GM.LoginState = 0
+GM.Visible = 1
 GM.AcceptTickets = 2
-GM.Chat = 2
+GM.Chat = 0
 GM.WhisperingTo = 2
 GM.InGMList.Level = 3
 GM.InWhoList.Level = 3

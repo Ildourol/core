@@ -17,6 +17,10 @@ original TortoiseWoW and stock VMaNGOS references described in
 [the reference audit](docs/turtle-port/reference-audit.md). Treat the sibling
 checkouts as read-only references.
 
+Keep all local CMake build directories, test runs, and migration staging
+outside `core` under `../../vmangos-test-builds` (for example,
+`build-tortoisebots` and `build-core-only`).
+
 ## The commit series
 
 `tortoise-1181` is VMaNGOS `development` plus one commit per Turtle feature,

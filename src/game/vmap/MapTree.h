@@ -21,6 +21,7 @@
 
 #include "Platform/Define.h"
 #include <unordered_map>
+#include "VMapDefinitions.h"
 #include "BIH.h"
 
 namespace VMAP
@@ -51,6 +52,7 @@ namespace VMAP
         private:
             uint32 iMapID;
             bool iIsTiled;
+            VMapFileVersion iFileVersion;
             BIH iTree;
             ModelInstance* iTreeValues; // the tree entries
             uint32 iNTreeValues;

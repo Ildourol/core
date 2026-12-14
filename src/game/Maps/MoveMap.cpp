@@ -389,6 +389,11 @@ bool MMapManager::loadGameObject(uint32 displayId)
     FILE* file = fopen(fileName, "rb");
     if (!file)
     {
+        snprintf(fileName, pathLen, (sWorld.GetDataPath() + "mmaps/go%04i.mmap").c_str(), displayId);
+        file = fopen(fileName, "rb");
+    }
+    if (!file)
+    {
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:loadGameObject: Error: Could not open mmap file %s", fileName);
         delete [] fileName;
         return false;

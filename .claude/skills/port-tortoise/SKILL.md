@@ -719,7 +719,8 @@ has a navmesh polygon.
   PlayerBots check, which fails by design (VMaNGOS's PlayerBots stay when
   `BUILD_PLAYERBOTS=ON`; pass `-DBUILD_PLAYERBOTS=OFF` when building with
   `TortoiseBots-extended` to isolate legacy bots and `.bot`/`.partybot`/`.battlebot`
-  command tables).
+  command tables). Keep local test builds and staging in
+  `../../vmangos-test-builds` (`build-tortoisebots`, `build-core-only`).
 - Hire test (probe): `.bot hire priest heal` with `HireAnywhere`, then
   `.bot roster`, `.bot action follow`, `.bot uninvite <name>`. The companion
   logs in headless, joins and talks in the party, and its character is

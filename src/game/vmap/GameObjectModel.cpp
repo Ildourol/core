@@ -19,6 +19,7 @@
 #include "VMapFactory.h"
 #include "VMapManager2.h"
 #include "VMapDefinitions.h"
+#include <cmath>
 #include "WorldModel.h"
 
 #include "GameObject.h"
@@ -47,21 +48,25 @@ void LoadGameObjectModelList()
 
     uint32 name_length, displayId;
     char buff[500];
-    while (!feof(model_list_file))
+    while (fread(&displayId, sizeof(uint32), 1, model_list_file) == 1 &&
+           fread(&name_length, sizeof(uint32), 1, model_list_file) == 1)
     {
-        IgnoreResult(fread(&displayId, sizeof(uint32), 1, model_list_file));
-        IgnoreResult(fread(&name_length, sizeof(uint32), 1, model_list_file));
-
         if (name_length >= sizeof(buff))
         {
             sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "File %s seems to be corrupted", VMAP::GAMEOBJECT_MODELS);
             break;
         }
 
-        IgnoreResult(fread(&buff, sizeof(char), name_length, model_list_file));
+        if (fread(&buff, sizeof(char), name_length, model_list_file) != name_length)
+            break;
         Vector3 v1, v2;
-        IgnoreResult(fread(&v1, sizeof(Vector3), 1, model_list_file));
-        IgnoreResult(fread(&v2, sizeof(Vector3), 1, model_list_file));
+        if (fread(&v1, sizeof(Vector3), 1, model_list_file) != 1 ||
+            fread(&v2, sizeof(Vector3), 1, model_list_file) != 1)
+            break;
+
+        if (!std::isfinite(v1.x) || !std::isfinite(v1.y) || !std::isfinite(v1.z) ||
+            !std::isfinite(v2.x) || !std::isfinite(v2.y) || !std::isfinite(v2.z))
+            continue;
 
         model_list.insert(ModelList::value_type(displayId, GameobjectModelData(std::string(buff, name_length), AABox(v1, v2))));
     }

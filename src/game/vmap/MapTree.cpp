@@ -178,7 +178,7 @@ namespace VMAP
     }
 
     StaticMapTree::StaticMapTree(uint32 mapID, std::string const& basePath):
-        iMapID(mapID), iIsTiled(false), iTreeValues(nullptr), iNTreeValues(0), iBasePath(basePath)
+        iMapID(mapID), iIsTiled(false), iFileVersion(VMapFileVersion::Invalid), iTreeValues(nullptr), iNTreeValues(0), iBasePath(basePath)
     {
         if (iBasePath.length() > 0 && (iBasePath[iBasePath.length() - 1] != '/' && iBasePath[iBasePath.length() - 1] != '\\'))
             iBasePath.append("/");
@@ -306,10 +306,9 @@ namespace VMAP
         FILE* rf = fopen(fullname.c_str(), "rb");
         if (!rf)
             return false;
-        // TODO: check magic number when implemented...
         char tiled;
-        char chunk[8];
-        if (!readChunk(rf, chunk, VMAP_MAGIC, 8) || fread(&tiled, sizeof(char), 1, rf) != 1)
+        VMapFileVersion mapVersion = readVMapMagic(rf);
+        if (mapVersion == VMapFileVersion::Invalid || fread(&tiled, sizeof(char), 1, rf) != 1)
         {
             fclose(rf);
             return false;
@@ -322,7 +321,7 @@ namespace VMAP
                 success = false;
             else
             {
-                if (!readChunk(tf, chunk, VMAP_MAGIC, 8))
+                if (readVMapMagic(tf) != mapVersion)
                     success = false;
                 fclose(tf);
             }
@@ -345,7 +344,8 @@ namespace VMAP
         {
             char chunk[8];
             // general info
-            if (!readChunk(rf, chunk, VMAP_MAGIC, 8)) success = false;
+            iFileVersion = readVMapMagic(rf);
+            if (iFileVersion == VMapFileVersion::Invalid) success = false;
             char tiled = 0;
             if (success && fread(&tiled, sizeof(char), 1, rf) != 1) success = false;
             iIsTiled = bool(tiled);
@@ -365,7 +365,7 @@ namespace VMAP
             sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Map isTiled: %u", static_cast<uint32>(iIsTiled));
 #endif
 
-            if (!iIsTiled)
+            if (success && !iIsTiled)
             {
                 // read model spawns
                 ModelSpawn spawn;
@@ -378,13 +378,22 @@ namespace VMAP
                     else
                         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "StaticMapTree::LoadMapTile() could not acquire WorldModel pointer for '%s'!", spawn.name.c_str());
 
-                    // update tree
-                    uint32 referencedVal;
+                    // update tree: VMAP_6.0 non-tiled trees omit the trailing index and map the first spawn to slot 0
+                    uint32 referencedVal = 0;
+                    if (iFileVersion == VMapFileVersion::V7)
+                    {
+                        if (fread(&referencedVal, sizeof(uint32), 1, rf) != 1)
+                        {
+                            success = false;
+                            break;
+                        }
+                    }
+                    else
+                        referencedVal = static_cast<uint32>(iLoadedSpawns.size());
 
-                    IgnoreResult(fread(&referencedVal, sizeof(uint32), 1, rf));
                     if (!iLoadedSpawns.count(referencedVal))
                     {
-                        if (referencedVal > iNTreeValues)
+                        if (referencedVal >= iNTreeValues)
                         {
                             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "invalid tree element! (%u/%u)", referencedVal, iNTreeValues);
                             continue;
@@ -441,8 +450,7 @@ namespace VMAP
         FILE* tf = fopen(tilefile.c_str(), "rb");
         if (tf)
         {
-            char chunk[8];
-            if (!readChunk(tf, chunk, VMAP_MAGIC, 8))
+            if (readVMapMagic(tf) != iFileVersion)
                 result = false;
             uint32 numSpawns = 0;
             if (result && fread(&numSpawns, sizeof(uint32), 1, tf) != 1)
@@ -463,11 +471,14 @@ namespace VMAP
 
                     // update tree
                     uint32 referencedVal;
-
-                    IgnoreResult(fread(&referencedVal, sizeof(uint32), 1, tf));
+                    if (fread(&referencedVal, sizeof(uint32), 1, tf) != 1)
+                    {
+                        result = false;
+                        break;
+                    }
                     if (!iLoadedSpawns.count(referencedVal))
                     {
-                        if (referencedVal > iNTreeValues)
+                        if (referencedVal >= iNTreeValues)
                         {
                             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "invalid tree element! (%u/%u)", referencedVal, iNTreeValues);
                             continue;
@@ -513,8 +524,7 @@ namespace VMAP
             if (tf)
             {
                 bool result = true;
-                char chunk[8];
-                if (!readChunk(tf, chunk, VMAP_MAGIC, 8))
+                if (readVMapMagic(tf) != iFileVersion)
                     result = false;
                 uint32 numSpawns;
                 if (fread(&numSpawns, sizeof(uint32), 1, tf) != 1)
