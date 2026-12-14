@@ -755,6 +755,12 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
 
                     *data << uint32(appendValue);
                 }
+                // TortoiseWoW: other players see a player at a scale from 0.5 to 2, unless a GM is involved
+                else if (index == OBJECT_FIELD_SCALE_X && IsPlayer() && !ToPlayer()->IsGameMaster() && !target->IsGameMaster() &&
+                         (m_floatValues[index] > 2.0f || m_floatValues[index] < 0.5f))
+                {
+                    *data << (m_floatValues[index] > 2.0f ? 2.0f : 0.5f);
+                }
                 // TortoiseWoW: a player who turned illusions off sees other players' own model
                 else if (index == UNIT_FIELD_DISPLAYID)
                 {
