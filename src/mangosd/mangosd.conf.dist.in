@@ -3455,3 +3455,17 @@ WhisperTargets.BypassLevel = 40
 AutoRestart.MaxServerUptime = 0
 AutoRestart.HourMin = 4
 AutoRestart.HourMax = 6
+
+#
+#    Database.AutoUpdate.Enabled
+#        Automatically apply pending module SQL files from <ModulesDir>/<module>/data/sql/{world,character,realmd,logs}
+#        on startup, tracking applied files in `module_migrations`.
+#        Default: 0 (disabled)
+#
+#    Database.AutoUpdate.ModulesDir
+#        Path to the modules directory containing `<module>/data/sql/` folders.
+#        Leave empty to auto-detect `modules`, `../modules`, or `../../modules`.
+#        Default: ""
+#
+Database.AutoUpdate.Enabled = 0
+Database.AutoUpdate.ModulesDir = ""

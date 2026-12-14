@@ -23,7 +23,22 @@
     \ingroup mangosd
 */
 
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <fstream>
 #include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+#ifdef _WIN32
+// windows.h is already included after winsock2.h via Common.h
+#else
+#include <dirent.h>
+#include <sys/stat.h>
+#endif
 
 #include "Common.h"
 #include "Master.h"
@@ -501,6 +516,356 @@ bool Master::_StartDB()
         LoginDatabase.HaltDelayThread();
         LogsDatabase.HaltDelayThread();
         return false;
+    }
+
+    if (sConfig.GetBoolDefault("Database.AutoUpdate.Enabled", false))
+    {
+        auto isDirectory = [](std::string const& path) -> bool
+        {
+#ifdef _WIN32
+            DWORD attrs = GetFileAttributesA(path.c_str());
+            return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+#else
+            struct stat st {};
+            return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+        };
+
+        auto listEntries = [](std::string const& dir, bool wantDirs, char const* extFilter) -> std::vector<std::string>
+        {
+            std::vector<std::string> out;
+#ifdef _WIN32
+            WIN32_FIND_DATAA fd {};
+            HANDLE h = FindFirstFileA((dir + "/*").c_str(), &fd);
+            if (h == INVALID_HANDLE_VALUE)
+                return out;
+            do
+            {
+                std::string name(fd.cFileName);
+                if (name == "." || name == "..")
+                    continue;
+                bool isDir = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+                if (wantDirs != isDir)
+                    continue;
+                if (extFilter)
+                {
+                    size_t extLen = std::strlen(extFilter);
+                    if (name.size() < extLen || name.compare(name.size() - extLen, extLen, extFilter) != 0)
+                        continue;
+                }
+                out.push_back(std::move(name));
+            } while (FindNextFileA(h, &fd));
+            FindClose(h);
+#else
+            DIR* d = opendir(dir.c_str());
+            if (!d)
+                return out;
+            while (struct dirent* ent = readdir(d))
+            {
+                std::string name(ent->d_name);
+                if (name == "." || name == "..")
+                    continue;
+                struct stat st {};
+                if (stat((dir + "/" + name).c_str(), &st) != 0)
+                    continue;
+                bool isDir = S_ISDIR(st.st_mode);
+                if (wantDirs != isDir)
+                    continue;
+                if (extFilter)
+                {
+                    size_t extLen = std::strlen(extFilter);
+                    if (name.size() < extLen || name.compare(name.size() - extLen, extLen, extFilter) != 0)
+                        continue;
+                }
+                out.push_back(std::move(name));
+            }
+            closedir(d);
+#endif
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+
+        auto trim = [](std::string const& s) -> std::string
+        {
+            size_t start = 0;
+            while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start])))
+                ++start;
+            size_t end = s.size();
+            while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1])))
+                --end;
+            return s.substr(start, end - start);
+        };
+
+        auto splitSqlStatements = [&](std::string const& content) -> std::vector<std::string>
+        {
+            std::vector<std::string> statements;
+            std::string current;
+            size_t i = 0;
+            if (content.size() >= 3 &&
+                static_cast<unsigned char>(content[0]) == 0xEF &&
+                static_cast<unsigned char>(content[1]) == 0xBB &&
+                static_cast<unsigned char>(content[2]) == 0xBF)
+            {
+                i = 3;
+            }
+
+            char quote = '\0';
+            bool inLineComment = false;
+            bool inBlockComment = false;
+
+            while (i < content.size())
+            {
+                char c = content[i];
+                char next = (i + 1 < content.size()) ? content[i + 1] : '\0';
+
+                if (inLineComment)
+                {
+                    if (c == '\n')
+                    {
+                        inLineComment = false;
+                        current.push_back(c);
+                    }
+                    ++i;
+                    continue;
+                }
+
+                if (inBlockComment)
+                {
+                    if (c == '*' && next == '/')
+                    {
+                        inBlockComment = false;
+                        i += 2;
+                    }
+                    else
+                    {
+                        ++i;
+                    }
+                    continue;
+                }
+
+                if (quote != '\0')
+                {
+                    current.push_back(c);
+                    if (c == '\\' && quote != '`' && i + 1 < content.size())
+                    {
+                        current.push_back(next);
+                        i += 2;
+                        continue;
+                    }
+                    if (c == quote)
+                    {
+                        if (next == quote)
+                        {
+                            current.push_back(next);
+                            i += 2;
+                            continue;
+                        }
+                        quote = '\0';
+                    }
+                    ++i;
+                    continue;
+                }
+
+                if (c == '-' && next == '-' &&
+                    (i + 2 >= content.size() || content[i + 2] == ' ' || content[i + 2] == '\t' ||
+                     content[i + 2] == '\r' || content[i + 2] == '\n'))
+                {
+                    inLineComment = true;
+                    i += 2;
+                    continue;
+                }
+
+                if (c == '#')
+                {
+                    inLineComment = true;
+                    ++i;
+                    continue;
+                }
+
+                if (c == '/' && next == '*' && !(i + 2 < content.size() && content[i + 2] == '!'))
+                {
+                    inBlockComment = true;
+                    i += 2;
+                    continue;
+                }
+
+                if (c == '\'' || c == '"' || c == '`')
+                {
+                    quote = c;
+                    current.push_back(c);
+                    ++i;
+                    continue;
+                }
+
+                if (c == ';')
+                {
+                    std::string stmt = trim(current);
+                    if (!stmt.empty())
+                        statements.push_back(std::move(stmt));
+                    current.clear();
+                    ++i;
+                    continue;
+                }
+
+                current.push_back(c);
+                ++i;
+            }
+
+            std::string tail = trim(current);
+            if (!tail.empty())
+                statements.push_back(std::move(tail));
+
+            return statements;
+        };
+
+        auto resolveModulesDir = [&]() -> std::string
+        {
+            std::string configured = sConfig.GetStringDefault("Database.AutoUpdate.ModulesDir", "");
+            if (!configured.empty())
+                return isDirectory(configured) ? configured : std::string();
+
+            for (char const* candidate : { "modules", "../modules", "../../modules" })
+            {
+                if (isDirectory(candidate))
+                    return candidate;
+            }
+            return {};
+        };
+
+        std::string const modulesDir = resolveModulesDir();
+        if (!modulesDir.empty())
+        {
+            struct DbTarget
+            {
+                char const* label;
+                Database* db;
+                std::vector<char const*> subDirs;
+                bool initialized = false;
+                std::set<std::pair<std::string, std::string>> applied;
+            };
+
+            DbTarget targets[] = {
+                { "world", &WorldDatabase, { "world", "db-world" } },
+                { "character", &CharacterDatabase, { "character", "characters", "db-characters" } },
+                { "realmd", &LoginDatabase, { "realmd", "logon", "auth", "db-auth" } },
+                { "logs", &LogsDatabase, { "logs" } },
+            };
+
+            auto ensureTrackingTable = [](DbTarget& target) -> bool
+            {
+                if (target.initialized)
+                    return true;
+
+                if (!target.db->DirectExecute(
+                    "CREATE TABLE IF NOT EXISTS `module_migrations` ("
+                    "`module` varchar(128) NOT NULL,"
+                    "`filename` varchar(255) NOT NULL,"
+                    "`applied_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+                    "PRIMARY KEY (`module`, `filename`)"
+                    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"))
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[ModuleSQL] Failed to create `module_migrations` in %s database.", target.label);
+                    return false;
+                }
+
+                std::unique_ptr<QueryResult> res(target.db->Query("SELECT `module`, `filename` FROM `module_migrations`"));
+                if (res)
+                {
+                    do
+                    {
+                        Field* fields = res->Fetch();
+                        target.applied.emplace(fields[0].GetCppString(), fields[1].GetCppString());
+                    } while (res->NextRow());
+                }
+
+                target.initialized = true;
+                return true;
+            };
+
+            std::vector<std::string> const moduleNames = listEntries(modulesDir, true, nullptr);
+            for (std::string const& modName : moduleNames)
+            {
+                if (modName == "TortoiseBots")
+                    continue;
+                std::string const sqlRoot = modulesDir + "/" + modName + "/data/sql";
+                if (!isDirectory(sqlRoot))
+                    continue;
+
+                for (DbTarget& target : targets)
+                {
+                    for (char const* subDirName : target.subDirs)
+                    {
+                        std::string const dbDir = sqlRoot + "/" + subDirName;
+                        if (!isDirectory(dbDir))
+                            continue;
+
+                        std::vector<std::string> const sqlFiles = listEntries(dbDir, false, ".sql");
+                        if (sqlFiles.empty())
+                            continue;
+
+                        if (!ensureTrackingTable(target))
+                        {
+                            WorldDatabase.HaltDelayThread();
+                            CharacterDatabase.HaltDelayThread();
+                            LoginDatabase.HaltDelayThread();
+                            LogsDatabase.HaltDelayThread();
+                            return false;
+                        }
+
+                        for (std::string const& fileName : sqlFiles)
+                        {
+                            if (target.applied.count({ modName, fileName }))
+                                continue;
+
+                            std::string const fullPath = dbDir + "/" + fileName;
+                            std::ifstream in(fullPath, std::ios::in | std::ios::binary);
+                            if (!in)
+                            {
+                                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[ModuleSQL] Could not open %s", fullPath.c_str());
+                                WorldDatabase.HaltDelayThread();
+                                CharacterDatabase.HaltDelayThread();
+                                LoginDatabase.HaltDelayThread();
+                                LogsDatabase.HaltDelayThread();
+                                return false;
+                            }
+
+                            std::ostringstream buffer;
+                            buffer << in.rdbuf();
+                            std::vector<std::string> statements = splitSqlStatements(buffer.str());
+
+                            uint32 executedCount = 0;
+                            for (std::string const& stmt : statements)
+                            {
+                                if (!target.db->DirectExecute(stmt.c_str()))
+                                {
+                                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[ModuleSQL] Failed applying %s/%s/%s (%s): %s",
+                                        modName.c_str(), subDirName, fileName.c_str(), target.label,
+                                        stmt.substr(0, std::min<size_t>(stmt.size(), 160)).c_str());
+                                    WorldDatabase.HaltDelayThread();
+                                    CharacterDatabase.HaltDelayThread();
+                                    LoginDatabase.HaltDelayThread();
+                                    LogsDatabase.HaltDelayThread();
+                                    return false;
+                                }
+                                ++executedCount;
+                            }
+
+                            std::string escMod = modName;
+                            std::string escFile = fileName;
+                            target.db->escape_string(escMod);
+                            target.db->escape_string(escFile);
+                            target.db->DirectPExecute(
+                                "INSERT IGNORE INTO `module_migrations` (`module`, `filename`) VALUES ('%s', '%s')",
+                                escMod.c_str(), escFile.c_str());
+                            target.applied.emplace(modName, fileName);
+
+                            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> [ModuleSQL] Applied %s/%s/%s (%s, %u statements)",
+                                modName.c_str(), subDirName, fileName.c_str(), target.label, executedCount);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Clean the database before starting
