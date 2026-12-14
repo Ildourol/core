@@ -395,6 +395,20 @@ bool CreatureEventAI::ProcessEvent(CreatureEventAIHolder& pHolder, SpellCaster* 
         }
     }
 
+    // TortoiseWoW: a creature finishes its cast before it flees
+    if (m_creature->IsNonMeleeSpellCasted(false, false, false))
+    {
+        for (auto const& action : pHolder.Event.action)
+        {
+            if (!action)
+                continue;
+
+            for (auto const& itr : *action)
+                if (itr.second.command == SCRIPT_COMMAND_FLEE)
+                    return false;
+        }
+    }
+
     //Disable non-repeatable events
     if (!(pHolder.Event.event_flags & EFLAG_REPEATABLE))
         pHolder.Enabled = false;
