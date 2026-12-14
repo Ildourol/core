@@ -6142,7 +6142,12 @@ void Player::RepopAtGraveyard()
         float orientation = GetOrientation();
 #endif
 
-        TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, orientation, TELE_TO_NOT_UNSUMMON_PET, std::move(recover)); 
+        // TortoiseWoW: a goblin who dies in Venture Camp, their starting area, is
+        // released next to it instead of at the nearest graveyard
+        if (GetAreaId() == 4011 && GetRace() == RACE_GOBLIN)
+            TeleportTo(1, 1788.58f, 1335.74f, 144.35f, 4.0f, TELE_TO_NOT_UNSUMMON_PET, std::move(recover));
+        else
+            TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, orientation, TELE_TO_NOT_UNSUMMON_PET, std::move(recover)); 
     }
 
     // Fix invisible spirit healer if you die close to graveyard.
