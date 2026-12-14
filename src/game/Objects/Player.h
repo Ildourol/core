@@ -1509,7 +1509,7 @@ class Player final: public Unit
         bool IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex index, bool castOnSelf) const override;
         void SendSpellRemoved(uint32 spellId) const;
         void LearnSpell(uint32 spellId, bool dependent, bool talent = false);
-        void RemoveSpell(uint32 spellId, bool disabled = false, bool learn_low_rank = true);
+        void RemoveSpell(uint32 spellId, bool disabled = false, bool learn_low_rank = true, bool hardReset = false);
         void ResetSpells();
         void LearnDefaultSpells();
         void LearnQuestRewardedSpells();
@@ -1748,7 +1748,7 @@ class Player final: public Unit
     private:
         void InitPrimaryProfessions();
         void UpdateSkillTrainedSpells(uint16 id, uint16 currVal);                                   // learns/unlearns spells dependent on a skill
-        void UpdateSpellTrainedSkills(uint32 spellId, bool apply);                                  // learns/unlearns skills dependent on a spell
+        void UpdateSpellTrainedSkills(uint32 spellId, bool apply, bool hardReset = false);                                  // learns/unlearns skills dependent on a spell
         void UpdateOldRidingSkillToNew(bool hasEpicMount);
         void UpdateSkillsForLevel();
         SkillStatusMap m_skillStatusMap;
