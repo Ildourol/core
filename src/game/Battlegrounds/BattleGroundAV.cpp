@@ -97,6 +97,7 @@ uint32 BattleGroundAV::getChallengeInvocationGoals(uint32 factionId, uint32 chal
 
 void BattleGroundAV::initializeChallengeInvocationGoals(void)
 {
+    m_blitzBuff = false;
     m_snivvleDone = false;
     m_snivvleTimer = 0;
     m_buffTimerAlliance = 120000 + urand(0,4)* 60000;
@@ -817,6 +818,19 @@ void BattleGroundAV::Update(uint32 diff)
 
     if (GetStatus() == STATUS_IN_PROGRESS)
     {
+        /** TortoiseWoW: Blitz, a short buff for the smaller side at the start */
+        if (!m_blitzBuff)
+        {
+            uint32 const hordeCount = GetPlayersCountByTeam(HORDE);
+            uint32 const allianceCount = GetPlayersCountByTeam(ALLIANCE);
+            if (hordeCount > allianceCount)
+                CastSpellOnTeam(BG_AV_SPELL_BLITZ, ALLIANCE);
+            else if (allianceCount > hordeCount)
+                CastSpellOnTeam(BG_AV_SPELL_BLITZ, HORDE);
+
+            m_blitzBuff = true;
+        }
+
         /** Horde Captain buff during battle */
         if (m_buffTimerHorde < diff)
         {
@@ -922,6 +936,9 @@ void BattleGroundAV::StartingEventOpenDoors()
 
 void BattleGroundAV::AddPlayer(Player* player)
 {
+    // TortoiseWoW: Inactive Tracker (spell_inactive_tracker) reports idle players
+    player->CastSpell(player, BG_AV_SPELL_INACTIVE_TRACKER, true);
+
     BattleGround::AddPlayer(player);
     // create score and add it to map, default values are set in constructor
     BattleGroundAVScore* sc = new BattleGroundAVScore;

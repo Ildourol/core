@@ -417,6 +417,8 @@ enum BG_AV_Spells
 {
     SPELL_SUMMON_SHREDDER_H2    = 21544,
     SPELL_SUMMON_SHREDDER_A2    = 21565,
+    BG_AV_SPELL_INACTIVE_TRACKER = 44025,               // TortoiseWoW
+    BG_AV_SPELL_BLITZ           = 46438,                // TortoiseWoW
 };
 
 enum BG_AV_Creatures
@@ -503,6 +505,7 @@ class BattleGroundAV : public BattleGround
 
         /** Challenge handler : air or ground assault, world boss assault */
         bool   m_snivvleDone;
+        bool   m_blitzBuff;
         uint32 m_snivvleTimer;
 
         uint32 m_buffTimerHorde;
