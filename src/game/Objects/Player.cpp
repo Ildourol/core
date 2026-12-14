@@ -995,14 +995,18 @@ bool Player::CheckMirrorTimerActivation(MirrorTimer::Type timer) const
 {
     switch (timer)
     {
+        // MirrorTimer.*.Max = 0 turns a timer off (TortoiseWoW)
         case MirrorTimer::FATIGUE:
-            return (IsInHighSea() && !IsTaxiFlying() && !GetTransport() && !HasHCImmunity());
+            return sWorld.getConfig(CONFIG_UINT32_MIRRORTIMER_FATIGUE_MAX) != 0 &&
+                   (IsInHighSea() && !IsTaxiFlying() && !GetTransport() && !HasHCImmunity());
         case MirrorTimer::BREATH:
-            return (IsUnderwater() && GetWaterBreathingInterval() && !HasHCImmunity());
+            return sWorld.getConfig(CONFIG_UINT32_MIRRORTIMER_BREATH_MAX) != 0 &&
+                   (IsUnderwater() && GetWaterBreathingInterval() && !GetTransport() && !HasHCImmunity());
         case MirrorTimer::FEIGNDEATH:
             return (IsFeigningDeath());
         case MirrorTimer::ENVIRONMENTAL:
-            return ((m_environmentFlags & ENVIRONMENT_MASK_LIQUID_HAZARD) && !(m_lastLiquid && m_lastLiquid->SpellId));
+            return sWorld.getConfig(CONFIG_UINT32_MIRRORTIMER_ENVIRONMENTAL_MAX) != 0 &&
+                   ((m_environmentFlags & ENVIRONMENT_MASK_LIQUID_HAZARD) && !(m_lastLiquid && m_lastLiquid->SpellId));
         default:
             return false;
     }

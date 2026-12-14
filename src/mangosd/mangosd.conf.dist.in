@@ -1204,18 +1204,18 @@ PerformanceLog.SlowPacketBroadcast = 0
 #
 #    MirrorTimer.Fatigue.Max
 #        Fatigue max timer value (in secs)
-#        Default: 60 (1 minute)
-#                  0 (instant exhaustion damage start)
+#        Default: 0  (off: no deep-water fatigue, as on TortoiseWoW)
+#                 60 (1 minute, blizzlike)
 #
 #    MirrorTimer.Breath.Max
-#        Waterbreathing max timer value (in secs)
+#        Waterbreathing max timer value (in secs); no breath timer on a transport
 #        Default: 60
-#                  0 (instant underwater breathing damage start)
+#                  0 (off: no underwater breathing damage)
 #
 #    MirrorTimer.Environmental.Max
 #        Generic environmental damage delay max timer value (in secs); only lava is affected by this
 #        Default:  1
-#                  0 (instant in liquid damage start)
+#                  0 (off: no damage from lava or slime)
 #
 #    EnvironmentalDamage.Min
 #    EnvironmentalDamage.Max
@@ -1357,7 +1357,7 @@ Quests.HighLevelHideDiff = 7
 Quests.IgnoreRaid = 0
 Group.OfflineLeaderDelay = 300
 Guild.EventLogRecordsCount = 100
-MirrorTimer.Fatigue.Max = 60
+MirrorTimer.Fatigue.Max = 0
 MirrorTimer.Breath.Max = 60
 MirrorTimer.Environmental.Max = 1
 EnvironmentalDamage.Min = 605
