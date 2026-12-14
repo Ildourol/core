@@ -4237,6 +4237,10 @@ void Aura::HandleAuraModIncreaseSwimSpeed(bool /*apply*/, bool Real)
     if (!Real)
         return;
 
+    // TortoiseWoW: the Riding Turtle swims a quarter of the rider's level faster, in percent
+    if (GetId() == 30174 && GetTarget()->IsPlayer())
+        m_modifier.m_amount = float(GetTarget()->GetLevel() / 4);
+
     GetTarget()->UpdateSpeed(MOVE_SWIM, false);
 }
 
