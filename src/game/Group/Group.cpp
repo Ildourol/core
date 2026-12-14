@@ -167,6 +167,12 @@ bool Group::Create(ObjectGuid guid, char const*  name)
 
     _updateLeaderFlag();
 
+    Player* leader = sObjectMgr.GetPlayer(guid);
+    ScriptRegistry<GroupScript>::ForEach([&](GroupScript* script)
+    {
+        script->OnCreate(this, leader);
+    });
+
     return true;
 }
 
@@ -275,6 +281,11 @@ bool Group::AddInvite(Player* player)
     m_invitees.insert(player);
 
     player->SetGroupInvite(this);
+
+    ScriptRegistry<GroupScript>::ForEach([&](GroupScript* script)
+    {
+        script->OnInviteMember(this, player->GetObjectGuid());
+    });
 
     return true;
 }

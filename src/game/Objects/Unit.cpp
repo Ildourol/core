@@ -1251,6 +1251,14 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
             {
                 script->OnPlayerJustDied(playerVictim);
             });
+
+            if (Creature* creatureKiller = ToCreature())
+            {
+                ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_PLAYER_KILLED_BY_CREATURE, [&](PlayerScript* script)
+                {
+                    script->OnPlayerKilledByCreature(creatureKiller, playerVictim);
+                });
+            }
         }
 
         // World of Warcraft Client Patch 1.6.0 (2005-07-12)
@@ -4299,9 +4307,16 @@ void Unit::DelaySpellAuraHolder(uint32 spellId, int32 delaytime, ObjectGuid cast
             continue;
 
         if (holder->GetAuraDuration() < delaytime)
+        {
+            holder->AddSkippedTime(holder->GetAuraDuration());
             holder->SetAuraDuration(0);
+        }
         else
+        {
+            if (delaytime > 0)
+                holder->AddSkippedTime(delaytime);
             holder->SetAuraDuration(holder->GetAuraDuration() - delaytime);
+        }
 
         // push down the tick timer with the delay, otherwise we can still get max ticks even with pushback
         holder->RefreshAuraPeriodicTimers();

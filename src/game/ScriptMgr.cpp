@@ -1998,6 +1998,18 @@ bool ScriptMgr::OnAddonMessage(Player* from, std::string const& msg)
     return consumed;
 }
 
+void ScriptMgr::OnBotLogin(Player* bot)
+{
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_BOT_LOGIN,
+        [&](PlayerScript* script) { script->OnBotLogin(bot); });
+}
+
+void ScriptMgr::OnBotLogout(Player* bot)
+{
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_BOT_LOGOUT,
+        [&](PlayerScript* script) { script->OnBotLogout(bot); });
+}
+
 bool ScriptMgr::OnGossipHello(Player* pPlayer, Creature* pCreature)
 {
     Script* pTempScript = m_scripts[pCreature->GetScriptId()];
@@ -2064,7 +2076,8 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 send
         if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return script->OnGossipSelectCode(pPlayer, pCreature, sender, action, code);
+            if (script->OnGossipSelectCode(pPlayer, pCreature, sender, action, code))
+                return true;
         }
     }
     else
@@ -2079,11 +2092,17 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 send
         if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return script->OnGossipSelect(pPlayer, pCreature, sender, action);
+            if (script->OnGossipSelect(pPlayer, pCreature, sender, action))
+                return true;
         }
     }
 
-    return false;
+    return ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+    {
+        return code
+            ? script->OnCreatureGossipSelectCode(pPlayer, pCreature, sender, action, code)
+            : script->OnCreatureGossipSelect(pPlayer, pCreature, sender, action);
+    });
 }
 
 bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 sender, uint32 action, char const* code)
@@ -2143,10 +2162,14 @@ bool ScriptMgr::OnQuestAccept(Player* pPlayer, Creature* pCreature, Quest const*
     if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        return script->OnQuestAccept(pPlayer, pCreature, pQuest);
+        if (script->OnQuestAccept(pPlayer, pCreature, pQuest))
+            return true;
     }
 
-    return false;
+    return ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+    {
+        return script->OnCreatureQuestAccept(pPlayer, pCreature, pQuest);
+    });
 }
 
 bool ScriptMgr::OnQuestAccept(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
@@ -2163,10 +2186,14 @@ bool ScriptMgr::OnQuestAccept(Player* pPlayer, GameObject* pGameObject, Quest co
     if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        return script->OnQuestAccept(pPlayer, pGameObject, pQuest);
+        if (script->OnQuestAccept(pPlayer, pGameObject, pQuest))
+            return true;
     }
 
-    return false;
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->OnGameObjectQuestAccept(pPlayer, pGameObject, pQuest);
+    });
 }
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
@@ -2183,10 +2210,14 @@ bool ScriptMgr::OnQuestRewarded(Player* pPlayer, Creature* pCreature, Quest cons
     if (CreatureScript* script = ScriptRegistry<CreatureScript>::GetScriptById(pCreature->GetScriptId()))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        return script->OnQuestReward(pPlayer, pCreature, pQuest, 0);
+        if (script->OnQuestReward(pPlayer, pCreature, pQuest, 0))
+            return true;
     }
 
-    return false;
+    return ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+    {
+        return script->OnCreatureQuestReward(pPlayer, pCreature, pQuest, 0);
+    });
 }
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
@@ -2203,10 +2234,14 @@ bool ScriptMgr::OnQuestRewarded(Player* pPlayer, GameObject* pGameObject, Quest 
     if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        return script->OnQuestReward(pPlayer, pGameObject, pQuest, 0);
+        if (script->OnQuestReward(pPlayer, pGameObject, pQuest, 0))
+            return true;
     }
 
-    return false;
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->OnGameObjectQuestReward(pPlayer, pGameObject, pQuest, 0);
+    });
 }
 
 uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, Creature* pCreature)
@@ -2308,9 +2343,13 @@ bool ScriptMgr::OnAreaTrigger(Player* pPlayer, AreaTriggerEntry const* atEntry)
         return true;
 
     if (AreaTriggerScript* script = ScriptRegistry<AreaTriggerScript>::GetScriptById(atEntry->script_name))
-        return script->OnTrigger(pPlayer, atEntry);
+        if (script->OnTrigger(pPlayer, atEntry))
+            return true;
 
-    return false;
+    return ScriptRegistry<AllAreaTriggerScript>::ForEachWithReturn([&](AllAreaTriggerScript* script)
+    {
+        return script->OnAreaTrigger(pPlayer, atEntry);
+    });
 }
 
 bool ScriptMgr::OnProcessEvent(uint32 eventId, Object* pSource, Object* pTarget, bool isStart)

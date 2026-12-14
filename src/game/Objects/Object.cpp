@@ -56,6 +56,7 @@
 #include "PlayerBroadcaster.h"
 #include "Utilities/Random.h"
 #include "MoveSpline.h"
+#include "ScriptObjects.h"
 
 ////////////////////////////////////////////////////////////
 // Methods of class MovementInfo
@@ -2674,6 +2675,14 @@ Creature* WorldObject::SummonCreature(uint32 id, float x, float y, float z, floa
         ((Creature*)this)->AI()->JustSummoned(pCreature);
     else if (IsGameObject() && ((GameObject*)this)->AI())
         ((GameObject*)this)->AI()->JustSummoned(pCreature);
+
+    if (Unit* summoner = ToUnit())
+    {
+        ScriptRegistry<UnitScript>::ForEachEnabledHook(UNITHOOK_ON_SUMMONED, [&](UnitScript* script)
+        {
+            script->OnSummoned(pCreature, summoner);
+        });
+    }
 
     // Creature Linking, Initial load is handled like respawn
     if (pCreature->IsLinkingEventTrigger())

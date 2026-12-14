@@ -434,6 +434,8 @@ class ScriptMgr
         uint8 GetBotRoles(Player* who);
         uint32 GetBotRepopEntrance(Player* bot, uint32 mapId, float x, float y, float z);
         bool OnAddonMessage(Player* from, std::string const& msg);
+        void OnBotLogin(Player* bot);
+        void OnBotLogout(Player* bot);
         bool OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 sender, uint32 action, char const* code);
         bool OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 sender, uint32 action, char const* code);
         bool OnQuestAccept(Player* pPlayer, Creature* pCreature, Quest const* pQuest);

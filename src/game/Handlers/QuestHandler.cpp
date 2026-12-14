@@ -31,6 +31,7 @@
 #include "QuestDef.h"
 #include "ObjectAccessor.h"
 #include "ScriptMgr.h"
+#include "ScriptObjects.h"
 #include "Group.h"
 
 void WorldSession::HandleQuestgiverStatusQueryOpcode(WorldPackets::Quest::QuestgiverStatusQuery const& packet)
@@ -333,7 +334,15 @@ void WorldSession::HandleQuestLogSwapQuest(WorldPackets::Quest::QuestLogSwapQues
 
 void WorldSession::HandleQuestLogRemoveQuest(WorldPackets::Quest::QuestLogRemoveQuest const& packet)
 {
+    uint32 const questId = packet.slot < MAX_QUEST_LOG_SIZE ? _player->GetQuestSlotQuestId(packet.slot) : 0;
     _player->RemoveQuestAtSlot(packet.slot);
+    if (questId)
+    {
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_QUEST_ABANDON, [&](PlayerScript* script)
+        {
+            script->OnQuestAbandon(_player, questId);
+        });
+    }
 }
 
 void WorldSession::HandleQuestConfirmAccept(WorldPackets::Quest::QuestConfirmAccept const& packet)

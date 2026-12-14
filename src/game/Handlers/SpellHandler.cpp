@@ -30,6 +30,7 @@
 #include "SpellAuras.h"
 #include "GameObject.h"
 #include "Map.h"
+#include "ScriptObjects.h"
 
 using namespace Spells;
 
@@ -127,6 +128,15 @@ void WorldSession::HandleUseItemOpcode(WorldPackets::Spell::UseItem const& packe
         uint32 spellid = proto->Spells[packet.spellSlot].SpellId;
         if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellid))
             Spell::SendCastResult(_player, spellInfo, itemCastCheckResult);
+        return;
+    }
+
+    if (ScriptRegistry<AllItemScript>::ForEachWithReturn([&](AllItemScript* script)
+    {
+        return script->CanItemUse(_player, pItem, const_cast<SpellCastTargets&>(packet.targets));
+    }))
+    {
+        _player->SendEquipError(EQUIP_ERR_NONE, pItem, nullptr);
         return;
     }
 

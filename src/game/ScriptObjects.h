@@ -166,6 +166,17 @@ enum PlayerHook
     PLAYERHOOK_GET_BOT_ROLES,
     PLAYERHOOK_ON_ADDON_MESSAGE,
     PLAYERHOOK_GET_BOT_REPOP_ENTRANCE,
+    PLAYERHOOK_ON_FIRST_LOGIN,
+    PLAYERHOOK_ON_SKILL_CHANGE,
+    PLAYERHOOK_ON_QUEST_STATUS_CHANGED,
+    PLAYERHOOK_ON_QUEST_ABANDON,
+    PLAYERHOOK_ON_PLAYER_KILLED_BY_ENVIRONMENT,
+    PLAYERHOOK_ON_PLAYER_KILLED_BY_CREATURE,
+    PLAYERHOOK_ON_ITEM_ADD,
+    PLAYERHOOK_ON_TRADE_INIT,
+    PLAYERHOOK_ON_TRADE_ACCEPT,
+    PLAYERHOOK_ON_BOT_LOGIN,
+    PLAYERHOOK_ON_BOT_LOGOUT,
     PLAYERHOOK_END
 };
 
@@ -227,6 +238,18 @@ class PlayerScript : public ScriptObject
         // A module may take an addon message as a command of its own. Return true
         // when the text was consumed; the core then does not relay it.
         virtual bool OnAddonMessage(Player* /*from*/, std::string const& /*msg*/) { return false; }
+
+        virtual void OnFirstLogin(Player* /*player*/) {}
+        virtual void OnSkillChange(Player* /*player*/, uint32 /*skillId*/, uint32& /*newValue*/) {}
+        virtual void OnQuestStatusChanged(Player* /*player*/, uint32 /*questId*/, uint32 /*status*/) {}
+        virtual void OnQuestAbandon(Player* /*player*/, uint32 /*questId*/) {}
+        virtual void OnPlayerKilledByEnvironment(Player* /*player*/, uint8 /*damageType*/) {}
+        virtual void OnPlayerKilledByCreature(Creature* /*killer*/, Player* /*killed*/) {}
+        virtual void OnItemAdd(Player* /*player*/, Item* /*item*/) {}
+        virtual void OnTradeInit(Player* /*player1*/, Player* /*player2*/) {}
+        virtual void OnTradeAccept(Player* /*player1*/, Player* /*player2*/) {}
+        virtual void OnBotLogin(Player* /*bot*/) {}
+        virtual void OnBotLogout(Player* /*bot*/) {}
 };
 
 class CreatureScript : public ScriptObject, public UpdatableScript<Creature>
@@ -507,6 +530,7 @@ enum UnitHook
     UNITHOOK_ON_UNIT_EXIT_COMBAT,
     UNITHOOK_ON_UNIT_DEATH,
     UNITHOOK_ON_BUFF_RECEIVED,
+    UNITHOOK_ON_SUMMONED,
     UNITHOOK_END
 };
 
@@ -533,6 +557,7 @@ class UnitScript : public ScriptObject
         virtual void OnUnitExitCombat(Unit* /*unit*/) {}
         virtual void OnUnitDeath(Unit* /*unit*/, Unit* /*killer*/) {}
         virtual void OnBuffReceived(Unit* /*target*/, Player* /*caster*/, uint32 /*spellId*/) {}
+        virtual void OnSummoned(Creature* /*creature*/, Unit* /*summoner*/) {}
 };
 
 class WorldObjectScript : public ScriptObject
@@ -561,6 +586,10 @@ class AllCreatureScript : public ScriptObject
         virtual void OnCreatureAddWorld(Creature* /*creature*/) {}
         virtual void OnCreatureRemoveWorld(Creature* /*creature*/) {}
         virtual bool CanCreatureGossipHello(Player* /*player*/, Creature* /*creature*/) { return false; }
+        virtual bool OnCreatureGossipSelect(Player* /*player*/, Creature* /*creature*/, uint32 /*sender*/, uint32 /*action*/) { return false; }
+        virtual bool OnCreatureGossipSelectCode(Player* /*player*/, Creature* /*creature*/, uint32 /*sender*/, uint32 /*action*/, char const* /*code*/) { return false; }
+        virtual bool OnCreatureQuestAccept(Player* /*player*/, Creature* /*creature*/, Quest const* /*quest*/) { return false; }
+        virtual bool OnCreatureQuestReward(Player* /*player*/, Creature* /*creature*/, Quest const* /*quest*/, uint32 /*option*/) { return false; }
         virtual CreatureAI* GetCreatureAI(Creature* /*creature*/) const { return nullptr; }
 };
 
@@ -572,9 +601,20 @@ class AllGameObjectScript : public ScriptObject
         virtual void OnGameObjectAddWorld(GameObject* /*go*/) {}
         virtual void OnGameObjectRemoveWorld(GameObject* /*go*/) {}
         virtual void OnGameObjectUpdate(GameObject* /*go*/, uint32 /*diff*/) {}
+        virtual void OnGameObjectSpawn(GameObject* /*go*/) {}
         virtual bool CanGameObjectGossipHello(Player* /*player*/, GameObject* /*go*/) { return false; }
         virtual bool CanGameObjectGossipSelect(Player* /*player*/, GameObject* /*go*/, uint32 /*sender*/, uint32 /*action*/, char const* /*code*/) { return false; }
+        virtual bool OnGameObjectQuestAccept(Player* /*player*/, GameObject* /*go*/, Quest const* /*quest*/) { return false; }
+        virtual bool OnGameObjectQuestReward(Player* /*player*/, GameObject* /*go*/, Quest const* /*quest*/, uint32 /*option*/) { return false; }
         virtual GameObjectAI* GetGameObjectAI(GameObject* /*go*/) const { return nullptr; }
+};
+
+class AllAreaTriggerScript : public ScriptObject
+{
+    protected:
+        explicit AllAreaTriggerScript(char const* name) : ScriptObject(name) { ScriptRegistry<AllAreaTriggerScript>::AddScript(this); }
+    public:
+        virtual bool OnAreaTrigger(Player* /*player*/, AreaTriggerEntry const* /*trigger*/) { return false; }
 };
 
 class AllItemScript : public ScriptObject
@@ -747,6 +787,9 @@ class GroupScript : public ScriptObject
         virtual void OnChangeLeader(Group* /*group*/, ObjectGuid /*newLeaderGuid*/, ObjectGuid /*oldLeaderGuid*/) {}
         virtual void OnDisband(Group* /*group*/) {}
         virtual void OnLootRollStarted(Group* /*group*/, ObjectGuid const& /*target*/, uint32 /*itemSlot*/, uint32 /*itemId*/) {}
+        virtual void OnCreate(Group* /*group*/, Player* /*leader*/) {}
+        virtual void OnInviteMember(Group* /*group*/, ObjectGuid /*guid*/) {}
+        virtual void OnMemberAccept(Group* /*group*/, ObjectGuid /*guid*/) {}
 };
 
 class GuildScript : public ScriptObject
@@ -759,6 +802,8 @@ class GuildScript : public ScriptObject
         virtual void OnCreate(Guild* /*guild*/, Player* /*leader*/, std::string const& /*name*/) {}
         virtual void OnDisband(Guild* /*guild*/) {}
         virtual void OnGuildInvite(Player* /*invited*/) {}
+        virtual void OnMOTDChanged(Guild* /*guild*/, std::string const& /*newMotd*/) {}
+        virtual void OnInfoChanged(Guild* /*guild*/, std::string const& /*newInfo*/) {}
 };
 
 class MailScript : public ScriptObject

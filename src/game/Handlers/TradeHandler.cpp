@@ -34,6 +34,7 @@
 #include "TradeData.h"
 #include "TransactionLog.h"
 #include "Chat.h"
+#include "ScriptObjects.h"
 
 // TortoiseWoW: a soulbound raid item traded on loses its trade window, and
 // the raid is told who got it.
@@ -557,6 +558,11 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPackets::Trade::AcceptTrade cons
 
         trader->GetSession()->SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);
         SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);
+
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_TRADE_ACCEPT, [&](PlayerScript* script)
+        {
+            script->OnTradeAccept(_player, trader);
+        });
     }
     else
         trader->GetSession()->SendTradeStatus(TRADE_STATUS_TRADE_ACCEPT);
@@ -708,6 +714,11 @@ void WorldSession::HandleInitiateTradeOpcode(WorldPackets::Trade::InitiateTrade 
     tradePacket->status = TRADE_STATUS_BEGIN_TRADE;
     tradePacket->playerGuid = _player->GetObjectGuid();
     pOther->GetSession()->SendPacket(std::move(tradePacket));
+
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_TRADE_INIT, [&](PlayerScript* script)
+    {
+        script->OnTradeInit(_player, pOther);
+    });
 }
 
 void WorldSession::HandleSetTradeGoldOpcode(WorldPackets::Trade::SetTradeGold const& packet)

@@ -27,6 +27,7 @@
 #include "InstanceData.h"
 #include "ObjectAccessor.h"
 #include "Map.h"
+#include "ScriptObjects.h"
 
 Totem::Totem() : Creature(CREATURE_SUBTYPE_TOTEM)
 {
@@ -100,6 +101,11 @@ void Totem::Summon(Unit* owner)
 
     if (owner->GetTypeId() == TYPEID_UNIT && ((Creature*)owner)->AI())
         ((Creature*)owner)->AI()->JustSummoned((Creature*)this);
+
+    ScriptRegistry<UnitScript>::ForEachEnabledHook(UNITHOOK_ON_SUMMONED, [&](UnitScript* script)
+    {
+        script->OnSummoned((Creature*)this, owner);
+    });
 
     // there are some totems, which exist just for their visual appeareance
     if (!GetSpell())

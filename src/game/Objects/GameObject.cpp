@@ -42,6 +42,7 @@
 #include "Util.h"
 #include "GameObjectAI.h"
 #include "ScriptMgr.h"
+#include "ScriptObjects.h"
 #include "ZoneScript.h"
 #include "DynamicTree.h"
 #include "vmap/GameObjectModel.h"
@@ -161,6 +162,11 @@ void GameObject::AddToWorld()
 
     if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
         m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));
+
+    ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+    {
+        script->OnGameObjectSpawn(this);
+    });
 }
 
 void GameObject::AIM_Initialize()

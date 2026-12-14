@@ -6679,6 +6679,15 @@ void Player::SetSkill(uint16 id, uint16 currVal, uint16 maxVal, uint16 step /*=0
     {
         if (currVal)
         {
+            if (ScriptRegistry<PlayerScript>::HasEnabledHook(PLAYERHOOK_ON_SKILL_CHANGE))
+            {
+                uint32 newValue = currVal;
+                ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_SKILL_CHANGE, [&](PlayerScript* script)
+                {
+                    script->OnSkillChange(this, id, newValue);
+                });
+                currVal = static_cast<uint16>(newValue);
+            }
             if (step)                                      // need update step
                 SetUInt32Value(PLAYER_SKILL_INDEX(itr->second.pos), MAKE_PAIR32(id, step));
             // update value
@@ -11591,6 +11600,10 @@ Item* Player::StoreItem(ItemPosCountVec const& dest, Item* pItem, bool update)
 
     if (lastItem)
     {
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_ITEM_ADD, [&](PlayerScript* script)
+        {
+            script->OnItemAdd(this, lastItem);
+        });
     }
 
     return lastItem;
@@ -15366,6 +15379,10 @@ void Player::SetQuestStatus(uint32 questId, QuestStatus status)
 
         UpdateForQuestWorldObjects();
 
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_QUEST_STATUS_CHANGED, [&](PlayerScript* script)
+        {
+            script->OnQuestStatusChanged(this, questId, static_cast<uint32>(status));
+        });
     }
 }
 

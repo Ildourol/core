@@ -306,6 +306,11 @@ void Guild::SetMOTD(std::string motd)
     // motd now can be used for encoding to DB
     CharacterDatabase.escape_string(motd);
     CharacterDatabase.PExecute("UPDATE `guild` SET `motd`='%s' WHERE `guild_id`='%u'", motd.c_str(), m_Id);
+
+    ScriptRegistry<GuildScript>::ForEach([&](GuildScript* script)
+    {
+        script->OnMOTDChanged(this, MOTD);
+    });
 }
 
 void Guild::SetGINFO(std::string ginfo)
@@ -315,6 +320,11 @@ void Guild::SetGINFO(std::string ginfo)
     // ginfo now can be used for encoding to DB
     CharacterDatabase.escape_string(ginfo);
     CharacterDatabase.PExecute("UPDATE `guild` SET `info`='%s' WHERE `guild_id`='%u'", ginfo.c_str(), m_Id);
+
+    ScriptRegistry<GuildScript>::ForEach([&](GuildScript* script)
+    {
+        script->OnInfoChanged(this, GINFO);
+    });
 }
 
 bool Guild::LoadGuildFromDB(const std::unique_ptr<QueryResult>& guildDataResult)

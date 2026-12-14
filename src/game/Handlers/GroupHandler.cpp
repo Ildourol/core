@@ -32,6 +32,7 @@
 #include "Utilities/Random.h"
 #include "SocialMgr.h"
 #include "Util.h"
+#include "ScriptObjects.h"
 
 /* differeces from off:
     -you can uninvite yourself - is is useful
@@ -216,6 +217,12 @@ void WorldSession::HandleGroupAcceptOpcode(NullClientPacket const& /*packet*/)
     // everything is fine, do it, PLAYER'S GROUP IS SET IN ADDMEMBER!!!
     if (!group->AddMember(GetPlayer()->GetObjectGuid(), GetPlayer()->GetName()))
         return;
+
+    ScriptRegistry<GroupScript>::ForEach([&](GroupScript* script)
+    {
+        script->OnMemberAccept(group, GetPlayer()->GetObjectGuid());
+    });
+
     group->BroadcastGroupUpdate();
 }
 
