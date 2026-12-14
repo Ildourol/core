@@ -402,10 +402,11 @@ def hold_back(st, vmangos_src):
     st.rule("Alah'Thalas Sentinel 2581365 stands on the pier deck", [
         'UPDATE creature SET position_z=4.48 WHERE guid=2581365 AND id=61771 AND position_z > 10;'])
 
-    # Turtle quest flags beyond the core's: yearly reset (0x100), reward swap (0x200). The core knows daily (0x4)
-    # since its DailyQuestHandler port and hardcore (0x80, 0x400) since phase 4.
-    n = st.hold_values('quest_flags', "Turtle quest SpecialFlags (phase 4: yearly reset, reward swap)",
-                       'quest_template', 'entry,patch', 'SpecialFlags', 'SpecialFlags & ~0x487', 'SpecialFlags & 0x487')
+    # Turtle quest flags beyond the core's: reward swap (0x200). The core knows daily (0x4) since its
+    # DailyQuestHandler port, hardcore (0x80, 0x400) since phase 4 and the yearly reset flag (0x100,
+    # without a reset, as on Tortoise) since the backlog.
+    n = st.hold_values('quest_flags', "Turtle quest SpecialFlags (reward swap)",
+                       'quest_template', 'entry,patch', 'SpecialFlags', 'SpecialFlags & ~0x587', 'SpecialFlags & 0x587')
     note(f'  quests with Turtle SpecialFlags: {n}')
 
     # Turtle item features: account binding (bonding 6) and items created broken
