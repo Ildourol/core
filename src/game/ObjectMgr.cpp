@@ -75,6 +75,10 @@ bool normalizePlayerName(std::string& name, size_t max_len)
     if (len > max_len)
         return false;
 
+    // a name cannot start with a letter that has no capital form (sharp s)
+    if (wstr_buf[0] == wchar_t(0x00DF))
+        return false;
+
     wstr_buf[0] = wcharToUpper(wstr_buf[0]);
     for (size_t i = 1; i < len; ++i)
         wstr_buf[i] = wcharToLower(wstr_buf[i]);
