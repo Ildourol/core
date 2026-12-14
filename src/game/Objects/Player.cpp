@@ -67,6 +67,7 @@
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
 #include "TradeData.h"
+#include "MoveSpline.h"
 #include "Mail.h"
 #include "MasterPlayer.h"
 #include "WaypointMovementGenerator.h"
@@ -19689,6 +19690,8 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature const
     if (GetPet())
         RemovePet(PET_SAVE_REAGENTS);
 
+    GetPosition(m_taxiStartLocation);
+
     auto packet = std::make_unique<WorldPackets::Taxi::ActivateTaxiReply>();
     packet->replyCode = ERR_TAXIOK;
     GetSession()->SendPacket(std::move(packet));
@@ -20305,13 +20308,14 @@ void Player::SetBattleGroundEntryPoint(uint32 mapId, float x, float y, float z, 
 void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool queuedAtBGPortal /*= false*/)
 {
     // Already in BG ? Then we already have a teleport back point
-    if (InBattleGround())
+    // (TortoiseWoW: unless the player is no longer on a battleground map)
+    if (InBattleGround() && !(FindMap() && !FindMap()->IsBattleGround()))
         return;
     // chat command use case, or non-group join
     if (!leader || !leader->IsInWorld() || leader->IsTaxiFlying() || leader->GetMap()->IsDungeon() || leader->GetMap()->IsBattleGround())
         leader = this;
 
-    if (leader->IsInWorld() && !leader->IsTaxiFlying())
+    if (leader->IsInWorld())
     {
         // If leader queued at a BG portal, use that portal's exit coordinates as the entry point
         // coords were already defined in HandleAreaTriggerOpcode, so just re-use them
@@ -20321,10 +20325,39 @@ void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool 
             m_bgData.m_needSave = true;
             return;
         }
-        // If map is dungeon find linked graveyard
+
+        // TortoiseWoW: a player on a flight comes back where the flight started
+        if (IsTaxiFlying())
+        {
+            if (!m_bgData.joinPos.IsEmpty() && m_bgData.joinPos.mapId == GetMapId())
+                return;
+
+            if (!m_taxiStartLocation.IsEmpty())
+            {
+                m_bgData.joinPos = m_taxiStartLocation;
+                m_bgData.m_needSave = true;
+                return;
+            }
+
+            if (!movespline->Finalized())
+            {
+                G3D::Vector3 const dest = movespline->FinalDestination();
+                m_bgData.joinPos = WorldLocation(GetMapId(), dest.x, dest.y, dest.z, 0.0f);
+                m_bgData.m_needSave = true;
+                return;
+            }
+        }
+
+        // If map is dungeon find linked graveyard (TortoiseWoW: the dungeon's entrance first)
         if (leader->GetMap()->IsDungeon())
         {
-            if (WorldSafeLocsEntry const* entry = sObjectMgr.GetClosestGraveYard(leader->GetPositionX(), leader->GetPositionY(), leader->GetPositionZ(), leader->GetMapId(), leader->GetTeam()))
+            if (AreaTriggerTeleport const* at = sObjectMgr.GetGoBackTrigger(leader->GetMapId()))
+            {
+                m_bgData.joinPos = at->destination;
+                m_bgData.m_needSave = true;
+                return;
+            }
+            else if (WorldSafeLocsEntry const* entry = sObjectMgr.GetClosestGraveYard(leader->GetPositionX(), leader->GetPositionY(), leader->GetPositionZ(), leader->GetMapId(), leader->GetTeam()))
             {
                 m_bgData.joinPos = WorldLocation(entry->map_id, entry->x, entry->y, entry->z, sObjectMgr.GetWorldSafeLocFacing(entry->ID));
                 m_bgData.m_needSave = true;

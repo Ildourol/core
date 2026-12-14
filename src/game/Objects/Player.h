@@ -2163,6 +2163,7 @@ class Player final: public Unit
 
     private:
         PlayerTaxi m_taxi;
+        WorldLocation m_taxiStartLocation;               // where the current flight started
     public:
         PlayerTaxi& GetTaxi() { return m_taxi; }
         PlayerTaxi const& GetTaxi() const { return m_taxi; }
