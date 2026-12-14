@@ -34,17 +34,22 @@ Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectInd
     if (!victim)
         return nullptr;
 
-    SpellEntry const* pProto = spell->m_spellInfo;
-    if (!pProto) return nullptr;
+    // TortoiseWoW: without a spell, a melee swing (Unit::AttackerStateUpdate)
+    SpellEntry const* pProto = spell ? spell->m_spellInfo : nullptr;
+    if (spell && !pProto) return nullptr;
     // Example spell: Cause Insanity (Hakkar)
-    if (pProto->AttributesEx & SPELL_ATTR_EX_NO_REDIRECTION)
+    if (pProto && pProto->AttributesEx & SPELL_ATTR_EX_NO_REDIRECTION)
         return victim;
     // Magic case
 
-    if (pProto->AttributesEx3 & SPELL_ATTR_EX3_SUPPRESS_TARGET_PROCS)
+    if (pProto && pProto->AttributesEx3 & SPELL_ATTR_EX3_SUPPRESS_TARGET_PROCS)
         return victim;
 
-    if ((pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || pProto->SpellVisual == 7250) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
+    // TortoiseWoW: spells that cause no initial threat are not redirected either
+    if (pProto && pProto->HasAttribute(SPELL_ATTR_EX2_NO_INITIAL_THREAT))
+        return victim;
+
+    if (pProto && (pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || pProto->SpellVisual == 7250) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
     {
         Unit::AuraList const& magnetAuras = victim->GetAurasByType(SPELL_AURA_SPELL_MAGNET);
         for (const auto magnetAura : magnetAuras)
@@ -59,6 +64,27 @@ Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectInd
                             magnet->RemoveAurasDueToSpell(holder->GetId()); // Remove from grounding totem also
                             victim->RemoveSpellAuraHolder(holder);
                         }
+                    return magnet;
+                }
+            }
+        }
+    }
+    // TortoiseWoW: melee and ranged attacks go to the caster of an
+    // SPELL_AURA_ADD_CASTER_HIT_TRIGGER aura on the victim (Intervene, Shield Guard)
+    // with the aura's chance
+    else
+    {
+        Unit::AuraList const& hitTriggerAuras = victim->GetAurasByType(SPELL_AURA_ADD_CASTER_HIT_TRIGGER);
+        for (const auto hitTriggerAura : hitTriggerAuras)
+        {
+            if (Unit* magnet = hitTriggerAura->GetCaster())
+            {
+                if (magnet->IsAlive() && magnet->IsInMap(this) && IsValidAttackTarget(magnet) &&
+                    roll_chance_f(hitTriggerAura->GetModifier()->m_amount))
+                {
+                    if (SpellAuraHolder* holder = hitTriggerAura->GetHolder())
+                        if (holder->DropAuraCharge())
+                            victim->RemoveSpellAuraHolder(holder);
                     return magnet;
                 }
             }

@@ -2405,6 +2405,10 @@ void Unit::AttackerStateUpdate(Unit* pVictim, WeaponAttackType attType, bool ext
     if (attType != BASE_ATTACK && attType != OFF_ATTACK)
         return;                                             // ignore ranged case
 
+    // TortoiseWoW: the swing can be redirected to another target (Intervene, Shield Guard)
+    if (Unit* magnetTarget = SelectMagnetTarget(pVictim))
+        pVictim = magnetTarget;
+
     if (GetExtraAttacks() && !extra)
         AddExtraAttackOnUpdate();
 
