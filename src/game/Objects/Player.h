@@ -1525,6 +1525,7 @@ class Player final: public Unit
         void RemoveSpell(uint32 spellId, bool disabled = false, bool learn_low_rank = true, bool hardReset = false);
         void ResetSpells();
         void LearnDefaultSpells();
+        void LearnGameMasterSpells();
         void LearnQuestRewardedSpells();
         void LearnQuestRewardedSpells(Quest const* quest);
         void LearnSpellHighRank(uint32 spellid);

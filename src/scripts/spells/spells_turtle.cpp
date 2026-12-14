@@ -716,7 +716,7 @@ struct spell_item_teleport_to_gm_island : public SpellScript
     bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
     {
         Player* player = spell->m_caster->ToPlayer();
-        if (player)
+        if (player && player->GetSession()->GetSecurity() > SEC_PLAYER)
             player->TeleportTo(1, 16247.7F, 16305.58F, 20.89F, 3.47F);
 
         return false;
@@ -728,7 +728,7 @@ struct spell_item_toggle_gm_invisibility : public SpellScript
     bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
     {
         Player* player = spell->m_caster->ToPlayer();
-        if (!player)
+        if (!player || player->GetSession()->GetSecurity() <= SEC_PLAYER)
             return false;
 
         if (player->GetVisibility() != VISIBILITY_OFF)
@@ -799,7 +799,7 @@ struct spell_item_display_debug : public SpellScript
     bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
     {
         Player* player = spell->m_caster->ToPlayer();
-        if (!player)
+        if (!player || player->GetSession()->GetSecurity() <= SEC_PLAYER)
             return false;
 
         switch (spell->m_spellInfo->Id)

@@ -21004,6 +21004,35 @@ void Player::LearnDefaultSpells()
         else                                                // but send in normal spell in game learn case
             LearnSpell(spell, true);
     }
+
+    // TortoiseWoW: characters of staff accounts get the GM tool spells
+    if (GetSession()->GetSecurity() > SEC_PLAYER)
+        LearnGameMasterSpells();
+}
+
+void Player::LearnGameMasterSpells()
+{
+    static uint32 const gameMasterSpells[] =
+    {
+        56043, // Debug: Next DisplayID
+        56044, // Debug: Previous DisplayID
+        56045, // Debug: Reset DisplayID
+        56046, // Toggle GM Flight Mode
+        56047, // Toggle GM Visibility
+        46028, // Teleport to GM Island
+        46012, // Portable Wormhole Generator
+        46001, // MOLL-E Terminal (portable mailbox)
+        11,    // Swiftness
+        7      // Suicide
+    };
+
+    for (uint32 const spell : gameMasterSpells)
+    {
+        if (!IsInWorld())
+            AddSpell(spell, true, true, true, false);
+        else
+            LearnSpell(spell, true);
+    }
 }
 
 void Player::LearnQuestRewardedSpells(Quest const* quest)
