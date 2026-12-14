@@ -131,7 +131,10 @@ void WorldSession::HandlePetAction(WorldPackets::Pet::PetAction const& packet)
 
             bool const explicitlySelectedTarget = Spells::IsExplicitlySelectedUnitTarget(spellInfo->EffectImplicitTargetA[0]);
 
-            if (!pUnitTarget && explicitlySelectedTarget)
+            // TortoiseWoW: a pet casts a ground targeted spell at its unit target
+            bool const hasDestLocationFlag = spellInfo->Targets & TARGET_FLAG_DEST_LOCATION;
+
+            if (!pUnitTarget && (explicitlySelectedTarget || hasDestLocationFlag))
             {
                 if (Spells::IsExplicitNegativeTarget(spellInfo->EffectImplicitTargetA[0]))
                     pCharmedUnit->SendPetActionFeedback(FEEDBACK_NOTHING_TO_ATT);
@@ -152,7 +155,7 @@ void WorldSession::HandlePetAction(WorldPackets::Pet::PetAction const& packet)
             }
 
             // remove not needed target
-            if (pUnitTarget && pUnitTarget != pCharmedUnit && !explicitlySelectedTarget)
+            if (pUnitTarget && pUnitTarget != pCharmedUnit && !explicitlySelectedTarget && !hasDestLocationFlag)
                 pUnitTarget = nullptr;
 
             // make sure pet is facing target
