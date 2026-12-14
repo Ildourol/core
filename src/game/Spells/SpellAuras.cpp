@@ -261,7 +261,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleNoImmediateEffect,                         //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT implemented in Unit::CalculateDamageAbsorbAndResist
     &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //195 SPELL_AURA_MOD_HONOR_GAIN implemented in Player::RewardHonorOnDeath
-    &Aura::HandleUnused,                                    //196 SPELL_AURA_ENABLE_FLYING
+    &Aura::HandleEnableFlying,                              //196 SPELL_AURA_ENABLE_FLYING
     &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN implemented in Unit::CalculateMeleeDamage and SpellCaster::SpellCriticalDamageBonus
     &Aura::HandleModHealingFromArmor,                       //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT implemented in SpellCaster::SpellBaseHealingBonusDone
@@ -8603,6 +8603,16 @@ void Aura::HandleAuraAuraSpell(bool apply, bool real)
         target->RemoveAurasDueToSpell(spell);
 }
 
+// TortoiseWoW's flying mount aura (Flying Riding Gryphon, a GM spell): VMaNGOS's
+// fly cheat while it lasts, where Tortoise has a flying state of its own.
+void Aura::HandleEnableFlying(bool apply, bool real)
+{
+    if (!real)
+        return;
+
+    if (Player* player = GetTarget()->ToPlayer())
+        player->SetCheatFly(apply, false);
+}
 
 // Exclusive Auras
 /*

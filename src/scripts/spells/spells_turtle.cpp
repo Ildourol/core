@@ -822,6 +822,38 @@ struct spell_item_display_debug : public SpellScript
     }
 };
 
+// Toggle GM Flight Mode: a GM flies as a small gryphon or wind rider. The flying
+// is VMaNGOS's fly cheat (.cheat fly), where Tortoise has a flying state of its
+// own; the swim speed ratio Tortoise passes is unused there too. Only for
+// accounts above player level, as a GM tool.
+struct spell_item_gm_flight_mode : public SpellScript
+{
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || player->GetSession()->GetSecurity() <= SEC_PLAYER)
+            return false;
+
+        player->CastSpell(player, 14867, true);
+
+        if (player->GetDisplayId() == 6299 || player->GetDisplayId() == 4566)
+        {
+            player->SetCheatFly(false, false);
+            player->SetObjectScale(player->GetNativeScale());
+            player->DeMorph();
+        }
+        else
+        {
+            player->SetCheatFly(true, false);
+            player->SetDisplayId(player->GetTeam() == ALLIANCE ? 6299 : 4566);
+            player->SetObjectScale(0.7f);
+            player->NearLandTo(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ() + 4.0f, player->GetOrientation());
+        }
+
+        return false;
+    }
+};
+
 struct spell_item_illusion : public SpellScript
 {
     bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
@@ -1380,8 +1412,8 @@ struct spell_turtle_collection : public SpellScript
 } // namespace
 
 // Not yet, they need Turtle systems the core does not have:
-// spell_item_guild_house_teleport (guild houses), spell_item_skin_change_token (custom
-// skins) and spell_item_gm_flight_mode (GM flying).
+// spell_item_guild_house_teleport (guild houses) and spell_item_skin_change_token
+// (custom skins).
 
 void AddSC_turtle_spell_scripts()
 {
@@ -1404,6 +1436,7 @@ void AddSC_turtle_spell_scripts()
     RegisterSpellScript("spell_item_teresas_copper_coin", &GetSpellScript<spell_item_teresas_copper_coin>);
     RegisterSpellScript("spell_item_spitelash_shrine_offering", &GetSpellScript<spell_item_spitelash_shrine_offering>);
     RegisterSpellScript("spell_item_display_debug", &GetSpellScript<spell_item_display_debug>);
+    RegisterSpellScript("spell_item_gm_flight_mode", &GetSpellScript<spell_item_gm_flight_mode>);
     RegisterSpellScript("spell_item_illusion", &GetSpellScript<spell_item_illusion>);
     RegisterSpellScript("spell_item_jukebox", &GetSpellScript<spell_item_jukebox>);
     RegisterSpellScript("spell_item_jukebox_music", &GetSpellScript<spell_item_jukebox_music>);

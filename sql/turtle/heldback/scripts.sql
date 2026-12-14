@@ -47,7 +47,6 @@ UPDATE `spell_template` SET `script_name`='spell_mutating_injection' WHERE `entr
 UPDATE `spell_template` SET `script_name`='spell_sapphiron_ice_block' WHERE `entry`='28535';
 UPDATE `spell_template` SET `script_name`='spell_loatheb_corrupted_mind' WHERE `entry`='29201';
 UPDATE `spell_template` SET `script_name`='spell_item_guild_house_teleport' WHERE `entry`='46010';
-UPDATE `spell_template` SET `script_name`='spell_item_gm_flight_mode' WHERE `entry`='56046';
 UPDATE `spell_template` SET `script_name`='spell_item_skin_change_token' WHERE `entry`='56053';
 INSERT INTO `generic_scripts` (`id`, `delay`, `priority`, `command`, `datalong`, `datalong2`, `datalong3`, `datalong4`, `target_param1`, `target_param2`, `target_type`, `data_flags`, `dataint`, `dataint2`, `dataint3`, `dataint4`, `x`, `y`, `z`, `o`, `condition_id`, `comments`) VALUES ('10731', '0', '0', '15', '10731', '2', '0', '0', '0', '0', '0', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', 'Witch Doctor Zum\\'rah - Cast Spell Awaken Zul\\'Farrak Zombie');
 INSERT INTO `generic_scripts` (`id`, `delay`, `priority`, `command`, `datalong`, `datalong2`, `datalong3`, `datalong4`, `target_param1`, `target_param2`, `target_type`, `data_flags`, `dataint`, `dataint2`, `dataint3`, `dataint4`, `x`, `y`, `z`, `o`, `condition_id`, `comments`) VALUES ('2168101', '0', '0', '1', '70', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 'Mirage Race: Daisy - Emote OneShotWaveNoSheathe (70)');
