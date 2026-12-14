@@ -270,14 +270,22 @@ bool ReputationMgr::SetOneFactionReputation(FactionEntry const* factionEntry, in
         else if (standing < Reputation_Bottom)
             standing = Reputation_Bottom;
 
+        ReputationRank const rankOld = ReputationToRank(faction.Standing + BaseRep);
+        ReputationRank const rankNew = ReputationToRank(standing);
+
         faction.Standing = standing - BaseRep;
         faction.needSend = true;
         faction.needSave = true;
 
         SetVisible(&faction);
 
-        if (ReputationToRank(standing) <= REP_HOSTILE)
+        // The server changes "at war" on two occasions only: falling to
+        // Hostile forces it on, rising back to Neutral clears it (where the
+        // player may change it). In between it stays as the player set it.
+        if (rankNew < rankOld && rankNew <= REP_HOSTILE && rankOld > REP_HOSTILE)
             SetAtWar(&faction, true);
+        else if (rankNew > rankOld && rankNew >= REP_NEUTRAL && rankOld < REP_NEUTRAL)
+            SetAtWar(RepListID(factionEntry->reputationListID), false);
 
         m_player->ReputationChanged(factionEntry);
 
@@ -424,8 +432,10 @@ void ReputationMgr::LoadFromDB(std::unique_ptr<QueryResult> result)
                         SetAtWar(faction, false);           // have internal checks for FACTION_FLAG_PEACE_FORCED
                 }
 
-                // set atWar for hostile
-                if (GetRank(factionEntry) <= REP_HOSTILE)
+                // set atWar for hostile, by the forced reaction if an aura
+                // loaded before forces one
+                ForcedReactions::const_iterator forceItr = m_forcedReactions.find(factionEntry->ID);
+                if (forceItr != m_forcedReactions.end() ? forceItr->second <= REP_HOSTILE : GetRank(factionEntry) <= REP_HOSTILE)
                     SetAtWar(faction, true);
 
                 // reset changed flag if values similar to saved in DB
