@@ -2379,6 +2379,48 @@ void Aura::HandleAuraMounted(bool apply, bool Real)
         target->Unmount(true);
 }
 
+// TortoiseWoW: the model a glyph gives a player's form, 0 without a glyph for it
+static uint32 GetGlyphFormDisplay(Player const* player, ShapeshiftForm form)
+{
+    struct GlyphForm
+    {
+        ShapeshiftForm form;
+        uint32 glyphSpellId;
+        uint32 allianceDisplayId;                           // 0: the player's own model
+        uint32 hordeDisplayId;
+    };
+    static GlyphForm const glyphForms[] =
+    {
+        { FORM_CAT,       53002, 11444, 10054 },            // Glyph of the Frostsaber
+        { FORM_CAT,       53017, 20410, 20410 },            // Glyph of the Dream Panther
+        { FORM_TRAVEL,    53005,  1992,  2161 },            // Glyph of the Forest Stag
+        { FORM_TRAVEL,    36521, 20611, 20611 },            // Glyph of the White Stag
+        { FORM_AQUA,      53026,  4591,  4591 },            // Glyph of the Orca
+        { FORM_BEAR,      53008, 19168, 19169 },            // Glyph of the Ice Bear
+        { FORM_BEAR,      53011, 20405, 20406 },            // Glyph of the Emerald Bear
+        { FORM_DIREBEAR,  53008, 19168, 19169 },            // Glyph of the Ice Bear
+        { FORM_DIREBEAR,  53011, 20405, 20406 },            // Glyph of the Emerald Bear
+        { FORM_GHOSTWOLF, 53029,  3123,  4613 },            // Glyph of the Spectral Wolf
+        { FORM_MOONKIN,   53020, 12237, 12237 },            // Glyph of the Frostkin
+        { FORM_MOONKIN,   53014, 20408, 20409 },            // Glyph of the Dreamkin
+        { FORM_MOONKIN,   53023,     0,     0 },            // Glyph of the Moon
+        { FORM_NEW_TREE,  57571, 18031, 18031 },            // Glyph of the Arcane Treant
+        { FORM_NEW_TREE,  50923, 18030, 18030 },            // Glyph of the Autumn Treant
+        { FORM_NEW_TREE,  50926, 18029, 18029 },            // Glyph of the Golden Treant
+        { FORM_NEW_TREE,  50929,  6351,  6351 },            // Glyph of the Withered Treant
+    };
+
+    for (auto const& glyph : glyphForms)
+    {
+        if (glyph.form != form || !player->HasAura(glyph.glyphSpellId))
+            continue;
+
+        uint32 displayId = player->GetTeam() == ALLIANCE ? glyph.allianceDisplayId : glyph.hordeDisplayId;
+        return displayId ? displayId : player->GetNativeDisplayId();
+    }
+    return 0;
+}
+
 void Aura::HandleAuraWaterWalk(bool apply, bool Real)
 {
     // only at real add/remove aura
@@ -2510,6 +2552,12 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
     case FORM_TREE:
         display_id = 864;
         break;
+    case FORM_NEW_TREE:
+        if (target->IsPlayer() && Player::TeamForRace(target->GetRace()) == HORDE)
+            display_id = 864;
+        else
+            display_id = 2451;
+        break;
     case FORM_SPIRITOFREDEMPTION:
         display_id = 16031;
         break;
@@ -2522,6 +2570,12 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
     default:
         break;
     }
+
+    // TortoiseWoW: glyphs that give a form another model
+    if (Player const* player = target->ToPlayer())
+        if (uint32 glyphDisplay = GetGlyphFormDisplay(player, form))
+            display_id = glyphDisplay;
+
     return {display_id,mod};
 }
 
@@ -5768,6 +5822,10 @@ void Aura::HandleShapeshiftBoosts(bool apply)
             break;
         case FORM_MOONKIN:
             spellId1 = 24905;
+            break;
+        case FORM_NEW_TREE:                                 // TortoiseWoW: Tree of Life Form
+            spellId1 = 45707;
+            spellId2 = 45706;
             break;
         case FORM_SPIRITOFREDEMPTION:
             spellId1 = 27792;
