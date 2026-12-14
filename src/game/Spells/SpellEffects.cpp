@@ -4457,6 +4457,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                         if (it != viableTargets.end())
                             viableTargets.erase(it);
                         numTargets -= 1;
+                        maintank->RemoveAurasDueToSpell(27819); // Detonate Mana would hit the raid from a charmed player
                         maintank->CastSpell(maintank, 28409, true); // modifies scale
                         m_casterUnit->CastSpell(maintank, 28410, true); // applies dmg and healing mod, as well as the charm itself
                     }
@@ -4467,6 +4468,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                         Unit* target = viableTargets[rand];
                         viableTargets.erase(viableTargets.begin() + rand);
 
+                        target->RemoveAurasDueToSpell(27819); // Detonate Mana would hit the raid from a charmed player
                         target->CastSpell(target, 28409, true); // modifies scale
                         m_casterUnit->CastSpell(target, 28410, true); // applies dmg and healing mod, as well as the charm itself
                     }
