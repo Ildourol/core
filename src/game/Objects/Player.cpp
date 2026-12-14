@@ -19728,6 +19728,12 @@ void Player::ContinueTaxiFlight()
     }
 
     TaxiPathNodeList const& nodeList = sTaxiPathNodesByPath[path];
+    if (nodeList.empty())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ContinueTaxiFlight: %s attempts to continue taxi path %u, which has no nodes", GetName(), path);
+        m_taxi.ClearTaxiDestinations();
+        return;
+    }
 
     float distPrev = MAP_SIZE * MAP_SIZE;
     float distNext =
