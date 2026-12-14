@@ -21139,12 +21139,15 @@ float Player::GetReputationPriceDiscount(Creature const* pCreature, bool taxi) c
         case 47:  // Ironforge
         case 54:  // Gnomeregan
         case 69:  // Darnassus
+        case 269: // Silvermoon Remnants (TortoiseWoW)
         case 730: // Stormpike Guard
         // Horde
         case 68:  // Undercity
         case 76:  // Orgrimmar
         case 81:  // Thunder Bluff
         case 530: // Darkspear
+        case 1001: // Durotar Labor Union (TortoiseWoW)
+        case 893: // Revantusk Trolls (TortoiseWoW)
         case 729: // Frostwolf Clan
         {
             // honor rank >= 3
