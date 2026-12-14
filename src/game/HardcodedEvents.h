@@ -63,6 +63,32 @@ private:
 };
 
 /*
+ * Westfall day and night spawns
+ */
+
+enum
+{
+    EVENT_WESTFALL_NIGHT = 150,     // Leprithus (rare) and Rotten Ghouls, 22:00-9:59
+    EVENT_WESTFALL_DAY   = 151,     // Fleshrippers at the Moonbrook graveyard, 10:00-20:59
+};
+
+struct WestfallNight : WorldEvent
+{
+    WestfallNight() : WorldEvent(EVENT_WESTFALL_NIGHT) {}
+
+    void Update() override;
+    void Disable() override;
+};
+
+struct WestfallDay : WorldEvent
+{
+    WestfallDay() : WorldEvent(EVENT_WESTFALL_DAY) {}
+
+    void Update() override;
+    void Disable() override;
+};
+
+/*
  * Dragons of Nightmare
  */
 

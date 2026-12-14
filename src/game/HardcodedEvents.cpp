@@ -159,6 +159,50 @@ void ElementalInvasion::ResetThings()
 }
 
 /*
+* Westfall day and night spawns
+*/
+
+static void UpdateTimeOfDayEvent(uint16 eventId, bool active)
+{
+    if (active)
+    {
+        if (!sGameEventMgr.IsActiveEvent(eventId))
+            sGameEventMgr.StartEvent(eventId, true);
+    }
+    else if (sGameEventMgr.IsActiveEvent(eventId))
+        sGameEventMgr.StopEvent(eventId, true);
+}
+
+static int GetLocalHour()
+{
+    time_t rawtime;
+    time(&rawtime);
+    return localtime(&rawtime)->tm_hour;
+}
+
+void WestfallNight::Update()
+{
+    int const hour = GetLocalHour();
+    UpdateTimeOfDayEvent(m_eventId, hour >= 22 || hour <= 9);
+}
+
+void WestfallNight::Disable()
+{
+    UpdateTimeOfDayEvent(m_eventId, false);
+}
+
+void WestfallDay::Update()
+{
+    int const hour = GetLocalHour();
+    UpdateTimeOfDayEvent(m_eventId, hour > 9 && hour < 21);
+}
+
+void WestfallDay::Disable()
+{
+    UpdateTimeOfDayEvent(m_eventId, false);
+}
+
+/*
 * Dragons of Nightmare
 */
 
@@ -1901,11 +1945,13 @@ bool ChatHandler::HandleWarEffortSetResource(char* args)
 void GameEventMgr::LoadHardcodedEvents(HardcodedEventList& eventList)
 {
     auto invasion = new ElementalInvasion();
+    auto westfallNight = new WestfallNight();
+    auto westfallDay = new WestfallDay();
     auto nightmare = new DragonsOfNightmare();
     auto darkmoon = new DarkmoonFaire();
     auto fireworks = new FireworksShow();
     auto goblets = new ToastingGoblets();
     auto scourge_invasion = new ScourgeInvasionEvent();
     auto war_effort = new WarEffortEvent();
-    eventList = { invasion, nightmare, darkmoon, fireworks, goblets, scourge_invasion, war_effort };
+    eventList = { invasion, westfallNight, westfallDay, nightmare, darkmoon, fireworks, goblets, scourge_invasion, war_effort };
 }
