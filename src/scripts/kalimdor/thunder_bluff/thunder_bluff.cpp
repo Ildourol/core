@@ -145,7 +145,7 @@ bool GossipSelect_npc_cairne_bloodhoof(Player* pPlayer, Creature* pCreature, uin
     switch (uiAction)
     {
         case GOSSIP_SENDER_INFO:
-            pPlayer->CastSpell(pPlayer, 23123, false);
+            pPlayer->CastSpell(pPlayer, 23123, true);
             pPlayer->SEND_GOSSIP_MENU(7014, pCreature->GetGUID());
             break;
     }
