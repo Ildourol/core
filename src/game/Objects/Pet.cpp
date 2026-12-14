@@ -131,6 +131,29 @@ void Pet::RemoveFromWorld()
     Unit::RemoveFromWorld();
 }
 
+// TortoiseWoW: training points a pet's spells cost, the highest rank of each spell
+static uint32 GetUsedTrainingPoints(PetSpellMap const& petSpells)
+{
+    std::map<uint32, uint32> chainCost;
+    for (auto const& itr : petSpells)
+    {
+        if (itr.second.state == PETSPELL_REMOVED)
+            continue;
+
+        SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(itr.first);
+        if (bounds.first == bounds.second)
+            continue;
+
+        uint32& cost = chainCost[sSpellMgr.GetFirstSpellInChain(itr.first)];
+        cost = std::max(cost, uint32(bounds.first->second->reqtrainpoints));
+    }
+
+    uint32 used = 0;
+    for (auto const& itr : chainCost)
+        used += itr.second;
+    return used;
+}
+
 bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool current)
 {
     m_loading = true;
@@ -434,6 +457,24 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
     {
         owner->m_petEntry = GetEntry();
         owner->m_petSpell = GetUInt32Value(UNIT_CREATED_BY_SPELL);
+    }
+
+    // TortoiseWoW: a hunter pet whose spells cost more training points than
+    // any pet of its level can have unlearns them all and gets its points back
+    if (GetPetType() == HUNTER_PET && m_charmInfo && m_petSpells.size() > 1 &&
+        GetUsedTrainingPoints(m_petSpells) > GetLevel() * (BEST_FRIEND - 1))
+    {
+        std::vector<uint32> spells;
+        for (auto const& itr : m_petSpells)
+            if (itr.second.state != PETSPELL_REMOVED)
+                spells.push_back(itr.first);
+
+        for (uint32 spellId : spells)
+            UnlearnSpell(spellId, false);
+
+        SetTP(GetLevel() * (GetLoyaltyLevel() - 1));
+        LearnPetPassives();
+        owner->PetSpellInitialize();
     }
 
     // TortoiseWoW: a pet loses the buffs not allowed on its map, like its owner
