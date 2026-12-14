@@ -446,6 +446,7 @@ class ChatHandler
         bool HandleCastDistCommand(char* args);
         bool HandleCastSelfCommand(char* args);
         bool HandleCastTargetCommand(char* args);
+        bool HandleCastCustomCommand(char* args);
 
         bool HandleCharacterAIInfoCommand(char* args);
         bool HandleCharacterDeletedDeleteCommand(char* args);
@@ -718,6 +719,7 @@ class ChatHandler
         bool HandleNpcSetFlagCommand(char* args);
         bool HandleNpcFollowCommand(char* args);
         bool HandleNpcInfoCommand(char* args);
+        bool HandleNpcNearCommand(char* args);
         bool HandleNpcSpawnInfoCommand(char* args);
         bool HandleNpcMoveCommand(char* args);
         bool HandleNpcSpawnMoveCommand(char* args);

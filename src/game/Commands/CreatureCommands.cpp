@@ -92,6 +92,34 @@ bool ChatHandler::HandleNpcSpawnInfoCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: lists the creatures within a distance of the GM (default 10 yards)
+bool ChatHandler::HandleNpcNearCommand(char* args)
+{
+    float distance;
+    if (!ExtractOptFloat(&args, distance, 10.0f))
+        return false;
+
+    Player* player = m_session->GetPlayer();
+
+    struct CreatureInRangeCheck
+    {
+        Player const* center;
+        float range;
+        bool operator()(Creature* creature) const { return center->IsWithinDistInMap(creature, range); }
+    } check{ player, distance };
+
+    std::list<Creature*> creatures;
+    MaNGOS::CreatureListSearcher<CreatureInRangeCheck> searcher(creatures, check);
+    Cell::VisitGridObjects(player, searcher, distance);
+
+    for (Creature const* creature : creatures)
+        PSendSysMessage("Creature guid %u, entry %u, %s, pos: %f %f %f, map %u", creature->GetGUIDLow(), creature->GetEntry(),
+            creature->GetName(), creature->GetPositionX(), creature->GetPositionY(), creature->GetPositionZ(), creature->GetMapId());
+
+    PSendSysMessage(LANG_COMMAND_NEAROBJMESSAGE, distance, uint32(creatures.size()));
+    return true;
+}
+
 bool ChatHandler::HandleNpcInfoCommand(char* /*args*/)
 {
     Creature* target = GetSelectedCreature();

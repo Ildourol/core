@@ -1312,6 +1312,46 @@ bool ChatHandler::HandleCastDistCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: .cast custom #spell [bp0 [bp1 [bp2]]] casts a spell with custom base points (-1 keeps one)
+bool ChatHandler::HandleCastCustomCommand(char* args)
+{
+    if (!*args)
+        return false;
+
+    Unit* target = GetSelectedUnit();
+    if (!target)
+    {
+        SendSysMessage(LANG_SELECT_CHAR_OR_CREATURE);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    // number or [name] Shift-click form |color|Hspell:spell_id|h[name]|h|r or Htalent form
+    uint32 spell = ExtractSpellIdFromLink(&args);
+    if (!spell)
+        return false;
+
+    SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spell);
+    if (!spellInfo)
+        return false;
+
+    if (!SpellMgr::IsSpellValid(spellInfo, m_session->GetPlayer()))
+    {
+        PSendSysMessage(LANG_COMMAND_SPELL_BROKEN, spell);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    int32 bp[3];
+    for (int32& value : bp)
+        if (!ExtractOptInt32(&args, value, -1))
+            return false;
+
+    m_session->GetPlayer()->CastCustomSpell(target, spellInfo,
+        bp[0] == -1 ? nullptr : &bp[0], bp[1] == -1 ? nullptr : &bp[1], bp[2] == -1 ? nullptr : &bp[2], true);
+    return true;
+}
+
 bool ChatHandler::HandleCastTargetCommand(char* args)
 {
     Unit* caster = GetSelectedUnit();
