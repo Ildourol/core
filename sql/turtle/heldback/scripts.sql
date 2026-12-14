@@ -1,8 +1,6 @@
 -- Script names of Turtle scripts (phases 3 and 5)
 -- Held back from the Turtle world dump by tools/convert.py.
 UPDATE `creature_template` SET `script_name`='npc_quest_reward_swap' WHERE `entry`='12';
-UPDATE `creature_template` SET `script_name`='npc_saean' WHERE `entry`='1380';
-UPDATE `creature_template` SET `script_name`='npc_darrowshire_trigger' WHERE `entry`='14495';
 UPDATE `creature_template` SET `script_name`='npc_necrotic_shard' WHERE `entry`='16136';
 UPDATE `creature_template` SET `script_name`='npc_ghoul_berserker' WHERE `entry`='16141';
 UPDATE `creature_template` SET `script_name`='npc_shadow_of_doom' WHERE `entry`='16143';
@@ -31,14 +29,7 @@ UPDATE `creature_template` SET `script_name`='npc_car_controller' WHERE `entry`=
 UPDATE `creature_template` SET `script_name`='npc_car_controller' WHERE `entry`='50531';
 UPDATE `creature_template` SET `script_name`='npc_egg_hunter' WHERE `entry`='60150';
 UPDATE `creature_template` SET `script_name`='boss_custom_spell' WHERE `entry`='80865';
-UPDATE `creature_template` SET `script_name`='mob_plague_cloud' WHERE `entry`='533002';
-UPDATE `creature_template` SET `script_name`='mob_plague_cloud' WHERE `entry`='533003';
 UPDATE `creature_template` SET `script_name`='npc_loothelper' WHERE `entry`='1001000';
-UPDATE `gameobject_template` SET `script_name`='go_engin_suppression' WHERE `entry`='179784';
-UPDATE `gameobject_template` SET `script_name`='go_table_madness' WHERE `entry`='180358';
-UPDATE `gameobject_template` SET `script_name`='go_table_madness' WHERE `entry`='180364';
-UPDATE `gameobject_template` SET `script_name`='go_table_madness' WHERE `entry`='180365';
-UPDATE `gameobject_template` SET `script_name`='go_table_madness' WHERE `entry`='180393';
 UPDATE `gameobject_template` SET `script_name`='go_necropolis' WHERE `entry`='181215';
 UPDATE `gameobject_template` SET `script_name`='go_necropolis' WHERE `entry`='181223';
 UPDATE `gameobject_template` SET `script_name`='go_necropolis' WHERE `entry`='181373';

@@ -303,6 +303,18 @@ def hold_back(st, vmangos_src):
             [f"UPDATE `{table}` SET script_name='' WHERE script_name IN ({', '.join(repr(n) for n in dead)});"
              for table, _, _ in SCRIPT_TABLES])
 
+    # Turtle's copies of 2019 VMaNGOS scripts that VMaNGOS has since replaced: the
+    # suppression devices (go_suppression, from sniffs), the Battle of Darrowshire (run from
+    # the Relic Bundle, below), Saean's ambush (the areatrigger script), the Edge of Madness
+    # tablets (database scripts of VMaNGOS migration 20240623033029) and Heigan's plague
+    # cloud (only Tortoise's own Heigan summons it; VMaNGOS's Naxxramas runs here). Not held
+    # back: VMaNGOS's script, where it has one, takes the object (decided 2026-12-14).
+    superseded = ('go_engin_suppression', 'go_table_madness', 'mob_plague_cloud',
+                  'npc_darrowshire_trigger', 'npc_saean')
+    st.rule('Script names of 2019 VMaNGOS scripts that VMaNGOS replaced',
+            [f"UPDATE `{table}` SET script_name='' WHERE script_name IN ({', '.join(repr(n) for n in superseded)});"
+             for table, _, _ in SCRIPT_TABLES])
+
     # Script names the core does not register.
     if vmangos_src:
         known = known_script_names(vmangos_src)
