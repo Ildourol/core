@@ -6420,7 +6420,8 @@ SpellCastResult Spell::CheckCast(bool strict)
                     return SPELL_FAILED_BAD_TARGETS;
 
                 Player* target = (Player*)m_targets.getUnitTarget();
-                if (!target || ((Player*)m_caster) == target || !target->IsInSameRaidWith((Player*)m_caster))
+                // TortoiseWoW: Ritual of Summoning's effect (7720) may summon the caster
+                if (!target || (((Player*)m_caster) == target && m_spellInfo->Id != 7720) || !target->IsInSameRaidWith((Player*)m_caster))
                     return SPELL_FAILED_BAD_TARGETS;
 
                 // check if our map is dungeon
