@@ -4581,6 +4581,12 @@ void Aura::HandlePeriodicTriggerSpell(bool apply, bool /*Real*/)
     {
         switch (GetId())
         {
+            case 9712:  // TortoiseWoW: Thaumaturgy Channel casts once more as it ends
+            {
+                if (Unit* caster = GetCaster())
+                    caster->CastSpell(caster, 21029, true, nullptr, this);
+                break;
+            }
             case 23620: // Burning Adrenaline
             {
                 if (m_removeMode == AURA_REMOVE_BY_DEATH)
