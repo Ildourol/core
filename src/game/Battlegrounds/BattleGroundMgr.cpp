@@ -1515,6 +1515,34 @@ uint32 BattleGroundMgr::CreateBattleGround(BattleGroundTypeId bgTypeId, uint32 m
     return bgTypeId;
 }
 
+// Applies the player counts of battleground_template to the templates and the running battlegrounds.
+void BattleGroundMgr::ReloadBgPlayerCounts()
+{
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `id`, `min_players_per_team`, `max_players_per_team` FROM `battleground_template`"));
+    if (!result)
+        return;
+
+    std::map<uint32, std::pair<uint32, uint32>> playerCounts;
+    do
+    {
+        Field* fields = result->Fetch();
+        playerCounts[fields[0].GetUInt32()] = std::make_pair(fields[1].GetUInt32(), fields[2].GetUInt32());
+    } while (result->NextRow());
+
+    for (auto const& bgSet : m_battleGrounds)
+    {
+        for (auto const& itr : bgSet)
+        {
+            auto const counts = playerCounts.find(itr.second->GetTypeID());
+            if (counts == playerCounts.end())
+                continue;
+
+            itr.second->SetMinPlayersPerTeam(counts->second.first);
+            itr.second->SetMaxPlayersPerTeam(counts->second.second);
+        }
+    }
+}
+
 void BattleGroundMgr::CreateInitialBattleGrounds()
 {
     uint32 count = 0;

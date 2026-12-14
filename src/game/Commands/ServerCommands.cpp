@@ -1465,6 +1465,13 @@ bool ChatHandler::HandleReloadBattleEventCommand(char* /*args*/)
     return true;
 }
 
+bool ChatHandler::HandleReloadBgPlayerCountsCommand(char* /*args*/)
+{
+    sBattleGroundMgr.ReloadBgPlayerCounts();
+    SendSysMessage("Player counts of `battleground_template` reloaded.");
+    return true;
+}
+
 bool ChatHandler::HandleReloadGameObjectScriptsCommand(char* args)
 {
     if (sScriptMgr.IsScriptScheduled())
