@@ -20,6 +20,7 @@
  */
 
 #include "ObjectMgr.h"
+#include "Geometry.h"
 #include <unordered_set>
 #include "Database/DatabaseEnv.h"
 #include "Database/DatabaseImpl.h"
@@ -7823,16 +7824,27 @@ AreaTriggerTeleport const* ObjectMgr::GetGoBackTrigger(uint32 map_id) const
     if (!mapEntry || !mapEntry->IsDungeon())
         return nullptr;
 
+    // a dungeon with several entrances has several exits: take the one
+    // that leads closest to the dungeon's ghost entrance
+    AreaTriggerTeleport const* closest = nullptr;
+    float closestDist = 0.0f;
     for (const auto& itr : m_AreaTriggerTeleportMap)
     {
         if (itr.second.destination.mapId == uint32(mapEntry->ghostEntranceMap))
         {
             AreaTriggerEntry const* atEntry = GetAreaTrigger(itr.first);
             if (atEntry && atEntry->map_id == map_id)
-                return &itr.second;
+            {
+                float const dist = Geometry::GetDistance2D(itr.second.destination.x, itr.second.destination.y, mapEntry->ghostEntranceX, mapEntry->ghostEntranceY);
+                if (!closest || dist < closestDist)
+                {
+                    closest = &itr.second;
+                    closestDist = dist;
+                }
+            }
         }
     }
-    return nullptr;
+    return closest;
 }
 
 /**
