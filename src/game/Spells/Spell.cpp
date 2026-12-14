@@ -5224,6 +5224,13 @@ void Spell::TakePower()
     // health as power used
     if (m_spellInfo->powerType == POWER_HEALTH)
     {
+        // triggered casts skip CheckPower: never leave a living unit at 0 health
+        if (m_casterUnit->GetHealth() <= m_powerCost)
+        {
+            m_casterUnit->SetHealth(1);
+            return;
+        }
+
         m_casterUnit->ModifyHealth(-(int32)m_powerCost);
         return;
     }
