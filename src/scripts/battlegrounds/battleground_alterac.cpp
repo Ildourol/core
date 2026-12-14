@@ -145,7 +145,7 @@ struct npc_VanndarAI : public ScriptedAI, public npc_alterac_bossHelper
         if (m_creature->GetVictim())
             return;
 
-        if ((pWho->GetDistance(m_creature) < 23.0f) && (m_creature->IsHostileTo(pWho)))
+        if ((pWho->GetDistance(m_creature) < 23.0f) && m_creature->IsHostileTo(pWho) && m_creature->IsValidAttackTarget(pWho))
             AttackStart(pWho);
     }
 
@@ -375,7 +375,7 @@ struct npc_DrekTharAI : public ScriptedAI, public npc_alterac_bossHelper
         if (m_creature->GetVictim())
             return;
 
-        if ((pWho->GetDistance(m_creature) < 22.0f) && (m_creature->IsHostileTo(pWho)))
+        if ((pWho->GetDistance(m_creature) < 22.0f) && m_creature->IsHostileTo(pWho) && m_creature->IsValidAttackTarget(pWho))
             AttackStart(pWho);
     }
 
@@ -572,7 +572,7 @@ struct npc_BalindaAI : public ScriptedAI
         if (m_creature->GetVictim())
             return;
 
-        if ((pWho->GetDistance(m_creature) < 28.0f) && (m_creature->IsHostileTo(pWho)))
+        if ((pWho->GetDistance(m_creature) < 28.0f) && m_creature->IsHostileTo(pWho) && m_creature->IsValidAttackTarget(pWho))
             AttackStart(pWho);
     }
 
@@ -814,7 +814,7 @@ struct npc_GalvangarAI : public ScriptedAI
         if (m_creature->GetVictim())
             return;
 
-        if ((pWho->GetDistance(m_creature) < 28.0f) && (m_creature->IsHostileTo(pWho)))
+        if ((pWho->GetDistance(m_creature) < 28.0f) && m_creature->IsHostileTo(pWho) && m_creature->IsValidAttackTarget(pWho))
             AttackStart(pWho);
     }
 
@@ -2288,6 +2288,13 @@ struct AV_NpcEventAI : public npc_escortAI
 
     void UpdateEscortAI(uint32 const uiDiff) override
     {
+        // Arch Druid Renferal and the creatures that follow him must not stay at the graveyard.
+        if (m_creature->GetDistance(669.77f, -308.61f, 30.29f) < 10.0f)
+        {
+            Position const& home = m_creature->GetHomePosition();
+            m_creature->MonsterMove(home.x, home.y, home.z);
+        }
+
         switch (m_creature->GetEntry())
         {
             /** Aerial creature */
@@ -2523,9 +2530,11 @@ bool QuestComplete_npc_AVBlood_collector(Player* pPlayer, Creature* pQuestGiver,
                         break;
                     case ITEM_IRONDEEP_SUPPLIES:
                         challenge = BG_AV_IRONDEEP_GROUND_ASSAULT;
+                        ressourcesDelivered *= 2; // makes a ground assault easier to launch
                         break;
                     case ITEM_COLDTOOTH_SUPPLIES:
                         challenge = BG_AV_COLDTOOTH_GROUND_ASSAULT;
+                        ressourcesDelivered *= 2; // makes a ground assault easier to launch
                         break;
                     case 17422:
                         challenge = 0;
@@ -3922,11 +3931,11 @@ enum
     SPELL_WB_SWELLOFSOULS  = 21307,
 };
 
-class av_world_boss_baseai: public npc_escortAI
+class av_world_boss_baseai: public ScriptedAI
 {
         uint8 m_bgEvent;
     public:
-        av_world_boss_baseai(Creature* c, uint8 bgEvent) : npc_escortAI(c), m_bgEvent(bgEvent)
+        av_world_boss_baseai(Creature* c, uint8 bgEvent) : ScriptedAI(c), m_bgEvent(bgEvent)
         {
             Map* m = c->GetMap();
             if (!m || !m->IsBattleGround())
@@ -3939,28 +3948,19 @@ class av_world_boss_baseai: public npc_escortAI
             }
             bg->SpawnEvent(bgEvent, 0, true, true);
         }
-        void EnterEvadeMode() override
+        void MoveInLineOfSight(Unit* pWho) override
         {
-            // Modified version of npc_escortAI::EnterEvadeMode
-            Unit::SpellAuraHolderMap& creatureAuras = m_creature->GetSpellAuraHolderMap();
-            for (Unit::SpellAuraHolderMap::iterator iter = creatureAuras.begin(); iter != creatureAuras.end();)
-            {
-                if (!iter->second->IsPositive())
-                {
-                    m_creature->RemoveSpellAuraHolder(iter->second, AURA_REMOVE_BY_DEFAULT);
-                    iter = creatureAuras.begin();
-                }
-                else
-                    ++iter;
-            }
-            m_creature->DeleteThreatList();
-            m_creature->CombatStop(true);
-            m_creature->SetLootRecipient(nullptr);
+            if (m_creature->GetVictim())
+                return;
 
-            // Back on escart_ai path.
-            ReturnToCombatStartPosition();
-            Reset();
+            if (!m_creature->IsWithinDistInMap(pWho, m_creature->GetAttackDistance(pWho), true, SizeFactor::None))
+                return;
+
+            if (pWho->IsPlayer() && pWho->IsTargetableBy(m_creature) && m_creature->IsHostileTo(pWho) &&
+                pWho->IsInAccessablePlaceFor(m_creature) && m_creature->IsWithinLOSInMap(pWho))
+                AttackStart(pWho);
         }
+
         void JustDied(Unit* killer) override
         {
             Map* m = m_creature->GetMap();
@@ -3985,19 +3985,12 @@ struct AV_NpcEventWorldBoss_H_AI : public av_world_boss_baseai
 {
     AV_NpcEventWorldBoss_H_AI(Creature* pCreature) : av_world_boss_baseai(pCreature, BG_AV_BOSS_LOKHOLAR_H)
     {
-        m_aggro = false;
-        m_isEngageModeStarted = false;
-        m_isInvocated = false;
-
         Map::PlayerList const &liste = m_creature->GetMap()->GetPlayers();
         for (auto const& i : liste)
         {
             if (i.getSource()->IsAlive())
                 i.getSource()->RemoveAurasDueToSpell(11206);
         }
-
-        /** Once invocation is done, World Boss doesn't start waypoint path for 10 minutes. */
-        m_uiEngageTimer = 1000; //600000
 
         /** Once WB is invocated, suppress invocation rune to disable further invocation (only one per Battleground) */
         std::list<GameObject*> invocationObjectList;
@@ -4027,11 +4020,6 @@ struct AV_NpcEventWorldBoss_H_AI : public av_world_boss_baseai
     uint32 m_uiFrostShockTimer;
     uint32 m_uiIceBlastTimer;
     uint32 m_uiIceTombTimer;
-    bool   m_aggro;
-    bool   m_isEngageModeStarted;
-    uint32 m_point;
-    uint32 m_uiEngageTimer;
-    bool   m_isInvocated;
     bool   m_isYelling;
 
     void Reset() override
@@ -4042,37 +4030,6 @@ struct AV_NpcEventWorldBoss_H_AI : public av_world_boss_baseai
         m_uiFrostShockTimer = 4000;
         m_uiIceBlastTimer   = 9000;
         m_uiIceTombTimer    = 5500;
-
-        if (m_aggro)
-        {
-            SetEscortPaused(false);
-            float fPosX, fPosY, fPosZ;
-            m_creature->GetCombatStartPosition(fPosX, fPosY, fPosZ);
-            m_creature->GetMotionMaster()->MovePoint(POINT_LAST_POINT, fPosX, fPosY, fPosZ);
-            m_creature->SetWalk(true);
-            m_aggro = false;
-        }
-    }
-
-    void Aggro(Unit* pWho) override
-    {
-        m_aggro = true;
-        SetEscortPaused(true);
-    }
-
-    void WaypointReached(uint32 i) override
-    {
-        /** If last waypoint reached, then say "Your base is forfeit, puny mortals!" */
-        switch (i)
-        {
-            case 30:
-                DoScriptText(SAY_LOKHOLAR_REACHED_BASE, m_creature);
-                m_creature->SetHomePosition(m_creature->GetPositionX(), m_creature->GetPositionY(), m_creature->GetPositionZ(), 0.0f);
-                break;
-            case 31:
-                Stop();
-                break;
-        }
     }
 
     void KilledUnit(Unit* pVictim) override
@@ -4086,7 +4043,7 @@ struct AV_NpcEventWorldBoss_H_AI : public av_world_boss_baseai
         }
     }
 
-    void UpdateEscortAI(uint32 const uiDiff) override
+    void UpdateAI(uint32 const uiDiff) override
     {
         if (!m_isYelling)
         {
@@ -4099,25 +4056,6 @@ struct AV_NpcEventWorldBoss_H_AI : public av_world_boss_baseai
 
             m_isYelling = true;
         }
-
-        if (!m_isInvocated)
-        {
-            m_creature->SetHomePosition(-260.0f, -290.0f, 6.7f, 0.0f);
-            m_creature->SetDefaultMovementType(RANDOM_MOTION_TYPE);
-            m_creature->SetWanderDistance(55.0f);
-            m_creature->SetWalk(false);
-            m_isInvocated = true;
-        }
-        if (m_uiEngageTimer < uiDiff && !m_isEngageModeStarted)
-        {
-            /** Start waypoint path system */
-            Start(false, 0, nullptr, false);
-            m_isEngageModeStarted = true;
-        }
-        else
-            m_uiEngageTimer -= uiDiff;
-
-
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
 
@@ -4192,13 +4130,6 @@ struct AV_NpcEventWorldBoss_A_AI : public av_world_boss_baseai
 {
     AV_NpcEventWorldBoss_A_AI(Creature* pCreature) : av_world_boss_baseai(pCreature, BG_AV_BOSS_IVUS_A)
     {
-        m_aggro = false;
-        m_isEngageModeStarted = false;
-
-        /** Once invocation is done, World Boss doesn't start waypoint path for 10 minutes. */
-        m_uiEngageTimer = 1000; //600000;
-        m_isInvocated = false;
-
         Map::PlayerList const &liste = m_creature->GetMap()->GetPlayers();
         for (auto const& i : liste)
         {
@@ -4227,6 +4158,7 @@ struct AV_NpcEventWorldBoss_A_AI : public av_world_boss_baseai
             it->InterruptNonMeleeSpells(true);
         m_RenferalList.clear();
 
+        m_isYelling = false;
         Reset();
     }
 
@@ -4235,11 +4167,7 @@ struct AV_NpcEventWorldBoss_A_AI : public av_world_boss_baseai
     uint32 m_uiMoonFireTimer;
     uint32 m_uiStarFireTimer;
     uint32 m_uiWrathTimer;
-    bool   m_aggro;
-    bool   m_isEngageModeStarted;
-    uint32 m_point;
-    uint32 m_uiEngageTimer;
-    bool   m_isInvocated;
+    bool   m_isYelling;
 
     void Reset() override
     {
@@ -4248,56 +4176,15 @@ struct AV_NpcEventWorldBoss_A_AI : public av_world_boss_baseai
         m_uiMoonFireTimer   = 7000;
         m_uiStarFireTimer   = 10000;
         m_uiWrathTimer      = 1000;
-
-        if (m_aggro)
-        {
-            SetEscortPaused(false);
-            float fPosX, fPosY, fPosZ;
-            m_creature->GetCombatStartPosition(fPosX, fPosY, fPosZ);
-            m_creature->GetMotionMaster()->MovePoint(POINT_LAST_POINT, fPosX, fPosY, fPosZ);
-            m_creature->SetWalk(true);
-            m_aggro = false;
-        }
     }
 
-    void Aggro(Unit* pWho) override
+    void UpdateAI(uint32 const uiDiff) override
     {
-        m_aggro = true;
-        SetEscortPaused(true);
-    }
-
-    void WaypointReached(uint32 i) override
-    {
-        if (i == 1)
-            DoScriptText(SAY_IVUS_PAST_FIELD, m_creature);
-        else if (i == 21)
-        {
-            DoScriptText(SAY_IVUS_REACHED_BASE, m_creature);
-            Stop();
-        }
-    }
-
-    void UpdateEscortAI(uint32 const uiDiff) override
-    {
-        if (!m_isInvocated)
+        if (!m_isYelling)
         {
             DoScriptText(SAY_IVUS_SPAWNED, m_creature);
-            m_creature->SetHomePosition(-260.0f, -290.0f, 6.7f, 0.0f);
-            m_creature->SetDefaultMovementType(RANDOM_MOTION_TYPE);
-            m_creature->SetWanderDistance(55.0f);
-            m_creature->SetWalk(false);
-            m_isInvocated = true;
+            m_isYelling = true;
         }
-
-        if (m_uiEngageTimer < uiDiff && !m_isEngageModeStarted)
-        {
-            /** Start waypoint path system */
-            Start(false, 0, nullptr, false);
-            m_isEngageModeStarted = true;
-        }
-        else
-            m_uiEngageTimer -= uiDiff;
-
 
         if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
             return;
