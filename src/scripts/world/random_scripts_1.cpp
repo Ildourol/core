@@ -5937,9 +5937,385 @@ CreatureAI* GetAI_npc_guard_emote(Creature* m_creature)
     return new npc_guard_emoteAI(m_creature);
 }
 
+/*
+ * TortoiseWoW's item scripts (item_template.script_name). They run once the
+ * item's use spell has started, and get the item's template: a use spell may
+ * have used the item up already.
+ */
+
+// Magic Muffin and Strange Bottle: grow or shrink a little, within bounds.
+#define ALICE_GROW_LBOUNDARY 1.05f
+#define ALICE_GROW_RBOUNDARY 1.15f
+#define ALICE_BELITTLE_LBOUNDARY 0.85f
+#define ALICE_BELITTLE_RBOUNDARY 0.95f
+bool ItemUseSpell_alice_wonderland_scale(Player* pPlayer, ItemPrototype const* pProto, SpellCastTargets const&)
+{
+    float scale;
+    float const taurenVariance = pPlayer->GetRace() == RACE_TAUREN ? (pPlayer->GetGender() == GENDER_MALE ? 0.35f : 0.25f) : 0;
+    float const currentNormalizedScale = pPlayer->GetObjectScale() - taurenVariance;
+
+    if (pProto->ItemId == 50021) // Strange Bottle
+    {
+        if (currentNormalizedScale == ALICE_BELITTLE_LBOUNDARY)
+        {
+            ChatHandler(pPlayer).SendSysMessage("|cffff8040You can't be smaller!|r");
+            return true;
+        }
+
+        scale = frand(ALICE_BELITTLE_LBOUNDARY, currentNormalizedScale == 1 ? ALICE_BELITTLE_RBOUNDARY : currentNormalizedScale);
+    }
+    else
+    {
+        if (currentNormalizedScale == ALICE_GROW_RBOUNDARY)
+        {
+            ChatHandler(pPlayer).SendSysMessage("|cffff8040You can't grow more!|r");
+            return true;
+        }
+
+        scale = frand(currentNormalizedScale == 1 ? ALICE_GROW_LBOUNDARY : currentNormalizedScale, ALICE_GROW_RBOUNDARY);
+    }
+
+    pPlayer->SetObjectScale(static_cast<float>(floor((scale * 100) + 0.5) / 100) + taurenVariance);
+    return false;
+}
+
+// Hair dyes: the hair colour the dye gives, for the race it is made for.
+bool ItemUseSpell_hairdye(Player* pPlayer, ItemPrototype const* pProto, SpellCastTargets const&)
+{
+    uint8 color = 0;
+
+    switch (pProto->ItemId)
+    {
+    // Night Elves
+    case 50107: color = 0; break; // Grass Green
+    case 50108: color = 1; break; // Green
+    case 50109: color = 2; break; // Dark Green
+    case 50110: color = 3; break; // Aquamarine
+    case 50111: color = 4; break; // White
+    case 50112: color = 5; break; // Blue
+    case 50113: color = 6; break; // Dark Blue
+    case 50114: color = 7; break; // Purple
+    case 81101: color = 8; break; // Black
+    // Humans
+    case 50115: color = 0; break; // Black
+    case 50116: color = 1; break; // Crushed Garnet
+    case 50117: color = 2; break; // Havana Brown
+    case 50118: color = 3; break; // Copper Shimmer
+    case 50119: color = 4; break; // Reddish Blonde
+    case 50120: color = 5; break; // Sunflower Blonde
+    case 50121: color = 6; break; // Beeline Honey
+    case 50122: color = 7; break; // Pure Diamond
+    case 50123: color = 8; break; // Dark Ash Grey
+    case 50124: color = 9; break; // Light Ash Grey
+    // Gnomes
+    case 50125: color = 0; break; // Black
+    case 50126: color = 1; break; // Chocolate Brown
+    case 50127: color = 2; break; // Ash Blonde
+    case 50128: color = 3; break; // Diamond Blonde
+    case 50129: color = 4; break; // Dream Purple
+    case 50130: color = 5; break; // Ruby Fusion
+    case 50131: color = 6; break; // Steel Blue
+    case 50132: color = 7; break; // Pure Green
+    case 50133: color = 8; break; // Shining Pink
+    // Dwarves
+    case 50134: color = 0; break; // Copper Shimmer
+    case 50135: color = 1; break; // Reddish Blonde
+    case 50136: color = 2; break; // Dark Orange
+    case 50137: color = 3; break; // Ash Blonde
+    case 50138: color = 4; break; // Light Auburn
+    case 50139: color = 5; break; // Black
+    case 50140: color = 6; break; // Caramel
+    case 50141: color = 7; break; // Light Ash Grey
+    case 50142: color = 8; break; // Dark Ash Grey
+    // Trolls
+    case 50143: color = 0; break; // Purple
+    case 50144: color = 1; break; // Red
+    case 50145: color = 2; break; // Orange
+    case 50146: color = 3; break; // Yellow
+    case 50147: color = 4; break; // Grass Green
+    case 50148: color = 5; break; // Mint Blue
+    case 50149: color = 6; break; // Light Blue
+    case 50150: color = 7; break; // Dark Blue
+    case 50151: color = 8; break; // Ash Grey
+    case 50152: color = 9; break; // Snow White
+    // Orcs
+    case 50153: color = 0; break; // Blue Black
+    case 50154: color = 1; break; // Oak Brown
+    case 50155: color = 2; break; // Dark Purple
+    case 50156: color = 3; break; // Lilac Violet
+    case 50157: color = 4; break; // Rich Purple
+    case 50158: color = 5; break; // Black
+    case 50159: color = 6; break; // Dark Ash Grey
+    case 50160: color = 7; break; // Light Ash Grey
+    // Undeads
+    case 50161: color = 0; break; // Lime Green
+    case 50162: color = 1; break; // Ash Rose
+    case 50163: color = 2; break; // Mud Brown
+    case 50164: color = 3; break; // Green Blonde
+    case 50165: color = 4; break; // Ash Blonde
+    case 50167: color = 5; break; // Mint Blue
+    case 50168: color = 6; break; // Mud Green
+    case 50169: color = 7; break; // Light Teal
+    case 50170: color = 8; break; // Dirty Purple
+    case 50171: color = 9; break; // Ash Black
+    // High Elves
+    case 80650: color = 0; break; // Sunflower Blond
+    case 80651: color = 1; break; // Ash Blond
+    case 80652: color = 2; break; // Ruby Rush
+    case 80653: color = 3; break; // Cinnamon
+    case 80654: color = 4; break; // Wheat Brown
+    case 80655: color = 5; break; // Sand Blond
+    case 80656: color = 6; break; // Coral Red
+    case 80657: color = 7; break; // Honey Blond
+    case 80658: color = 8; break; // Starry Night
+    case 80659: color = 9; break; // Crab Legs
+    case 80665: color = 10; break; // Azure Sky
+    // Goblins
+    case 80660: color = 0; break; // Copper
+    case 80661: color = 1; break; // Ruby
+    case 80662: color = 2; break; // Red
+    case 80663: color = 3; break; // Purple
+    case 80664: color = pPlayer->GetGender() == GENDER_MALE ? 0 : 4; break; // Black
+    default: return false;
+    }
+    pPlayer->SetByteValue(PLAYER_BYTES, 3, color);
+    pPlayer->UpdateAppearance();
+    return false;
+}
+
+// Strawberry Schnapps and Speedy's Energy Drink.
+bool ItemUseSpell_turtle_party(Player* pPlayer, ItemPrototype const*, SpellCastTargets const&)
+{
+    pPlayer->AddAura(8067);
+    return false;
+}
+
+// Miniature Winter Veil Tree: one tree in front of the player, the nearest old one goes.
+bool ItemUseSpell_item_winter_tree(Player* pPlayer, ItemPrototype const*, SpellCastTargets const&)
+{
+    if (pPlayer->InBattleGround())
+        return false;
+
+    if (GameObject* otherTree = pPlayer->FindNearestGameObject(1000070, 15.0f))
+        otherTree->SetRespawnTime(1);
+
+    float const dis = 2.0f;
+    float x, y, z;
+    pPlayer->GetSafePosition(x, y, z);
+    x += dis * cos(pPlayer->GetOrientation());
+    y += dis * sin(pPlayer->GetOrientation());
+
+    pPlayer->SummonGameObject(1000070, x, y, z, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 300, true);
+    return false;
+}
+
+// Raid Management runes: a coloured mark on the ground, in dungeons and raids only.
+bool ItemUseSpell_item_roleplay_effect(Player* pPlayer, ItemPrototype const* pProto, SpellCastTargets const&)
+{
+    if (!pPlayer->GetMap()->IsDungeon())
+    {
+        ChatHandler(pPlayer).SendSysMessage("Can't place rune here! You need to be in a dungeon or in a raid.");
+        return false;
+    }
+
+    float x, y, z;
+    pPlayer->GetSafePosition(x, y, z);
+
+    switch (pProto->ItemId)
+    {
+        case 51410: // Raid Management: Purple Rune
+            pPlayer->SummonGameObject(2005013, x, y, z, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120, true);
+            break;
+        case 51411: // Raid Management: Red Rune
+            pPlayer->SummonGameObject(2005012, x, y, z, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120, true);
+            break;
+        case 51412: // Raid Management: Blue Rune
+            pPlayer->SummonGameObject(2005011, x, y, z, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 120, true);
+            break;
+        default:
+            break;
+    }
+    return false;
+}
+
+// Librams of Holy Strike: teach a paladin the rank of Holy Strike they hold.
+bool ItemUseSpell_item_holy_strike_book(Player* pPlayer, ItemPrototype const* pProto, SpellCastTargets const&)
+{
+    if (pPlayer->IsMoving() || pPlayer->GetClass() != CLASS_PALADIN)
+        return false;
+
+    switch (pProto->ItemId)
+    {
+        case 51270: pPlayer->LearnSpell(678, false); break;
+        case 51271: pPlayer->LearnSpell(1866, false); break;
+        case 51272: pPlayer->LearnSpell(680, false); break;
+        case 51273: pPlayer->LearnSpell(2495, false); break;
+        case 51274: pPlayer->LearnSpell(5569, false); break;
+        case 51275: pPlayer->LearnSpell(10332, false); break;
+        case 51276: pPlayer->LearnSpell(10333, false); break;
+        default: break;
+    }
+    return true;
+}
+
+// Glyph of Blazing Wings: golden wings, a roar and a short hop forward.
+bool ItemUseSpell_item_holy_wings(Player* pPlayer, ItemPrototype const*, SpellCastTargets const&)
+{
+    float x, y, z;
+    pPlayer->GetSafePosition(x, y, z);
+    pPlayer->SummonCreature(51525, x, y, z, pPlayer->GetOrientation(), TEMPSUMMON_TIMED_DESPAWN, 15000, true);
+    float px, py, pz;
+    pPlayer->GetRelativePositions(0.5f, 0.0f, 0.0f, px, py, pz);
+    pPlayer->NearLandTo(px, py, pz, pPlayer->GetOrientation());
+    pPlayer->PlayDirectMusic(3221);
+    pPlayer->HandleEmote(EMOTE_ONESHOT_ROAR);
+    pPlayer->SummonGameObject(1000330, px, py, pz - 1.06f, pPlayer->GetOrientation(), 0.0f, 0.0f, 0.0f, 0.0f, 15, true); // Golden Aura
+    return false;
+}
+
+// Grimoire of Ritual of Souls: a Soulwell for five Soul Shards.
+bool ItemUseSpell_item_warlock_soulwell_ritual(Player* pPlayer, ItemPrototype const* pProto, SpellCastTargets const&)
+{
+    SpellCastResult castResult = SPELL_CAST_OK;
+
+    if (pPlayer->IsMoving() || pPlayer->IsBeingTeleported())
+        castResult = SPELL_FAILED_MOVING;
+    else if (pPlayer->IsInCombat())
+        castResult = SPELL_FAILED_AFFECTING_COMBAT;
+    else if (pPlayer->GetDeathState() == CORPSE)
+        castResult = SPELL_FAILED_CASTER_DEAD;
+
+    if (castResult == SPELL_CAST_OK)
+    {
+        uint32 const ritualReagent = 6265; // Soul Shard
+        uint32 const reagentCount = 5;
+        if (!pPlayer->HasItemCount(ritualReagent, reagentCount, false))
+            pPlayer->GetSession()->SendNotification("Missing reagent: Soul Shard(%u)", reagentCount);
+        else
+        {
+            float const dis = 2.0f;
+            float x, y, z;
+            pPlayer->GetSafePosition(x, y, z);
+            x += dis * cos(pPlayer->GetOrientation());
+            y += dis * sin(pPlayer->GetOrientation());
+            pPlayer->PMonsterEmote("%s begins a Soulwell ritual.", nullptr, false, pPlayer->GetName());
+            pPlayer->SummonGameObject(1000087, x, y, z + 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, true);
+            pPlayer->DestroyItemCount(ritualReagent, reagentCount, true);
+            pPlayer->SaveInventoryAndGoldToDB();
+            return true;
+        }
+    }
+
+    // No ritual: report why, and give the grimoire's cooldown back.
+    if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(pProto->Spells[0].SpellId))
+    {
+        if (castResult != SPELL_CAST_OK)
+            Spell::SendCastResult(pPlayer, spellInfo, castResult);
+
+        DoAfterTime(pPlayer, 1500, [player = pPlayer, spellId = spellInfo->Id]()
+        {
+            player->RemoveSpellCooldown(spellId, true);
+        });
+    }
+    return true;
+}
+
+// Gnome Enlargement Balm: a big gnome, or anyone else turned into jelly.
+bool ItemUseSpell_item_gnome_enlargement(Player* pPlayer, ItemPrototype const*, SpellCastTargets const&)
+{
+    if (pPlayer->GetRace() == RACE_GNOME)
+    {
+        if (pPlayer->GetObjectScale() == 1.6f)
+        {
+            pPlayer->GetSession()->SendNotification("You can't grow more!");
+            return false;
+        }
+        pPlayer->SetObjectScale(1.6f);
+        return true;
+    }
+
+    pPlayer->GetSession()->SendNotification("GREAT NEWS!!! YOU ARE JELLY NOW!");
+    pPlayer->SetObjectScale(0.6f);
+    pPlayer->SetDisplayId(12349);
+    return true;
+}
+
+// Tinyhoof's Shrinking Balm: a tauren of normal size; it only hurts anyone else.
+bool ItemUseSpell_item_tauren_shrink(Player* pPlayer, ItemPrototype const*, SpellCastTargets const&)
+{
+    if (pPlayer->GetRace() == RACE_TAUREN)
+    {
+        // taurens are bigger than 1.0 by default, so this shrinks them
+        if (pPlayer->GetObjectScale() < DEFAULT_TAUREN_FEMALE_SCALE)
+        {
+            pPlayer->GetSession()->SendNotification("You can't shrink more!");
+            return false;
+        }
+        pPlayer->SetObjectScale(pPlayer->GetGender() == GENDER_MALE ? 1.0f : 0.9f);
+        return true;
+    }
+
+    if (pPlayer->GetHealth() >= pPlayer->GetMaxHealth() / 10)
+    {
+        pPlayer->DealDamage(pPlayer, pPlayer->GetMaxHealth() / 10, nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_SHADOW, nullptr, false);
+        pPlayer->Say("Ouch..", LANG_UNIVERSAL);
+    }
+    return true;
+}
+
 void AddSC_random_scripts_1()
 {
     Script* newscript;
+
+    newscript = new Script;
+    newscript->Name = "item_scaler";
+    newscript->pItemUseSpell = &ItemUseSpell_alice_wonderland_scale;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_hairdye";
+    newscript->pItemUseSpell = &ItemUseSpell_hairdye;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_schnapps";
+    newscript->pItemUseSpell = &ItemUseSpell_turtle_party;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_winter_tree";
+    newscript->pItemUseSpell = &ItemUseSpell_item_winter_tree;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_roleplay_effect";
+    newscript->pItemUseSpell = &ItemUseSpell_item_roleplay_effect;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_holystrike_libram";
+    newscript->pItemUseSpell = &ItemUseSpell_item_holy_strike_book;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_holy_wings";
+    newscript->pItemUseSpell = &ItemUseSpell_item_holy_wings;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_warlock_soulwell_ritual";
+    newscript->pItemUseSpell = &ItemUseSpell_item_warlock_soulwell_ritual;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_gnome_enlargement";
+    newscript->pItemUseSpell = &ItemUseSpell_item_gnome_enlargement;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "item_tauren_shrink";
+    newscript->pItemUseSpell = &ItemUseSpell_item_tauren_shrink;
+    newscript->RegisterSelf();
 
 
     newscript = new Script;

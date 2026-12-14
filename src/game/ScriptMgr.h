@@ -52,6 +52,7 @@ class WorldObject;
 class GameObjectAI;
 class InstanceData;
 class Item;
+struct ItemPrototype;
 class Map;
 class Quest;
 class SpellAuraHolder;
@@ -291,7 +292,7 @@ struct Script
         pNPCDialogStatus(nullptr), pGODialogStatus(nullptr), pQuestRewardedNPC(nullptr), pQuestRewardedGO(nullptr), pGOHello(nullptr), pAreaTrigger(nullptr),
         pProcessEventId(nullptr), pGOQuestAccept(nullptr),
         pEffectDummyCreature(nullptr), pEffectDummyGameObj(nullptr),
-        pEffectAuraDummy(nullptr), pGOOpen(nullptr),
+        pEffectAuraDummy(nullptr), pGOOpen(nullptr), pItemUseSpell(nullptr),
         GOGetAI(nullptr), GetAI(nullptr), GetInstanceData(nullptr), GetSpellScript(nullptr), GetAuraScript(nullptr)
     {}
 
@@ -318,6 +319,9 @@ struct Script
     bool (*pEffectDummyGameObj      )(WorldObject*, uint32, SpellEffectIndex, GameObject*);
     bool (*pEffectAuraDummy         )(Aura const*, bool);
     bool (*pGOOpen                   )(Player* pUser, GameObject* gobj);
+    // TortoiseWoW's item scripts, run once the item's use spell has started. They get the
+    // item's template: a use spell may have used up the item itself already.
+    bool (*pItemUseSpell            )(Player*, ItemPrototype const*, SpellCastTargets const&);
 
     GameObjectAI* (*GOGetAI)(GameObject* pGo);
     CreatureAI* (*GetAI)(Creature*);
@@ -445,6 +449,7 @@ class ScriptMgr
         bool OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectIndex effIndex, Creature* pTarget);
         bool OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectIndex effIndex, GameObject* pTarget);
         bool OnAuraDummy(Aura const* pAura, bool apply);
+        bool OnItemUseSpell(Player* pPlayer, ItemPrototype const* pProto, ObjectGuid itemGuid, SpellCastTargets const& targets);
 
     private:
         void CollectPossibleEventIds(std::set<uint32>& eventIds);

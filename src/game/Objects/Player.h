@@ -2560,6 +2560,8 @@ class Player final: public Unit
         // The 1.18.1 client's addons talk to the server through addon
         // messages in guild chat: "<prefix>\t<message>", from this player or from another one.
         void SendAddonMessage(std::string const& prefix, std::string const& message, Player const* from = nullptr);
+        // Makes clients redraw a changed hair colour or skin (TortoiseWoW's item scripts).
+        void UpdateAppearance();
 
         HonorMgr&       GetHonorMgr() { return m_honorMgr; }
         HonorMgr const& GetHonorMgr() const { return m_honorMgr; }

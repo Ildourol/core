@@ -77,6 +77,7 @@ SCRIPT_TABLES = [  # table, key columns, VMaNGOS row filter (latest patch/build)
     ('map_template', 'entry', 'patch'),
     ('areatrigger_template', 'id', 'build'),
     ('scripted_event_id', 'id', None),
+    ('item_template', 'entry', None),   # Turtle's column, read by the core's item scripts
 ]
 
 
@@ -222,12 +223,15 @@ def hold_back(st, vmangos_src):
     for table, _, _ in SCRIPT_TABLES:
         st.sql(f"UPDATE `{table}` SET script_name='' WHERE script_name='0';")
 
-    # Turtle item scripts: the core has no item script hook, so their ports are spell scripts
-    # on the item's use spell (one script for all the items that cast it).
+    # Turtle item scripts that need the cast item are spell scripts on the item's use spell
+    # (one script for all the items that cast it); the others run as item scripts.
     for item_script, spell_script in ITEM_SCRIPT_SPELLS.items():
         st.rule(f'    {item_script}: spell script {spell_script} on the item\'s spell',
                 f"UPDATE spell_template s JOIN item_template i ON i.spellid_1=s.entry SET s.script_name='{spell_script}' "
                 f"WHERE i.script_name='{item_script}' AND s.script_name='';")
+    st.rule('    the item script names that became spell scripts',
+            f"UPDATE item_template SET script_name='' WHERE script_name IN "
+            f"({', '.join(repr(n) for n in ITEM_SCRIPT_SPELLS)});")
 
     # Magmadar: VMaNGOS moved his script into the database (migration 20251227011307, which also
     # stops his own Conflagration from hitting him); Turtle's DB still names boss_magmadar, whose
@@ -292,13 +296,15 @@ def hold_back(st, vmangos_src):
                  "AND EXISTS (SELECT 1 FROM gameobject_loot_template WHERE entry=5000105);"])
 
     # Script names Tortoise has no script for either (its data names them, its core does not
-    # register them; npc_teslinah's function is never registered): they did nothing there.
+    # register them; npc_teslinah's function is never registered, nor the radio's and the
+    # bronze disc's item scripts): they did nothing there.
     # Turtle's dungeons are entered through areatriggers, so custom_dungeon_portal is a
     # leftover too. Dropped, not held back (decided 2026-12-14).
     dead = ('custom_dungeon_portal', 'duplicate_tirion_fordring', 'go_airplane', 'go_curious_leaf',
             'npc_alexandros_mograine', 'npc_breanna_darrowmont', 'npc_chieftain_icepaw',
             'npc_chromie_dialogue', 'npc_distance_trigger', 'npc_frostshiv', 'npc_kitten',
-            'npc_lady_ripper', 'npc_nasuna', 'npc_surgeon_go', 'npc_teslinah', 'spell_druid_wrath')
+            'npc_lady_ripper', 'npc_nasuna', 'npc_surgeon_go', 'npc_teslinah', 'spell_druid_wrath',
+            'item_radio', 'item_temporal_bronze_disc')
     st.rule('Script names without a script in Tortoise either',
             [f"UPDATE `{table}` SET script_name='' WHERE script_name IN ({', '.join(repr(n) for n in dead)});"
              for table, _, _ in SCRIPT_TABLES])
@@ -307,10 +313,12 @@ def hold_back(st, vmangos_src):
     # suppression devices (go_suppression, from sniffs), the Battle of Darrowshire (run from
     # the Relic Bundle, below), Saean's ambush (the areatrigger script), the Edge of Madness
     # tablets (database scripts of VMaNGOS migration 20240623033029) and Heigan's plague
-    # cloud (only Tortoise's own Heigan summons it; VMaNGOS's Naxxramas runs here). Not held
+    # cloud (only Tortoise's own Heigan summons it; VMaNGOS's Naxxramas runs here), and the
+    # Orb of Draconic Energy's item script (VMaNGOS's spell_script_target keeps its spell to
+    # Emberstrife). Not held
     # back: VMaNGOS's script, where it has one, takes the object (decided 2026-12-14).
     superseded = ('go_engin_suppression', 'go_table_madness', 'mob_plague_cloud',
-                  'npc_darrowshire_trigger', 'npc_saean')
+                  'npc_darrowshire_trigger', 'npc_saean', 'item_orb_of_draconic_energy')
     st.rule('Script names of 2019 VMaNGOS scripts that VMaNGOS replaced',
             [f"UPDATE `{table}` SET script_name='' WHERE script_name IN ({', '.join(repr(n) for n in superseded)});"
              for table, _, _ in SCRIPT_TABLES])
@@ -332,6 +340,8 @@ def hold_back(st, vmangos_src):
         # unless Turtle removed it on purpose (the 2019 row had it).
         used = 0
         for table, key, ver in SCRIPT_TABLES:
+            if table == 'item_template':
+                continue   # VMaNGOS has no item scripts
             vsel = (f"(SELECT v.* FROM vm.`{table}` v WHERE v.`{ver}`=(SELECT MAX(`{ver}`) FROM vm.`{table}` v2 "
                     f"WHERE v2.`{key}`=v.`{key}` AND v2.`{ver}`<={'5875' if ver == 'build' else '10'}))") if ver \
                 else f'vm.`{table}`'

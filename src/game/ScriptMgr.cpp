@@ -1812,19 +1812,20 @@ void ScriptMgr::LoadScriptNames()
 {
     m_scriptNames.emplace_back("");
 
-    BarGoLink bar(6);
+    BarGoLink bar(7);
     uint32 count = 0;
-    char const* tableNames[6] =
+    char const* tableNames[7] =
     {
         "areatrigger_template",
         "creature_template",
         "gameobject_template",
         "scripted_event_id",
         "spell_template",
-        "map_template"
+        "map_template",
+        "item_template"
     };
 
-    for (uint32 i = 0; i < 6; ++i)
+    for (uint32 i = 0; i < 7; ++i)
     {
         std::unique_ptr<QueryResult> result = WorldDatabase.PQuery("SELECT DISTINCT(script_name) FROM %s WHERE script_name <> ''", tableNames[i]);
         bar.step();
@@ -2255,6 +2256,26 @@ bool ScriptMgr::OnGameObjectOpen(Player* pPlayer, GameObject* pGameObject)
 
     if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
         return script->OnGossipHello(pPlayer, pGameObject);
+
+    return false;
+}
+
+// TortoiseWoW's item scripts: run once the item's use spell has started. An item a
+// use spell used up may be gone (a new one is deleted at once): the module hook,
+// which takes the item, runs only while it is still there.
+bool ScriptMgr::OnItemUseSpell(Player* pPlayer, ItemPrototype const* pProto, ObjectGuid itemGuid, SpellCastTargets const& targets)
+{
+    uint32 const scriptId = pProto->ScriptId;
+    if (!scriptId)
+        return false;
+
+    Script* pTempScript = m_scripts[scriptId];
+    if (pTempScript && pTempScript->pItemUseSpell && pTempScript->pItemUseSpell(pPlayer, pProto, targets))
+        return true;
+
+    if (ItemScript* script = ScriptRegistry<ItemScript>::GetScriptById(scriptId))
+        if (Item* pItem = pPlayer->GetItemByGuid(itemGuid))
+            return script->OnUseSpell(pPlayer, pItem, targets);
 
     return false;
 }
