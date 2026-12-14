@@ -1926,24 +1926,35 @@ bool WorldObject::CanReachWithMeleeSpellAttack(WorldObject const* pVictim, float
     return dx * dx + dy * dy < reach * reach;
 }
 
-float WorldObject::GetLeewayBonusRangeForTargets(Player const* player, Unit const* target, bool ability)
+float WorldObject::GetLeewayBonusRangeForTargets(Unit const* aggressor, Unit const* target, bool ability)
 {
-    if (ability)
-        return (player->GetXZFlagBasedSpeed() > LEEWAY_MIN_MOVE_SPEED && target->GetXZFlagBasedSpeed() > LEEWAY_MIN_MOVE_SPEED) ? LEEWAY_BONUS_RANGE : 0.0f;
-
     // auto attacks do not check speed, only flags
-    return (player->IsMovingButNotWalking() && target->IsMovingButNotWalking()) ? LEEWAY_BONUS_RANGE : 0.0f;
+    bool const moving = aggressor->IsMovingButNotWalking() && target->IsMovingButNotWalking();
+
+    if (!aggressor->IsPlayer() && !target->IsPlayer())
+    {
+        // players' pets get it too
+        if ((aggressor->IsPet() && aggressor->GetOwnerGuid().IsPlayer()) ||
+            (target->IsPet() && target->GetOwnerGuid().IsPlayer()))
+            return moving ? LEEWAY_BONUS_RANGE : 0.0f;
+
+        return 0.0f;
+    }
+
+    if (ability)
+        return (aggressor->GetXZFlagBasedSpeed() > LEEWAY_MIN_MOVE_SPEED && target->GetXZFlagBasedSpeed() > LEEWAY_MIN_MOVE_SPEED) ? LEEWAY_BONUS_RANGE : 0.0f;
+
+    // auto attacks between a player and a creature get none
+    if (aggressor->IsPlayer() && target->IsPlayer())
+        return moving ? LEEWAY_BONUS_RANGE : 0.0f;
+
+    return 0.0f;
 }
 
 float WorldObject::GetLeewayBonusRange(Unit const* target, bool ability) const
 {
     if (target && IsUnit())
-    {
-        if (Player const* pPlayer = ToPlayer())
-            return GetLeewayBonusRangeForTargets(pPlayer, target, ability);
-        else if (Player const* pPlayer = target->ToPlayer())
-            return GetLeewayBonusRangeForTargets(pPlayer, static_cast<Unit const*>(this), ability);
-    }
+        return GetLeewayBonusRangeForTargets(static_cast<Unit const*>(this), target, ability);
 
     return 0.0f;
 }

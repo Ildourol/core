@@ -632,7 +632,7 @@ class WorldObject : public Object
 
         bool CanReachWithMeleeSpellAttack(WorldObject const* pVictim, float flat_mod = 0.0f) const;
         float GetLeewayBonusRange(Unit const* target, bool ability) const;
-        static float GetLeewayBonusRangeForTargets(Player const* player, Unit const* target, bool ability);
+        static float GetLeewayBonusRangeForTargets(Unit const* aggressor, Unit const* target, bool ability);
         float GetLeewayBonusRadius() const;
 
         // Position Management
