@@ -66,8 +66,12 @@ void GuardAI::MoveInLineOfSight(Unit* pWho)
     {
         // Assignment, not a typo.
         if (isAttackingFriend = IsAttackingPlayerOrFriendly(pWho))
-            if ((attackRadius < 30.0f))
+        {
+            if (attackRadius < 30.0f)
                 attackRadius = 30.0f;
+        }
+        else if (!pWho->IsPvP()) // TortoiseWoW: half the aggro distance against players not flagged for PvP
+            attackRadius /= 2.0f;
     }
 
     if (!m_creature->IsWithinDistInMap(pWho, attackRadius, true, SizeFactor::None))
