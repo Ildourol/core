@@ -7444,7 +7444,7 @@ void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
             break;
         case MOVE_SWIM:
         {
-            mainSpeedMod  = GetMaxPositiveAuraModifier(SPELL_AURA_MOD_INCREASE_SWIM_SPEED);
+            mainSpeedMod  = GetTotalAuraModifier(SPELL_AURA_MOD_INCREASE_SWIM_SPEED); // TortoiseWoW: swim speed auras stack
             break;
         }
         case MOVE_SWIM_BACK:
