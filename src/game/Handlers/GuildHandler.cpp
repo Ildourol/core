@@ -458,6 +458,10 @@ void WorldSession::HandleGuildLeaderOpcode(WorldPackets::Guild::GuildLeader cons
         return;
     }
 
+    // already the leader: SetLeader would change nothing and ChangeRank demote them
+    if (slot == oldSlot)
+        return;
+
     guild->SetLeader(slot->guid);
     oldSlot->ChangeRank(GR_OFFICER);
 
