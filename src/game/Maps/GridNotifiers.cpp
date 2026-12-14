@@ -87,6 +87,14 @@ void VisibleNotifier::Notify()
                 if (targetPlayer->m_broadcaster)
                     targetPlayer->m_broadcaster->RemoveListener(&player);
         }
+        else if ((*itr).IsCreature() && player.IsInCombat() && !player.GetMap()->IsDungeon())
+        {
+            // TortoiseWoW: a creature in combat forgets a player who left its sight,
+            // so it leaves combat before its grid unloads.
+            if (Creature* targetCreature = player.GetMap()->GetCreature(*itr))
+                if (targetCreature->IsInCombat() && player.GetCamera().GetBody() == player.GetCamera().GetOwner())
+                    targetCreature->GetThreatManager().modifyThreatPercent(&player, -101);
+        }
 
         player.m_visibleGUIDs.erase(*itr);
 
