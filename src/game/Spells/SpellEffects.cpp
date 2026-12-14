@@ -53,6 +53,7 @@
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
 #include "ScriptObjects.h"
+#include <mutex>
 
 using namespace Spells;
 using ExecuteLogInfo = WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo;
@@ -3849,6 +3850,22 @@ void Spell::EffectSummonObjectWild(SpellEffectIndex effIdx)
         m_spellScript->OnSummon(this, pGameObj);
 }
 
+// Love is in the Air: whether a player already got a pledge (guards) or a
+// gift (citizens) since the server started. The first one never breaks a
+// heart. Map threads share the sets.
+enum class ValentineGiver { Guard, Citizen };
+
+static bool MarkValentineTalk(ValentineGiver giver, ObjectGuid const& playerGuid)
+{
+    static std::mutex lock;
+    static ObjectGuidSet talkedToGuards;
+    static ObjectGuidSet talkedToCitizens;
+
+    std::lock_guard<std::mutex> guard(lock);
+    ObjectGuidSet& talked = giver == ValentineGiver::Guard ? talkedToGuards : talkedToCitizens;
+    return !talked.insert(playerGuid).second;
+}
+
 void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
 {
     switch (m_spellInfo->SpellFamilyName)
@@ -4276,7 +4293,9 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                     uint32 adorationOrFriendship = itr->second[0];
                     uint32 adoredOrBroken = 26680;      // Adored as default.
 
-                    if (!urand(0, 5))               // Sets 1 in 6 chance to cast Heartbroken.
+                    // Sets 1 in 6 chance to cast Heartbroken, never on the first talk or while Adored.
+                    bool const talkedBefore = MarkValentineTalk(ValentineGiver::Guard, unitTarget->GetObjectGuid());
+                    if (!urand(0, 5) && !unitTarget->HasAura(26680) && talkedBefore)
                     {
                         adoredOrBroken = 26898;     // Heartbroken.
                     }
@@ -4338,7 +4357,9 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                     uint32 adorationOrFriendship = itr->second[0];
                     uint32 adoredOrBroken = 26680;      // Adored as default.
 
-                    if (!urand(0, 5))               // Sets 1 in 6 chance to cast Heartbroken.
+                    // Sets 1 in 6 chance to cast Heartbroken, never on the first talk or while Adored.
+                    bool const talkedBefore = MarkValentineTalk(ValentineGiver::Citizen, unitTarget->GetObjectGuid());
+                    if (!urand(0, 5) && !unitTarget->HasAura(26680) && talkedBefore)
                     {
                         adoredOrBroken = 26898;     // Heartbroken.
                     }
