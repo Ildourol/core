@@ -750,6 +750,11 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         if (spellProto && spellProto->HasAura(SPELL_AURA_DAMAGE_SHIELD))
             return false;
 
+        // TortoiseWoW: damage from spells that cause no threat starts no combat
+        // (Reflective Shield, Piercing Shots, Elune's Candle)
+        if (spellProto && spellProto->HasAttribute(SPELL_ATTR_EX_NO_THREAT))
+            return false;
+
         if (damagetype == DOT)
         {
             // We need to check channeled dot here, because spells like Blizzard and Starshards have No Initial Threat attribute.
