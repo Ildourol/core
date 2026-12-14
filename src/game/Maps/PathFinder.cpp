@@ -121,6 +121,19 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
     {
         // target moved, so we need to update the poly path
         BuildPolyPath(start, dest);
+
+        // TortoiseWoW: Tel'Abim's beaches (The Shallow Strand, the Jagged Isles, The
+        // Washing Shore) have no usable navmesh; without a path, units there go straight.
+        if ((m_type & PATHFIND_NOPATH) && m_sourceUnit->GetMapId() == 1)
+        {
+            uint32 zoneId = 0, areaId = 0;
+            m_sourceUnit->GetZoneAndAreaId(zoneId, areaId);
+            if (zoneId == 5121 && (areaId == 5122 || areaId == 5128 || areaId == 5129))
+            {
+                BuildShortcut();
+                m_type = PathType(PATHFIND_NORMAL | PATHFIND_NOT_USING_PATH);
+            }
+        }
         return true;
     }
 }
