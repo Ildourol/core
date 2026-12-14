@@ -3044,25 +3044,45 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
         }
         case TARGET_UNIT_RAID_AND_CLASS:
         {
-            Player* targetPlayer = m_targets.getUnitTarget() && m_targets.getUnitTarget()->IsPlayer()
-                                   ? (Player*)m_targets.getUnitTarget() : nullptr;
-
-            Group* pGroup = targetPlayer ? targetPlayer->GetGroup() : nullptr;
-            if (pGroup)
+            // TortoiseWoW: works on a pet too (it uses its owner's group), and
+            // reaches the members' pets of the target's class
+            if (Unit* pTarget = m_targets.getUnitTarget())
             {
-                for (GroupReference* itr = pGroup->GetFirstMember(); itr != nullptr; itr = itr->next())
+                Player* targetPlayer = pTarget->ToPlayer();
+                if (!targetPlayer)
                 {
-                    Player* Target = itr->getSource();
-
-                    // IsHostileTo check duel and controlled by enemy
-                    if (Target && targetPlayer->IsWithinDistInMap(Target, radius) &&
-                            targetPlayer->GetClass() == Target->GetClass() &&
-                            !m_caster->IsHostileTo(Target))
-                        targetUnitMap.push_back(Target);
+                    targetUnitMap.push_back(pTarget);
+                    targetPlayer = pTarget->GetCharmerOrOwnerPlayer();
                 }
+
+                Group* pGroup = targetPlayer ? targetPlayer->GetGroup() : nullptr;
+                if (pGroup)
+                {
+                    for (GroupReference* itr = pGroup->GetFirstMember(); itr != nullptr; itr = itr->next())
+                    {
+                        Player* Target = itr->getSource();
+                        if (!Target)
+                            continue;
+
+                        // IsHostileTo check duel and controlled by enemy
+                        if (pTarget->IsWithinDistInMap(Target, radius) &&
+                                pTarget->GetClass() == Target->GetClass() &&
+                                !m_caster->IsHostileTo(Target))
+                            targetUnitMap.push_back(Target);
+
+                        if (Pet* pPet = Target->GetPet())
+                        {
+                            if (pPet != pTarget &&
+                                    pTarget->IsWithinDistInMap(pPet, radius) &&
+                                    pTarget->GetClass() == pPet->GetClass() &&
+                                    !m_caster->IsHostileTo(pPet))
+                                targetUnitMap.push_back(pPet);
+                        }
+                    }
+                }
+                else if (targetPlayer == pTarget)
+                    targetUnitMap.push_back(pTarget);
             }
-            else if (m_targets.getUnitTarget())
-                targetUnitMap.push_back(m_targets.getUnitTarget());
             break;
         }
         case TARGET_LOCATION_DATABASE:
