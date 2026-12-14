@@ -5341,6 +5341,10 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
         PlayerCacheData const* data = sObjectMgr.GetPlayerDataByGUID(playerGuid);
         if (data && data->uiLevel < charDelete_minLvl)
             charDelete_method = 0;
+
+        // TortoiseWoW: a hardcore character is always deleted for good
+        if (data && IsHardcoreStatus(data->uiHardcoreStatus))
+            charDelete_method = 0;
     }
 
     uint32 lowGuid = playerGuid.GetCounter();
