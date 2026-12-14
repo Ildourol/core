@@ -1768,6 +1768,7 @@ class Player final: public Unit
         uint32 m_customFlags = 0;
         uint32 m_illusionDisplayId = 0;
         bool m_illusionsDisabled = false;
+        ObjectGuid m_scriptVendorGuid;                      // TortoiseWoW: see SetScriptVendor
         uint32 m_hardcoreKickTimer = 0;
         uint32 m_hardcoreSaveItemsTimer = 0;
         mutable time_t m_hardcoreImmunityTime = 0;
@@ -2553,6 +2554,13 @@ class Player final: public Unit
         void SetIllusionDisplayId(uint32 displayId) { m_illusionDisplayId = displayId; }
         bool HasIllusionsDisabled() const { return m_illusionsDisabled; }
         void SetIllusionsDisabled(bool disabled) { m_illusionsDisabled = disabled; }
+        // TortoiseWoW: a creature without the vendor flag whose script showed this player
+        // its goods; the player may buy from it while they can interact with it
+        void SetScriptVendor(ObjectGuid guid) { m_scriptVendorGuid = guid; }
+        Creature* GetScriptVendorIfCanInteractWith(ObjectGuid guid) const
+        {
+            return guid == m_scriptVendorGuid ? GetNPCIfCanInteractWith(guid, UNIT_NPC_FLAG_NONE) : nullptr;
+        }
         bool IsHCChat() const { return !(m_ExtraFlags & PLAYER_EXTRA_DISABLE_HC_CHAT); }
         void SetHCChat(bool on) { if (!on) m_ExtraFlags |= PLAYER_EXTRA_DISABLE_HC_CHAT; else m_ExtraFlags &= ~PLAYER_EXTRA_DISABLE_HC_CHAT; }
         bool IsMirrorTimerActive(MirrorTimer::Type timer) const { return m_mirrorTimers[timer].IsActive(); }

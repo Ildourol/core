@@ -7806,6 +7806,7 @@ bool GossipSelect_Christmas_Entity(Player* player, Creature* creature, uint32 se
         if (canSeeItems)
         {
             player->PlayerTalkClass->CloseGossip();
+            player->SetScriptVendor(creature->GetObjectGuid()); // Mr. Freeze has no vendor flag
             player->GetSession()->SendListInventory(creature->GetGUID());
         }
     }
