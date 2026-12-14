@@ -5140,7 +5140,12 @@ Pet* Unit::GetPet() const
 {
     if (ObjectGuid pet_guid = GetPetGuid())
     {
-        if (Pet* pet = GetMap()->GetPet(pet_guid))
+        // TortoiseWoW: no crash for an owner without a map
+        Map* map = FindMap();
+        if (!map)
+            return nullptr;
+
+        if (Pet* pet = map->GetPet(pet_guid))
             return pet;
 
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Unit::GetPet: %s not exist.", pet_guid.GetString().c_str());

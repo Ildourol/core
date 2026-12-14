@@ -2483,7 +2483,15 @@ void WorldObject::AddObjectToRemoveList()
     if (m_deleted) // Already in the remove list
         return;
 
-    GetMap()->AddObjectToRemoveList(this);
+    // TortoiseWoW: log instead of crashing
+    Map* map = FindMap();
+    if (!map)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldObject::AddObjectToRemoveList: %s has no map (map id %u).", GetObjectGuid().GetString().c_str(), GetMapId());
+        return;
+    }
+
+    map->AddObjectToRemoveList(this);
     m_deleted = true;
 }
 
