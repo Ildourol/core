@@ -78,7 +78,7 @@ enum
     ANDOROV_GOSSIP_DONE        = 7047,
 
     // Guids
-    ANDOROV_DB_GUID            = 301311,
+    ANDOROV_DB_GUID            = 1242569,                // TortoiseWoW's spawn (VMaNGOS: 301311)
 
     // Scripts
     ANDOROV_START_SCRIPT       = 154710,
