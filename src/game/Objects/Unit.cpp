@@ -6431,7 +6431,8 @@ void Unit::SetInCombatWithAssisted(Unit* pAssisted)
         return;
 
     // PvP combat participation pulse: refresh pvp timers on pvp combat (we are the assister)
-    if (pAssisted->IsPvP())
+    // TortoiseWoW: only on the continents, so helping in a dungeon never flags
+    if (pAssisted->IsPvP() && GetMapId() <= 1)
     {
         if (Player* pThisPlayer = GetCharmerOrOwnerPlayerOrPlayerItself())
         {

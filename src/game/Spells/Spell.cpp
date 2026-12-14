@@ -1811,7 +1811,9 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
                         unit->GetHostileRefManager().threatAssist(pRealUnitCaster, 0.0f, m_spellInfo);
                     }
                 }
-                else if (unit->IsPvP() && unit->IsCharmerOrOwnerPlayerOrPlayerItself() &&
+                // TortoiseWoW: buffing a flagged friend flags the caster only on the continents
+                else if (unit->GetMapId() <= 1 &&
+                         unit->IsPvP() && unit->IsCharmerOrOwnerPlayerOrPlayerItself() &&
                          unit->GetCharmerOrOwnerOrOwnGuid() != pRealUnitCaster->GetObjectGuid() &&
                          IsFriendlyTarget(m_spellInfo->EffectImplicitTargetA[GetFirstEffectIndexInMask(effectMask)]))
                 {
