@@ -7404,10 +7404,10 @@ PlayerMovementPendingChange::PlayerMovementPendingChange()
 
 void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
 {
-    // not in combat pet have same speed as owner
-    if (IsCreature() && ((Creature*)this)->IsPet() && HasUnitState(UNIT_STATE_FOLLOW) && !IsInCombat())
+    // not in combat pet or charmed creature have same speed as owner
+    if (IsCreature() && (((Creature*)this)->IsPet() || IsCharmed()) && HasUnitState(UNIT_STATE_FOLLOW) && !IsInCombat())
     {
-        if (Unit* owner = GetOwner())
+        if (Unit* owner = GetCharmerOrOwner())
         {
             switch(mtype)
             {
