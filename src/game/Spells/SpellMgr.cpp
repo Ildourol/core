@@ -2758,9 +2758,10 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
         case 23335:                                         // Silverwing Flag
             return player && player->GetMapId() == MAP_WARSONG_GULCH && player->InBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_REQUIRES_AREA;
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
+        // TortoiseWoW: also in the Gurubashi Arena, which has spirit guides
         case 2584:                                          // Waiting to Resurrect
         {
-            return player && player->InBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
+            return player && (player->InBattleGround() || player->InGurubashiArena(true)) ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
         }
         case 22011:                                         // Spirit Heal Channel
         case 22012:                                         // Spirit Heal
@@ -2769,6 +2770,8 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
             MapEntry const* mapEntry = sMapStorage.LookupEntry<MapEntry>(mapId);
             if (!mapEntry)
                 return SPELL_FAILED_REQUIRES_AREA;
+            if (caster && Player::IsGurubashiArenaArea(caster->GetAreaId(), true))
+                return SPELL_CAST_OK;
             return mapEntry->IsBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
         }
 #endif

@@ -5640,7 +5640,7 @@ void Player::RemoveGhostForm()
 void Player::BuildPlayerRepop()
 {
     // Waiting to Resurrect (probably redundant cast, yet to check thoroughly)
-    if (InBattleGround())
+    if (InBattleGround() || InGurubashiArena(true))
         CastSpell(this, 2584, true);
 
     //this is spirit release confirm?
@@ -21682,6 +21682,14 @@ void Player::RewardSinglePlayerAtKill(Unit const* pVictim)
         {
             script->OnPVPKill(this, playerVictim);
         });
+
+        // TortoiseWoW: an honorable kill in the Gurubashi Arena's ring earns a Bloody Coin
+        if (InGurubashiArena(false) && IsHonorOrXPTarget(pVictim))
+        {
+            ChatHandler(this).SendSysMessage("|cffff8040Arena Spectator throws you a coin.|r");
+            PlayDirectSound(1204, this);
+            AddItem(50015, 1);
+        }
 
         // Turtle daily quests: slay yesterday's player with the most HK/DK
         if (pVictim->GetGUIDLow() == HonorMgr::GetMostHkYesterdayPlayerGuid())

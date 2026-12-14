@@ -590,7 +590,7 @@ void WorldSession::HandleBattlefieldStatusOpcode(NullClientPacket const& /*packe
 void WorldSession::HandleAreaSpiritHealerQueryOpcode(WorldPackets::Battleground::AreaSpiritHealerQuery const& packet)
 {
     BattleGround *bg = _player->GetBattleGround();
-    if (!bg)
+    if (!bg && !_player->InGurubashiArena(true))
         return;
 
     Creature* unit = GetPlayer()->GetMap()->GetCreature(packet.guid);

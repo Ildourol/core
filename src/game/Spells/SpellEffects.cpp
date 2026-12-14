@@ -6114,8 +6114,10 @@ void Spell::EffectSpiritHeal(SpellEffectIndex /*effIdx*/)
     if (!player)
         return;
 
-    // no resurrection on a GY other than homie if BG is not in progress
-    if (player->GetBattleGround()->GetStatus() != STATUS_IN_PROGRESS && !player->IsGameMaster())
+    // no resurrection on a GY other than homie if BG is not in progress;
+    // TortoiseWoW: the Gurubashi Arena's spirit guides resurrect in place
+    BattleGround const* bg = player->GetBattleGround();
+    if ((bg ? bg->GetStatus() != STATUS_IN_PROGRESS : !player->InGurubashiArena(true)) && !player->IsGameMaster())
         player->RepopAtGraveyard();
 
     player->RemoveAurasDueToSpell(2584);
