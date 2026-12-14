@@ -99,6 +99,14 @@ void BattleGroundWS::StartingEventCloseDoors()
 {
 }
 
+Team BattleGroundWS::GetWinningTeam() const
+{
+    if (m_teamScores[BG_TEAM_ALLIANCE] == m_teamScores[BG_TEAM_HORDE])
+        return TEAM_NONE;
+
+    return m_teamScores[BG_TEAM_ALLIANCE] > m_teamScores[BG_TEAM_HORDE] ? ALLIANCE : HORDE;
+}
+
 void BattleGroundWS::StartingEventOpenDoors()
 {
     OpenDoorEvent(BG_EVENT_DOOR);

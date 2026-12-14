@@ -359,7 +359,7 @@ class BattleGroundSV : public BattleGround
         void UpdatePlayerScore(Player *Source, uint32 type, uint32 value);
         void FillInitialWorldStates(std::vector<std::pair<uint32, int32>>& states) override;
 
-        Team GetWinningTeam() const;
+        Team GetWinningTeam() const override;
 
         uint32 GetAuraForTower(uint8 node);
         uint32 GetTowerNameId(uint8 node);

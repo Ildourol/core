@@ -55,7 +55,7 @@ class BattleGroundBR : public BattleGround
         void UpdatePlayerScore(Player *Source, uint32 type, uint32 value);
         void FillInitialWorldStates(std::vector<std::pair<uint32, int32>>& states) override;
 
-        Team GetWinningTeam() const;
+        Team GetWinningTeam() const override;
 
         /* Scorekeeping */
         uint32 GetTeamScore(Team team) const { return m_teamScores[GetTeamIndexByTeamId(team)]; }

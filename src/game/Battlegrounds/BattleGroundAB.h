@@ -204,6 +204,7 @@ class BattleGroundAB : public BattleGround
         void Update(uint32 diff) override;
         void AddPlayer(Player* player) override;
         void StartingEventCloseDoors() override;
+        Team GetWinningTeam() const override;
         void StartingEventOpenDoors() override;
         void RemovePlayer(Player* player, ObjectGuid guid) override;
         bool HandleAreaTrigger(Player* source, uint32 trigger) override;

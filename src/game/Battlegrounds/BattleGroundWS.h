@@ -127,6 +127,7 @@ class BattleGroundWS : public BattleGround
         /* inherited from BattlegroundClass */
         void AddPlayer(Player* player) override;
         void StartingEventCloseDoors() override;
+        Team GetWinningTeam() const override;
         void StartingEventOpenDoors() override;
 
         /* BG Flags */

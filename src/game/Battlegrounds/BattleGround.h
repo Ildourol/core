@@ -218,6 +218,8 @@ class BattleGround
         static void UpdateWorldStateForPlayer(uint32 field, uint32 value, Player* source);
         virtual void EndBattleGround(Team winner);
         static void BlockMovement(Player* player);
+        // The team that leads when a battleground ends early, TEAM_NONE for a draw.
+        virtual Team GetWinningTeam() const { return TEAM_NONE; }
         int32 GetWinnerText(Team winner) const;
         int32 GetHeraldEntry() const;
 

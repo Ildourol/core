@@ -155,6 +155,14 @@ void BattleGroundAB::StartingEventCloseDoors()
         SpawnBGObject(m_bgObjects[BG_AB_OBJECT_SPEEDBUFF_STABLES + i], RESPAWN_NEVER);
 }
 
+Team BattleGroundAB::GetWinningTeam() const
+{
+    if (m_teamScores[BG_TEAM_ALLIANCE] == m_teamScores[BG_TEAM_HORDE])
+        return TEAM_NONE;
+
+    return m_teamScores[BG_TEAM_ALLIANCE] > m_teamScores[BG_TEAM_HORDE] ? ALLIANCE : HORDE;
+}
+
 void BattleGroundAB::StartingEventOpenDoors()
 {
     for (int i = 0; i < BG_AB_NODES_MAX; ++i)
