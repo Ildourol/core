@@ -669,7 +669,13 @@ void Channel::Say(ObjectGuid guid, char const* text, uint32 lang, bool skipCheck
     }
 
     // send channel message
-    if (sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHANNEL))
+    // TortoiseWoW: the defense channels keep the speaker's racial language
+    if (pPlayer && (GetChannelId() == CHANNEL_ID_LOCAL_DEFENSE || GetChannelId() == CHANNEL_ID_WORLD_DEFENSE))
+    {
+        if (ChrRacesEntry const* raceEntry = sChrRacesStore.LookupEntry(pPlayer->GetRace()))
+            lang = raceEntry->TeamID;                       // the race's base language
+    }
+    else if (sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHANNEL))
         lang = LANG_UNIVERSAL;
 
     WorldPacket data;
