@@ -34,6 +34,7 @@ struct LFGPlayerQueueInfo
     uint32 areaId = 0;
     uint32 timeInLFG = 0;
     bool hasQueuePriority = false;
+    bool isHardcore = false;
     std::string name;
     uint8 playerClass = 0;
     std::vector<std::pair<LfgRoles, LfgRolePriority>> rolePriority;
@@ -49,6 +50,7 @@ struct LFGGroupQueueInfo
     uint32 dpsCount = 0;
     uint32 team = 0;
     uint32 areaId = 0;
+    bool isHardcore = false;
     uint32 groupTimer = 0;
     uint32 playerCount = 0;
 };
@@ -72,7 +74,7 @@ class LFGQueue
         void AddGroup(LFGGroupQueueInfo const& groupInfo, uint32 groupId);
         void AddPlayer(LFGPlayerQueueInfo const& playerInfo, ObjectGuid playerGuid);
     private:
-        void FindInArea(std::vector<ObjectGuid>& players, uint32 area, uint32 team, ObjectGuid const& exclude);
+        void FindInArea(std::vector<ObjectGuid>& players, uint32 area, uint32 team, bool isHardcore, ObjectGuid const& exclude);
         bool FindRoleToGroup(ObjectGuid playerGuid, uint32 groupId, LfgRoles role);
 
         typedef std::map<ObjectGuid, LFGPlayerQueueInfo> QueuedPlayersMap;

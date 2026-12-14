@@ -52,6 +52,7 @@ void LFGMgr::AddToQueue(Player* leader, uint32 queueAreaID)
         grp->CalculateLFGRoles(groupInfo);
         groupInfo.team = leader->GetTeam();
         groupInfo.areaId = queueAreaID;
+        groupInfo.isHardcore = leader->IsHardcore();
         groupInfo.playerCount = grp->GetMembersCount();
         groupInfo.groupTimer = 5 * MINUTE * IN_MILLISECONDS; // Minute timer for SMSG_MEETINGSTONE_IN_PROGRESS
 
@@ -69,6 +70,7 @@ void LFGMgr::AddToQueue(Player* leader, uint32 queueAreaID)
 
         playerInfo.team = leader->GetTeam();
         playerInfo.areaId = queueAreaID;
+        playerInfo.isHardcore = leader->IsHardcore();
         playerInfo.hasQueuePriority = false;
         playerInfo.playerClass = leader->GetClass();
         if (sWorld.getConfig(CONFIG_BOOL_LFG_MATCHMAKING))
