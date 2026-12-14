@@ -32,6 +32,7 @@
 #include "GossipDef.h"
 #include "SocialMgr.h"
 #include "Anticheat.h"
+#include "Bag.h"
 
 // Charters ID in item_template
 #define GUILD_CHARTER               5863
@@ -289,6 +290,12 @@ void WorldSession::HandlePetitionSignOpcode(WorldPackets::Petition::PetitionSign
         return;
     }
 
+    // TortoiseWoW: a character signs one charter at a time, a new signature
+    // replaces the one on any other charter
+    CharacterDatabase.PExecute("DELETE FROM `petition_sign` WHERE `player_guid` = '%u' AND `petition_guid` <> '%u'",
+        _player->GetGUIDLow(), petition->GetId());
+    sGuildMgr.DeletePetitionSignaturesByPlayer(_player->GetObjectGuid(), petition->GetId());
+
     if (petition->AddNewSignature(_player))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "PETITION SIGN: %u by %s", petition->GetId(), _player->GetGuidStr().c_str());
@@ -412,6 +419,29 @@ void WorldSession::HandleTurnInPetitionOpcode(WorldPackets::Petition::TurnInPeti
         return;
 
     Item *charter = _player->GetItemByGuid(packet.itemGuid);
+
+    // TortoiseWoW: the client sometimes sends an empty guid when the charter
+    // is not in the backpack: look for the guild charter (item 5863) in the bags
+    if (!charter && packet.itemGuid.IsEmpty())
+    {
+        for (uint8 i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END && !charter; ++i)
+        {
+            if (Item* pBagItem = _player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+            {
+                Bag* pBag = static_cast<Bag*>(pBagItem);
+                for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                {
+                    Item* pItem = pBag->GetItemByPos(j);
+                    if (pItem && pItem->GetEntry() == 5863)
+                    {
+                        charter = pItem;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     if (!charter)
         return;
 
