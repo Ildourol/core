@@ -8743,7 +8743,12 @@ void Unit::RemoveFromWorld()
     if (IsInWorld())
     {
         Uncharm();
-        RemoveNotOwnSingleTargetAuras();
+
+        // TortoiseWoW: a teleporting player keeps single target auras
+        // (Holy Champion stays when its priest leaves an instance)
+        if (!IsPlayer() || !static_cast<Player*>(this)->IsBeingTeleported())
+            RemoveNotOwnSingleTargetAuras();
+
         RemoveGuardians();
         // Remove non-guardian pet
         if (Pet* pet = GetPet())
