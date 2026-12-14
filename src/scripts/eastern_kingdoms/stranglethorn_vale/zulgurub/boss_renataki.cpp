@@ -61,7 +61,11 @@ struct boss_renatakiAI : public ScriptedAI
 
         Invisible = false;
         m_creature->SetUInt32Value(UNIT_VIRTUAL_ITEM_SLOT_DISPLAY, 31818);
-        m_creature->SetUInt32Value(UNIT_VIRTUAL_ITEM_INFO , 218171138);
+        // one-hand sword (VMaNGOS's raw value said staff: wrong swing animation and sound)
+        m_creature->SetByteValue(UNIT_VIRTUAL_ITEM_INFO, VIRTUAL_ITEM_INFO_0_OFFSET_CLASS, ITEM_CLASS_WEAPON);
+        m_creature->SetByteValue(UNIT_VIRTUAL_ITEM_INFO, VIRTUAL_ITEM_INFO_0_OFFSET_SUBCLASS, ITEM_SUBCLASS_WEAPON_SWORD);
+        m_creature->SetByteValue(UNIT_VIRTUAL_ITEM_INFO, VIRTUAL_ITEM_INFO_0_OFFSET_MATERIAL, 1);
+        m_creature->SetByteValue(UNIT_VIRTUAL_ITEM_INFO, VIRTUAL_ITEM_INFO_0_OFFSET_INVENTORYTYPE, INVTYPE_WEAPON);
         m_creature->SetUInt32Value(UNIT_VIRTUAL_ITEM_INFO  + 1, 3);
     }
 
