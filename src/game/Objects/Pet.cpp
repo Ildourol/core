@@ -30,6 +30,7 @@
 #include "SpellMgr.h"
 #include "Formulas.h"
 #include "SpellAuras.h"
+#include "AuraRemovalMgr.h"
 #include "CreatureAI.h"
 #include "Util.h"
 #include "CharacterDatabaseCache.h"
@@ -434,6 +435,9 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
         owner->m_petEntry = GetEntry();
         owner->m_petSpell = GetUInt32Value(UNIT_CREATED_BY_SPELL);
     }
+
+    // TortoiseWoW: a pet loses the buffs not allowed on its map, like its owner
+    sAuraRemovalMgr.RemoveForbiddenAuras(GetMapId(), this, owner->GetTeam());
 
     m_pTmpCache = nullptr;
     return true;
