@@ -319,9 +319,9 @@ bool GossipHello_npc_shop_refund(Player* pPlayer, Creature* pCreature)
     }
 
     uint32 count = 0;
-    for (ShopLogEntry const* log : sShopMgr.GetRefundable(pPlayer))
+    for (ShopLogEntry const& log : sShopMgr.GetRefundableCopy(pPlayer))
     {
-        ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(log->itemEntry);
+        ItemPrototype const* pProto = sObjectMgr.GetItemPrototype(log.itemEntry);
         if (!pProto)
             continue;
 
@@ -332,7 +332,7 @@ bool GossipHello_npc_shop_refund(Player* pPlayer, Creature* pCreature)
                 if (il->Name.size() > size_t(locIdx) && !il->Name[locIdx].empty())
                     name = il->Name[locIdx];
 
-        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_INTERACT_2, name.c_str(), GOSSIP_SENDER_MAIN, log->id);
+        pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_INTERACT_2, name.c_str(), GOSSIP_SENDER_MAIN, log.id);
         if (++count >= GOSSIP_MAX_MENU_ITEMS)
             break;
     }
@@ -367,9 +367,10 @@ bool GossipSelect_npc_shop_refund(Player* pPlayer, Creature* pCreature, uint32 /
 
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
-        if (!sShopMgr.GetLogEntry(shopId))
+        ShopLogEntry logCopy;
+        if (!sShopMgr.TryGetLogEntry(shopId, logCopy))
             ChatHandler(pPlayer).PSendSysMessage("Shop item %u not found.", shopId);
-        else if (!sShopMgr.CanRefund(*sShopMgr.GetLogEntry(shopId), pPlayer))
+        else if (!sShopMgr.CanRefund(logCopy, pPlayer))
             ChatHandler(pPlayer).SendSysMessage("This shop item is not eligible for refund.");
         else
             sShopMgr.Refund(shopId, pPlayer);

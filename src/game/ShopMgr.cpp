@@ -203,12 +203,14 @@ void ShopMgr::ModifyBalance(uint32 accountId, int32 amount) const
 
 std::vector<ShopLogEntry> const* ShopMgr::GetLogEntries(uint32 accountId) const
 {
+    std::lock_guard<std::mutex> lock(m_logsMutex);
     auto itr = m_logs.find(accountId);
     return itr != m_logs.end() ? &itr->second : nullptr;
 }
 
 ShopLogEntry* ShopMgr::GetLogEntry(uint32 id)
 {
+    std::lock_guard<std::mutex> lock(m_logsMutex);
     for (auto& accountLogs : m_logs)
         for (ShopLogEntry& log : accountLogs.second)
             if (log.id == id)
@@ -216,14 +218,33 @@ ShopLogEntry* ShopMgr::GetLogEntry(uint32 id)
     return nullptr;
 }
 
+bool ShopMgr::TryGetLogEntry(uint32 id, ShopLogEntry& out) const
+{
+    std::lock_guard<std::mutex> lock(m_logsMutex);
+    for (auto const& accountLogs : m_logs)
+        for (ShopLogEntry const& log : accountLogs.second)
+            if (log.id == id)
+            {
+                out = log;
+                return true;
+            }
+    return false;
+}
+
 bool ShopMgr::MarkRefunded(uint32 id)
 {
-    ShopLogEntry* log = GetLogEntry(id);
-    if (!log || log->refunded)
-        return false;
-    log->refunded = true;
-    LoginDatabase.PExecute("UPDATE `shop_logs` SET `refunded` = 1 WHERE `id` = %u", id);
-    return true;
+    std::lock_guard<std::mutex> lock(m_logsMutex);
+    for (auto& accountLogs : m_logs)
+        for (ShopLogEntry& log : accountLogs.second)
+            if (log.id == id)
+            {
+                if (log.refunded)
+                    return false;
+                log.refunded = true;
+                LoginDatabase.PExecute("UPDATE `shop_logs` SET `refunded` = 1 WHERE `id` = %u", id);
+                return true;
+            }
+    return false;
 }
 
 bool ShopMgr::HandleAddonMessage(Player* player, std::string const& msg)
@@ -321,7 +342,11 @@ void ShopMgr::BuyItem(Player* player, uint32 item)
     // statement that takes the coins: both happen or neither, so that a failure
     // on the way takes no coins without an item, and coins that went elsewhere
     // since the balance was read are noticed.
-    uint32 const logId = m_nextLogId++;
+    uint32 logId = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_logsMutex);
+        logId = m_nextLogId++;
+    }
     bool paid = LoginDatabase.DirectPExecute("INSERT INTO `shop_logs` (`id`, `time`, `guid`, `account`, `item`, `price`, `refunded`, `realm_id`) VALUES (%u, NOW(), %u, %u, %u, %u, 1, %u)",
         logId, player->GetGUIDLow(), accountId, item, entry->price, realmID);
     if (paid)
@@ -357,7 +382,10 @@ void ShopMgr::BuyItem(Player* player, uint32 item)
     std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", localtime(&now));
     log.date = date;
     log.time = now;
-    m_logs[accountId].push_back(log);
+    {
+        std::lock_guard<std::mutex> lock(m_logsMutex);
+        m_logs[accountId].push_back(log);
+    }
 
     if (Item* newItem = player->StoreNewItem(dest, item, true, Item::GenerateItemRandomPropertyId(item)))
         player->SendNewItem(newItem, 1, false, true);
@@ -406,28 +434,42 @@ bool ShopMgr::CanRefund(ShopLogEntry const& log, Player* player) const
 
 std::vector<ShopLogEntry const*> ShopMgr::GetRefundable(Player* player) const
 {
+    std::lock_guard<std::mutex> lock(m_logsMutex);
     std::vector<ShopLogEntry const*> refundable;
-    if (std::vector<ShopLogEntry> const* logs = GetLogEntries(player->GetSession()->GetAccountId()))
-        for (ShopLogEntry const& log : *logs)
+    auto itr = m_logs.find(player->GetSession()->GetAccountId());
+    if (itr != m_logs.end())
+        for (ShopLogEntry const& log : itr->second)
             if (CanRefund(log, player))
                 refundable.push_back(&log);
     return refundable;
 }
 
+std::vector<ShopLogEntry> ShopMgr::GetRefundableCopy(Player* player) const
+{
+    std::lock_guard<std::mutex> lock(m_logsMutex);
+    std::vector<ShopLogEntry> refundable;
+    auto itr = m_logs.find(player->GetSession()->GetAccountId());
+    if (itr != m_logs.end())
+        for (ShopLogEntry const& log : itr->second)
+            if (CanRefund(log, player))
+                refundable.push_back(log);
+    return refundable;
+}
+
 bool ShopMgr::Refund(uint32 id, Player* player)
 {
-    ShopLogEntry* log = GetLogEntry(id);
-    if (!log || !CanRefund(*log, player))
+    ShopLogEntry logCopy;
+    if (!TryGetLogEntry(id, logCopy) || !CanRefund(logCopy, player))
         return false;
 
-    ItemPrototype const* proto = sObjectMgr.GetItemPrototype(log->itemEntry);
+    ItemPrototype const* proto = sObjectMgr.GetItemPrototype(logCopy.itemEntry);
     uint32 const useSpell = proto->Spells[0].SpellId;
 
     // A learned mount or companion is unlearned; otherwise one item goes.
     bool effectRemoved = false;
     if (useSpell == SpellAddMountToCollection)
     {
-        uint32 const spellId = sCollectionMgr.GetSpellId(COLLECTION_MOUNT, log->itemEntry);
+        uint32 const spellId = sCollectionMgr.GetSpellId(COLLECTION_MOUNT, logCopy.itemEntry);
         if (spellId && player->HasSpell(spellId))
         {
             player->RemoveSpell(spellId, false, false);
@@ -437,7 +479,7 @@ bool ShopMgr::Refund(uint32 id, Player* player)
     }
     else if (useSpell == SpellAddCompanionToCollection)
     {
-        uint32 const spellId = sCollectionMgr.GetSpellId(COLLECTION_COMPANION, log->itemEntry);
+        uint32 const spellId = sCollectionMgr.GetSpellId(COLLECTION_COMPANION, logCopy.itemEntry);
         if (spellId && player->HasSpell(spellId))
         {
             player->RemoveSpell(spellId, false, false);
@@ -449,9 +491,9 @@ bool ShopMgr::Refund(uint32 id, Player* player)
 
     if (!effectRemoved)
     {
-        uint32 const countBefore = player->GetItemCount(log->itemEntry);
-        player->DestroyItemCount(log->itemEntry, 1, true, false);
-        if (player->GetItemCount(log->itemEntry) == countBefore)
+        uint32 const countBefore = player->GetItemCount(logCopy.itemEntry);
+        player->DestroyItemCount(logCopy.itemEntry, 1, true, false);
+        if (player->GetItemCount(logCopy.itemEntry) == countBefore)
         {
             ChatHandler(player).SendSysMessage("Failed to remove item from inventory. Refund cancelled.");
             return false;
@@ -459,12 +501,12 @@ bool ShopMgr::Refund(uint32 id, Player* player)
     }
 
     // The look of a refunded item leaves the transmog collection.
-    player->GetTransmogMgr()->RemoveFromCollection(log->itemEntry);
+    player->GetTransmogMgr()->RemoveFromCollection(logCopy.itemEntry);
 
-    log->refunded = true;
-    LoginDatabase.PExecute("UPDATE `shop_coins` SET `coins` = `coins` + %u WHERE `id` = %u", log->price, player->GetSession()->GetAccountId());
-    LoginDatabase.PExecute("UPDATE `shop_logs` SET `refunded` = 1 WHERE `id` = %u", id);
-    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[SHOP] Player %u refunded shop id %u for %u coins through the refund NPC.", player->GetGUIDLow(), id, log->price);
+    if (!MarkRefunded(id))
+        return false;
+    LoginDatabase.PExecute("UPDATE `shop_coins` SET `coins` = `coins` + %u WHERE `id` = %u", logCopy.price, player->GetSession()->GetAccountId());
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[SHOP] Player %u refunded shop id %u for %u coins through the refund NPC.", player->GetGUIDLow(), id, logCopy.price);
     ChatHandler(player).PSendSysMessage("Shop item %u has been refunded.", id);
     return true;
 }

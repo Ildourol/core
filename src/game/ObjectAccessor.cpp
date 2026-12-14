@@ -32,6 +32,13 @@
 #include "ObjectGuid.h"
 
 #include <cmath>
+#include <shared_mutex>
+
+namespace
+{
+std::shared_mutex s_playerNameLock;
+std::shared_mutex s_masterNameLock;
+}
 
 typedef MaNGOS::ClassLevelLockable<ObjectAccessor, std::mutex> ObjectAccessorLock;
 INSTANTIATE_SINGLETON_2(ObjectAccessor, ObjectAccessorLock);
@@ -96,6 +103,7 @@ Player* ObjectAccessor::FindPlayerByNameNotInWorld(char const* name)
     if (!normalizePlayerName(cppname))
         return nullptr;
 
+    std::shared_lock<std::shared_mutex> lock(s_playerNameLock);
     NameToPlayerPtr::iterator it = playerNameToPlayerPointer.find(cppname);
     if (it != playerNameToPlayerPointer.end())
         return it->second;
@@ -117,6 +125,7 @@ MasterPlayer* ObjectAccessor::FindMasterPlayer(char const* name)
     if (!normalizePlayerName(cppname))
         return nullptr;
 
+    std::shared_lock<std::shared_mutex> lock(s_masterNameLock);
     NameToMasterPlayerPtr::iterator it = playerNameToMasterPlayerPointer.find(cppname);
     if (it != playerNameToMasterPlayerPointer.end())
         return it->second;
@@ -300,21 +309,25 @@ ObjectAccessor::NameToMasterPlayerPtr ObjectAccessor::playerNameToMasterPlayerPo
 void ObjectAccessor::AddObject(Player* player)
 {
     HashMapHolder<Player>::Insert(player);
+    std::unique_lock<std::shared_mutex> lock(s_playerNameLock);
     playerNameToPlayerPointer[player->GetName()] = player;
 }
 void ObjectAccessor::RemoveObject(Player* player)
 {
     HashMapHolder<Player>::Remove(player);
+    std::unique_lock<std::shared_mutex> lock(s_playerNameLock);
     playerNameToPlayerPointer.erase(player->GetName());
 }
 void ObjectAccessor::AddObject(MasterPlayer* player)
 {
     HashMapHolder<MasterPlayer>::Insert(player);
+    std::unique_lock<std::shared_mutex> lock(s_masterNameLock);
     playerNameToMasterPlayerPointer[player->GetName()] = player;
 }
 void ObjectAccessor::RemoveObject(MasterPlayer* player)
 {
     HashMapHolder<MasterPlayer>::Remove(player);
+    std::unique_lock<std::shared_mutex> lock(s_masterNameLock);
     playerNameToMasterPlayerPointer.erase(player->GetName());
 }
 // Define the static member of HashMapHolder

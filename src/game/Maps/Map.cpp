@@ -172,8 +172,8 @@ Map::Map(uint32 id, time_t expiry, uint32 InstanceId)
         m_visibilityThreads.reset(new ThreadPool("MapVis", std::max((int)sWorld.getConfig(CONFIG_UINT32_MAP_VISIBILITYUPDATE_THREADS) -1,0)));
         m_cellThreads.reset(new ThreadPool("MapCell", std::max((int)sWorld.getConfig(CONFIG_UINT32_MTCELLS_THREADS) - 1, 0)));
         m_visibilityThreads->start<ThreadPool::MySQL<ThreadPool::MultiQueue>>();
-        m_cellThreads->start();
-        m_motionThreads->start();
+        m_cellThreads->start<ThreadPool::MySQL<>>();
+        m_motionThreads->start<ThreadPool::MySQL<>>();
     }
 
     sTransportMgr.SpawnTransportsOnMap(this);

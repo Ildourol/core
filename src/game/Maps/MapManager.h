@@ -94,7 +94,7 @@ class MapManager : public MaNGOS::Singleton<MapManager, MaNGOS::ClassLevelLockab
         void DeleteTestMap(Map* map);
         Map* FindMap(uint32 mapid, uint32 instanceId = 0) const;
         void ScheduleNewWorldOnFarTeleport(Player* pPlayer);
-        void CancelInstanceCreationForPlayer(Player* pPlayer) { m_scheduledNewInstancesForPlayers.erase(pPlayer); }
+        void CancelInstanceCreationForPlayer(Player* pPlayer) { std::lock_guard<std::mutex> lock(m_scheduledNewInstancesMutex); m_scheduledNewInstancesForPlayers.erase(pPlayer); }
 
         void UpdateGridState(grid_state_t state, Map& map, NGridType& ngrid, GridInfo& ginfo, uint32 const& x, uint32 const& y, uint32 const& t_diff);
 
@@ -220,6 +220,7 @@ class MapManager : public MaNGOS::Singleton<MapManager, MaNGOS::ClassLevelLockab
 
         // Handle creation of new maps for teleport while continents are being updated.
         void CreateNewInstancesForPlayers();
+        std::mutex m_scheduledNewInstancesMutex;
         std::unordered_set<Player*> m_scheduledNewInstancesForPlayers;
 
         std::mutex m_scheduledFarTeleportsLock;
@@ -232,6 +233,7 @@ class MapManager : public MaNGOS::Singleton<MapManager, MaNGOS::ClassLevelLockab
 template<typename Do>
 void MapManager::DoForAllMapsWithMapId(uint32 mapId, Do& _do)
 {
+    Guard guard(*this);
     MapMapType::const_iterator start = i_maps.lower_bound(MapID(mapId, 0));
     MapMapType::const_iterator end = i_maps.lower_bound(MapID(mapId + 1, 0));
     for (auto itr = start; itr != end; ++itr)

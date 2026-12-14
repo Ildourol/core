@@ -762,6 +762,8 @@ void TerrainInfo::CleanUpGrids(uint32 const diff)
     if (!i_timer.Passed())
         return;
 
+    LOCK_GUARD lock(m_mutex);
+    LOCK_GUARD refLock(m_refMutex);
     for (int y = 0; y < MAX_NUMBER_OF_GRIDS; ++y)
     {
         for (int x = 0; x < MAX_NUMBER_OF_GRIDS; ++x)
@@ -1168,7 +1170,6 @@ GridMap* TerrainInfo::LoadMapAndVMap(uint32 const x, uint32 const y)
             }
 
             delete[] tmp;
-            m_GridMaps[x][y] = map;
 
             // load VMAPs for current map/grid...
             MapEntry const* mapEntry = sMapStorage.LookupEntry<MapEntry>(m_mapId);
@@ -1189,6 +1190,7 @@ GridMap* TerrainInfo::LoadMapAndVMap(uint32 const x, uint32 const y)
 
             // load navmesh
             MMAP::MMapFactory::createOrGetMMapManager()->loadMap(m_mapId, x, y);
+            m_GridMaps[x][y] = map;
         }
     }
 

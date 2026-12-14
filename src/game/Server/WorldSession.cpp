@@ -214,6 +214,8 @@ void WorldSession::SendPacketImpl(WorldPacket const* packet)
 #ifdef _DEBUG
 
     // Code for network use statistic
+    static std::mutex s_debugStatsMutex;
+    std::lock_guard<std::mutex> statsLock(s_debugStatsMutex);
     static uint64 sendPacketCount = 0;
     static uint64 sendPacketBytes = 0;
 

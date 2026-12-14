@@ -432,6 +432,7 @@ MapUpdate.IncreaseVisDist.Tick = 0
 MapUpdate.MinVisibilityDistance = 0
 MapUpdate.Empty.UpdateTime = 0
 MapUpdate.Instanced.UpdateThreads = 2
+MapUpdate.Continents.MaxThreads = 0
 MapUpdate.ObjectsUpdate.MaxThreads = 4
 MapUpdate.ObjectsUpdate.Timeout = 100
 MapUpdate.VisibilityUpdate.MaxThreads = 4

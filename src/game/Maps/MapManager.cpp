@@ -255,6 +255,7 @@ void MapManager::ScheduleNewWorldOnFarTeleport(Player* pPlayer)
         DungeonPersistentState* pSave = pPlayer->GetBoundInstanceSaveForSelfOrGroup(pMapEntry->id);
         if (!pSave || !FindMap(pMapEntry->id, pSave->GetInstanceId()))
         {
+            std::lock_guard<std::mutex> lock(m_scheduledNewInstancesMutex);
             m_scheduledNewInstancesForPlayers.insert(pPlayer);
             return;
         }
@@ -270,7 +271,10 @@ void MapManager::CreateNewInstancesForPlayers()
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
         std::unordered_set<Player*> players;
-        std::swap(players, m_scheduledNewInstancesForPlayers);
+        {
+            std::lock_guard<std::mutex> lock(m_scheduledNewInstancesMutex);
+            std::swap(players, m_scheduledNewInstancesForPlayers);
+        }
 
         for (auto const& player : players)
         {
@@ -357,9 +361,13 @@ void MapManager::Update(uint32 diff)
     i_maxContinentThread = continentsIdx;
     i_continentUpdateFinished.store(0);
 
-    if (!m_continentThreads || m_continentThreads->size() < continentsUpdaters.size())
+    size_t maxContinentThreads = sWorld.getConfig(CONFIG_UINT32_MAP_CONTINENTS_MAX_THREADS);
+    if (maxContinentThreads == 0)
+        maxContinentThreads = std::max<size_t>(1, std::thread::hardware_concurrency());
+    size_t desiredContinentThreads = std::min(continentsUpdaters.size(), maxContinentThreads);
+    if (desiredContinentThreads > 0 && (!m_continentThreads || m_continentThreads->size() != desiredContinentThreads))
     {
-        m_continentThreads.reset(new ThreadPool("MapContinent", continentsUpdaters.size()));
+        m_continentThreads.reset(new ThreadPool("MapContinent", desiredContinentThreads));
         m_continentThreads->start<>();
     }
     std::future<void> continents = m_continentThreads->processWorkload(std::move(continentsUpdaters),
@@ -490,6 +498,7 @@ void MapManager::InitMaxInstanceId()
 
 uint32 MapManager::GetNumInstances()
 {
+    Guard guard(*this);
     uint32 ret = 0;
     for (const auto& itr : i_maps)
     {
@@ -728,50 +737,64 @@ uint32 MapManager::GetContinentInstanceId(uint32 mapId, float x, float y, bool* 
                 -5806.26f, -5864.11f
             };
             static float const stormwindAreaNorthLimit[] = {
-                 -8004.25f,  3714.11f,
-                 -8075.00f, -179.00f,
-                 -8638.00f, 169.00f,
-                 -9044.00f, 35.00f,
-                 -9068.00f, -125.00f,
-                 -9094.00f, -147.00f,
-                 -9206.00f, -290.00f,
-                 -9097.00f, -510.00f,
-                 -8739.00f, -501.00f,
-                 -8725.50f, -1618.45f,
-                 -9810.40f, -1698.41f,
-                -10049.60f, -1740.40f,
-                -10670.61f, -1692.51f,
-                -10908.48f, -1563.87f,
-                -13006.40f, -1622.80f,
-                -12863.23f, -4798.42f,
-                -12863.23f, -5855.58f
+                 -8000.00f,   2133.33f,
+                 -8000.00f,   1100.00f,
+                 -8200.00f,   1100.00f,
+                 -8233.33f,   1058.33f,
+                 -8233.33f,    966.67f,
+                 -8191.67f,    900.00f,
+                 -8200.00f,    683.33f,
+                 -8283.33f,    308.33f,
+                 -8466.67f,    100.00f,
+                 -8466.67f,      0.00f,
+                 -8566.67f,   -416.67f,
+                 -8733.33f,   -433.33f,
+                 -8733.33f,   -600.00f,
+                 -8600.00f,   -733.33f,
+                 -8533.33f,   -733.33f,
+                 -8533.33f,  -1133.33f,
+                 -8600.00f,  -1166.67f,
+                 -8600.00f,  -1266.67f,
+                 -8533.33f,  -1300.00f,
+                 -8616.67f,  -1975.00f,
+                 -8525.00f,  -2208.33f,
+                 -8533.33f,  -2383.33f,
+                 -8633.33f,  -2491.67f,
+                 -8633.33f,  -2691.67f,
+                 -8533.33f,  -3733.33f,
+                 -8533.33f,  -5866.67f
             };
             static float const stormwindAreaSouthLimit[] = {
-                 -8725.337891f,  3535.624023f,
-                 -9525.699219f,   910.132568f,
-                 -9796.953125f,   839.069580f,
-                 -9946.341797f,   743.102844f,
-                -10287.361328f,   760.076477f,
-                -10083.828125f,   380.389893f,
-                -10148.072266f,    80.056450f,
-                -10014.583984f,  -161.638519f,
-                 -9978.146484f,  -361.638031f,
-                 -9877.489258f,  -563.304871f,
-                 -9980.967773f, -1128.510498f,
-                 -9991.717773f, -1428.793213f,
-                 -9887.579102f, -1618.514038f,
-                -10169.600586f, -1801.582031f,
-                 -9966.274414f, -2227.197754f,
-                 -9861.309570f, -2989.841064f,
-                 -9944.026367f, -3205.886963f,
-                 -9610.209961f, -3648.369385f,
-                 -7949.329590f, -4081.389404f,
-                 -7910.859375f, -5855.578125f
+                 -9550.00f,   4800.00f,
+                 -9550.00f,    958.33f,
+                 -9608.33f,    883.33f,
+                 -9796.95f,    839.07f,
+                 -9946.34f,    743.10f,
+                -10287.36f,    760.08f,
+                -10083.83f,    380.39f,
+                -10148.07f,     80.06f,
+                -10014.58f,   -161.64f,
+                 -9978.15f,   -361.64f,
+                 -9877.49f,   -563.30f,
+                 -9980.97f,  -1128.51f,
+                 -9991.72f,  -1428.79f,
+                 -9887.58f,  -1618.51f,
+                -10169.60f,  -1801.58f,
+                 -9966.27f,  -2227.20f,
+                 -9900.00f,  -2966.67f,
+                 -9944.03f,  -3205.89f,
+                 -9725.00f,  -3716.67f,
+                 -9283.33f,  -3816.67f,
+                 -9200.00f,  -4191.67f,
+                 -9191.67f,  -5866.67f
             };
             if (IsNorthTo(x, y, topNorthSouthLimit, sizeof(topNorthSouthLimit) / (2 * sizeof(float))))
                 return MAP0_TOP_NORTH;
             if (x > -2521)
                 return MAP0_MIDDLE_NORTH;
+            // Forcing Balor onto MAP0_MIDDLE via bounding box since naturally it crosses many different instance bounding areas, but is an isolated zone
+            if (x >= -9633.33f && x <= -7400.00f && y >= 2233.33f && y <= 4133.33f)
+                return MAP0_MIDDLE;
             if (IsNorthTo(x, y, ironforgeAreaSouthLimit, sizeof(ironforgeAreaSouthLimit) / (2 * sizeof(float))))
                 return MAP0_IRONFORGE_AREA;
             if (IsNorthTo(x, y, stormwindAreaNorthLimit, sizeof(stormwindAreaNorthLimit) / (2 * sizeof(float))))
@@ -915,6 +938,9 @@ uint32 MapManager::GetContinentInstanceId(uint32 mapId, float x, float y, bool* 
                 return MAP1_DUROTAR;
             if (IsNorthTo(x, y, valleyoftrialsSouthLimit, sizeof(valleyoftrialsSouthLimit) / (2 * sizeof(float))))
                 return MAP1_VALLEY;
+            // Windhorn Caverns bounding box to keep it in the same instance as Thousand Needles
+            if (x >= -5350.00f && x <= -5064.00f && y >= -3550.00f && y <= -3269.00f)
+                return MAP1_LOWER_MIDDLE;
             if (IsNorthTo(x, y, middleToSouthLimit, sizeof(middleToSouthLimit) / (2 * sizeof(float))))
                 return MAP1_UPPER_MIDDLE;
             if (IsNorthTo(x, y, feralasThousandNeedlesSouthLimit, sizeof(feralasThousandNeedlesSouthLimit) / (2 * sizeof(float))))

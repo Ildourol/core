@@ -19,6 +19,7 @@
 
 #include "Common.h"
 #include <map>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -72,6 +73,8 @@ class ShopMgr
         // The refund NPC: purchases of the character it takes back, and the refund.
         bool CanRefund(ShopLogEntry const& log, Player* player) const;
         std::vector<ShopLogEntry const*> GetRefundable(Player* player) const;
+        std::vector<ShopLogEntry> GetRefundableCopy(Player* player) const;
+        bool TryGetLogEntry(uint32 id, ShopLogEntry& out) const;
         bool Refund(uint32 id, Player* player);
 
     private:
@@ -83,6 +86,7 @@ class ShopMgr
         std::unordered_map<uint32, ShopEntry> m_entries;    // by item
         std::unordered_map<uint32, std::vector<ShopLogEntry>> m_logs;    // by account, oldest first
         uint32 m_nextLogId = 0;
+        mutable std::mutex m_logsMutex;
 };
 
 extern ShopMgr sShopMgr;

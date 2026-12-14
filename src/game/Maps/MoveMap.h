@@ -24,6 +24,7 @@
 #include "Platform/Define.h"
 #include <unordered_map>
 #include <set>
+#include <atomic>
 
 #include "Detour/Include/DetourAlloc.h"
 #include "Detour/Include/DetourNavMesh.h"
@@ -95,18 +96,18 @@ namespace MMAP
             dtNavMesh const* GetNavMesh(uint32 mapId);
             dtNavMesh const* GetGONavMesh(uint32 displayId);
 
-            uint32 getLoadedTilesCount() const { return loadedTiles; }
-            uint32 getLoadedMapsCount() const { return loadedMMaps.size(); }
+            uint32 getLoadedTilesCount() const { return loadedTiles.load(); }
+            uint32 getLoadedMapsCount() const { std::shared_lock<nonstd::shared_mutex> lock(loadedMMaps_lock); return loadedMMaps.size(); }
         private:
             bool loadMapData(uint32 mapId);
             static uint32 packTileID(int32 x, int32 y);
 
             MMapDataSet loadedMMaps;
-            nonstd::shared_mutex loadedMMaps_lock;
+            mutable nonstd::shared_mutex loadedMMaps_lock;
             MMapDataSet loadedModels;
 
-            uint32 loadedTiles;
-            std::mutex lockForModels;
+            std::atomic<uint32> loadedTiles;
+            mutable std::mutex lockForModels;
     };
 
     // static class
