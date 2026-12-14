@@ -3,6 +3,13 @@
 What of TortoiseWoW is on `tortoise-1181`, and what is not yet. Nothing
 counts as done until every row has a status.
 
+See the [maintenance roadmap](maintenance-roadmap.md) for the next engine
+corrections, archive ideas worth adapting, and how to bring in VMaNGOS updates.
+The [verification guide](verification.md) gives commands for the checks each
+change needs.
+The [reference audit](reference-audit.md) records the original TortoiseWoW and
+stock VMaNGOS revisions and the checks for their overlapping data IDs.
+
 | File | Rows |
 | --- | --- |
 | `turtle_hunks.tsv` | Every hunk of Turtle's initial upload (`a5c746a5c` → Tortoise `818b386`) |

@@ -7,6 +7,16 @@ world, or rebase on `development`, read
 differences between the two cores, and the zero-errors check. Claude Code loads
 it as the `port-tortoise` skill.
 
+For new VMaNGOS corrections and ideas from the archived Turtle project, use
+[the maintenance roadmap](docs/turtle-port/maintenance-roadmap.md) and
+[the verification guide](docs/turtle-port/verification.md) to choose checks
+for the files and behavior that change.
+
+When a change reaches Turtle gameplay or data, compare `core` with the
+original TortoiseWoW and stock VMaNGOS references described in
+[the reference audit](docs/turtle-port/reference-audit.md). Treat the sibling
+checkouts as read-only references.
+
 ## The commit series
 
 `tortoise-1181` is VMaNGOS `development` plus one commit per Turtle feature,

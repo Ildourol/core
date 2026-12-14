@@ -91,7 +91,9 @@ class MasterPlayer;
 
 struct OpcodeHandler;
 struct OpcodeHandlerPacketImplDetails;
+#ifdef BUILD_PLAYERBOTS
 struct PlayerBotEntry;
+#endif
 
 enum PartyOperation
 {
@@ -321,9 +323,11 @@ class WorldSession
         time_t GetLastPubChanMsgTime() const { return m_lastPubChannelMsgTime; }
         void SetLastPubChanMsgTime(time_t time) { m_lastPubChannelMsgTime = time; }
 
+#ifdef BUILD_PLAYERBOTS
         // Bot system
         PlayerBotEntry* GetBot() const { return m_bot.get(); }
         void SetBot(std::shared_ptr<PlayerBotEntry> const& b) { m_bot = b; }
+#endif
 
         // Warden / Anticheat
         void InitWarden();
@@ -895,7 +899,9 @@ class WorldSession
         ClientPlatformType m_clientPlatform;
         uint32 m_gameBuild;
         bool m_verifiedEmail;
+#ifdef BUILD_PLAYERBOTS
         std::shared_ptr<PlayerBotEntry> m_bot;
+#endif
         std::unique_ptr<SniffFile> m_sniffFile;
 
         Warden* m_warden;

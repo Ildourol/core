@@ -206,12 +206,6 @@ set (game_SRCS
     PacketBroadcast/ChatCommands.cpp
     PacketBroadcast/MovementBroadcaster.cpp
     PacketBroadcast/PlayerBroadcaster.cpp
-    PlayerBots/PartyBotAI.cpp
-    PlayerBots/CombatBotBaseAI.cpp
-    PlayerBots/BattleBotAI.cpp
-    PlayerBots/BattleBotWaypoints.cpp
-    PlayerBots/PlayerBotAI.cpp
-    PlayerBots/PlayerBotMgr.cpp
     Server/Protocol/Opcodes.cpp
     Server/Packets/Battleground.cpp
     Server/Packets/AuctionHouse.cpp
@@ -476,12 +470,6 @@ set (game_SRCS
     OutdoorPvP/OutdoorPvPSI.h
     PacketBroadcast/MovementBroadcaster.h
     PacketBroadcast/PlayerBroadcaster.h
-    PlayerBots/CombatBotBaseAI.h
-    PlayerBots/PartyBotAI.h
-    PlayerBots/BattleBotAI.h
-    PlayerBots/BattleBotWaypoints.h
-    PlayerBots/PlayerBotAI.h
-    PlayerBots/PlayerBotMgr.h
     Server/Protocol/Opcodes.h
     Server/Protocol/Opcodes_active.h
     Server/Packet.h
@@ -550,6 +538,23 @@ set (game_SRCS
 
 )
 
+if(BUILD_PLAYERBOTS)
+  list(APPEND game_SRCS
+    PlayerBots/PartyBotAI.cpp
+    PlayerBots/CombatBotBaseAI.cpp
+    PlayerBots/BattleBotAI.cpp
+    PlayerBots/BattleBotWaypoints.cpp
+    PlayerBots/PlayerBotAI.cpp
+    PlayerBots/PlayerBotMgr.cpp
+    PlayerBots/CombatBotBaseAI.h
+    PlayerBots/PartyBotAI.h
+    PlayerBots/BattleBotAI.h
+    PlayerBots/BattleBotWaypoints.h
+    PlayerBots/PlayerBotAI.h
+    PlayerBots/PlayerBotMgr.h
+  )
+endif()
+
 if((${CMAKE_VERSION} VERSION_LESS "3.16") OR USE_PCH_OLD)
   list(APPEND game_SRCS
       pchdef.cpp
@@ -600,7 +605,7 @@ include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}/Objects
   ${CMAKE_CURRENT_SOURCE_DIR}/OutdoorPvP
   ${CMAKE_CURRENT_SOURCE_DIR}/PacketBroadcast
-  ${CMAKE_CURRENT_SOURCE_DIR}/PlayerBots
+  $<$<BOOL:${BUILD_PLAYERBOTS}>:${CMAKE_CURRENT_SOURCE_DIR}/PlayerBots>
   ${CMAKE_CURRENT_SOURCE_DIR}/Server
   ${CMAKE_CURRENT_SOURCE_DIR}/Server/Protocol
   ${CMAKE_CURRENT_SOURCE_DIR}/Spells
@@ -661,6 +666,9 @@ add_library(game STATIC
   ${game_SRCS}
 )
 mangos_target_flags(game)
+if(BUILD_PLAYERBOTS)
+  target_compile_definitions(game PUBLIC BUILD_PLAYERBOTS)
+endif()
 if(GAME_EXTRA_CXX_FLAGS)
   target_compile_options(game PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${GAME_EXTRA_CXX_FLAGS}>)
 endif()

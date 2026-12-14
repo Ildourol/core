@@ -11,6 +11,15 @@ each build and each hold one feature. The branch has
 to stay rebaseable on `development` like any other fork, and the server has to
 start without errors.
 
+Use the [verification runbook](../../../docs/turtle-port/verification.md)
+to choose checks for a docs edit, focused correction, world migration, or
+rebase, and to record which compile, link, database, startup, and gameplay
+checks ran.
+
+The [reference audit](../../../docs/turtle-port/reference-audit.md) identifies
+the original TortoiseWoW and VMaNGOS checkouts, what each establishes, and
+the fast check for translated world-data IDs.
+
 ## Ground rules
 
 - `development` stays identical to upstream `vmangos/core`. Work only on
@@ -707,7 +716,10 @@ has a navmesh polygon.
   their constructor (`CreatureScript("...")`). A dump built without the
   module checkout holds them back.
 - `tools/verify_penqle_host_contract.sh --core` passes except its legacy
-  PlayerBots check, which fails by design (VMaNGOS's PlayerBots stay).
+  PlayerBots check, which fails by design (VMaNGOS's PlayerBots stay when
+  `BUILD_PLAYERBOTS=ON`; pass `-DBUILD_PLAYERBOTS=OFF` when building with
+  `TortoiseBots-extended` to isolate legacy bots and `.bot`/`.partybot`/`.battlebot`
+  command tables).
 - Hire test (probe): `.bot hire priest heal` with `HireAnywhere`, then
   `.bot roster`, `.bot action follow`, `.bot uninvite <name>`. The companion
   logs in headless, joins and talks in the party, and its character is

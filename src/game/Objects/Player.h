@@ -2240,7 +2240,11 @@ class Player final: public Unit
     public:
         WorldSession* GetSession() const { return m_session; }
         void SetSession(WorldSession* s);
+#ifdef BUILD_PLAYERBOTS
         bool IsBot() const { return m_session->GetBot() != nullptr; }
+#else
+        bool IsBot() const { return false; }
+#endif
 
         void BuildCreateUpdateBlockForPlayer(UpdateData& data, Player* target) const override;
         void DestroyForPlayer(Player const* target) const override;

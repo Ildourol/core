@@ -75,8 +75,11 @@
 #include "MovementPacketSender.h"
 #include "ZoneScript.h"
 #include "ZoneScriptMgr.h"
+#include "PlayerAI.h"
+#ifdef BUILD_PLAYERBOTS
 #include "PlayerBotMgr.h"
 #include "PlayerBotAI.h"
+#endif
 #include "AccountMgr.h"
 #include "Anticheat.h"
 #include "MovementBroadcaster.h"
@@ -3090,7 +3093,9 @@ void Player::AddToWorld()
         if (m_items[i])
             m_items[i]->AddToWorld();
     }
+#ifdef BUILD_PLAYERBOTS
     sPlayerBotMgr.OnPlayerInWorld(this);
+#endif
 }
 
 void Player::RemoveFromWorld()
@@ -16294,8 +16299,10 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
         }
     }
 
+#ifdef BUILD_PLAYERBOTS
     if (PlayerBotEntry* e = GetSession()->GetBot())
         e->ai->BeforeAddToMap(this);
+#endif
 
     // player bounded instance saves loaded in _LoadBoundInstances, group versions at group loading
     DungeonPersistentState* state = GetBoundInstanceSaveForSelfOrGroup(GetMapId());
@@ -22987,6 +22994,7 @@ void Player::RemoveAI()
 
 void Player::RemoveTemporaryAI()
 {
+#ifdef BUILD_PLAYERBOTS
     PlayerBotEntry* pBot = GetSession()->GetBot();
 
     if (!pBot || (pBot->ai.get() != AI()))
@@ -22994,17 +23002,24 @@ void Player::RemoveTemporaryAI()
 
     if (pBot && (pBot->ai.get() != AI()))
         SetAI(pBot->ai.get());
+#else
+    RemoveAI();
+#endif
 }
 
 void Player::SetControlledBy(Unit* pWho)
 {
     if (m_AI)
     {
+#ifdef BUILD_PLAYERBOTS
         PlayerBotEntry* pBot = GetSession()->GetBot();
 
         // Careful not to delete bot ai
         if (!pBot || (pBot->ai.get() != m_AI))
             delete m_AI;
+#else
+        delete m_AI;
+#endif
 
         m_AI = nullptr;
     }

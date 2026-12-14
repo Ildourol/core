@@ -87,6 +87,11 @@ Module config values must be under a section header. The generated template uses
 
 ## SQL
 
+The SQL layout and auto-updater settings below describe the TortoiseWoW donor.
+In this VMaNGOS port, check the module's SQL against the current schema and
+apply it through the realm's migration procedure. See the
+[verification guide](../docs/turtle-port/verification.md#check-the-world-snapshot-and-migrations).
+
 Module migrations can live in:
 
 ```text

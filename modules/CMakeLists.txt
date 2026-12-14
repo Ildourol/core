@@ -52,7 +52,7 @@ set(MODULES_COMMON_INCLUDES
   ${CMAKE_SOURCE_DIR}/src/game/Objects
   ${CMAKE_SOURCE_DIR}/src/game/OutdoorPvP
   ${CMAKE_SOURCE_DIR}/src/game/PacketBroadcast
-  ${CMAKE_SOURCE_DIR}/src/game/PlayerBots
+  $<$<BOOL:${BUILD_PLAYERBOTS}>:${CMAKE_SOURCE_DIR}/src/game/PlayerBots>
   ${CMAKE_SOURCE_DIR}/src/game/Server
   ${CMAKE_SOURCE_DIR}/src/game/Server/Packets
   ${CMAKE_SOURCE_DIR}/src/game/Server/Protocol
@@ -194,6 +194,10 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
         ${MODULE_INCLUDE_DIRS}
         ${MODULE_EXTRA_SCRIPT_INCLUDE_DIRS})
 
+    if(MSVC)
+      target_compile_options(${MODULE_PROJECT_NAME} PRIVATE /bigobj /MP)
+    endif()
+
     if(WIN32)
       target_link_libraries(${MODULE_PROJECT_NAME}
         PUBLIC
@@ -241,6 +245,9 @@ target_link_libraries(modules
     game)
 
 set_target_properties(modules PROPERTIES FOLDER "modules")
+if(MSVC)
+  target_compile_options(modules PRIVATE /bigobj /MP)
+endif()
 
 ProcessModuleConfigCopies(modules)
 

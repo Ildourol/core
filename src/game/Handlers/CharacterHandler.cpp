@@ -40,7 +40,9 @@
 #include "Anticheat.h"
 #include "MasterPlayer.h"
 #include "PlayerBroadcaster.h"
+#ifdef BUILD_PLAYERBOTS
 #include "PlayerBotMgr.h"
+#endif
 #include "MapManager.h"
 #include "AccountMgr.h"
 #include "ScriptObjects.h"
@@ -439,8 +441,10 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         pCurrChar = new Player(this);
         pCurrChar->GetMotionMaster()->Initialize();
 
+#ifdef BUILD_PLAYERBOTS
         if (GetBot() && !sPlayerBotMgr.IsSavingAllowed())
             pCurrChar->m_saveDisabled = true;
+#endif
     }
 
     // "GetAccountId()==db stored account id" checked in LoadFromDB (prevent login not own character using cheating tools)

@@ -35,8 +35,10 @@
 #include "BattleGroundMgr.h"
 #include "MapManager.h"
 #include "SocialMgr.h"
+#ifdef BUILD_PLAYERBOTS
 #include "PlayerBotMgr.h"
 #include "PlayerBotAI.h"
+#endif
 #include "Anticheat.h"
 #include "Language.h"
 #include "Chat.h"
@@ -78,7 +80,10 @@ WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, Account
     m_exhaustionState(0), m_createTime(time(nullptr)), m_previousPlayTime(0), m_logoutTime(0), m_inQueue(false),
     m_playerLoading(false), m_playerLogout(false), m_playerRecentlyLogout(false), m_playerSave(false), m_sessionDbcLocale(sWorld.GetAvailableDbcLocale(locale)),
     m_sessionDbLocaleIndex(sObjectMgr.GetIndexForLocale(locale)), m_latency(0), m_tutorialState(TUTORIALDATA_UNCHANGED), m_warden(nullptr), m_cheatData(nullptr),
-    m_bot(nullptr), m_clientOS(CLIENT_OS_UNKNOWN), m_clientPlatform(CLIENT_PLATFORM_UNKNOWN), m_gameBuild(0), m_verifiedEmail(true),
+#ifdef BUILD_PLAYERBOTS
+    m_bot(nullptr),
+#endif
+    m_clientOS(CLIENT_OS_UNKNOWN), m_clientPlatform(CLIENT_PLATFORM_UNKNOWN), m_gameBuild(0), m_verifiedEmail(true),
     m_charactersCount(std::numeric_limits<uint32>::max()), m_characterMaxLevel(0), m_lastPubChannelMsgTime(0), m_moveRejectTime(0), m_masterPlayer(nullptr), m_receivedPacketType{},
     m_floodPacketsCount{}, m_tutorials{}
 {
@@ -106,7 +111,11 @@ WorldSession::~WorldSession()
 {
     // unload player if not unloaded
     if (_player)
+#ifdef BUILD_PLAYERBOTS
         LogoutPlayer(!m_bot || sPlayerBotMgr.IsSavingAllowed());
+#else
+        LogoutPlayer(true);
+#endif
 
     // If have unclosed socket, close it
     if (m_socket)
@@ -159,8 +168,10 @@ void WorldSession::SendPacket(std::unique_ptr<ServerPacket const> packet)
 
     if (!m_socket)
     {
+#ifdef BUILD_PLAYERBOTS
         if (GetBot() && GetBot()->ai)
             GetBot()->ai->OnPacketReceived(&buffer); // TODO Direct forward `ServerPacket` to bot in next PR
+#endif
         return;
     }
 
@@ -188,8 +199,10 @@ void WorldSession::SendPacket(WorldPacket const* packet)
 
     if (!m_socket)
     {
+#ifdef BUILD_PLAYERBOTS
         if (GetBot() && GetBot()->ai)
             GetBot()->ai->OnPacketReceived(packet);
+#endif
         return;
     }
 
@@ -266,8 +279,10 @@ void WorldSession::SendMovementPacket(WorldPacket const* packet)
 
     if (!m_socket)
     {
+#ifdef BUILD_PLAYERBOTS
         if (GetBot() && GetBot()->ai)
             GetBot()->ai->OnPacketReceived(packet);
+#endif
         return;
     }
 
@@ -509,11 +524,15 @@ bool WorldSession::ForcePlayerLogoutDelay()
 {
     if (!sWorld.IsStopped() && GetPlayer() && GetPlayer()->FindMap() && GetPlayer()->IsInWorld())
     {
+#ifdef BUILD_PLAYERBOTS
         if (GetBot())
         {
             GetPlayer()->RemoveFromGroup();
         }
         else if (sWorld.getConfig(CONFIG_BOOL_FORCE_LOGOUT_DELAY))
+#else
+        if (sWorld.getConfig(CONFIG_BOOL_FORCE_LOGOUT_DELAY))
+#endif
         {
             sLog.Player(this, LOG_CHAR, "LostSocket", LOG_LVL_BASIC, "");
             SetDisconnectedSession();
@@ -555,11 +574,13 @@ bool WorldSession::Update(PacketFilter& updater)
     //logout procedure should happen only in World::UpdateSessions() method!!!
     if (updater.ProcessLogout())
     {
+#ifdef BUILD_PLAYERBOTS
         if (m_bot != nullptr && m_bot->state == PB_STATE_OFFLINE)
         {
             LogoutPlayer(sPlayerBotMgr.IsSavingAllowed());
             return false;
         }
+#endif
 
         // Cleanup socket pointer if needed
         if (m_socket && m_socket->IsClosing())
@@ -600,12 +621,18 @@ bool WorldSession::Update(PacketFilter& updater)
             CheckPlayedTimeLimit(currTime);
 
         ///- If necessary, log the player out
+#ifdef BUILD_PLAYERBOTS
         bool const forceConnection = !sWorld.IsStopped() && sPlayerBotMgr.ForceAccountConnection(this);
+        bool const hasLegacyBot = m_bot != nullptr;
+#else
+        bool const forceConnection = false;
+        bool const hasLegacyBot = false;
+#endif
 
-        if ((!m_socket || (ShouldLogOut(currTime) && !m_playerLoading)) && !forceConnection && m_bot == nullptr)
+        if ((!m_socket || (ShouldLogOut(currTime) && !m_playerLoading)) && !forceConnection && !hasLegacyBot)
             LogoutPlayer(true);
 
-        if (!m_socket && !forceConnection && this->m_bot == nullptr)
+        if (!m_socket && !forceConnection && !hasLegacyBot)
             return false;                                       //Will remove this session from the world session map
     }
     else // Async map based update
@@ -626,7 +653,11 @@ bool WorldSession::CanProcessPackets() const
 {
     // Headless sessions have no socket, but trusted native modules may enqueue
     // packets for them.
+#ifdef BUILD_PLAYERBOTS
     return IsHeadless() || (m_socket && !m_socket->IsClosing()) || (_player && (m_bot || sPlayerBotMgr.IsChatBot(_player->GetGUIDLow())));
+#else
+    return IsHeadless() || (m_socket && !m_socket->IsClosing());
+#endif
 }
 
 void WorldSession::ProcessPackets(PacketFilter& updater)
@@ -992,8 +1023,10 @@ void WorldSession::KickPlayer()
 {
     if (m_socket)
         m_socket->CloseSocket();
+#ifdef BUILD_PLAYERBOTS
     else if (m_bot)
         m_bot->requestRemoval = true;
+#endif
 }
 
 // Cancel channeling handler

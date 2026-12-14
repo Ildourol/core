@@ -60,6 +60,9 @@ services.
 
 `sql/turtle/README.md` explains the world dump, and `AGENTS.md` the rules
 of the commit series.
+See the [maintenance roadmap](docs/turtle-port/maintenance-roadmap.md) and
+[verification guide](docs/turtle-port/verification.md) for future VMaNGOS
+updates and Turtle fixes.
 
 ## License
 

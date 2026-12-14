@@ -1053,7 +1053,11 @@ bool WorldSession::HandleTurtleAddonMessage(uint32 type, std::string const& msg)
     {
         time_t const now = time(nullptr);
         tm local;
+#ifdef _WIN32
+        localtime_s(&local, &now);
+#else
         localtime_r(&now, &local);
+#endif
         char text[8];
         snprintf(text, sizeof(text), "%02d:%02d", local.tm_hour, local.tm_min);
         _player->SendAddonMessage("TW_TIME", text);

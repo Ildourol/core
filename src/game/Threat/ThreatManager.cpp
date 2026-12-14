@@ -681,18 +681,18 @@ void ThreatManager::SendDetailedThreatSituation(Creature* creature, Player* requ
     {
         // The creatures that have the requester on their threat list and stand
         // within 5 yards of it.
-        std::vector<Creature*> near;
+        std::vector<Creature*> nearby;
         for (HostileReference* ref = requester->GetHostileRefManager().getFirst(); ref; ref = ref->next())
         {
             Unit* owner = ref->getSourceUnit();
             if (owner && owner->IsCreature() && owner->IsAlive() && owner->IsWithinDistInMap(requester, 5.0f))
-                near.push_back(static_cast<Creature*>(owner));
+                nearby.push_back(static_cast<Creature*>(owner));
         }
 
         std::vector<std::string> rows;
-        if (near.size() >= 2)
+        if (nearby.size() >= 2)
         {
-            for (Creature* nearCreature : near)
+            for (Creature* nearCreature : nearby)
             {
                 if (rows.size() >= 5)
                     break;

@@ -19,6 +19,11 @@ repository `turtle-db`.)
 
 ## What the dump holds
 
+Run `python docs/turtle-port/check_world_snapshot.py` from the core root to
+compare this archive's migration records with the checkout before loading it.
+The [verification guide](../../docs/turtle-port/verification.md#check-the-world-snapshot-and-migrations)
+covers the disposable database check for migration execution and row contents.
+
 - Every table VMaNGOS reads, with Turtle's rows. Columns both cores have keep
   Turtle's values. Columns only VMaNGOS has take VMaNGOS's value for the same
   row, or the default.
