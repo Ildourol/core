@@ -4893,6 +4893,13 @@ void Spell::EffectDuel(SpellEffectIndex effIdx)
         return;
     }
 
+    // TortoiseWoW: the arena's areas allow duels, the arena does not
+    if (caster->InArena() || target->InArena())
+    {
+        SendCastResult(SPELL_FAILED_NO_DUELING);
+        return;
+    }
+
     //CREATE DUEL FLAG OBJECT
     GameObject* pGameObj = new GameObject;
 

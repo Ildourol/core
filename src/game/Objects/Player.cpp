@@ -2297,6 +2297,10 @@ void Player::OnDisconnected()
             SetHCImmunityTimer(20);
     }
 
+    // TortoiseWoW: a player who disconnects in the arena leaves it at once
+    if (InArena())
+        LeaveBattleground();
+
     // Player should be leave from channels
     CleanupChannels();
 }
@@ -7737,8 +7741,8 @@ void Player::UpdateArea(uint32 newArea)
     const auto* areaEntry = AreaEntry::GetById(newArea);
 
     // FFA_PVP flags are area and not zone id dependent
-    // so apply them accordingly
-    if (areaEntry && (areaEntry->Flags & AREA_FLAG_FFA_PVP))
+    // so apply them accordingly (TortoiseWoW: and the whole Blood Ring arena)
+    if ((areaEntry && (areaEntry->Flags & AREA_FLAG_FFA_PVP)) || GetMapId() == MAP_BLOOD_RING)
     {
         if (!IsGameMaster())
             SetFFAPvP(true);
@@ -20351,6 +20355,11 @@ void Player::LeaveBattleground(bool teleportToEntryPoint)
         // nor more Waiting to Resurrect
         RemoveAurasDueToSpell(2584);
 
+        // TortoiseWoW: leaving a running arena alive counts as a death, so
+        // that the match can end
+        if (bg->IsArena() && bg->GetStatus() == STATUS_IN_PROGRESS && IsAlive())
+            bg->UpdatePlayerScore(this, SCORE_DEATHS, 1);
+
         if (!IsGameMaster() &&
                 sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_CAST_DESERTER) &&
                 !sWorld.IsStopped() &&
@@ -21937,10 +21946,20 @@ void Player::UpdateCorpseReclaimDelay()
         m_deathExpireTime = now + DEATH_EXPIRE_STEP;
 }
 
+bool Player::InArena() const
+{
+    BattleGround const* bg = GetBattleGround();
+    return bg && bg->IsArena();
+}
+
 void Player::SendCorpseReclaimDelay(bool load) const
 {
     Corpse* corpse = GetCorpse();
     if (!corpse)
+        return;
+
+    // TortoiseWoW: no resurrection in the arena
+    if (InArena())
         return;
 
     uint32 delay;

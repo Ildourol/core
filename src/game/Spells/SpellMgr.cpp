@@ -2707,7 +2707,7 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
     // TortoiseWoW: no resurrection, long cooldowns or guardians in the Blood Ring arena
     if (player && player->GetMapId() == MAP_BLOOD_RING)
     {
-        if (spellInfo->HasEffect(SPELL_EFFECT_RESURRECT_NEW))
+        if (spellInfo->HasEffect(SPELL_EFFECT_RESURRECT_NEW) || spellInfo->HasEffect(SPELL_EFFECT_SELF_RESURRECT))
             return SPELL_FAILED_ONLY_BATTLEGROUNDS;
 
         switch (spellInfo->Id)

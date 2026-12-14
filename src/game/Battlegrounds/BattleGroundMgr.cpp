@@ -490,6 +490,10 @@ large groups are disadvantageous, because they will be kicked first if invitatio
 */
 void BattleGroundQueue::FillPlayersToBg(BattleGround* bg, BattleGroundBracketId bracketId)
 {
+    // TortoiseWoW: nobody joins an arena match that has been set up
+    if (bg->IsArena())
+        return;
+
     int32 hordeFree = bg->GetFreeSlotsForTeam(HORDE);
     int32 allyFree   = bg->GetFreeSlotsForTeam(ALLIANCE);
 
@@ -1210,6 +1214,10 @@ std::unique_ptr<ServerPacket> BattleGroundMgr::BuildPvpLogDataPacket(BattleGroun
     packet->ended = bg->GetStatus() == STATUS_WAIT_LEAVE;
     if (packet->ended)
         packet->winner = bg->GetWinner();                   // who wins
+
+    // TortoiseWoW: the arena shows no players before the match starts
+    if (bg->IsArena() && bg->GetStatus() == STATUS_WAIT_JOIN)
+        return packet;
 
     uint32 count = bg->GetPlayerScoresSize();
     if (count >= 80) // Client has a hard limit to 80. If we go beyond (but it should not happen ?!), WoW Error (happening !)

@@ -410,6 +410,17 @@ void BattleGround::Update(uint32 diff)
         {
             m_events |= BG_STARTING_EVENT_4;
 
+            // TortoiseWoW: an arena match whose players did not all come ends without a winner
+            if (IsArena() && GetPlayersSize() < GetMaxPlayers() && !sBattleGroundMgr.isTesting())
+            {
+                for (auto const& itr : GetBgMap()->GetPlayers())
+                    if (Player* player = itr.getSource())
+                        ChatHandler(player).SendSysMessage("Not all players accepted queue. Match ended.");
+
+                EndNow();
+                return;
+            }
+
             StartingEventOpenDoors();
 
             ReturnPlayersToHomeGY();
@@ -1129,6 +1140,26 @@ void BattleGround::AddPlayer(Player* pPlayer)
     // setup BG group membership
     PlayerAddedToBGCheckIfBGIsRunning(pPlayer);
     AddOrSetPlayerToCorrectBgGroup(pPlayer, guid, team);
+
+    // TortoiseWoW: buffs brought into the arena are removed (not passive
+    // ones, area auras or those that ignore invulnerability and stay out of
+    // the combat log)
+    if (IsArena())
+    {
+        Unit::SpellAuraHolderMap const& holders = pPlayer->GetSpellAuraHolderMap();
+        for (Unit::SpellAuraHolderMap::const_iterator iter = holders.begin(); iter != holders.end();)
+        {
+            SpellEntry const* spell = iter->second->GetSpellProto();
+            if (iter->second->IsPositive() && !iter->second->IsPassive() && !spell->HasAreaAuraEffect() &&
+                !(spell->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) && spell->HasAttribute(SPELL_ATTR_DO_NOT_LOG)))
+            {
+                pPlayer->RemoveSpellAuraHolder(iter->second);
+                iter = holders.begin();
+            }
+            else
+                ++iter;
+        }
+    }
 
     // Log
     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "BATTLEGROUND: Player %s joined the battle.", pPlayer->GetName());

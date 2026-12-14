@@ -2601,6 +2601,7 @@ class Player final: public Unit
         BGData                    m_bgData;
     public:
         bool InBattleGround()       const                { return m_bgData.bgInstanceID != 0; }
+        bool InArena() const;                               // TortoiseWoW: in the Blood Ring
         // TortoiseWoW: the Gurubashi Arena's battle ring (area 2177), and with
         // withStands the stands around it (area 1741)
         static bool IsGurubashiArenaArea(uint32 areaId, bool withStands) { return areaId == 2177 || (withStands && areaId == 1741); }
