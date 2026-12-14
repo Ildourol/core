@@ -2754,6 +2754,30 @@ private:
     bool _hasNearbyEscort;
 };
 
+// TortoiseWoW: counts the living and dead creatures of one entry
+class DynamicRespawnRatesCreatureChecker
+{
+public:
+    explicit DynamicRespawnRatesCreatureChecker(uint32 entry) : m_entry(entry) {}
+    void operator()(Creature* u)
+    {
+        if (u->GetEntry() != m_entry)
+            return;
+
+        if (u->IsAlive())
+            ++m_aliveCount;
+        else
+            ++m_deadCount;
+    }
+
+    uint32 GetAliveCount() const { return m_aliveCount; }
+    uint32 GetDeadCount() const { return m_deadCount; }
+private:
+    uint32 m_entry;
+    uint32 m_aliveCount = 0;
+    uint32 m_deadCount = 0;
+};
+
 void Creature::ApplyDynamicRespawnDelay(uint32& delay)
 {
     if (!IsInWorld())
@@ -2765,6 +2789,10 @@ void Creature::ApplyDynamicRespawnDelay(uint32& delay)
 
     // Only affects normal spawns
     if (GetSubtype() != CREATURE_SUBTYPE_GENERIC)
+        return;
+
+    // TortoiseWoW: only database spawns without the opt-out flag
+    if (!m_creatureData || (m_creatureData->spawn_flags & SPAWN_FLAG_NO_DYNAMIC_RESPAWN))
         return;
 
     // Only affects rares and above with the forced flag
@@ -2792,17 +2820,30 @@ void Creature::ApplyDynamicRespawnDelay(uint32& delay)
     if (check.HasNearbyEscort())
         return;
 
-    int32 count = check.GetCount();
-    count -= sWorld.getConfig(CONFIG_UINT32_DYN_RESPAWN_PLAYERS_THRESHOLD);
-    if (count <= 0)
+    // TortoiseWoW: from the threshold on, every player nearby counts
+    uint32 const playerCount = check.GetCount();
+    if (playerCount < sWorld.getConfig(CONFIG_UINT32_DYN_RESPAWN_PLAYERS_THRESHOLD))
         return;
 
     uint32 originalDelay = delay;
 
     float maxReductionRate = sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_MAX_REDUCTION_RATE);
-    float reductionRate = count * sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_PERCENT_PER_PLAYER) / 100.0f;
-    if (reductionRate > maxReductionRate)
+
+    // TortoiseWoW: the full reduction when more of these creatures are dead
+    // than alive, and fewer are alive than players nearby
+    DynamicRespawnRatesCreatureChecker creatureCheck(GetEntry());
+    MaNGOS::CreatureWorker<DynamicRespawnRatesCreatureChecker> worker(this, creatureCheck);
+    Cell::VisitGridObjects(this, worker, checkRange);
+
+    float reductionRate;
+    if (creatureCheck.GetAliveCount() < creatureCheck.GetDeadCount() && creatureCheck.GetAliveCount() < playerCount)
         reductionRate = maxReductionRate;
+    else
+    {
+        reductionRate = playerCount * sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_PERCENT_PER_PLAYER) / 100.0f;
+        if (reductionRate > maxReductionRate)
+            reductionRate = maxReductionRate;
+    }
 
     // Invalid configuration
     if (reductionRate < 0)
