@@ -4515,7 +4515,8 @@ void Spell::finish(bool ok)
         m_caster->ResetAttackTimer(RANGED_ATTACK);*/
 
     // Clear combo at finish state
-    if (m_caster->IsPlayer() && m_spellInfo->NeedsComboPoints())
+    // TortoiseWoW: passive spells keep them
+    if (m_caster->IsPlayer() && m_spellInfo->NeedsComboPoints() && !m_spellInfo->IsPassiveSpell())
     {
         // Not drop combopoints if negative spell and if any miss on enemy exist
         bool needDrop = true;
