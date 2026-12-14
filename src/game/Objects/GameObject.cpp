@@ -118,6 +118,19 @@ GameObject* GameObject::CreateGameObject(uint32 entry)
     return new GameObject;
 }
 
+// TortoiseWoW: boss chests only the players on the map when they appear may open
+static bool CanOnlyBeLootedByPlayersOnMapAtSpawn(uint32 entry)
+{
+    switch (entry)
+    {
+        case 2020042: // Favor of Erennius (Solnius - Emerald Sanctum)
+        case 181366:  // Four Horsemen Chest (Naxxramas)
+        case 179703:  // Cache of the Firelord (Majordomo Executus - Molten Core)
+            return true;
+    }
+    return false;
+}
+
 void GameObject::AddToWorld()
 {
     // Register the gameobject for guid lookup
@@ -137,6 +150,14 @@ void GameObject::AddToWorld()
 
     if (!m_AI)
         AIM_Initialize();
+
+    if (CanOnlyBeLootedByPlayersOnMapAtSpawn(GetEntry()))
+    {
+        m_allowedLooters.clear();
+        for (auto const& itr : GetMap()->GetPlayers())
+            if (Player const* pPlayer = itr.getSource())
+                m_allowedLooters.insert(pPlayer->GetObjectGuid());
+    }
 
     if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
         m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));

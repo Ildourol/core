@@ -219,6 +219,8 @@ class GameObject : public SpellCaster
         // Nostalrius
         bool IsUseRequirementMet() const;
         bool PlayerCanUse(Player* pPlayer);
+        // TortoiseWoW: some boss chests open only for the players on the map when they appeared
+        bool IsAllowedLooter(ObjectGuid guid) const { return m_allowedLooters.empty() || m_allowedLooters.find(guid) != m_allowedLooters.end(); }
         void SetOwnerGroupId(uint32 groupId) { m_playerGroupId = groupId; }
 
         // Gestion des GameObjectAI
@@ -272,6 +274,7 @@ class GameObject : public SpellCaster
         typedef std::set<ObjectGuid> GuidsSet;
 
         GuidsSet m_SkillupSet;                              // players that already have skill-up at GO use
+        GuidsSet m_allowedLooters;                          // if not empty, only these players may open the chest
 
         uint32 m_useTimes;                                  // amount uses/charges triggered
 
