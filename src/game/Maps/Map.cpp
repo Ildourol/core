@@ -2354,7 +2354,7 @@ bool DungeonMap::Reset(InstanceResetMethod method)
         }
         else
         {
-            if (method == INSTANCE_RESET_GLOBAL)
+            if (method == INSTANCE_RESET_GLOBAL || IsRaid())   // TortoiseWoW: any raid reset
             {
                 // set the homebind timer for players inside (1 minute)
                 for (const auto& itr : m_mapRefManager)
