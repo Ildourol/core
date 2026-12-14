@@ -22229,7 +22229,8 @@ bool Player::CanUseBattleGroundObject() const
     return (//InBattleGround() &&                          // in battleground - not need, check in other cases
                !IsMounted() &&
                //player cannot use object when he is invulnerable (immune)
-               !IsTotalImmune() &&                            // not totally immune
+               // TortoiseWoW: immune to any school, not only to all of them (Blessing of Protection)
+               !HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY) &&
                //i'm not sure if these two are correct, because invisible players should get visible when they click on flag
                //!HasStealthAura() &&                           // not stealthed
                //!HasInvisibilityAura() &&                      // not invisible
