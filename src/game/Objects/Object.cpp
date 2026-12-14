@@ -1534,6 +1534,10 @@ bool WorldObject::IsWithinLootXPDist(WorldObject const* objToLoot) const
     if (objToLoot->IsCreature() && (static_cast<Creature const*>(objToLoot)->GetCreatureInfo()->rank == CREATURE_ELITE_WORLDBOSS))
         lootDistance += 150.0f;
 
+    // TortoiseWoW: Darkmaster Gandling teleports players into rooms all over Scholomance
+    if (objToLoot->IsCreature() && objToLoot->GetEntry() == 1853)
+        lootDistance = 120.0f;
+
     return IsWithinDist(objToLoot, lootDistance, false);
 }
 
