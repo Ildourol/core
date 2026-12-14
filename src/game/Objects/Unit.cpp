@@ -2944,11 +2944,17 @@ void Unit::_UpdateAutoRepeatSpell()
         }
 
         // we want to shoot
-        Spell* spell = new Spell(this, m_currentSpells[CURRENT_AUTOREPEAT_SPELL]->m_spellInfo, true);
+        SpellEntry const* pSpellEntry = m_currentSpells[CURRENT_AUTOREPEAT_SPELL]->m_spellInfo;
+        Spell* spell = new Spell(this, pSpellEntry, true);
         spell->prepare(m_currentSpells[CURRENT_AUTOREPEAT_SPELL]->m_targets);
 
         // all went good, reset attack
         ResetAttackTimer(RANGED_ATTACK);
+
+        // a wand shot puts spells on the global cooldown until the next shot
+        if (pSpellEntry->Category == SPELLCATEGORY_RANGED_WEAPON)
+            m_GCDCatMap[SPELLCATEGORY_GLOBAL] = std::chrono::milliseconds(GetAttackTimer(RANGED_ATTACK)) + sWorld.GetCurrentClockTime();
+
         SetStandState(UNIT_STAND_STATE_STAND);
     }
 }
