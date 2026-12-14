@@ -1856,7 +1856,8 @@ void Pet::_SaveAuras()
             SpellEntry const* spellInfo = holder->GetSpellProto();
             if (spellInfo->EffectApplyAuraName[j] == SPELL_AURA_MOD_STEALTH ||
                     spellInfo->EffectApplyAuraName[j] == SPELL_AURA_MOD_POSSESS_PET || // Nostalrius : Fix crash with "Eyes of the Beast"
-                    spellInfo->Effect[j] == SPELL_EFFECT_APPLY_AREA_AURA_PET)
+                    spellInfo->Effect[j] == SPELL_EFFECT_APPLY_AREA_AURA_PET ||
+                    spellInfo->EffectImplicitTargetA[j] == TARGET_UNIT_CASTER_PET) // TortoiseWoW: Intimidation, Bestial Wrath
             {
                 save = false;
                 break;
