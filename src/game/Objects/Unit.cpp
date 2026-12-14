@@ -8171,8 +8171,25 @@ uint32 Unit::GetCreatureType() const
         else
             return CREATURE_TYPE_HUMANOID;
     }
-    else
-        return ((Creature*)this)->GetCreatureInfo()->type;
+
+    // TortoiseWoW: a transformed creature has the creature type of what it turned into
+    if (GetTransForm())
+    {
+        if (SpellEntry const* pSpellEntry = sSpellMgr.GetSpellEntry(GetTransForm()))
+        {
+            for (uint32 i = 0; i < MAX_EFFECT_INDEX; i++)
+            {
+                if (pSpellEntry->EffectApplyAuraName[i] == SPELL_AURA_TRANSFORM)
+                {
+                    if (CreatureInfo const* pInfo = sObjectMgr.GetCreatureTemplate(pSpellEntry->EffectMiscValue[i]))
+                        return pInfo->type;
+                    break;
+                }
+            }
+        }
+    }
+
+    return ((Creature*)this)->GetCreatureInfo()->type;
 }
 
 /*#######################################
