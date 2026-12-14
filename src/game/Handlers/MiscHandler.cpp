@@ -27,6 +27,7 @@
 #include "Opcodes.h"
 #include "Log.h"
 #include "Player.h"
+#include "Chat.h"
 #include "Group.h"
 #include "World.h"
 #include "GuildMgr.h"
@@ -965,6 +966,9 @@ void WorldSession::HandlePlayedTime(NullClientPacket const& /*packet*/)
     packet->totalPlayedTime = _player->GetTotalPlayedTime();
     packet->levelPlayedTime = _player->GetLevelPlayedTime();
     SendPacket(std::move(packet));
+
+    // TortoiseWoW: /played also tells the deaths and the quests done
+    ChatHandler(_player).PSendSysMessage("Death counter: %u | Quests completed: %u", _player->GetTotalDeaths(), _player->GetTotalQuestCount());
 }
 
 void WorldSession::HandleInspectOpcode(WorldPackets::Misc::Inspect const& packet)
