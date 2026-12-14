@@ -291,6 +291,18 @@ def hold_back(st, vmangos_src):
                 ["UPDATE gameobject_template SET data1=5000105 WHERE entry IN (180228, 180229) AND data1=17259 "
                  "AND EXISTS (SELECT 1 FROM gameobject_loot_template WHERE entry=5000105);"])
 
+    # Script names Tortoise has no script for either (its data names them, its core does not
+    # register them; npc_teslinah's function is never registered): they did nothing there.
+    # Turtle's dungeons are entered through areatriggers, so custom_dungeon_portal is a
+    # leftover too. Dropped, not held back (decided 2026-12-14).
+    dead = ('custom_dungeon_portal', 'duplicate_tirion_fordring', 'go_airplane', 'go_curious_leaf',
+            'npc_alexandros_mograine', 'npc_breanna_darrowmont', 'npc_chieftain_icepaw',
+            'npc_chromie_dialogue', 'npc_distance_trigger', 'npc_frostshiv', 'npc_kitten',
+            'npc_lady_ripper', 'npc_nasuna', 'npc_surgeon_go', 'npc_teslinah', 'spell_druid_wrath')
+    st.rule('Script names without a script in Tortoise either',
+            [f"UPDATE `{table}` SET script_name='' WHERE script_name IN ({', '.join(repr(n) for n in dead)});"
+             for table, _, _ in SCRIPT_TABLES])
+
     # Script names the core does not register.
     if vmangos_src:
         known = known_script_names(vmangos_src)
