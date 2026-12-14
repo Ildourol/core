@@ -3292,7 +3292,19 @@ void CombatBotBaseAI::SendBattlemasterJoinPacket(uint8 battlegroundId)
             return;
     }
 
-    me->GetSession()->RequestBgJoinQueue(me->GetObjectGuid(), instanceId, mapId, false);
+    // The bot's AI runs on a map thread, the queues belong to the world thread
+    // that handles the join packet.
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
+    auto packet = std::make_unique<WorldPackets::Battleground::BattlemasterJoin>();
+    packet->guid = me->GetObjectGuid();
+    packet->mapId = mapId;
+    packet->instanceId = instanceId;
+    packet->joinAsGroup = 0;
+#else
+    auto packet = std::make_unique<WorldPackets::Battleground::BattlefieldJoin>();
+    packet->mapId = mapId;
+#endif
+    me->GetSession()->QueuePacket(std::move(packet));
 }
 
 void CombatBotBaseAI::SendAreaTriggerPacket(uint32 areaTriggerId)

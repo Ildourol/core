@@ -1000,33 +1000,8 @@ void BgQueueInviteEvent::Abort(uint64 /*e_time*/)
 */
 bool BGQueueRemoveEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
 {
-    Player* player = ObjectAccessor::FindPlayerNotInWorld(m_playerGuid);
-    if (!player)
-        // player logged off (we should do nothing, he is correctly removed from queue in another procedure)
-        return true;
-
-    BattleGround* bg = sBattleGroundMgr.GetBattleGround(m_bgInstanceGuid, m_bgTypeId);
-    //battleground can be deleted already when we are removing queue info
-    //bg pointer can be nullptr! so use it carefully!
-
-    uint32 queueSlot = player->GetBattleGroundQueueIndex(m_bgQueueTypeId);
-    if (queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES)         // player is in queue, or in Battleground
-    {
-        // check if player is in queue for this BG and if we are removing his invite event
-        BattleGroundQueue &bgQueue = sBattleGroundMgr.m_battleGroundQueues[m_bgQueueTypeId];
-        if (bgQueue.IsPlayerInvited(m_playerGuid, m_bgInstanceGuid, m_removeTime))
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Battleground: removing player %u from bg queue for instance %u because of not pressing enter battle in time.", player->GetGUIDLow(), m_bgInstanceGuid);
-
-            player->RemoveBattleGroundQueueId(m_bgQueueTypeId);
-            bgQueue.RemovePlayer(m_playerGuid, true);
-            //update queues if battleground isn't ended
-            if (bg && bg->GetStatus() != STATUS_WAIT_LEAVE)
-                sBattleGroundMgr.ScheduleQueueUpdate(m_bgQueueTypeId, m_bgTypeId, bg->GetBracketId());
-
-            player->GetSession()->SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_NONE, 0, 0));
-        }
-    }
+    // Runs on the player's map thread: the queue is changed by the world thread.
+    sBattleGroundMgr.ScheduleInviteRemoval(m_playerGuid, m_bgInstanceGuid, m_bgTypeId, m_bgQueueTypeId, m_removeTime);
 
     //event will be deleted
     return true;
@@ -1182,27 +1157,121 @@ void BattleGroundMgr::Update(uint32 diff)
     for (auto const& request : arenaJoins)
         ProcessArenaQueueJoin(request.first, request.second);
 
-    // update scheduled queues
-    if (!m_queueUpdateScheduler.empty())
+    // requests from map threads; they may schedule queue updates below
+    std::vector<QueueRequest> requests;
     {
-        std::vector<uint32> scheduled;
+        std::lock_guard<std::mutex> guard(m_queueRequestLock);
+        requests.swap(m_queueRequests);
+    }
+    for (auto const& request : requests)
+    {
+        switch (request.type)
         {
-            //create mutex
-            //ACE_Guard<ACE_Thread_Mutex> guard(schedulerLock);
-            //copy vector and clear the other
-            scheduled = std::vector<uint32>(m_queueUpdateScheduler);
-            m_queueUpdateScheduler.clear();
-            //release lock
-        }
-
-        for (uint32 i : scheduled)
-        {
-            BattleGroundQueueTypeId bgQueueTypeId = BattleGroundQueueTypeId(i >> 16 & 255);
-            BattleGroundTypeId bgTypeId = BattleGroundTypeId((i >> 8) & 255);
-            BattleGroundBracketId bracketId = BattleGroundBracketId(i & 255);
-            m_battleGroundQueues[bgQueueTypeId].Update(bgTypeId, bracketId);
+            case QueueRequestType::InviteRemoval:
+                ProcessInviteRemoval(request);
+                break;
+            case QueueRequestType::BracketCleanup:
+                ProcessBracketCleanup(request);
+                break;
+            case QueueRequestType::PlayerLogout:
+                ProcessPlayerLogout(request);
+                break;
         }
     }
+
+    // update scheduled queues
+    std::vector<uint32> scheduled;
+    {
+        std::lock_guard<std::mutex> guard(m_queueRequestLock);
+        scheduled.swap(m_queueUpdateScheduler);
+    }
+
+    for (uint32 i : scheduled)
+    {
+        BattleGroundQueueTypeId bgQueueTypeId = BattleGroundQueueTypeId(i >> 16 & 255);
+        BattleGroundTypeId bgTypeId = BattleGroundTypeId((i >> 8) & 255);
+        BattleGroundBracketId bracketId = BattleGroundBracketId(i & 255);
+        m_battleGroundQueues[bgQueueTypeId].Update(bgTypeId, bracketId);
+    }
+}
+
+void BattleGroundMgr::ScheduleQueueRequest(QueueRequest const& request)
+{
+    std::lock_guard<std::mutex> guard(m_queueRequestLock);
+    m_queueRequests.push_back(request);
+}
+
+void BattleGroundMgr::ScheduleInviteRemoval(ObjectGuid playerGuid, uint32 bgInstanceGuid, BattleGroundTypeId bgTypeId, BattleGroundQueueTypeId bgQueueTypeId, uint32 removeTime)
+{
+    ScheduleQueueRequest({ QueueRequestType::InviteRemoval, playerGuid, bgInstanceGuid, bgTypeId, bgQueueTypeId, removeTime, BG_BRACKET_ID_NONE });
+}
+
+void BattleGroundMgr::ScheduleBracketCleanup(ObjectGuid playerGuid, BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId oldBracketId)
+{
+    ScheduleQueueRequest({ QueueRequestType::BracketCleanup, playerGuid, 0, bgTypeId, bgQueueTypeId, 0, oldBracketId });
+}
+
+/*
+    The invite timer of BGQueueRemoveEvent ran out. Cases:
+    1. the player logged off: he was removed from the queue elsewhere
+    2. the player left the queue, or left and joined again without an invite
+    3. the player left, joined again and has been invited to the same battleground again: keep him
+    4. the player is invited and did not choose: only now call BattleGroundQueue::RemovePlayer,
+       even if the battleground no longer exists
+*/
+void BattleGroundMgr::ProcessInviteRemoval(QueueRequest const& request)
+{
+    Player* player = ObjectAccessor::FindPlayerNotInWorld(request.playerGuid);
+    if (!player)
+        return;
+
+    uint32 queueSlot = player->GetBattleGroundQueueIndex(request.bgQueueTypeId);
+    if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        return;
+
+    BattleGroundQueue& bgQueue = m_battleGroundQueues[request.bgQueueTypeId];
+    if (!bgQueue.IsPlayerInvited(request.playerGuid, request.bgInstanceGuid, request.removeTime))
+        return;
+
+    // can be deleted already
+    BattleGround* bg = GetBattleGround(request.bgInstanceGuid, request.bgTypeId);
+
+    sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Battleground: removing player %u from bg queue for instance %u because of not pressing enter battle in time.", player->GetGUIDLow(), request.bgInstanceGuid);
+
+    player->RemoveBattleGroundQueueId(request.bgQueueTypeId);
+    bgQueue.RemovePlayer(request.playerGuid, true);
+    //update queues if battleground isn't ended
+    if (bg && bg->GetStatus() != STATUS_WAIT_LEAVE)
+        ScheduleQueueUpdate(request.bgQueueTypeId, request.bgTypeId, bg->GetBracketId());
+
+    player->GetSession()->SendPacket(BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_NONE, 0, 0));
+}
+
+// Player::GiveLevel moved the player out of the queue's level bracket.
+void BattleGroundMgr::ProcessBracketCleanup(QueueRequest const& request)
+{
+    // joined the same queue again in the meantime
+    if (Player* player = ObjectAccessor::FindPlayerNotInWorld(request.playerGuid))
+        if (player->GetBattleGroundQueueIndex(request.bgQueueTypeId) < PLAYER_MAX_BATTLEGROUND_QUEUES)
+            return;
+
+    BattleGroundQueue& bgQueue = m_battleGroundQueues[request.bgQueueTypeId];
+    GroupQueueInfo ginfo;
+    if (!bgQueue.GetPlayerGroupInfoData(request.playerGuid, &ginfo))
+        return;
+
+    bgQueue.RemovePlayer(request.playerGuid, true);
+    // player left queue, we should update it
+    ScheduleQueueUpdate(request.bgQueueTypeId, request.bgTypeId, request.bracketId);
+}
+
+void BattleGroundMgr::ProcessPlayerLogout(QueueRequest const& request)
+{
+    // logged in again before the request came through: BattleGroundMgr::PlayerLoggedIn ran already
+    if (ObjectAccessor::FindPlayerNotInWorld(request.playerGuid))
+        return;
+
+    m_battleGroundQueues[request.bgQueueTypeId].PlayerLoggedOut(request.playerGuid);
 }
 
 std::unique_ptr<ServerPacket> BattleGroundMgr::BuildBattleGroundStatusPacket(BattleGround *bg, uint8 queueSlot, uint8 statusId, uint32 time1, uint32 time2)
@@ -1802,7 +1871,7 @@ std::vector<BattleGroundQueue::QueuedParticipantInfo> BattleGroundMgr::GetQueued
 
 void BattleGroundMgr::ScheduleQueueUpdate(BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId)
 {
-    //ACE_Guard<ACE_Thread_Mutex> guard(schedulerLock);
+    std::lock_guard<std::mutex> guard(m_queueRequestLock);
     //we will use only 1 number created of bgTypeId and queue_id
     uint32 schedule_id = (bgQueueTypeId << 16) | (bgTypeId << 8) | bracketId;
     bool found = false;
@@ -2060,7 +2129,8 @@ void BattleGroundMgr::PlayerLoggedOut(Player* player)
         if (BattleGroundQueueTypeId bgQueueTypeId = player->GetBattleGroundQueueTypeId(i-1))
         {
             player->RemoveBattleGroundQueueId(bgQueueTypeId);
-            m_battleGroundQueues[bgQueueTypeId].PlayerLoggedOut(player->GetObjectGuid());
+            // a logout can run on a map thread
+            ScheduleQueueRequest({ QueueRequestType::PlayerLogout, player->GetObjectGuid(), 0, BATTLEGROUND_TYPE_NONE, bgQueueTypeId, 0, BG_BRACKET_ID_NONE });
         }
     }
 }

@@ -663,7 +663,7 @@ Handlers BuildOpcodeList()
     INVALID_PACKET(SMSG_MAIL_LIST_RESULT,             UnhandleReason::SendByServer);
     DEFINE_HANDLER(CMSG_BATTLEFIELD_LIST,             STATUS_LOGGEDIN,  PACKET_PROCESS_MAP,           &WorldSession::HandleBattlefieldListOpcode);
     INVALID_PACKET(SMSG_BATTLEFIELD_LIST,             UnhandleReason::SendByServer);
-    DEFINE_HANDLER(CMSG_BATTLEFIELD_JOIN,             STATUS_LOGGEDIN,  PACKET_PROCESS_MAP,           &WorldSession::HandleBattlefieldJoinOpcode);
+    DEFINE_HANDLER(CMSG_BATTLEFIELD_JOIN,             STATUS_LOGGEDIN,  PACKET_PROCESS_WORLD,         &WorldSession::HandleBattlefieldJoinOpcode);
     INVALID_PACKET(SMSG_BATTLEFIELD_WIN,              UnhandleReason::SendByServer);
     INVALID_PACKET(SMSG_BATTLEFIELD_LOSE,             UnhandleReason::SendByServer);
     INVALID_PACKET(CMSG_TAXICLEARNODE,                UnhandleReason::Unhandled);
@@ -816,7 +816,7 @@ Handlers BuildOpcodeList()
     DEFINE_HANDLER(CMSG_MOVE_WATER_WALK_ACK,          STATUS_LOGGEDIN,  PACKET_PROCESS_MOVEMENT,      &WorldSession::HandleMovementFlagChangeToggleAck);
     DEFINE_HANDLER(CMSG_MOVE_NOT_ACTIVE_MOVER,        STATUS_LOGGEDIN,  PACKET_PROCESS_MOVEMENT,      &WorldSession::HandleMoveNotActiveMoverOpcode);
     INVALID_PACKET(SMSG_PLAY_SOUND,                   UnhandleReason::SendByServer);
-    DEFINE_HANDLER(CMSG_BATTLEFIELD_STATUS,           STATUS_LOGGEDIN,  PACKET_PROCESS_MAP,           &WorldSession::HandleBattlefieldStatusOpcode);
+    DEFINE_HANDLER(CMSG_BATTLEFIELD_STATUS,           STATUS_LOGGEDIN,  PACKET_PROCESS_WORLD,         &WorldSession::HandleBattlefieldStatusOpcode);
     INVALID_PACKET(SMSG_BATTLEFIELD_STATUS,           UnhandleReason::SendByServer);
     DEFINE_HANDLER(CMSG_BATTLEFIELD_PORT,             STATUS_LOGGEDIN,  PACKET_PROCESS_WORLD,         &WorldSession::HandleBattleFieldPortOpcode);
     DEFINE_HANDLER(MSG_INSPECT_HONOR_STATS,           STATUS_LOGGEDIN,  PACKET_PROCESS_MAP,           &WorldSession::HandleInspectHonorStatsOpcode);
