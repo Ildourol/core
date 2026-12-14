@@ -156,8 +156,25 @@ bool BattleGroundQueue::SelectionPool::KickGroup(uint32 size)
 // returns false when selection pool is full
 bool BattleGroundQueue::SelectionPool::AddGroup(GroupQueueInfo* ginfo, uint32 desiredCount, uint32 bgInstanceId)
 {
+    // TortoiseWoW: a group waits while one of its members is in a battleground, on a flight
+    // or not connected
+    bool skip = false;
+    for (auto const& member : ginfo->players)
+    {
+        Player* player = ObjectAccessor::FindPlayerNotInWorld(member.first);
+        if (!player)
+            continue;
+
+        if (player->InBattleGround() || player->IsTaxiFlying() ||
+            !player->GetSession()->IsConnected() || player->GetSession()->IsLogingOut())
+        {
+            skip = true;
+            break;
+        }
+    }
+
     //if group is larger than desired count - don't allow to add it to pool
-    if (!ginfo->isInvitedToBgInstanceGuid &&
+    if (!skip && !ginfo->isInvitedToBgInstanceGuid &&
        (!ginfo->desiredInstanceId || ginfo->desiredInstanceId == bgInstanceId) &&
        (desiredCount >= playerCount + ginfo->players.size()))
     {
@@ -444,14 +461,18 @@ bool BattleGroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, BattleGround* bg,
         // loop through the players
         for (GroupQueueInfoPlayers::iterator itr = ginfo->players.begin(); itr != ginfo->players.end(); ++itr)
         {
-            // set invited player counters
-            bg->IncreaseInvitedCount(ginfo->groupTeam);
-
             // get the player
             Player* player = ObjectAccessor::FindPlayerNotInWorld(itr->first);
             // if offline, skip him
             if (!player)
                 continue;
+
+            // TortoiseWoW: nor a player who is disconnected, logging out or already in a battleground
+            if (!player->GetSession()->IsConnected() || player->GetSession()->IsLogingOut() || player->InBattleGround())
+                continue;
+
+            // set invited player counters (TortoiseWoW: only for players who get the invitation)
+            bg->IncreaseInvitedCount(ginfo->groupTeam);
 
             // invite the player
             PlayerInvitedToBgUpdateAverageWaitTime(ginfo, bracketId);
@@ -497,6 +518,9 @@ void BattleGroundQueue::FillPlayersToBg(BattleGround* bg, BattleGroundBracketId 
     int32 hordeFree = bg->GetFreeSlotsForTeam(HORDE);
     int32 allyFree   = bg->GetFreeSlotsForTeam(ALLIANCE);
 
+    // TortoiseWoW: both sides get the same number of players, in Alterac Valley up to 3 apart
+    int32 const maxDifference = bg->GetTypeID() == BATTLEGROUND_AV ? 3 : 0;
+
     //iterator for iterating through bg queue
     GroupsQueueType::const_iterator allyItr = m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].begin();
     //count of groups in queue - used to stop cycles
@@ -527,7 +551,7 @@ void BattleGroundQueue::FillPlayersToBg(BattleGround* bg, BattleGroundBracketId 
     // At first we need to compare free space in bg and our selection pool
     int32 diffAli   = allyFree   - int32(m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount());
     int32 diffHorde = hordeFree - int32(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount());
-    while (abs(diffAli - diffHorde) > 1 && (m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() > 0 || m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount() > 0))
+    while (abs(diffAli - diffHorde) > maxDifference && (m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() > 0 || m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount() > 0))
     {
         //each cycle execution we need to kick at least 1 group
         if (diffAli < diffHorde)
@@ -654,8 +678,8 @@ bool BattleGroundQueue::CheckNormalMatch(BattleGroundBracketId bracketId, uint32
                 if (!m_selectionPools[j].AddGroup(*(itrTeam[j]), m_selectionPools[(j + 1) % BG_TEAMS_COUNT].GetPlayerCount(), 0))
                     break;
         }
-        // do not allow to start bg with more than 2 players more on 1 faction
-        if (abs((int32)(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() - m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount())) > 2)
+        // do not allow to start bg with more than 1 player more on 1 faction (TortoiseWoW: 1, VMaNGOS: 2)
+        if (abs((int32)(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() - m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount())) > 1)
             return false;
     }
     //allow 1v0 if debug bg
