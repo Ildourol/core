@@ -139,6 +139,7 @@ enum eScriptCommand
                                                             // datalong = (bool) 0 = off, 1 = on
     SCRIPT_COMMAND_ATTACK_START             = 26,           // source = Creature
                                                             // target = Player
+                                                            // datalong = maximum distance (0: any; TortoiseWoW)
     SCRIPT_COMMAND_UPDATE_ENTRY             = 27,           // source = Creature
                                                             // datalong = creature_entry
     SCRIPT_COMMAND_STAND_STATE              = 28,           // source = Unit
@@ -714,7 +715,10 @@ struct ScriptInfo
             uint32 run;                                     // datalong
         } run;
 
-                                                            // SCRIPT_COMMAND_ATTACK_START (26)
+        struct                                              // SCRIPT_COMMAND_ATTACK_START (26)
+        {
+            uint32 maxRange;                                // datalong (TortoiseWoW)
+        } attackStart;
 
         struct                                              // SCRIPT_COMMAND_UPDATE_ENTRY (27)
         {

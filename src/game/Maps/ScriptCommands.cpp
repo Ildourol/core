@@ -974,6 +974,10 @@ bool Map::ScriptCommand_AttackStart(ScriptInfo const& script, WorldObject* sourc
         return ShouldAbortScript(script);
     }
 
+    // TortoiseWoW: datalong is a maximum distance to the target (0: any)
+    if (script.attackStart.maxRange && pAttacker->GetDistance(pTarget) > script.attackStart.maxRange)
+        return ShouldAbortScript(script);
+
     if (pAttacker->AI())
         pAttacker->AI()->AttackStart(pTarget);
     else
