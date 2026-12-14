@@ -681,10 +681,20 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                 }
             }
 
-            if (GetOwnerGuid() || (!m_spawnedByDefault && !GetGOData()))
+            if (GetSpellId() || GetOwnerGuid() || (!m_spawnedByDefault && !GetGOData()))
             {
                 if (Unit* owner = GetOwner())
                     owner->RemoveGameObject(this, false);
+
+                // TortoiseWoW: a chest spawned by a spell or owned by a unit that is
+                // not used up on loot stays until it despawns, ready for the next looter
+                if ((GetSpellId() || GetOwnerGuid()) && m_respawnTime > 0 &&
+                    GetGoType() == GAMEOBJECT_TYPE_CHEST && !GetGOInfo()->IsDespawnAtAction())
+                {
+                    UpdateObjectVisibility();
+                    SetLootState(GO_READY);
+                    return;
+                }
 
                 SetRespawnTime(0);
                 Delete();
