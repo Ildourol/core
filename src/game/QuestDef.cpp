@@ -185,15 +185,16 @@ uint32 Quest::XPValue(uint32 playerLevel) const
         uint32 qLevel = QuestLevel;
         float fullxp = RewXP;
 
-        if (pLevel <= qLevel + 5)
+        // TortoiseWoW: full experience up to 25 levels above the quest
+        if (pLevel <= qLevel + 25)
             return uint32(ceilf(fullxp));
-        else if (pLevel == qLevel + 6)
+        else if (pLevel <= qLevel + 27)
             return uint32(ceilf(fullxp * 0.8f));
-        else if (pLevel == qLevel + 7)
+        else if (pLevel == qLevel + 28)
             return uint32(ceilf(fullxp * 0.6f));
-        else if (pLevel == qLevel + 8)
+        else if (pLevel == qLevel + 29)
             return uint32(ceilf(fullxp * 0.4f));
-        else if (pLevel == qLevel + 9)
+        else if (pLevel == qLevel + 30)
             return uint32(ceilf(fullxp * 0.2f));
         else
             return uint32(ceilf(fullxp * 0.1f));
