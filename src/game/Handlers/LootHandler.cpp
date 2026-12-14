@@ -466,6 +466,27 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
                             go->GetMap()->ScriptsStart(sEventScripts, go->GetGOInfo()->chest.eventId, _player->GetObjectGuid(), go->GetObjectGuid());
                     }
 
+                    // TortoiseWoW gardening: a harvested crop (pumpkin, berry,
+                    // watermelon, mushroom) takes its planter and soil with it
+                    switch (go->GetEntry())
+                    {
+                        case 1000342:
+                        case 1000349:
+                        case 1000356:
+                        case 1000364:
+                        {
+                            for (uint32 entry : { 1000334, 1000335 })   // wooden planter, planter earth
+                            {
+                                if (GameObject* pPart = go->FindNearestGameObject(entry, 0.8f))
+                                {
+                                    pPart->Despawn();
+                                    pPart->UpdateObjectVisibility();
+                                }
+                            }
+                            break;
+                        }
+                    }
+
                     // only vein pass this check
                     if (go_min != 0 && go_max > go_min)
                     {
