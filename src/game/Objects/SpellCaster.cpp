@@ -1136,6 +1136,15 @@ void SpellCaster::EnergizeBySpell(Unit* pTarget, uint32 spellId, uint32 amount, 
             logAmount = uint32(float(logAmount) * std::max(0.0f, (100.0f + manaGainMod) / 100.0f));
     }
     SendEnergizeSpellLog(pTarget, spellId, logAmount, powertype);
+
+    // TortoiseWoW: a power gain causes threat on the target's attackers,
+    // 5 per point of energy and 0.5 per point of other powers
+    if (Unit* pUnit = ToUnit())
+    {
+        float const multiplier = powertype == POWER_ENERGY ? 5.0f : 0.5f;
+        pTarget->GetHostileRefManager().threatAssist(pUnit, logAmount * multiplier, sSpellMgr.GetSpellEntry(spellId));
+    }
+
     // needs to be called after sending spell log
     pTarget->ModifyPower(powertype, amount);
 }
