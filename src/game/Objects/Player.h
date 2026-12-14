@@ -706,6 +706,19 @@ enum HardcoreStatus : uint8
     HARDCORE_MODE_STATUS_HC60     = 4,                      // Inferno: hardcore for good, also at 60
 };
 
+inline char const* HardcoreStatusToString(uint8 status)
+{
+    switch (status)
+    {
+        case HARDCORE_MODE_STATUS_NONE:     return "None";
+        case HARDCORE_MODE_STATUS_ALIVE:    return "Alive";
+        case HARDCORE_MODE_STATUS_IMMORTAL: return "Immortal";
+        case HARDCORE_MODE_STATUS_DEAD:     return "Dead";
+        case HARDCORE_MODE_STATUS_HC60:     return "HC60";
+    }
+    return "Unknown";
+}
+
 inline bool IsHardcoreStatus(uint8 status)
 {
     return status == HARDCORE_MODE_STATUS_ALIVE || status == HARDCORE_MODE_STATUS_DEAD || status == HARDCORE_MODE_STATUS_HC60;

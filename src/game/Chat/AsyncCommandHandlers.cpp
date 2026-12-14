@@ -48,6 +48,7 @@ void PInfoHandler::HandlePInfoCommand(WorldSession* session, Player* target, Obj
         data->m_class = target->GetClass();
         data->m_level = target->GetLevel();
         data->m_money = target->GetMoney();
+        data->m_hardcoreStatus = target->GetHardcoreStatus();
         data->m_totalPlayedTime = target->GetTotalPlayedTime();
         data->m_accountId = target->GetSession()->GetAccountId();
         data->m_latency = target->GetSession()->GetLatency();
@@ -67,8 +68,8 @@ void PInfoHandler::HandlePInfoCommand(WorldSession* session, Player* target, Obj
     {
         data->m_targetGuid = target_guid;
         CharacterDatabase.AsyncPQuery(&PInfoHandler::HandlePlayerLookupResult, data,
-            //       0                    1        2        3          4       5
-            "SELECT `played_time_total`, `level`, `money`, `account`, `race`, `class` FROM `characters` WHERE `guid` = '%u'",
+            //       0                    1        2        3          4       5        6
+            "SELECT `played_time_total`, `level`, `money`, `account`, `race`, `class`, `mortality_status` FROM `characters` WHERE `guid` = '%u'",
             target_guid.GetCounter());
     }
 }
@@ -88,6 +89,7 @@ void PInfoHandler::HandlePlayerLookupResult(std::unique_ptr<QueryResult> result,
     data->m_accountId = fields[3].GetUInt32();
     data->m_race = fields[4].GetUInt8();
     data->m_class = fields[5].GetUInt8();
+    data->m_hardcoreStatus = fields[6].GetUInt8();
 
     HandleDataAfterPlayerLookup(data);
 }
@@ -218,6 +220,7 @@ void PInfoHandler::HandleResponse(WorldSession* session, PInfoData* data)
     cHandler.PSendSysMessage(LANG_PINFO_LEVEL, timeStr.c_str(), data->m_level, gold, silv, copp, gold_in, silv_in, copp_in, gold_out, silv_out, copp_out);
     if (Guild* guild = sGuildMgr.GetPlayerGuild(data->m_targetGuid))
         cHandler.PSendSysMessage("Guild: %s", cHandler.playerLink(guild->GetName()).c_str());
+    cHandler.PSendSysMessage("Hardcore status: %s", HardcoreStatusToString(data->m_hardcoreStatus));
 
     if (!data->m_wardenClock.empty())
         cHandler.SendSysMessage(data->m_wardenClock.c_str());

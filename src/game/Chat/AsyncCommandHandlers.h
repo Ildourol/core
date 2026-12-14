@@ -55,6 +55,7 @@ struct PInfoData
     uint32 m_totalPlayedTime = 0;
     uint32 m_latency = 0;
     bool m_online = false;
+    uint8 m_hardcoreStatus = 0;
 
     // Account data
     uint32 m_accountId = 0;
