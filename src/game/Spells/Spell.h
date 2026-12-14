@@ -439,6 +439,7 @@ class Spell
         int32 m_duration = 0;
         bool m_canReflect = false;                          // can reflect this spell?
         bool m_autoRepeat = false;
+        bool m_isBeingCancelled = false;                    // cancel() is running (see there)
         bool m_delayed = false;
         bool m_successCast = false;
         bool m_channeled = false;
