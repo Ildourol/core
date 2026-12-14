@@ -191,9 +191,17 @@ namespace Movement
                     // Length overflowed : assign max value
                     if (new_length < 0)
                         new_length = std::numeric_limits<length_type>::max();
+                    // A segment that ends before the previous one (a fall path that
+                    // climbs, a time that wrapped around) would make the spline run
+                    // backwards: keep the previous length instead of taking the whole
+                    // server down with an assert.
+                    if (new_length < prev_length)
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Spline::initLengths: segment %i ends at %i, before the previous one (%i)",
+                            int32(i), int32(new_length), int32(prev_length));
+                        new_length = prev_length;
+                    }
                     lengths[++i] = new_length;
-
-                    MANGOS_ASSERT(prev_length <= new_length);
                     prev_length = new_length;
                 }
             }
