@@ -6315,6 +6315,10 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             case SPELL_EFFECT_SUMMON_DEAD_PET:
             {
+                // TortoiseWoW: no pets on transports
+                if (m_casterUnit && m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
+
                 Creature* pet = m_casterUnit ? m_casterUnit->GetPet() : nullptr;
                 Player* player = m_caster->ToPlayer();
 
@@ -6363,6 +6367,14 @@ SpellCastResult Spell::CheckCast(bool strict)
             case SPELL_EFFECT_SUMMON_POSSESSED:
                 if (m_casterUnit && m_casterUnit->GetCharmGuid())
                     return SPELL_FAILED_ALREADY_HAVE_CHARM;
+
+                // TortoiseWoW: no pets, demons, possessed units or critters on transports
+                if (m_casterUnit && m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
+                break;
+            case SPELL_EFFECT_SUMMON_CRITTER:
+                if (m_casterUnit && m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
                 break;
             case SPELL_EFFECT_SUMMON:
             case SPELL_EFFECT_SUMMON_PHANTASM:
@@ -6371,6 +6383,9 @@ SpellCastResult Spell::CheckCast(bool strict)
             {
                 if (m_casterUnit)
                 {
+                    if (m_casterUnit->GetTransport())
+                        return SPELL_FAILED_NOT_ON_TRANSPORT;
+
                     // In Vanilla old pets were unsummoned as soon as you began summoning a new one.
                     if (!m_casterUnit->UnsummonOldPetBeforeNewSummon(m_spellInfo->EffectMiscValue[i], m_spellInfo->HasAttribute(SPELL_ATTR_EX_DISMISS_PET_FIRST)))
                         return SPELL_FAILED_ALREADY_HAVE_SUMMON;
