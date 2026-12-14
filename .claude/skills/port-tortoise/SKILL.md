@@ -716,10 +716,10 @@ has a navmesh polygon.
   their constructor (`CreatureScript("...")`). A dump built without the
   module checkout holds them back.
 - `tools/verify_penqle_host_contract.sh --core` passes except its legacy
-  PlayerBots check, which fails by design (VMaNGOS's PlayerBots stay when
-  `BUILD_PLAYERBOTS=ON`; pass `-DBUILD_PLAYERBOTS=OFF` when building with
-  `TortoiseBots-extended` to isolate legacy bots and `.bot`/`.partybot`/`.battlebot`
-  command tables). Keep local test builds and staging in
+  PlayerBots check, which fails by design (`BUILD_PLAYERBOTS` is `OFF` by
+  default so `TortoiseBots-extended` is isolated safely; pass
+  `-DBUILD_PLAYERBOTS=ON` only for `build-core-only` without TortoiseBots). Keep
+  local test builds and staging in
   `../../vmangos-test-builds` (`build-tortoisebots`, `build-core-only`).
 - Hire test (probe): `.bot hire priest heal` with `HireAnywhere`, then
   `.bot roster`, `.bot action follow`, `.bot uninvite <name>`. The companion

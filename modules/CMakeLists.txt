@@ -228,6 +228,10 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
   endif()
 endforeach()
 
+if(BUILD_PLAYERBOTS AND "TortoiseBots" IN_LIST MODULES_ENABLED_MODULES)
+  message(FATAL_ERROR "BUILD_PLAYERBOTS=ON cannot be combined with TortoiseBots (legacy .bot command table collides with TortoiseBots). Pass -DBUILD_PLAYERBOTS=OFF.")
+endif()
+
 ConfigureModuleLoader("static" MODULE_STATIC_LOADER OFF ${MODULES_STATIC_MODULES})
 
 add_library(modules STATIC

@@ -58,6 +58,8 @@
 #include "Geometry.h"
 #include "ScriptObjects.h"
 
+#include <algorithm>
+
 Map::~Map()
 {
     UnloadAll(true);
@@ -760,7 +762,11 @@ inline void Map::MarkCellsAroundObject(WorldObject const* object)
         for (uint32 y = area.low_bound.y_coord; y <= area.high_bound.y_coord; ++y)
         {
             uint32 cell_id = (y * TOTAL_NUMBER_OF_CELLS_PER_MAP) + x;
-            markCell(cell_id);
+            if (!isCellMarked(cell_id))
+            {
+                markCell(cell_id);
+                marked_cell_ids.push_back(cell_id);
+            }
         }
     }
 }
@@ -775,22 +781,21 @@ inline void Map::UpdateActiveCellsCallback(uint32 diff, uint32 now, uint32 threa
     int safeDistCells = sWorld.getConfig(CONFIG_UINT32_MTCELLS_SAFEDISTANCE) / SIZE_OF_GRID_CELL + 1;
     totalThreads *= 2;
     threadId = 2 * threadId + step;
-    for (int y = 0; y < TOTAL_NUMBER_OF_CELLS_PER_MAP; ++y)
+    for (uint32 cellId : marked_cell_ids)
     {
+        uint32 const y = cellId / TOTAL_NUMBER_OF_CELLS_PER_MAP;
+
         // Skip grids not for this thread
         if ((y / safeDistCells) % totalThreads != threadId)
             continue;
-        for (int x = 0; x < TOTAL_NUMBER_OF_CELLS_PER_MAP; ++x)
-        {
-            uint32 cellId = (y * TOTAL_NUMBER_OF_CELLS_PER_MAP) + x;
-            if (!isCellMarked(cellId))
-                continue;
-            CellPair pair(x, y);
-            Cell cell(pair);
-            cell.SetNoCreate();
-            Visit(cell, grid_object_update);
-            Visit(cell, world_object_update);
-        }
+
+        uint32 const x = cellId % TOTAL_NUMBER_OF_CELLS_PER_MAP;
+
+        CellPair pair(x, y);
+        Cell cell(pair);
+        cell.SetNoCreate();
+        Visit(cell, grid_object_update);
+        Visit(cell, world_object_update);
     }
 }
 
@@ -804,6 +809,9 @@ inline void Map::UpdateActiveCellsAsynch(uint32 now, uint32 diff)
 
     for (m_activeNonPlayersIter = m_activeNonPlayers.begin(); m_activeNonPlayersIter != m_activeNonPlayers.end(); ++m_activeNonPlayersIter)
         MarkCellsAroundObject(*m_activeNonPlayersIter);
+
+    // Preserve the same y/x traversal order the old full-map scan used.
+    std::sort(marked_cell_ids.begin(), marked_cell_ids.end());
 
     const int nthreads = m_cellThreads->size();
     for (int step = 0; step < 2; step++)
@@ -922,16 +930,21 @@ void Map::UpdatePlayers()
 
     m_currentTime = std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now());
 
-    ++m_inactivePlayersSkippedUpdates;
-    bool updateInactivePlayers = m_inactivePlayersSkippedUpdates > sWorld.getConfig(CONFIG_UINT32_INACTIVE_PLAYERS_SKIP_UPDATES);
-    if (!IsContinent())
-        updateInactivePlayers = true;
+    uint32 const skipUpdates = sWorld.getConfig(CONFIG_UINT32_INACTIVE_PLAYERS_SKIP_UPDATES);
+    uint32 const updateCycle = skipUpdates + 1;
+    uint32 const updateSlot = m_inactivePlayersSkippedUpdates;
+    if (++m_inactivePlayersSkippedUpdates >= updateCycle)
+        m_inactivePlayersSkippedUpdates = 0;
+
+    bool const updateInactivePlayers = !IsContinent();
     for (m_mapRefIter = m_mapRefManager.begin(); m_mapRefIter != m_mapRefManager.end(); ++m_mapRefIter)
     {
         Player* plr = m_mapRefIter->getSource();
         if (!plr || !plr->IsInWorld())
             continue;
-        if (!updateInactivePlayers && (!plr->IsInCombat() && !plr->GetSession()->HasRecentPacket(PACKET_PROCESS_SPELLS) && !plr->HasScheduledEvent()))
+        bool const playerIsActive = plr->IsInCombat() || plr->IsTaxiFlying() || plr->HasPendingItemUpdates() || plr->GetSession()->HasRecentPacket(PACKET_PROCESS_SPELLS) || plr->GetSession()->HasRecentPacket(PACKET_PROCESS_SELF_ITEMS) || plr->HasScheduledEvent();
+        bool const scheduledInactiveUpdate = (plr->GetGUIDLow() % updateCycle) == updateSlot;
+        if (!updateInactivePlayers && !playerIsActive && !scheduledInactiveUpdate)
         {
             plr->AddSkippedUpdateTime(diff);
             continue;
@@ -940,8 +953,6 @@ void Map::UpdatePlayers()
         helper.UpdateRealTime(now, diff + plr->GetSkippedUpdateTime());
         plr->ResetSkippedUpdateTime();
     }
-    if (updateInactivePlayers)
-        m_inactivePlayersSkippedUpdates = 0;
     m_lastPlayersUpdate = now;
 }
 

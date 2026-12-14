@@ -25,8 +25,8 @@
 #include "ObjectGuid.h"
 #include "SessionTransport.h"
 
-#include <map>
 #include <string>
+#include <unordered_map>
 
 class LoginQueryHolder;
 class World;
@@ -92,7 +92,7 @@ private:
         SessionTransport transport, uint64 requestToken);
 
     World& m_world;
-    std::map<ObjectGuid, SessionEntry> m_sessions;
-    std::map<ObjectGuid, SessionEntry> m_pendingSessions;
+    std::unordered_map<ObjectGuid, SessionEntry> m_sessions;
+    std::unordered_map<ObjectGuid, SessionEntry> m_pendingSessions;
     uint64 m_nextRequestToken = 0;
 };

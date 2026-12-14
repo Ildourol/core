@@ -33,7 +33,7 @@ class BotIsolationContracts(unittest.TestCase):
         options = (ROOT / "cmake" / "options.cmake").read_text(encoding="utf-8-sig")
         self.assertRegex(
             options,
-            r'option\(\s*BUILD_PLAYERBOTS\s+"[^"]+"\s+ON\s*\)',
+            r'option\(\s*BUILD_PLAYERBOTS\s+"[^"]+"\s+OFF\s*\)',
         )
 
         game_cmake = (ROOT / "src" / "game" / "CMakeLists.txt").read_text(

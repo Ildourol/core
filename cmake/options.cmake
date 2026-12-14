@@ -7,7 +7,7 @@ option(BUILD_EXTRACTORS               "Build extractors"                        
 option(BUILD_REALMMERGE               "Build helper tool for merging character databases"                                             OFF)
 option(ENABLE_MAILSENDER              "Enables support for sending emails via sendgrid.com (requires libcurl)"                        OFF)
 option(ENABLE_CPPTRACE                "Enables cpptrace stack tracing; can be disabled if using other tools like GDB"                 ON)
-option(BUILD_PLAYERBOTS               "Build legacy VMaNGOS PlayerBots"                                                             ON)
+option(BUILD_PLAYERBOTS               "Build legacy VMaNGOS PlayerBots"                                                             OFF)
 
 if(USE_EXTRACTORS)
   message(WARNING "USE_EXTRACTORS is deprecated, please use BUILD_EXTRACTORS instead")

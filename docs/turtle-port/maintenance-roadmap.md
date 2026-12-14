@@ -202,7 +202,8 @@ repeatable checks.
   Adapt the archive's report ideas to the active schema and loader. Keep
   module-only tests near the current module when practical.
 - **TortoiseBots integration.** Keep legacy VMaNGOS `PlayerBots` gated behind
-  `BUILD_PLAYERBOTS` (`ON` by default, `OFF` when isolating `TortoiseBots`),
+  `BUILD_PLAYERBOTS` (`OFF` by default so `TortoiseBots` is isolated safely;
+  pass `-DBUILD_PLAYERBOTS=ON` for `build-core-only`),
   keep `HeadlessSessionMgr` unguarded, and keep `/bigobj` enabled on MSVC
   module targets. Store local test builds and test outputs in
   `../../vmangos-test-builds` (`build-tortoisebots` and `build-core-only`), and

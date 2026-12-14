@@ -40,7 +40,7 @@ template<class T, class P>
 class PathMovementBase
 {
     public:
-        PathMovementBase() : i_currentNode(0) {}
+        PathMovementBase() : i_path(nullptr), i_currentNode(0) {}
         virtual ~PathMovementBase() {};
 
         bool MovementInProgress(void) const { return (i_currentNode+1) < i_path->size(); }

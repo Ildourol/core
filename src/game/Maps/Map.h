@@ -440,7 +440,7 @@ class Map : public GridRefManager<NGridType>
         void UpdateActiveObjectVisibility(Player* player, ObjectGuidSet& visibleGuids);
         void UpdateActiveObjectVisibility(Player* player, ObjectGuidSet& visibleGuids, UpdateData& data);
 
-        void resetMarkedCells() { marked_cells.reset(); }
+        void resetMarkedCells() { marked_cells.reset(); marked_cell_ids.clear(); }
         bool isCellMarked(uint32 pCellId) { return marked_cells.test(pCellId); }
         void markCell(uint32 pCellId) { marked_cells.set(pCellId); }
 
@@ -720,6 +720,7 @@ class Map : public GridRefManager<NGridType>
         bool m_bLoadedGrids[MAX_NUMBER_OF_GRIDS][MAX_NUMBER_OF_GRIDS];
 
         std::bitset<TOTAL_NUMBER_OF_CELLS_PER_MAP*TOTAL_NUMBER_OF_CELLS_PER_MAP> marked_cells;
+        std::vector<uint32> marked_cell_ids;
 
         mutable std::mutex      m_objectsToRemoveLock;
         std::set<WorldObject *> m_objectsToRemove;

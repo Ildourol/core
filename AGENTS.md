@@ -99,3 +99,12 @@ The databases follow VMaNGOS: a full dump, then the files in
 - **A migration that a realm has applied is never edited**: the realm skips
   it by name. Correct it with a new migration file (which still belongs in
   the feature's commit). Write migrations so that they can run twice.
+
+## Read-Only Reference Flag (`tortoise-wow-original-dev`)
+
+- **NEVER edit `C:\Users\Admin\AntigravityProfiles\Projects Twow\Turtle wow core\tortoise-wow-original-dev`**.
+  Treat it strictly as a read-only reference flag for Turtle WoW custom content
+  (spells, talents, items, creatures, quests, encounters, etc.) that must not
+  be altered or overwritten when importing upstream or playerbot features.
+  Shared/stock VMaNGOS and Playerbot systems present in both may be altered,
+  fixed, or improved.

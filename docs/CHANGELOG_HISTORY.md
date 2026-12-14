@@ -1,0 +1,50 @@
+# Turtle WoW VMaNGOS Core (`core`) — Change & Import History
+
+> **Read-Only Reference Flag:** `C:\Users\Admin\AntigravityProfiles\Projects Twow\Turtle wow core\tortoise-wow-original-dev` is strictly read-only and serves as the reference flag for Turtle WoW custom content (spells, talents, items, creatures, quests, encounters). No Turtle WoW custom content was altered.
+
+---
+
+## 2026-12-14 — Multi-Account Audit, Stability/Performance Imports & Legacy Bot Isolation
+
+### 1. Deadlock, Crash & Memory Safety Fixes (from `vmangos-ileboi-playerbots`)
+- **`e817d8da3` — DB Delay Thread Deadlock Fix:** Removed `m_dbEngine->Ping()` from `SqlDelayThread::run()` in `src/shared/Database/SqlDelayThread.cpp` so the delay thread only pings its own connection (`SELECT 1`) instead of locking all pool connections.
+- **`1819fbcd8` — `HandleSellItemOpcode` Null Player Guard:** Added `if (!player || !player->IsInWorld() || !packet.itemGuid) return;` in `src/game/Handlers/ItemHandler.cpp`.
+- **`610ba39b5` — `HandleChatMessageOpcode` Null Player Guard:** Added `if (!GetPlayer()) return;` in `src/game/Handlers/ChatHandler.cpp` (preserving `IsHeadless()` universal-language handling).
+- **`15c7099be` — Duplicate Corpse & `FindSocial()` Guards:**
+  - `src/game/ObjectMgr.cpp`: Skips duplicate corpses for the same owner in `ObjectMgr::LoadCorpses()`.
+  - `src/game/Objects/Player.cpp`: Added `if (!GetSession()) return nullptr;` in `Player::FindSocial()`.
+- **`15c7099be` / `e97c58998` — Uninitialized Member Fixes:**
+  - `src/game/Movement/WaypointMovementGenerator.h`: Initialized `i_path(nullptr)`.
+  - `src/game/Movement/spline/MoveSplineInitArgs.h`: Initialized `FacingInfo() : target(0) {}`.
+  - `src/game/UnitEvents.h`: Initialized `iHostileReference` and `iFValue(0.0f)` in `ThreatRefStatusChangeEvent`.
+  - `src/shared/Database/Database.h`: Initialized `m_port(0), m_use_socket(false)` in `SqlConnection`.
+  - `src/shared/Database/SqlPreparedStatement.h`: Initialized `m_nIndex(0), m_nArguments(0)` in `SqlStatementID`.
+  - `src/game/HonorMgr.h`: Default-initialized `m_lastWeekCP`..`m_standing` and `m_owner` (preserving Turtle's `m_spendableHonor` fields).
+  - `src/game/Objects/CreatureDefines.h`: Initialized `instanciatedContinentInstanceId = 0`.
+  - `src/game/Objects/GameObjectDefines.h`: Default-initialized `GameObjectData` fields.
+
+### 2. Spell, Pathfinding & Map Performance Fixes
+- **`508ddf1bb` — Prevent Premature Spell Casts:** Added `m_lastUpdateTime` to `SpellEvent` in `src/game/Spells/Spell.h` and `src/game/Spells/Spell.cpp` so spells started mid-tick advance by `std::min(p_time, elapsed)`.
+- **`b81cfd7e2` — Steep-Slope Navmesh Exclusions:** Preserved `m_filter.getExcludeFlags() & ~allowedFlags` in `PathInfo::getPolyByLocation` (`src/game/Maps/PathFinder.cpp`).
+- **`bfbd5a339` — Eliminate Full-Map Cell Bitset Scan:** Added `marked_cell_ids` in `src/game/Maps/Map.h` and `src/game/Maps/Map.cpp`, sorted once in `UpdateActiveCellsAsynch`, and iterated only marked cells in `UpdateActiveCellsCallback`.
+- **`c608f3cdf`, `767a3859d`, `0188258b1`, `21c0ed1da` — Inactive Player Update Fixes:** Preserved `IsTaxiFlying()`, `HasPendingItemUpdates()` (`src/game/Objects/Player.h`), `PACKET_PROCESS_SELF_ITEMS`, and staggered per-player `updateCycle` slots in `Map::UpdatePlayers()`.
+- **`HeadlessSessionMgr` Hash Containers:** Switched `m_sessions` and `m_pendingSessions` from `std::map` to `std::unordered_map` in `src/game/Server/HeadlessSessionMgr.h`.
+
+### 3. New Features & Build System Hardening
+- **`d3ecbd851` — `Auction.OfflineExpire` & Shutdown Uptime Persistence:**
+  - Added `CONFIG_BOOL_AUCTION_OFFLINE_EXPIRE` (`Auction.OfflineExpire`, default `1`) in `src/game/World.h`, `src/game/World.cpp`, and `src/mangosd/mangosd.conf.dist.in`.
+  - Persists final `uptime` in `World::Shutdown()` via `LoginDatabase.DirectPExecute(...)` and pauses `auction.expire_time` across downtime when `Auction.OfflineExpire = 0`.
+- **Legacy `BUILD_PLAYERBOTS` Default `OFF` & Conflict Guard:**
+  - Flipped `BUILD_PLAYERBOTS` default from `ON` to `OFF` in `cmake/options.cmake`.
+  - Added `Legacy PlayerBots` status line in `cmake/showoptions.cmake`.
+  - Added CMake `FATAL_ERROR` guard in `modules/CMakeLists.txt` when `BUILD_PLAYERBOTS=ON` is combined with `TortoiseBots`.
+  - Updated `docs/turtle-port/test_bot_isolation.py`, `docs/turtle-port/maintenance-roadmap.md`, and `.claude/skills/port-tortoise/SKILL.md`.
+- **Agent Rules:** Updated `AGENTS.md` to enforce `tortoise-wow-original-dev` as a read-only custom-content reference flag.
+
+### 4. Batch 2 Core Concurrency, Memory & Correctness Imports
+- **`b57c0e881` — `Singleton::Instance()` Locking Fix:** Fixed unnamed temporary `Guard();` to `Guard _guard;` in `src/framework/Policies/SingletonImp.h`.
+- **`b57c0e881` — `CoordPair::normalize()` Value Return:** Changed `CoordPair& normalize()` to `CoordPair normalize()` in `src/game/Maps/GridDefines.h` to eliminate dangling rvalue-reference UB.
+- **`b81cfd7e2` / `fbc1d8b6a` — `MOVE_EXCLUDE_STEEP_SLOPES` Path Failure Guard:** Enforced `SetStop(); return;` when `PATHFIND_NOPATH | PATHFIND_NOT_USING_PATH` occurs with `MOVE_EXCLUDE_STEEP_SLOPES` in `src/game/Movement/spline/MoveSplineInit.h`.
+- **`b57c0e881` — `noexcept` Packet Move Semantics:** Marked `ByteBuffer` (`src/shared/ByteBuffer.h`) and `WorldPacket` (`src/game/Server/WorldPacket.h`) move constructors and move-assignment operators `noexcept`.
+- **`b57c0e881` — Bitwise Liquid Flags:** Switched `TerrainInfo::IsSwimmable` and `TerrainInfo::IsInWater` to bitwise `(status & LIQUID_MAP_*)` in `src/game/Maps/GridMap.cpp`.
+- **`b57c0e881` & `9212b6264` — `Petition::m_team` & SkipUpdates Cap:** Initialized `m_team(TEAM_NONE)` in both `Petition` constructors (`src/game/Guild/GuildMgr.h`) and raised `Continents.InactivePlayers.SkipUpdates` upper clamp from `100` to `99999` (`src/game/World.cpp`).

@@ -64,6 +64,12 @@ else()
   message(STATUS "Cpptrace enabled      : No")
 endif()
 
+if(BUILD_PLAYERBOTS)
+  message(STATUS "Legacy PlayerBots     : Yes")
+else()
+  message(STATUS "Legacy PlayerBots     : No (default)")
+endif()
+
 if(UNIX)
   if(DEBUG_SYMBOLS)
     message(STATUS "Debug symbols         : Included")

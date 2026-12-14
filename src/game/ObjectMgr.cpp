@@ -8706,6 +8706,13 @@ void ObjectMgr::LoadCorpses()
             continue;
         }
 
+        if (sObjectAccessor.GetCorpseForPlayerGUID(corpse->GetOwnerGuid()))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Duplicate corpse %u for player %u skipped.", guid, corpse->GetOwnerGuid().GetCounter());
+            delete corpse;
+            continue;
+        }
+
         sObjectAccessor.AddCorpse(corpse);
 
         ++count;
