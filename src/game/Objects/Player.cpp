@@ -13002,6 +13002,50 @@ Player* Player::GetTrader() const
     return m_trade ? m_trade->GetTrader() : nullptr;
 }
 
+bool Player::BeginTradeWith(Player* other)
+{
+    if (!other || other == this || m_trade || other->m_trade)
+        return false;
+
+    if (!IsAlive() || !other->IsAlive())
+        return false;
+
+    if (HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED) || other->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED))
+        return false;
+
+    if (GetSession()->IsLogingOut() || other->GetSession()->IsLogingOut())
+        return false;
+
+    if (IsTaxiFlying() || other->IsTaxiFlying() || !FindMap() || GetMap() != other->FindMap())
+        return false;
+
+    if (IsCharmed() || other->IsCharmed())
+        return false;
+
+    if (!sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_TRADE) && GetTeam() != other->GetTeam())
+        return false;
+
+    if (GetDistance3dToCenter(other) > TRADE_DISTANCE)
+        return false;
+
+    if (GetSession()->HasTrialRestrictions() || other->GetSession()->HasTrialRestrictions())
+        return false;
+
+    if (HandleHardcoreInteraction(other, true) != HardcoreInteractionResult::Allowed)
+        return false;
+
+    m_trade = new TradeData(this, other);
+    other->m_trade = new TradeData(other, this);
+    m_trade->SetScamPreventionDelay(200);
+    other->m_trade->SetScamPreventionDelay(200);
+
+    auto tradePacket = std::make_unique<WorldPackets::Trade::TradeStatus>();
+    tradePacket->status = TRADE_STATUS_BEGIN_TRADE;
+    tradePacket->playerGuid = GetObjectGuid();
+    other->GetSession()->SendPacket(std::move(tradePacket));
+    return true;
+}
+
 void Player::TradeCancel(bool sendback, TradeStatus status /*= TRADE_STATUS_TRADE_CANCELED*/)
 {
     if (m_trade)

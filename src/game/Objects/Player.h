@@ -1208,6 +1208,10 @@ class Player final: public Unit
 
         Player* GetTrader() const;
         TradeData* GetTradeData() const { return m_trade; }
+        // TortoiseWoW: opens a trade window with another player for a module or
+        // script, under the checks of CMSG_INITIATE_TRADE; items, gold and the
+        // acceptance go the normal way. False if a check fails.
+        bool BeginTradeWith(Player* other);
         void TradeCancel(bool sendback, TradeStatus status = TRADE_STATUS_TRADE_CANCELED);
 
         uint32 GetMoney() const { return GetUInt32Value(PLAYER_FIELD_COINAGE); }
