@@ -8,7 +8,9 @@ IF v = 0 THEN
 INSERT INTO `migrations` VALUES ('20261214115543');
 -- Add your query below.
 
--- turtle-dump: on top
+-- turtle-dump: converter
+-- (sql/turtle/tools/quest_merge.py does the same when it builds a dump, so a
+-- dump built since counts this migration as contained.)
 
 -- VMaNGOS's corrections of quest data since 2019 where Turtle's world kept
 -- the 2019 values: texts, rewards, reputation, emotes, objectives, levels,

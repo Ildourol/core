@@ -105,8 +105,10 @@ apply_world_migrations() {   # database, directory, first id, last id (inclusive
         [[ $applied != *$'\n'"$id"$'\n'* ]] || continue
         # A migration marked "turtle-dump: on top" is not part of the dump:
         # realms apply it after it (the maintainer's local-only features, and
-        # fixes of Turtle's data that TortoiseWoW's world does not have).
-        ! grep -q 'turtle-dump: on top' "$file" || continue
+        # fixes of Turtle's data that TortoiseWoW's world does not have). One
+        # marked "turtle-dump: converter" changes Turtle's data the way
+        # convert.py now does itself: never applied here either.
+        ! grep -q 'turtle-dump: on top\|turtle-dump: converter' "$file" || continue
         q "$db" < "$file"
         n=$((n + 1))
     done

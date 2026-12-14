@@ -562,6 +562,11 @@ steps = cleanup.Steps(sql, note, count, args.heldback_dir)
 cleanup.hold_back(steps, args.vmangos_src)
 cleanup.cleanup(steps)
 
+# --------------------------------------------------------------------------- VMaNGOS's quest fixes since 2019
+note('== quests: VMaNGOS\'s corrections where Turtle kept 2019\'s data')
+import quest_merge
+quest_merge.merge(sql, note)
+
 # --------------------------------------------------------------------------- migrations
 note('== migrations')
 sql('INSERT INTO migrations SELECT * FROM vm.migrations;')
@@ -570,7 +575,8 @@ if args.migrations:
     import os, re
     # Not those marked "turtle-dump: on top": the dump does not hold their data (the
     # maintainer's local-only features, which cleanup.py takes out, and fixes of Turtle's
-    # data that TortoiseWoW's world does not have), so a realm has to apply them.
+    # data that TortoiseWoW's world does not have), so a realm has to apply them. Those
+    # marked "turtle-dump: converter" count as contained: quest_merge.py does their work.
     ids = sorted(f[:14] for f in os.listdir(args.migrations)
                  if re.fullmatch(r'\d{14}_world\.sql', f) and f[:14] <= args.contained_until
                  and 'turtle-dump: on top' not in open(os.path.join(args.migrations, f), errors='replace').read())

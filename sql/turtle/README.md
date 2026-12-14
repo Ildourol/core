@@ -38,6 +38,11 @@ covers the disposable database check for migration execution and row contents.
   realm applies it after the dump. These are the maintainer's local-only
   features and fixes of Turtle's data that TortoiseWoW's world does not have
   (the dump stays Tortoise's world; the fix stays visible as a migration).
+  A migration marked `-- turtle-dump: converter` changes Turtle's data the
+  way the converter itself does since (VMaNGOS's quest corrections since
+  2019, `tools/quest_merge.py`): the build does not apply it to VMaNGOS's
+  world but registers it as contained, so it only runs on realms installed
+  from an older dump.
 
 Enum values that differ between the two cores are translated, and rows that
 VMaNGOS would skip or correct while loading are corrected in the data. The
