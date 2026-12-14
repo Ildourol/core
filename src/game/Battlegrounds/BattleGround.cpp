@@ -39,6 +39,8 @@
 #include "Utilities/Random.h"
 #include "ScriptMgr.h"
 
+#include <atomic>
+
 namespace MaNGOS
 {
 class BattleGroundBroadcastBuilder
@@ -429,9 +431,16 @@ void BattleGround::Update(uint32 diff)
 
             PlaySoundToAll(SOUND_BG_START);
 
-            //Announce BG starting (Turtle: not the arena)
+            //Announce BG starting (Turtle: not the arena, and at most once every two minutes)
             if (sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_QUEUE_ANNOUNCER_START) && !IsArena())
-                sWorld.SendWorldText(LANG_BG_STARTED_ANNOUNCE_WORLD, GetName(), GetMinLevel(), GetMaxLevel());
+            {
+                // Battlegrounds update in several map threads.
+                static std::atomic<time_t> lastAnnounceTime(0);
+                time_t const now = sWorld.GetGameTime();
+                time_t last = lastAnnounceTime.load();
+                if (now > last + MINUTE * 2 && lastAnnounceTime.compare_exchange_strong(last, now))
+                    sWorld.SendWorldText(LANG_BG_STARTED_ANNOUNCE_WORLD, GetName(), GetMinLevel(), std::min<uint32>(GetMaxLevel(), PLAYER_MAX_LEVEL));
+            }
         }
     }
     // Despawn des portes apres 2min (preparation) + 1min
