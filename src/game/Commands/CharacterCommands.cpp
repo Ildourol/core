@@ -455,6 +455,16 @@ bool ChatHandler::HandleToggleInfernoCommand(char* /*args*/)
     return true;
 }
 
+// TortoiseWoW: whether you see other players' illusion items. Players already
+// in sight keep their look until their model is sent again.
+bool ChatHandler::HandleToggleIllusionsCommand(char* /*args*/)
+{
+    Player* player = m_session->GetPlayer();
+    player->SetIllusionsDisabled(!player->HasIllusionsDisabled());
+    PSendSysMessage("Illusions are now %s", player->HasIllusionsDisabled() ? "disabled" : "enabled");
+    return true;
+}
+
 // TortoiseWoW: .tmogdelete <item> [player] takes a look out of a transmog collection.
 bool ChatHandler::HandleDeleteTransmogCollectionCommand(char* args)
 {

@@ -822,6 +822,224 @@ struct spell_item_display_debug : public SpellScript
     }
 };
 
+struct spell_item_illusion : public SpellScript
+{
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player)
+            return false;
+
+        // Using an illusion item again takes the illusion off. A shapeshift or a
+        // transform aura sets the model too: leave those alone.
+        if (player->GetDisplayId() != player->GetNativeDisplayId())
+        {
+            if (!player->IsShapeShifted() && !player->HasAuraType(SPELL_AURA_TRANSFORM))
+            {
+                player->SetIllusionDisplayId(0);
+                player->DeMorph();
+            }
+            return false;
+        }
+
+        uint32 displayId = 0;
+        bool const isMale = player->GetGender() == GENDER_MALE;
+
+        switch (spell->m_spellInfo->Id)
+        {
+            case 31984: displayId = 10008; break;
+            case 31974: displayId = 2176; break;
+            case 31979: displayId = 18251; break;
+            case 31971: displayId = 12030; break;
+            case 31972: displayId = 8053; break;
+            case 31980: displayId = 10543; break;
+            case 31981: displayId = 7803; break;
+            case 31982: displayId = 4923; break;
+            case 31983: displayId = 11263; break;
+            case 31987: displayId = 14778 + urand(0, 1); break;
+            case 31976: displayId = 15393 + urand(0, 5); break;
+            case 31966:
+            {
+                uint32 const models[] = { 14368, 14592, 14594, 14695 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31977:
+            {
+                uint32 const models[] = { 158, 612, 733, 18117 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31970:
+            {
+                uint32 const models[] = { 4761, 16162 };
+                displayId = models[urand(0, 1)];
+                break;
+            }
+            case 31973:
+            {
+                uint32 const models[] = { 18731, 18735, 18738, 18741, 18733, 18734, 18148 };
+                displayId = models[urand(0, 6)];
+                break;
+            }
+            case 31962:
+            {
+                uint32 const models[] = { 3022, 10872, 1352 };
+                displayId = models[urand(0, 2)];
+                break;
+            }
+            case 31986:
+                displayId = 181;
+                break;
+            case 31961:
+            {
+                uint32 const maleModels[] = { 7170, 7102, 8847, 7185, 7809, 15095, 15096, 15097, 7209 };
+                uint32 const femaleModels[] = { 9553, 15094, 10744, 15094, 11675, 15094, 7175, 11689, 10651 };
+                uint32 const model = urand(0, 8);
+                displayId = isMale ? maleModels[model] : femaleModels[model];
+                break;
+            }
+            case 31964:
+            {
+                uint32 const models[] = { 522, 523, 524 };
+                displayId = models[urand(0, 2)];
+                break;
+            }
+            case 31978:
+            {
+                uint32 const models[] = { 487, 383, 384, 491 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31975:
+            {
+                uint32 const models[] = { 18065, 18066, 18067, 18068, 18069, 18070, 18182 };
+                displayId = models[urand(0, 6)];
+                break;
+            }
+            case 31967:
+            {
+                uint32 const models[] = { 8782, 10728, 10750, 10994 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31985:
+            {
+                uint32 const models[] = { 2012, 2010, 11331, 1013 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31968:
+            {
+                uint32 const maleModels[] = { 4232, 4214, 4215, 4212, 4213 };
+                uint32 const femaleModels[] = { 4233, 4234, 4313, 4233, 4234 };
+                uint32 const model = urand(0, 4);
+                displayId = isMale ? maleModels[model] : femaleModels[model];
+                break;
+            }
+            case 31969:
+            {
+                uint32 const models[] = { 10923, 10924, 10925, 10926 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 31960:
+            case 31965:
+            {
+                uint32 const maleModels[] = { 10375, 4245, 6779, 14394, 11671, 6549 };
+                uint32 const femaleModels[] = { 4729, 4729, 3293, 4730, 1643, 10381 };
+                uint32 const model = urand(0, 5);
+                displayId = isMale ? maleModels[model] : femaleModels[model];
+                break;
+            }
+            case 50910:
+            {
+                uint32 const models[] = { 18157, 18158, 7970, 5049, 9017 };
+                displayId = models[urand(0, 4)];
+                break;
+            }
+            case 50911:
+            {
+                uint32 const models[] = { 18121, 182, 18077 };
+                displayId = models[urand(0, 2)];
+                break;
+            }
+            case 50912:
+            {
+                uint32 const models[] = { 10116, 10094, 18122 };
+                displayId = models[urand(0, 2)];
+                break;
+            }
+            case 50913:
+            {
+                uint32 const models[] = { 18040, 18041, 18042, 18592 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 50914:
+            {
+                uint32 const models[] = { 18120, 18123, 177 };
+                displayId = models[urand(0, 2)];
+                break;
+            }
+            case 50915:
+            {
+                uint32 const models[] = { 6762, 6761, 6760, 20490, 20491 };
+                displayId = models[urand(0, 4)];
+                break;
+            }
+            case 50916:
+            {
+                uint32 const models[] = { 20497, 20498, 20499, 20500, 20501, 20502 };
+                displayId = models[urand(0, 5)];
+                break;
+            }
+            case 50917:
+            {
+                uint32 const models[] = { 20492, 20493, 20494, 20495 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 50918:
+            {
+                uint32 const models[] = { 1196, 1197, 1198, 1200, 1201, 1202 };
+                displayId = models[urand(0, 5)];
+                break;
+            }
+            case 50919:
+            {
+                uint32 const models[] = { 828, 987, 1065, 18114 };
+                displayId = models[urand(0, 3)];
+                break;
+            }
+            case 50920:
+                displayId = 11396;
+                break;
+            case 31963:
+            {
+                uint32 const maleModels[] = { 2725, 2432, 12350 };
+                uint32 const femaleModels[] = { 2721, 2722, 20505 };
+                uint32 const model = urand(0, 2);
+                displayId = isMale ? maleModels[model] : femaleModels[model];
+                break;
+            }
+            case 50921:
+                displayId = 18778;
+                break;
+            default:
+                break;
+        }
+
+        if (displayId)
+        {
+            player->SetIllusionDisplayId(displayId);
+            player->SetDisplayId(displayId);
+        }
+
+        return false;
+    }
+};
+
 struct spell_item_jukebox : public SpellScript
 {
     bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
@@ -1163,7 +1381,7 @@ struct spell_turtle_collection : public SpellScript
 
 // Not yet, they need Turtle systems the core does not have:
 // spell_item_guild_house_teleport (guild houses), spell_item_skin_change_token (custom
-// skins), spell_item_gm_flight_mode (GM flying) and spell_item_illusion (illusions).
+// skins) and spell_item_gm_flight_mode (GM flying).
 
 void AddSC_turtle_spell_scripts()
 {
@@ -1186,6 +1404,7 @@ void AddSC_turtle_spell_scripts()
     RegisterSpellScript("spell_item_teresas_copper_coin", &GetSpellScript<spell_item_teresas_copper_coin>);
     RegisterSpellScript("spell_item_spitelash_shrine_offering", &GetSpellScript<spell_item_spitelash_shrine_offering>);
     RegisterSpellScript("spell_item_display_debug", &GetSpellScript<spell_item_display_debug>);
+    RegisterSpellScript("spell_item_illusion", &GetSpellScript<spell_item_illusion>);
     RegisterSpellScript("spell_item_jukebox", &GetSpellScript<spell_item_jukebox>);
     RegisterSpellScript("spell_item_jukebox_music", &GetSpellScript<spell_item_jukebox_music>);
     RegisterSpellScript("spell_item_green_glow", &GetSpellScript<spell_item_green_glow>);

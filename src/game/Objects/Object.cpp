@@ -755,6 +755,16 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
 
                     *data << uint32(appendValue);
                 }
+                // TortoiseWoW: a player who turned illusions off sees other players' own model
+                else if (index == UNIT_FIELD_DISPLAYID)
+                {
+                    uint32 displayId = m_uint32Values[index];
+                    if (Player const* player = ToPlayer())
+                        if (target->HasIllusionsDisabled() && player->GetIllusionDisplayId() && displayId == player->GetIllusionDisplayId())
+                            displayId = player->GetNativeDisplayId();
+
+                    *data << displayId;
+                }
                 // FIXME: Some values at server stored in float format but must be sent to client in uint32 format
                 else if (index >= UNIT_FIELD_BASEATTACKTIME && index <= UNIT_FIELD_RANGEDATTACKTIME)
                 {

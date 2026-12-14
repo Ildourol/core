@@ -1014,6 +1014,7 @@ class ChatHandler
         bool HandleCopyCommand(char* args);
         bool HandleShellcoinCommand(char* args);
         bool HandleToggleInfernoCommand(char* args);
+        bool HandleToggleIllusionsCommand(char* args);
         bool HandleDeleteTransmogCollectionCommand(char* args);
         bool HandleShopLogCommand(char* args);
         bool HandleShopRefundCommand(char* args);

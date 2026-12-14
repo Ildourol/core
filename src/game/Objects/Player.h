@@ -1766,6 +1766,8 @@ class Player final: public Unit
         uint8 m_hardcoreStatus = HARDCORE_MODE_STATUS_NONE;
         uint32 m_totalDeaths = 0;
         uint32 m_customFlags = 0;
+        uint32 m_illusionDisplayId = 0;
+        bool m_illusionsDisabled = false;
         uint32 m_hardcoreKickTimer = 0;
         uint32 m_hardcoreSaveItemsTimer = 0;
         mutable time_t m_hardcoreImmunityTime = 0;
@@ -2545,6 +2547,12 @@ class Player final: public Unit
         uint32 GetTotalDeaths() const { return m_totalDeaths; }
         bool HasCustomFlag(CustomPlayerFlags flag) const { return (m_customFlags & flag) == flag; }
         void SetCustomFlag(CustomPlayerFlags flag) { m_customFlags |= flag; }
+        // Turtle's illusion items: the model the last one gave this player,
+        // and whether this player sees other players' illusions (.toggleillusions).
+        uint32 GetIllusionDisplayId() const { return m_illusionDisplayId; }
+        void SetIllusionDisplayId(uint32 displayId) { m_illusionDisplayId = displayId; }
+        bool HasIllusionsDisabled() const { return m_illusionsDisabled; }
+        void SetIllusionsDisabled(bool disabled) { m_illusionsDisabled = disabled; }
         bool IsHCChat() const { return !(m_ExtraFlags & PLAYER_EXTRA_DISABLE_HC_CHAT); }
         void SetHCChat(bool on) { if (!on) m_ExtraFlags |= PLAYER_EXTRA_DISABLE_HC_CHAT; else m_ExtraFlags &= ~PLAYER_EXTRA_DISABLE_HC_CHAT; }
         bool IsMirrorTimerActive(MirrorTimer::Type timer) const { return m_mirrorTimers[timer].IsActive(); }

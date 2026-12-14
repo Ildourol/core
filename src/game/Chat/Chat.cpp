@@ -1288,6 +1288,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "queststatuses",  SEC_PLAYER,         false, &ChatHandler::HandleQuestStatusesCommand,       "", nullptr },
         { "radio",          SEC_PLAYER,         false, &ChatHandler::HandleRadioCommand,               "", nullptr },
         { "toggleinferno",  SEC_DEVELOPER,      false, &ChatHandler::HandleToggleInfernoCommand,       "", nullptr },
+        { "toggleillusions", SEC_DEVELOPER,     false, &ChatHandler::HandleToggleIllusionsCommand,     "", nullptr },
         { "tmogdelete",     SEC_DEVELOPER,      false, &ChatHandler::HandleDeleteTransmogCollectionCommand, "", nullptr },
         { "shop",           SEC_DEVELOPER,      false, nullptr,                                        "", shopCommandTable },
         { "unstuck",        SEC_PLAYER,         false, &ChatHandler::HandleUnstuckCommand,             "", nullptr },
