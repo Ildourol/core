@@ -851,6 +851,7 @@ void Guild::Disband()
     CharacterDatabase.CommitTransaction();
     m_banks[0].reset();
     m_banks[1].reset();
+    sGuildMgr.RemoveGuildHouse(m_Id);
     sGuildMgr.RemoveGuild(m_Id);
 }
 

@@ -23,6 +23,7 @@
 #include "Policies/Singleton.h"
 #include "World.h"
 #include "nonstd/shared_mutex.hpp"
+#include <mutex>
 
 class Guild;
 class ObjectGuid;
@@ -75,7 +76,16 @@ class GuildMgr
 
         void LoadGuilds();
         void LoadPetitions();
+
+        // TortoiseWoW's guild houses: where the Guild House teleport takes a
+        // guild's members. Read from map threads, so behind a lock.
+        void LoadGuildHouses();
+        bool GetGuildHouse(uint32 guildId, WorldLocation& location) const;
+        void SetGuildHouse(uint32 guildId, WorldLocation const& location);
+        void RemoveGuildHouse(uint32 guildId);
     private:
+        mutable std::mutex m_guildHousesMutex;
+        std::unordered_map<uint32, WorldLocation> m_guildHouses;
         void CleanUpPetitions();
         mutable nonstd::shared_mutex m_guildMutex;
         GuildMap m_GuildMap;

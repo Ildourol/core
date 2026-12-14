@@ -478,6 +478,40 @@ bool ChatHandler::HandleGuildDeleteCommand(char* args)
     return true;
 }
 
+// TortoiseWoW: .guild house on|off sets your guild's house to where you stand,
+// or removes it: the Guild House teleport takes the guild's members there.
+bool ChatHandler::HandleGuildHouseCommand(char* args)
+{
+    bool value;
+    if (!ExtractOnOff(&args, value))
+    {
+        SendSysMessage("Syntax: .guild house on / off");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    Player* player = m_session->GetPlayer();
+    uint32 const guildId = player->GetGuildId();
+    if (!guildId)
+    {
+        SendSysMessage("You must be in the guild to add a guild house.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (value)
+    {
+        sGuildMgr.SetGuildHouse(guildId, player->GetPosition().WithMapId(player->GetMapId()));
+        PSendSysMessage("The guild house teleport for %s was created.", sGuildMgr.GetGuildNameById(guildId).c_str());
+    }
+    else
+    {
+        sGuildMgr.RemoveGuildHouse(guildId);
+        SendSysMessage("The guild house teleport was removed.");
+    }
+    return true;
+}
+
 /**
  * Renames a guild if a guild could be found with the specified name.
  * Usage: .guild rename "name" "new name"

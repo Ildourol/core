@@ -1871,6 +1871,9 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Guilds...");
     sGuildMgr.LoadGuilds();
 
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading guild houses...");
+    sGuildMgr.LoadGuildHouses();
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Petitions...");
     sGuildMgr.LoadPetitions();
 

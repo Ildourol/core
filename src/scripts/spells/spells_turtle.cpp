@@ -18,6 +18,7 @@
 #include "Pet.h"
 #include "CollectionMgr.h"
 #include "Bag.h"
+#include "GuildMgr.h"
 
 namespace
 {
@@ -822,6 +823,44 @@ struct spell_item_display_debug : public SpellScript
     }
 };
 
+// Guild House teleport: to the place a GM set for the player's guild (.guild house).
+struct spell_item_guild_house_teleport : public SpellScript
+{
+    SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player || !IsBusyForDeployable(player))
+            return SPELL_CAST_OK;
+
+        player->GetSession()->SendNotification("You cannot use this right now.");
+        return SPELL_FAILED_DONT_REPORT;
+    }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Player* player = spell->m_caster->ToPlayer();
+        if (!player)
+            return false;
+
+        uint32 const guildId = player->GetGuildId();
+        if (!guildId)
+        {
+            player->GetSession()->SendNotification("You don't have a guild.");
+            return false;
+        }
+
+        WorldLocation guildHouse;
+        if (!sGuildMgr.GetGuildHouse(guildId, guildHouse))
+        {
+            player->GetSession()->SendNotification("Your guild doesn't have a guild house yet.");
+            return false;
+        }
+
+        player->TeleportTo(guildHouse);
+        return false;
+    }
+};
+
 // Skin change tokens: a custom skin colour for the character's race, from
 // custom_character_skins. The model is swapped out and back so the client
 // draws the new skin at once.
@@ -1456,9 +1495,6 @@ struct spell_turtle_collection : public SpellScript
 
 } // namespace
 
-// Not yet, it needs a Turtle system the core does not have:
-// spell_item_guild_house_teleport (guild houses).
-
 void AddSC_turtle_spell_scripts()
 {
     RegisterSpellScript("spell_mechanical_companion", &GetSpellScript<spell_mechanical_companion>);
@@ -1480,6 +1516,7 @@ void AddSC_turtle_spell_scripts()
     RegisterSpellScript("spell_item_teresas_copper_coin", &GetSpellScript<spell_item_teresas_copper_coin>);
     RegisterSpellScript("spell_item_spitelash_shrine_offering", &GetSpellScript<spell_item_spitelash_shrine_offering>);
     RegisterSpellScript("spell_item_display_debug", &GetSpellScript<spell_item_display_debug>);
+    RegisterSpellScript("spell_item_guild_house_teleport", &GetSpellScript<spell_item_guild_house_teleport>);
     RegisterSpellScript("spell_item_skin_change_token", &GetSpellScript<spell_item_skin_change_token>);
     RegisterSpellScript("spell_item_gm_flight_mode", &GetSpellScript<spell_item_gm_flight_mode>);
     RegisterSpellScript("spell_item_illusion", &GetSpellScript<spell_item_illusion>);

@@ -561,6 +561,7 @@ class ChatHandler
         bool HandleGuildRankCommand(char* args);
         bool HandleGuildDeleteCommand(char* args);
         bool HandleGuildRenameCommand(char* args);
+        bool HandleGuildHouseCommand(char* args);
         bool HandleGuildShowLogCommand(char* args);
 
         bool HandleGroupAddItemCommand(char* args);

@@ -165,6 +165,55 @@ void GuildMgr::LoadGuilds()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u guild definitions", count);
 }
 
+void GuildMgr::LoadGuildHouses()
+{
+    std::lock_guard<std::mutex> guard(m_guildHousesMutex);
+    m_guildHouses.clear();
+
+    std::unique_ptr<QueryResult> result(CharacterDatabase.Query("SELECT `guild_id`, `map_id`, `position_x`, `position_y`, `position_z`, `orientation` FROM `guild_house`"));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            m_guildHouses[fields[0].GetUInt32()] = WorldLocation(fields[1].GetUInt32(), fields[2].GetFloat(), fields[3].GetFloat(), fields[4].GetFloat(), fields[5].GetFloat());
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u guild houses", uint32(m_guildHouses.size()));
+}
+
+bool GuildMgr::GetGuildHouse(uint32 guildId, WorldLocation& location) const
+{
+    std::lock_guard<std::mutex> guard(m_guildHousesMutex);
+    auto itr = m_guildHouses.find(guildId);
+    if (itr == m_guildHouses.end())
+        return false;
+
+    location = itr->second;
+    return true;
+}
+
+void GuildMgr::SetGuildHouse(uint32 guildId, WorldLocation const& location)
+{
+    {
+        std::lock_guard<std::mutex> guard(m_guildHousesMutex);
+        m_guildHouses[guildId] = location;
+    }
+    CharacterDatabase.PExecute("REPLACE INTO `guild_house` (`guild_id`, `map_id`, `position_x`, `position_y`, `position_z`, `orientation`) VALUES (%u, %u, %f, %f, %f, %f)",
+        guildId, location.mapId, location.x, location.y, location.z, location.o);
+}
+
+void GuildMgr::RemoveGuildHouse(uint32 guildId)
+{
+    {
+        std::lock_guard<std::mutex> guard(m_guildHousesMutex);
+        m_guildHouses.erase(guildId);
+    }
+    CharacterDatabase.PExecute("DELETE FROM `guild_house` WHERE `guild_id` = %u", guildId);
+}
+
 void GuildMgr::LoadPetitions()
 {
     CleanUpPetitions(); // for reload
