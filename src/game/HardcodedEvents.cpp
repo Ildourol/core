@@ -375,24 +375,21 @@ uint32 DarkmoonFaire::FindMonthFirstMonday(bool& foireAlly, struct tm* timeinfo)
 
 DarkmoonState DarkmoonFaire::GetDarkmoonState()
 {
-    bool faireAlly = true;
+    // The faire is always up and moves every week: the Horde side (Mulgore)
+    // in even weeks of the year, the Alliance side (Elwynn) in odd weeks.
+    // Wednesday is the installation day.
     time_t rawtime;
     time(&rawtime);
 
     struct tm* timeinfo;
     timeinfo = localtime(&rawtime);
+    int const weekOfTheYear = ((timeinfo->tm_yday - timeinfo->tm_wday + 7) / 7) + 1;
+    bool const isHorde = weekOfTheYear % 2 == 0;
 
-    auto firstMonday = FindMonthFirstMonday(faireAlly, timeinfo);
-    auto tm_mday = uint32(timeinfo->tm_mday);
+    if (timeinfo->tm_wday == 3)
+        return isHorde ? DARKMOON_H2_INSTALLATION : DARKMOON_A2_INSTALLATION;
 
-    if (tm_mday + 3 < firstMonday)
-        return DARKMOON_NONE;
-    if (tm_mday < firstMonday)
-        return faireAlly ? DARKMOON_A2_INSTALLATION : DARKMOON_H2_INSTALLATION;
-    if (tm_mday < firstMonday + 7)
-        return faireAlly ? DARKMOON_A2 : DARKMOON_H2;
-
-    return DARKMOON_NONE;
+    return isHorde ? DARKMOON_H2 : DARKMOON_A2;
 }
 
 /*
