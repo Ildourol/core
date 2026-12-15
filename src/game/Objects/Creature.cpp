@@ -26,6 +26,7 @@
 #include "ObjectMgr.h"
 #include "Mail.h"
 #include "ScriptMgr.h"
+#include "ScriptObjects.h"
 #include "ObjectGuid.h"
 #include "SpellMgr.h"
 #include "GossipDef.h"
@@ -301,6 +302,11 @@ void Creature::AddToWorld()
         AIM_Initialize();
     if (!bWasInWorld && m_zoneScript)
         m_zoneScript->OnCreatureCreate(this);
+    if (!bWasInWorld && IsInWorld())
+        ScriptRegistry<AllCreatureScript>::ForEach([&](AllCreatureScript* script)
+        {
+            script->OnCreatureAddWorld(this);
+        });
 }
 
 void Creature::RemoveFromWorld()
@@ -308,6 +314,10 @@ void Creature::RemoveFromWorld()
     // Remove the creature from the accessor
     if (IsInWorld())
     {
+        ScriptRegistry<AllCreatureScript>::ForEach([&](AllCreatureScript* script)
+        {
+            script->OnCreatureRemoveWorld(this);
+        });
         if (GetUInt32Value(UNIT_CREATED_BY_SPELL))
         {
             StartCooldownForSummoner();

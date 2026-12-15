@@ -134,6 +134,8 @@ static bool CanOnlyBeLootedByPlayersOnMapAtSpawn(uint32 entry)
 
 void GameObject::AddToWorld()
 {
+    bool const wasInWorld = IsInWorld();
+
     // Register the gameobject for guid lookup
     if (!IsInWorld())
     {
@@ -151,6 +153,12 @@ void GameObject::AddToWorld()
 
     if (!m_AI)
         AIM_Initialize();
+
+    if (!wasInWorld && IsInWorld())
+        ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+        {
+            script->OnGameObjectAddWorld(this);
+        });
 
     if (CanOnlyBeLootedByPlayersOnMapAtSpawn(GetEntry()))
     {
@@ -180,6 +188,11 @@ void GameObject::RemoveFromWorld()
     // Remove the gameobject from the accessor
     if (IsInWorld())
     {
+        ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+        {
+            script->OnGameObjectRemoveWorld(this);
+        });
+
         if (AI())
             AI()->OnRemoveFromWorld();
 
@@ -358,6 +371,11 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
     // UpdateAI
     if (m_AI)
         m_AI->UpdateAI(update_diff);
+
+    ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+    {
+        script->OnGameObjectUpdate(this, update_diff);
+    });
 
     switch (m_lootState)
     {

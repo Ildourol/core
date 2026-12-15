@@ -169,6 +169,16 @@ void WorldSession::HandleQuestgiverAcceptQuestOpcode(WorldPackets::Quest::Questg
 
         if (_player->CanAddQuest(qInfo, true))
         {
+            if (pObject->IsType(TYPEMASK_ITEM) && ScriptRegistry<AllItemScript>::ForEachWithReturn([&](AllItemScript* script)
+            {
+                return script->CanItemQuestAccept(_player, static_cast<Item*>(pObject), qInfo);
+            }))
+            {
+                _player->PlayerTalkClass->CloseGossip();
+                _player->ClearQuestShareInfo();
+                return;
+            }
+
             _player->AddQuest(qInfo, pObject);              // pObject (if it item) can be destroyed at call
 
             if (qInfo->HasQuestFlag(QUEST_FLAGS_PARTY_ACCEPT))

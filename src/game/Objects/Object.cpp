@@ -1580,6 +1580,11 @@ WorldObject::WorldObject()
 
 void WorldObject::CleanupsBeforeDelete()
 {
+    ScriptRegistry<WorldObjectScript>::ForEach([&](WorldObjectScript* script)
+    {
+        script->OnWorldObjectDestroy(this);
+    });
+
     RemoveFromWorld();
 
     if (Unit* pUnit = ToUnit())

@@ -12097,6 +12097,10 @@ void Player::DestroyItem(uint8 bag, uint8 slot, bool update)
         //pItem->SetOwnerGUID(0);
         pItem->SetGuidValue(ITEM_FIELD_CONTAINED, ObjectGuid());
         pItem->SetSlot(NULL_SLOT);
+        ScriptRegistry<AllItemScript>::ForEach([&](AllItemScript* script)
+        {
+            script->OnItemRemove(this, pItem);
+        });
         // NOTE: Will delete the data pointed to by pItem if it is ITEM_NEW
         pItem->SetState(ITEM_REMOVED, this);
     }
