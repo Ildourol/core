@@ -1025,12 +1025,15 @@ void Map::Update(uint32 t_diff)
     {
         additionnalWaitTime = WorldTimer::getMSTime();
         sMapMgr.MarkContinentUpdateFinished();
-        while (!sMapMgr.waitContinentUpdateFinishedUntil(start + std::chrono::milliseconds(sWorld.getConfig(CONFIG_UINT32_INTERVAL_MAPUPDATE))))
+        if (sMapMgr.HasDedicatedContinentThreads())
         {
-            start = std::chrono::high_resolution_clock::now();
-            UpdateSessionsMovementAndSpellsIfNeeded();
-            UpdatePlayers();
-            ++additionnalUpdateCounts;
+            while (!sMapMgr.waitContinentUpdateFinishedUntil(start + std::chrono::milliseconds(sWorld.getConfig(CONFIG_UINT32_INTERVAL_MAPUPDATE))))
+            {
+                start = std::chrono::high_resolution_clock::now();
+                UpdateSessionsMovementAndSpellsIfNeeded();
+                UpdatePlayers();
+                ++additionnalUpdateCounts;
+            }
         }
         additionnalWaitTime = WorldTimer::getMSTimeDiffToNow(additionnalWaitTime);
     }

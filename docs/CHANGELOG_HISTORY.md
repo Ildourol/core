@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-15 — `MapContinent` ThreadPool Barrier Deadlock Fix
+
+- **`MapManager::HasDedicatedContinentThreads()` & `Map::Update()` Barrier Guard:**
+  - **Root Cause:** When `MapUpdate.Continents.MaxThreads` (`0` = `hardware_concurrency()`, e.g., 12 threads) capped `m_continentThreads` below `continentsUpdaters.size()` (`i_maxContinentThread`), the first `N` continent tasks occupied all `N` `MapContinent` worker threads and blocked inside `Map::Update()` on `MapManager::waitContinentUpdateFinishedUntil(...)` waiting for `i_continentUpdateFinished == i_maxContinentThread`. Remaining continent tasks stayed queued in `m_continentThreads` with no free worker threads, deadlocking all `MapContinent` workers and `WorldRunnable` (`continents.wait()`).
+  - **Fix:** Added `MapManager::HasDedicatedContinentThreads()` (`src/game/Maps/MapManager.h`, `src/game/Maps/MapManager.cpp`) and guarded the in-task `waitContinentUpdateFinishedUntil(...)` barrier loop in `Map::Update()` (`src/game/Maps/Map.cpp`) so continent tasks only barrier-wait when every continent task has a dedicated thread (`m_continentThreads->size() >= i_maxContinentThread`).
+
+---
+
 ## 2026-12-14 — Multi-Account Audit, Stability/Performance Imports & Legacy Bot Isolation
 
 ### 1. Deadlock, Crash & Memory Safety Fixes (from `vmangos-ileboi-playerbots`)

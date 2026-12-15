@@ -17,9 +17,7 @@ original TortoiseWoW and stock VMaNGOS references described in
 [the reference audit](docs/turtle-port/reference-audit.md). Treat the sibling
 checkouts as read-only references.
 
-Keep all local CMake build directories, test runs, and migration staging
-outside `core` under `../../vmangos-test-builds` (for example,
-`build-tortoisebots` and `build-core-only`).
+Keep **all** local CMake/Ninja test build directories, test runs, and migration staging strictly inside `C:\Users\Admin\AntigravityProfiles\Projects Twow\vmangos-test-builds` (for example, `build-tortoisebots`, `build-core-only`, `build-all-modules`, and `staging-repack-sql`). **Never** place test build directories inside `core`, `TortoiseBots-extended`, `Turtle wow modules`, or any individual module folder (`modules/*`).
 
 ## The commit series
 
@@ -109,3 +107,8 @@ The databases follow VMaNGOS: a full dump, then the files in
   be altered or overwritten when importing upstream or playerbot features.
   Shared/stock VMaNGOS and Playerbot systems present in both may be altered,
   fixed, or improved.
+
+## Plans & Changelog Scope
+
+- **Unified Master Plan File (`docs/PLANS.md`):** Track all `core` implementation, import, and remediation plans in the single unified master file [`docs/PLANS.md`](docs/PLANS.md). **Never** create separate `.md` files for individual plans.
+- **Changelog (`docs/CHANGELOG_HISTORY.md`):** Document `core` commits, fixes, and changes in [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md).

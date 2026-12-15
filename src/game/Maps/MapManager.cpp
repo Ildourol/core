@@ -1060,6 +1060,11 @@ bool MapManager::IsContinentUpdateFinished() const
     return i_continentUpdateFinished == i_maxContinentThread;
 }
 
+bool MapManager::HasDedicatedContinentThreads() const
+{
+    return m_continentThreads && m_continentThreads->size() >= static_cast<size_t>(i_maxContinentThread);
+}
+
 bool MapManager::waitContinentUpdateFinishedFor(std::chrono::milliseconds time) const
 {
     std::unique_lock<std::mutex> lock(m_continentMutex);
