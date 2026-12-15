@@ -1410,7 +1410,7 @@ void WorldSession::ProcessAnticheatAction(char const* detector, char const* reas
         sWorld.SendGlobalText(oss.str().c_str(), this);
     }
 
-    if (cheatAction & CHEAT_ACTION_REPORT_GMS)
+    if ((cheatAction & CHEAT_ACTION_REPORT_GMS) && sWorld.getConfig(CONFIG_BOOL_AC_REPORT_GMS))
     {
         std::stringstream oss;
         oss << "Player " << playerDesc << ", Cheat: " << reason;

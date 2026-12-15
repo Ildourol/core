@@ -1792,6 +1792,11 @@ Warden.ModuleDir = "warden_modules"
 #        Default:     0 - (Disabled)
 #                     1 - (Enabled)
 #
+#    Anticheat.ReportGMs
+#        Announce anticheat and PassiveAnticheat detections in GM chat.
+#        Default:     0 - (Disabled)
+#                     1 - (Enabled)
+#
 #    Anticheat.BanDuration
 #        Time (in seconds) an account will be banned if Penalty is set to ban.
 #        Default:     86400 - (24 hours)
@@ -2331,6 +2336,7 @@ Warden.ModuleDir = "warden_modules"
 Anticheat.Enable = 0
 Anticheat.PlayersOnly = 1
 Anticheat.NotifyCheaters = 0
+Anticheat.ReportGMs = 0
 Anticheat.BanDuration = 86400
 Anticheat.LogData = 0
 Anticheat.PacketLogSize = 100
