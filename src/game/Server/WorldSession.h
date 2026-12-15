@@ -367,6 +367,7 @@ class WorldSession
 
         void StartSniffing()
         {
+            std::lock_guard<std::mutex> guard(m_sniffFileLock);
             if (!m_sniffFile)
             {
                 std::string fileName = "packet_log_" + GetUsername() + "_" + std::to_string(time(nullptr)) + ".pkt";
@@ -376,6 +377,7 @@ class WorldSession
         }
         void StopSniffing()
         {
+            std::lock_guard<std::mutex> guard(m_sniffFileLock);
             if (m_sniffFile)
                 m_sniffFile.reset();
         }
@@ -902,6 +904,7 @@ class WorldSession
 #ifdef BUILD_PLAYERBOTS
         std::shared_ptr<PlayerBotEntry> m_bot;
 #endif
+        std::mutex m_sniffFileLock;
         std::unique_ptr<SniffFile> m_sniffFile;
 
         Warden* m_warden;

@@ -173,14 +173,21 @@ WorldSocket::HandlerResult WorldSocket::_HandleCompleteReceivedPacket(std::uniqu
             case CMSG_PING:
                 return _HandlePing(*packet);
             case CMSG_AUTH_SESSION:
+            {
+                std::lock_guard<std::mutex> guard(m_sessionLock);
                 if (m_Session != nullptr)
                 {
                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldSocket::ProcessIncoming: Player send CMSG_AUTH_SESSION again");
                     return HandlerResult::Fail;
                 }
-                return _HandleAuthSession(*packet);
+                if (IsClosing())
+                    return HandlerResult::Fail;
+                break;
+            }
             default:
-                if (m_Session == nullptr)
+            {
+                std::lock_guard<std::mutex> guard(m_sessionLock);
+                if (!m_Session || IsClosing())
                 {
                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldSocket::ProcessIncoming: Client not authed opcode = %u", uint32(opcode));
                     return HandlerResult::Fail;
@@ -188,11 +195,20 @@ WorldSocket::HandlerResult WorldSocket::_HandleCompleteReceivedPacket(std::uniqu
 
                 m_Session->QueueBinaryPacket(std::move(packet));
                 return HandlerResult::Okay;
+            }
         }
+        return _HandleAuthSession(*packet);
     }
     catch (ByteBufferException&)
     {
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldSocket::ProcessIncoming ByteBufferException occured while parsing an instant handled packet (opcode: %u) from client %s, accountid=%i.", opcode, GetRemoteIpString().c_str(), m_Session ? m_Session->GetAccountId() : -1);
+        int32 accountId = -1;
+        {
+            std::lock_guard<std::mutex> guard(m_sessionLock);
+            if (m_Session)
+                accountId = static_cast<int32>(m_Session->GetAccountId());
+        }
+
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldSocket::ProcessIncoming ByteBufferException occured while parsing an instant handled packet (opcode: %u) from client %s, accountid=%i.", opcode, GetRemoteIpString().c_str(), accountId);
 
         if (sLog.HasLogLevelOrHigher(LOG_LVL_DEBUG))
         {
@@ -203,7 +219,7 @@ WorldSocket::HandlerResult WorldSocket::_HandleCompleteReceivedPacket(std::uniqu
         if (sWorld.getConfig(CONFIG_BOOL_KICK_PLAYER_ON_BAD_PACKET))
         {
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Disconnecting session [account id %i / address %s] for badly formatted packet.",
-                       m_Session ? m_Session->GetAccountId() : -1, GetRemoteIpString().c_str());
+                       accountId, GetRemoteIpString().c_str());
 
             return HandlerResult::Fail;
         }
@@ -442,23 +458,36 @@ WorldSocket::HandlerResult WorldSocket::_HandleAuthSession(WorldPacket& recvPack
         this->m_sessionNoAuthTimeout = nullptr;
     }
 
-    m_Session = new WorldSession(accountId, this->shared_from_this(), security, mutetime, locale);
+    WorldSession* session = new WorldSession(accountId, this->shared_from_this(), security, mutetime, locale);
 
     m_Crypt.SetKey(K.AsByteArray());
     m_Crypt.Init();
 
-    m_Session->SetUsername(account);
-    m_Session->SetGameBuild(clientBuild);
-    m_Session->SetAccountFlags(accFlags);
-    m_Session->SetOS(clientOs);
-    m_Session->SetPlatform(clientPlatform);
-    m_Session->SetVerifiedEmail(verifiedEmail);
-    m_Session->SetSessionKey(K);
-    m_Session->LoadGlobalAccountData();
-    m_Session->LoadTutorialsData();
+    session->SetUsername(account);
+    session->SetGameBuild(clientBuild);
+    session->SetAccountFlags(accFlags);
+    session->SetOS(clientOs);
+    session->SetPlatform(clientPlatform);
+    session->SetVerifiedEmail(verifiedEmail);
+    session->SetSessionKey(K);
+    session->LoadGlobalAccountData();
+    session->LoadTutorialsData();
     sAccountMgr.UpdateAccountData(accountId, account, email, verifiedEmail, security);
 
-    sWorld.AddSession(m_Session);
+    bool closing = false;
+    {
+        std::lock_guard<std::mutex> guard(m_sessionLock);
+        closing = IsClosing();
+        if (!closing)
+            m_Session = session;
+    }
+    if (closing)
+    {
+        delete session;
+        return HandlerResult::Fail;
+    }
+
+    sWorld.AddSession(session);
 
     // Create and send the Addon packet
     if (sAddOnHandler.BuildAddonPacket(&recvPacket, &addonPacket))
@@ -495,7 +524,13 @@ WorldSocket::HandlerResult WorldSocket::_HandlePing(WorldPacket& recvPacket)
             uint32 maxAllowedOverspeedPings = sWorld.getConfig(CONFIG_UINT32_MAX_OVERSPEED_PINGS);
             if (maxAllowedOverspeedPings && m_overSpeedPings > maxAllowedOverspeedPings)
             {
-                if (m_Session && m_Session->GetSecurity() == SEC_PLAYER)
+                bool kickForOverspeed = false;
+                {
+                    std::lock_guard<std::mutex> guard(m_sessionLock);
+                    if (m_Session && !IsClosing() && m_Session->GetSecurity() == SEC_PLAYER)
+                        kickForOverspeed = true;
+                }
+                if (kickForOverspeed)
                 {
                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WorldSocket::HandlePing: Player kicked for overspeeded pings address = %s", GetRemoteIpString().c_str());
                     return HandlerResult::Fail;
@@ -510,7 +545,8 @@ WorldSocket::HandlerResult WorldSocket::_HandlePing(WorldPacket& recvPacket)
 
     // critical section
     {
-        if (m_Session)
+        std::lock_guard<std::mutex> guard(m_sessionLock);
+        if (m_Session && !IsClosing())
         {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
             m_Session->SetLatency(latency);

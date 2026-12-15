@@ -250,8 +250,11 @@ void WorldSession::SendPacketImpl(WorldPacket const* packet)
 #endif // _DEBUG
 
     // sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[%s]Send packet : %u|0x%x (%s)", GetPlayerName(), packet->GetOpcode(), packet->GetOpcode(), LookupOpcodeName(packet->GetOpcode()));
-    if (m_sniffFile)
-        m_sniffFile->WritePacket(*packet, false, time(nullptr));
+    {
+        std::lock_guard<std::mutex> guard(m_sniffFileLock);
+        if (m_sniffFile)
+            m_sniffFile->WritePacket(*packet, false, time(nullptr));
+    }
 
     m_socket->SendPacket(*packet);
 }
@@ -418,11 +421,11 @@ void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
 // Add an incoming packet to the queue
 void WorldSession::QueueBinaryPacket(std::unique_ptr<WorldPacket> const& binaryPacket)
 {
-    if (m_sniffFile)
-        m_sniffFile->WritePacket(*binaryPacket, true, time(nullptr));
-
-    if (_player && MovementAnticheat::IsLoggedOpcode(binaryPacket->GetOpcode()))
-        GetCheatData()->LogMovementPacket(true, *binaryPacket);
+    {
+        std::lock_guard<std::mutex> guard(m_sniffFileLock);
+        if (m_sniffFile)
+            m_sniffFile->WritePacket(*binaryPacket, true, time(nullptr));
+    }
 
     OpcodeHandler const& opHandle = LookupOpcodeHandler(binaryPacket->GetOpcode());
     if (!opHandle.impl.has_value()) // check if an unhandled packet
@@ -442,8 +445,12 @@ void WorldSession::QueueBinaryPacket(std::unique_ptr<WorldPacket> const& binaryP
     std::unique_ptr<ClientPacket const> clientPacket = opHandle.impl->readPacket(*binaryPacket);
     VerifyPacketWasCorrectlyRead(*binaryPacket, *clientPacket);
 
-    // Modules read the client's packets in their binary form.
-    if (ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_CAN_PACKET_RECEIVE))
+    // Modules read the client's packets in their binary form, and anticheat
+    // movement logging runs on the world/map thread where _player and m_cheatData are owned.
+    bool const needsMovementLog = MovementAnticheat::IsLoggedOpcode(binaryPacket->GetOpcode()) &&
+        sWorld.getConfig(CONFIG_BOOL_AC_MOVEMENT_ENABLED) &&
+        sWorld.getConfig(CONFIG_UINT32_AC_MOVEMENT_PACKET_LOG_SIZE) != 0;
+    if (needsMovementLog || ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_CAN_PACKET_RECEIVE))
     {
         auto raw = std::make_unique<WorldPacket>(*binaryPacket);
         raw->rpos(0);
@@ -682,6 +689,12 @@ void WorldSession::ProcessPackets(PacketFilter& updater)
 
             if (handledByScript)
                 continue;
+        }
+
+        if (_player && MovementAnticheat::IsLoggedOpcode(packet->GetOpcode()))
+        {
+            if (WorldPacket const* rawPacket = packet->GetRawPacket())
+                GetCheatData()->LogMovementPacket(true, *rawPacket);
         }
 
         OpcodeHandler const& opHandle = LookupOpcodeHandler(packet->GetOpcode());

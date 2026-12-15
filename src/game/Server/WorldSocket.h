@@ -68,6 +68,7 @@ private:
     AuthCrypt m_Crypt; // TODO: Rename me to m_crypt
 
     /// Session to which received packets are routed
+    std::mutex m_sessionLock;
     WorldSession* m_Session; // TODO: Rename me to m_session
 
     /// Random seed used in SMSG_AUTH_CHALLENGE and CMSG_AUTH_SESSION
@@ -118,6 +119,7 @@ public:
 
     void FinalizeSession()
     {
+        std::lock_guard<std::mutex> guard(m_sessionLock);
         m_Session = nullptr;
     }
 
