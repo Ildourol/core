@@ -18,7 +18,7 @@ bool GOHello_go_sacred_water(Player* pPlayer, GameObject* pGo)
 {
     if (pGo->GetEntry() == 2010815)
     {
-        if (pGo->FindNearestCreature(NPC_INVISIBLE_CONTROLLER, 10.0f, false))
+        if (pGo->FindNearestCreature(NPC_INVISIBLE_CONTROLLER, 10.0f, true))
             return false;
 
         if (pPlayer->GetQuestStatus(40382) == QUEST_STATUS_INCOMPLETE && !pPlayer->FindNearestCreature(10, 40.0F))
@@ -36,7 +36,7 @@ bool GOSelect_go_sacred_water(Player* pPlayer, GameObject* pGo, uint32 sender, u
     {
         if (pGo->GetEntry() == 2010815)
         {
-            if (pGo->FindNearestCreature(NPC_INVISIBLE_CONTROLLER, 10.0f, false))
+            if (pGo->FindNearestCreature(NPC_INVISIBLE_CONTROLLER, 10.0f, true))
                 return false;
 
             pGo->SummonCreature(NPC_INVISIBLE_CONTROLLER, pGo->GetPositionX(), pGo->GetPositionY(), pGo->GetPositionZ(), pPlayer->GetOrientation(), TEMPSUMMON_TIMED_COMBAT_OR_CORPSE_DESPAWN, 1 * MINUTE * IN_MILLISECONDS);
@@ -125,7 +125,10 @@ bool GOSelect_go_sacred_water(Player* pPlayer, GameObject* pGo, uint32 sender, u
                             {
                                 if (Player* pMember = itr->getSource())
                                 {
-                                    if (pMember->GetObjectGuid() != player->GetObjectGuid())
+                                    if (pMember->GetObjectGuid() != player->GetObjectGuid() &&
+                                        pMember->IsInWorld() &&
+                                        pMember->GetMap() == player->GetMap() &&
+                                        pMember->IsAtGroupRewardDistance(player))
                                         pMember->KilledMonster(cInfo, ObjectGuid());
                                 }
                             }
