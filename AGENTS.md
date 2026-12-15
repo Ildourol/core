@@ -37,6 +37,7 @@ development..tortoise-1181` is the list of what the port consists of.
 
 The series is rewritten, not appended to, so it stays that list:
 
+- **One feature / one upstream commit per commit (strict 1:1 rule):** Never squash multiple upstream or `tortoise-1181` commits into a single bulk commit. When importing from `tortoise-1181` or upstream, replay/cherry-pick each commit individually (1:1) with `core`-specific features, build/isolation guards, and module hooks kept as separate commits on top.
 - A new feature is a new commit.
 - A fix to something the branch added belongs in that feature's commit.
   Commit it with `git commit --fixup=<feature commit>` and fold it:
