@@ -396,38 +396,76 @@ int Master::Run()
 #ifdef WIN32
         // this only way to terminate CLI thread exist at Win32 (alt. way exist only in Windows Vista API)
         //_exit(1);
-        // send keyboard input to safely unblock the CLI thread
-        INPUT_RECORD b[5];
+        // send keyboard input to safely unblock the CLI thread when stdin is a real console
         HANDLE hStdIn = ::GetStdHandle(STD_INPUT_HANDLE);
-        b[0].EventType = KEY_EVENT;
-        b[0].Event.KeyEvent.bKeyDown = TRUE;
-        b[0].Event.KeyEvent.uChar.AsciiChar = 'X';
-        b[0].Event.KeyEvent.wVirtualKeyCode = 'X';
-        b[0].Event.KeyEvent.wRepeatCount = 1;
+        DWORD consoleMode = 0;
+        bool wroteConsoleInput = false;
+        if (hStdIn != nullptr && hStdIn != INVALID_HANDLE_VALUE &&
+            ::GetFileType(hStdIn) == FILE_TYPE_CHAR &&
+            ::GetConsoleMode(hStdIn, &consoleMode))
+        {
+            INPUT_RECORD b[4]{};
+            b[0].EventType = KEY_EVENT;
+            b[0].Event.KeyEvent.bKeyDown = TRUE;
+            b[0].Event.KeyEvent.uChar.AsciiChar = 'X';
+            b[0].Event.KeyEvent.wVirtualKeyCode = 'X';
+            b[0].Event.KeyEvent.wRepeatCount = 1;
 
-        b[1].EventType = KEY_EVENT;
-        b[1].Event.KeyEvent.bKeyDown = FALSE;
-        b[1].Event.KeyEvent.uChar.AsciiChar = 'X';
-        b[1].Event.KeyEvent.wVirtualKeyCode = 'X';
-        b[1].Event.KeyEvent.wRepeatCount = 1;
+            b[1].EventType = KEY_EVENT;
+            b[1].Event.KeyEvent.bKeyDown = FALSE;
+            b[1].Event.KeyEvent.uChar.AsciiChar = 'X';
+            b[1].Event.KeyEvent.wVirtualKeyCode = 'X';
+            b[1].Event.KeyEvent.wRepeatCount = 1;
 
-        b[2].EventType = KEY_EVENT;
-        b[2].Event.KeyEvent.bKeyDown = TRUE;
-        b[2].Event.KeyEvent.dwControlKeyState = 0;
-        b[2].Event.KeyEvent.uChar.AsciiChar = '\r';
-        b[2].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
-        b[2].Event.KeyEvent.wRepeatCount = 1;
-        b[2].Event.KeyEvent.wVirtualScanCode = 0x1c;
+            b[2].EventType = KEY_EVENT;
+            b[2].Event.KeyEvent.bKeyDown = TRUE;
+            b[2].Event.KeyEvent.dwControlKeyState = 0;
+            b[2].Event.KeyEvent.uChar.AsciiChar = '\r';
+            b[2].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
+            b[2].Event.KeyEvent.wRepeatCount = 1;
+            b[2].Event.KeyEvent.wVirtualScanCode = 0x1c;
 
-        b[3].EventType = KEY_EVENT;
-        b[3].Event.KeyEvent.bKeyDown = FALSE;
-        b[3].Event.KeyEvent.dwControlKeyState = 0;
-        b[3].Event.KeyEvent.uChar.AsciiChar = '\r';
-        b[3].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
-        b[3].Event.KeyEvent.wVirtualScanCode = 0x1c;
-        b[3].Event.KeyEvent.wRepeatCount = 1;
-        DWORD numb;
-        ::WriteConsoleInput(hStdIn, b, 4, &numb);
+            b[3].EventType = KEY_EVENT;
+            b[3].Event.KeyEvent.bKeyDown = FALSE;
+            b[3].Event.KeyEvent.dwControlKeyState = 0;
+            b[3].Event.KeyEvent.uChar.AsciiChar = '\r';
+            b[3].Event.KeyEvent.wVirtualKeyCode = VK_RETURN;
+            b[3].Event.KeyEvent.wVirtualScanCode = 0x1c;
+            b[3].Event.KeyEvent.wRepeatCount = 1;
+            DWORD numb = 0;
+            wroteConsoleInput = (::WriteConsoleInput(hStdIn, b, 4, &numb) != FALSE);
+        }
+
+        if (!wroteConsoleInput)
+        {
+            // When stdin is redirected (e.g. a pipe), WriteConsoleInput does not apply.
+            // Cancel the CLI thread's synchronous read so fgets returns and the thread exits.
+            HANDLE hCli = static_cast<HANDLE>(cliThread->native_handle());
+            if (hCli != nullptr && hCli != INVALID_HANDLE_VALUE)
+            {
+                for (int attempt = 0; attempt < 50; ++attempt)
+                {
+                    DWORD const waitResult = ::WaitForSingleObject(hCli, 100);
+                    if (waitResult == WAIT_OBJECT_0)
+                        break;
+                    if (waitResult != WAIT_TIMEOUT)
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "WaitForSingleObject on CLI thread failed (%lu) during shutdown.", static_cast<unsigned long>(::GetLastError()));
+                        break;
+                    }
+
+                    if (!::CancelSynchronousIo(hCli))
+                    {
+                        DWORD const err = ::GetLastError();
+                        if (err != ERROR_NOT_FOUND)
+                        {
+                            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CancelSynchronousIo on CLI thread failed (%lu) during shutdown.", static_cast<unsigned long>(err));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
 #else
         ::fclose(stdin);
 #endif
