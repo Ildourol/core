@@ -179,6 +179,14 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
     list(APPEND MODULES_PUBLIC_INCLUDES ${MODULE_EXTRA_SCRIPT_INCLUDE_DIRS})
     list(APPEND MODULES_STATIC_MODULES "${SOURCE_MODULE}")
   elseif(MODULE_LINKAGE STREQUAL "dynamic")
+    if(WIN32)
+      message(FATAL_ERROR
+        "Dynamic linkage is not supported on Windows for module \"${SOURCE_MODULE}\". "
+        "On Windows, game, shared, and framework are static archives without DLL export/import "
+        "boundaries, so SHARED modules duplicate singletons (ScriptRegistry, sWorld, sScriptMgr, etc.) "
+        "and silently fail to register hooks. Configure with -DMODULES=static (or "
+        "-D${MODULE_VARIABLE}=static).")
+    endif()
     CollectModuleSourceFiles("${MODULE_SOURCE_PATH}" MODULE_SOURCE_FILES)
     CollectModuleIncludeDirectories("${MODULE_SOURCE_PATH}" MODULE_INCLUDE_DIRS)
     ConfigureModuleLoader("${SOURCE_MODULE}" MODULE_DYNAMIC_LOADER ON "${SOURCE_MODULE}")
