@@ -2354,6 +2354,10 @@ void World::Update(uint32 diff)
     if (getConfig(CONFIG_BOOL_CLEANUP_TERRAIN))
         sTerrainMgr.Update(diff);
 
+    // Dispatch queued non-DB-bound GameEventScript transitions on the world
+    // thread after map updates and before WorldScript::OnUpdate.
+    ProcessGameEventScriptQueue();
+
     // Last, as in TortoiseWoW: firing first meant a module acted before
     // UpdateSessions, sMapMgr, sBattleGroundMgr and sLFTMgr had run, so every
     // module tick decided on the PREVIOUS tick's world.
@@ -3612,5 +3616,37 @@ void World::UpdateTurtleLimitsAndRestart(uint32 diff)
             sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Restarting server due to exceeding maximum uptime.");
             ShutdownServ(900, SHUTDOWN_MASK_RESTART, RESTART_EXIT_CODE);
         }
+    }
+}
+
+void World::QueueGameEventScript(uint16 eventId, bool start)
+{
+    std::lock_guard<std::mutex> guard(m_gameEventScriptLock);
+    m_gameEventScriptQueue.emplace_back(eventId, start);
+}
+
+void World::ProcessGameEventScriptQueue()
+{
+    std::vector<std::pair<uint16, bool>> queue;
+    {
+        std::lock_guard<std::mutex> guard(m_gameEventScriptLock);
+        queue.swap(m_gameEventScriptQueue);
+    }
+
+    if (queue.empty())
+        return;
+
+    for (auto const& entry : queue)
+    {
+        ScriptRegistry<GameEventScript>::ForEach([&](GameEventScript* script)
+        {
+            if (script->IsDatabaseBound())
+                return;
+
+            if (entry.second)
+                script->OnStart(entry.first);
+            else
+                script->OnStop(entry.first);
+        });
     }
 }

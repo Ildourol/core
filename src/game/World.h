@@ -44,8 +44,11 @@
 #include <list>
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <unordered_map>
 #include <thread>
+#include <utility>
+#include <vector>
 
 class ServerPacket;
 class Object;
@@ -826,6 +829,11 @@ class World
 
         void UpdateSessions(uint32 diff);
 
+        // Game events start and stop on both the world thread and map threads;
+        // non-DB-bound GameEventScript hooks are queued here in order and
+        // dispatched on the world thread from World::Update.
+        void QueueGameEventScript(uint16 eventId, bool start);
+
         // Get a server configuration element (see #eConfigFloatValues)
         void setConfig(eConfigFloatValues index,float value) { m_configFloatValues[index]=value; }
         // Get a server configuration element (see #eConfigFloatValues)
@@ -1025,6 +1033,10 @@ class World
         std::unordered_map<uint32, std::unordered_map<uint32, time_t>> m_whisperTargets; // account: target, first whisper
         uint32 m_sentMailResetTimer = HOUR * IN_MILLISECONDS;
         void UpdateTurtleLimitsAndRestart(uint32 diff);
+
+        std::mutex m_gameEventScriptLock;
+        std::vector<std::pair<uint16, bool>> m_gameEventScriptQueue;
+        void ProcessGameEventScriptQueue();
 
         // This thread handles packets while the world sessions update is not running
         std::unique_ptr<std::thread> m_asyncPacketsThread;

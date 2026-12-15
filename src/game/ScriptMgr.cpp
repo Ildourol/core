@@ -2360,14 +2360,20 @@ bool ScriptMgr::OnProcessEvent(uint32 eventId, Object* pSource, Object* pTarget,
     if (pTempScript && pTempScript->pProcessEventId)
         return pTempScript->pProcessEventId(eventId, pSource, pTarget, isStart);
 
-    if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(GetEventIdScriptId(eventId)))
+    if (uint32 scriptId = GetEventIdScriptId(eventId))
     {
-        if (isStart)
-            script->OnStart(eventId);
-        else
-            script->OnStop(eventId);
+        if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(scriptId))
+        {
+            if (script->IsDatabaseBound())
+            {
+                if (isStart)
+                    script->OnStart(eventId);
+                else
+                    script->OnStop(eventId);
 
-        return true;
+                return true;
+            }
+        }
     }
 
     return false;

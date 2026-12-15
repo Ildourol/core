@@ -119,7 +119,13 @@ void GameEventMgr::StartEvent(uint16 event_id, bool overwrite /*=false*/, bool r
     }
 
     if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(event_id))
-        script->OnStart(event_id);
+        if (script->IsDatabaseBound())
+            script->OnStart(event_id);
+
+    // StartEvent/StopEvent also run on map threads (e.g. map script commands),
+    // so non-DB-bound GameEventScripts (such as Eluna) are queued and
+    // dispatched on the world thread.
+    sWorld.QueueGameEventScript(event_id, true);
 }
 
 void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
@@ -138,7 +144,13 @@ void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
     }
 
     if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(event_id))
-        script->OnStop(event_id);
+        if (script->IsDatabaseBound())
+            script->OnStop(event_id);
+
+    // StartEvent/StopEvent also run on map threads (e.g. map script commands),
+    // so non-DB-bound GameEventScripts (such as Eluna) are queued and
+    // dispatched on the world thread.
+    sWorld.QueueGameEventScript(event_id, false);
 }
 
 void GameEventMgr::EnableEvent(uint16 event_id, bool enable)

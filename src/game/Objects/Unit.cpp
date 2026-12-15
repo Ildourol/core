@@ -934,19 +934,19 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
                 pVictim->AddThreat(this, threat, (cleanDamage && cleanDamage->hitOutCome == MELEE_HIT_CRIT), damageSchoolMask, spellProto);
             }
         }
-        else                                                // victim is a player
+        else if (Player* pPlayerVictim = pVictim->ToPlayer()) // victim is a player
         {
             // Rage from damage received
             if (this != pVictim && pVictim->GetPowerType() == POWER_RAGE)
             {
-                ((Player*)pVictim)->RewardRage(damage, false);
+                pPlayerVictim->RewardRage(damage, false);
             }
 
             // random durability for items (HIT TAKEN)
             if (roll_chance_f(sWorld.getConfig(CONFIG_FLOAT_RATE_DURABILITY_LOSS_DAMAGE)))
             {
                 EquipmentSlots slot = EquipmentSlots(urand(0, EQUIPMENT_SLOT_END - 1));
-                ((Player*)pVictim)->DurabilityPointLossForEquipSlot(slot);
+                pPlayerVictim->DurabilityPointLossForEquipSlot(slot);
             }
         }
 
