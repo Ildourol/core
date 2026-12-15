@@ -1289,11 +1289,26 @@ class Player final: public Unit
             SetUInt32Value(PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_COUNT_STATE_OFFSET, 0);
             SetUInt32Value(PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_TIME_OFFSET, timer);
         }
-        void SetQuestSlotCounter(uint16 slot, uint8 counter, uint8 count)
+        static constexpr uint32 QUEST_SLOT_COUNTER_MASK = 0x3Fu;
+        static constexpr uint8 QUEST_SLOT_COUNTER_BITS = 6;
+        static uint32 PackQuestSlotCounter(uint32 packedValue, uint8 counter, uint32 count)
         {
+            if (counter >= QUEST_OBJECTIVES_COUNT)
+                return packedValue;
+
+            uint32 const shift = uint32(counter) * QUEST_SLOT_COUNTER_BITS;
+            uint32 const clampedCount = count < QUEST_SLOT_COUNTER_MASK ? count : QUEST_SLOT_COUNTER_MASK;
+            packedValue &= ~(QUEST_SLOT_COUNTER_MASK << shift);
+            packedValue |= (clampedCount << shift);
+            return packedValue;
+        }
+        void SetQuestSlotCounter(uint16 slot, uint8 counter, uint32 count)
+        {
+            if (counter >= QUEST_OBJECTIVES_COUNT)
+                return;
+
             uint32 val = GetUInt32Value(PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_COUNT_STATE_OFFSET);
-            val &= ~(0x3F << (counter * 6));
-            val |= ((uint32)count << (counter * 6));
+            val = PackQuestSlotCounter(val, counter, count);
             SetUInt32Value(PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_COUNT_STATE_OFFSET, val);
         }
         void SetQuestSlotState(uint16 slot, uint8 state) { SetByteFlag(PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_COUNT_STATE_OFFSET, 3, state); }
