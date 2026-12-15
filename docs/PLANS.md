@@ -11,6 +11,7 @@
 | :--- | :--- | :--- | :--- |
 | **Stage A** — Core Concurrency, Memory & Correctness | **DONE** | `core` (Items 1–6) | Applied, built, and deployed (`5df876bc8`) |
 | **Stage B** — Core, Module Hooks & TWow Audit Remediation | **IN PROGRESS** | `core` (`C2–C5` DONE; `H1–H13`, `M1–M7` PENDING) | `C2–C5` fixed, built & verified live (`2026-12-15`) |
+| **Stage C** — Critical Conflict-Free Core Fixes | **DONE** | `core` (`Player.h`, `Player.cpp`, `Master.cpp`) | 6-bit quest counter saturation/batching & Windows redirected-stdin CLI shutdown (`2026-12-15`); mailbox cutoff, pet ordering, WMO/world SQL deferred |
 
 ---
 
@@ -59,3 +60,11 @@
 22. **`M5`** — Change `60 * MINUTE * IN_MILLISECONDS` to `60 * MINUTE` in `spell_item_simple_wooden_planter` (`spells_turtle.cpp:242-243`).
 23. **`M6`** — Add `player->HasSpell(spellId)` check for `COLLECTION_TOY` in `spell_turtle_collection::OnCheckCast` (`spells_turtle.cpp:1454-1493`).
 24. **`M7`** — Leave applied `20260426065508_world.sql` untouched; keep future migration IDs quoted as strings.
+
+---
+
+## Stage C — Critical Conflict-Free Core Fixes (`DONE`)
+
+1. **6-bit quest slot counter corruption (`src/game/Objects/Player.h`, `src/game/Objects/Player.cpp`):** Added `Player::PackQuestSlotCounter` with wide `uint32` saturation to `0x3F` (63) and `counter < QUEST_OBJECTIVES_COUNT` bounds check; widened `Player::SetQuestSlotCounter` to `uint32 count`; and advanced `current += batchCount` across `Player::SendQuestUpdateAddItem` batches while preserving authoritative `m_itemcount`, adjacent counters, and state bits (contrasted with `comfycraft-source-main` `4ef215b`, stock VMaNGOS, and `tortoise-wow-original-dev` `a4972d9`).
+2. **Windows redirected-stdin CLI shutdown hang (`src/mangosd/Master.cpp`):** Preserved `WriteConsoleInput` when `STD_INPUT_HANDLE` is a real console, and when `stdin` is redirected (e.g. a pipe) or `WriteConsoleInput` fails, boundedly cancel the CLI thread's synchronous read via `CancelSynchronousIo` (retrying `ERROR_NOT_FOUND` up to 50 × 100ms, logging unexpected errors) while keeping the lifetime `cliThread->join()` (inspired by `comfycraft-source-main` `c704fb8`).
+3. **Deferred:** Unverified mailbox client cutoff, pet ordering, and WMO/donor world SQL/other work.

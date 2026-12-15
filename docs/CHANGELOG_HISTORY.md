@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-15 — 6-Bit Quest Counter & Windows Redirected-Stdin CLI Shutdown Fixes
+
+- **6-Bit Quest Slot Counter Saturation & Batch Total (`src/game/Objects/Player.h`, `src/game/Objects/Player.cpp`):**
+  - **Root Cause:** `Player::SetQuestSlotCounter` accepted `uint8 count` and shifted it into `PLAYER_QUEST_LOG_1_1 + slot*MAX_QUEST_OFFSET + QUEST_COUNT_STATE_OFFSET` without clamping to 6 bits (`0x3F`), corrupting adjacent objective counters and quest state bits when counts exceeded `63` (or wrapping via `uint8` at `>= 256`). Additionally, `Player::SendQuestUpdateAddItem` did not advance `current` across 63-item packet batches, overwriting earlier batches' progress.
+  - **Fix:** Added `Player::PackQuestSlotCounter` with `counter < QUEST_OBJECTIVES_COUNT` guard and wide `uint32` saturation to `0x3F` before packing; widened `Player::SetQuestSlotCounter` to `uint32 count`; and advanced `current += batchCount` in `Player::SendQuestUpdateAddItem` while keeping authoritative `m_itemcount` and packet batch totals intact (stock VMaNGOS candidate; contrasted with `comfycraft-source-main` `4ef215b` and `tortoise-wow-original-dev` `a4972d9`).
+- **Windows Redirected-Stdin CLI Shutdown Hang (`src/mangosd/Master.cpp`):**
+  - **Root Cause:** On Windows, `Master::Run()` unblocked `CliRunnable` on shutdown with `::WriteConsoleInput`, which fails when `stdin` is redirected (e.g. a pipe), leaving `CliRunnable` blocked in `fgets` and hanging `cliThread->join()`.
+  - **Fix:** Kept `::WriteConsoleInput` for real consoles (`FILE_TYPE_CHAR` + `GetConsoleMode`), and on redirected `stdin` (or `WriteConsoleInput` failure) boundedly cancelled the CLI thread's synchronous read via `::CancelSynchronousIo` (retrying `ERROR_NOT_FOUND` up to 50 × 100ms, logging unexpected failures) before the lifetime `cliThread->join()` (stock VMaNGOS candidate; referenced `comfycraft-source-main` `c704fb8`).
+
+---
+
 ## 2026-12-15 — `MapContinent` ThreadPool Barrier Deadlock Fix
 
 - **`MapManager::HasDedicatedContinentThreads()` & `Map::Update()` Barrier Guard:**
