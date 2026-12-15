@@ -8912,7 +8912,7 @@ void ObjectMgr::LoadReputationRewardRate()
         bar.step();
 
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, ">> Loaded `reputation_reward_rate`, table is empty!");
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded `reputation_reward_rate`, table is empty!");
         return;
     }
 

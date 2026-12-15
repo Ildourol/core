@@ -370,8 +370,10 @@ void MapManager::Update(uint32 diff)
         m_continentThreads.reset(new ThreadPool("MapContinent", desiredContinentThreads));
         m_continentThreads->start<>();
     }
-    std::future<void> continents = m_continentThreads->processWorkload(std::move(continentsUpdaters),
-                                                                       ThreadPool::Callable());
+    std::future<void> continents;
+    if (m_continentThreads && !continentsUpdaters.empty())
+        continents = m_continentThreads->processWorkload(std::move(continentsUpdaters),
+                                                         ThreadPool::Callable());
 
     std::chrono::high_resolution_clock::time_point start;
     do {

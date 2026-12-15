@@ -780,8 +780,8 @@ struct DoSpellThreat
         if (spellItr == threatMap.end())
             threatMap[spell_id] = ste;
 
-        // just assert that entry is not redundant
-        else
+        // just assert that entry is not redundant (only if explicitly listed in `spell_threat`, not propagated twice through a spell_chain DAG diamond)
+        else if (explicitEntries.count(spell_id) > 0)
         {
             SpellThreatEntry const& r_ste = spellItr->second;
             if (ste.threat == r_ste.threat && ste.multiplier == r_ste.multiplier && ste.inverseEffectMask == r_ste.inverseEffectMask)
@@ -804,6 +804,7 @@ struct DoSpellThreat
     }
     void AddEntry(SpellThreatEntry const& ste, SpellEntry const* spell)
     {
+        explicitEntries.insert(spell->Id);
         threatMap[spell->Id] = ste;
 
         // flat threat bonus and attack power bonus currently only work properly when all
@@ -830,6 +831,7 @@ struct DoSpellThreat
 
     SpellThreatMap& threatMap;
     SpellThreatMap::const_iterator state;
+    std::set<uint32> explicitEntries;
     uint32 count;
 };
 

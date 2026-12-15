@@ -500,7 +500,7 @@ def renumber_pools(st):
 # Periods TransportMgr computes from Turtle's TaxiPathNode.dbc (ms), from its startup check
 # (177233, Feathermoon: only the consecutive records 0-19 of path 122, as the client reads it).
 TRANSPORT_PERIODS = {20808: 363975, 176244: 316411, 176231: 329312, 181646: 234534, 177233: 255387,
-                     175080: 303462, 190549: 566763, 190550: 245034, 190552: 374052, 176250: 300039,
+                     175080: 303462, 190549: 566763, 190550: 245034, 190552: 374052, 176250: 300055,
                      20809: 355554}
 
 # Script ids the core reports as never started (from its startup checks on the converted data).

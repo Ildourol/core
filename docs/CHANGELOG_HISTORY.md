@@ -48,3 +48,27 @@
 - **`b57c0e881` — `noexcept` Packet Move Semantics:** Marked `ByteBuffer` (`src/shared/ByteBuffer.h`) and `WorldPacket` (`src/game/Server/WorldPacket.h`) move constructors and move-assignment operators `noexcept`.
 - **`b57c0e881` — Bitwise Liquid Flags:** Switched `TerrainInfo::IsSwimmable` and `TerrainInfo::IsInWater` to bitwise `(status & LIQUID_MAP_*)` in `src/game/Maps/GridMap.cpp`.
 - **`b57c0e881` & `9212b6264` — `Petition::m_team` & SkipUpdates Cap:** Initialized `m_team(TEAM_NONE)` in both `Petition` constructors (`src/game/Guild/GuildMgr.h`) and raised `Continents.InactivePlayers.SkipUpdates` upper clamp from `100` to `99999` (`src/game/World.cpp`).
+
+---
+
+## 2026-12-14 / 2026-12-15 — Multithreading Hardening, 1:1 `tortoise-1181` Replay, Eluna Hooks & Core SQL Auto-Update
+
+### 1. `d0b19874b` — Multithreading Safety, `MapUpdate.Continents.MaxThreads` & Continent Bounds
+- **Continent Thread Pool Cap:** Added `MapUpdate.Continents.MaxThreads` in `src/game/World.h`, `src/game/World.cpp`, `src/game/Maps/MapManager.cpp`, and `src/mangosd/mangosd.conf.dist.in`.
+- **Thread-Safety Hardening:** Added `m_logsMutex` / safe copy APIs in `ShopMgr`, `loadedMMaps_lock` / `tilesLoading_lock` / atomic `loadedTiles` in `MoveMap`, `m_mutex` / `m_refMutex` unload locks in `GridMap`, `m_scheduledNewInstancesMutex` + guards in `MapManager`, and `s_playerNameLock` / `s_masterNameLock` in `ObjectAccessor`.
+- **Turtle Continent Borders:** Ported Eastern Kingdoms instance borders and Balor / Windhorn Caverns bounding boxes in `src/game/Maps/MapManager.cpp`.
+
+### 2. Full 1:1 Replay of Missing `tortoise-1181` Commits (`145` Commits + `40f9fa24d`)
+- Replayed all 145 missing commits from `vmangos-Thorsten42-tortoise-1181` 1:1 onto `d0b19874b` (through `28b44628b` *World dump: VMaNGOS's version of the quest scripts TortoiseWoW left alone*), covering world-dump/quest reconciliation (`quest_merge.py`, 16 SQL migrations), Turtle 1.18.1 systems (illusions, GM flight, skin tokens, guild houses, `item_template.script_name`, `phase_quest_id`, Kalimdor +12h `time_offset`, Tree of Life & glyph models, April Fools, GM commands), and world-thread BG queue mutations.
+- **`40f9fa24d` — Sync Folded `tortoise-1181` Fixes & Build/Isolation Guards:** Synced folded `HasHCImmunity()`, `WasPlayerPresentAtDeath`, `case 5023` (SV), `m_skippedTime`, `docs/turtle-port/` ledgers, and `#ifdef BUILD_PLAYERBOTS` in `Player.cpp`.
+
+### 3. `e8898ea9d` — Thin `ScriptMgr` Module Hooks for `mod-twow-eluna`
+- Wired `AllBattlegroundScript`, `AllItemScript::CanItemUse`, hook-filtered `PlayerScript`, `GroupScript`, `GuildScript`, `UnitScript::OnSummoned`, `AllGameObjectScript::OnGameObjectSpawn`, and `AllAreaTriggerScript` / global gossip & quest fallbacks in `src/game/ScriptObjects.h`, `src/game/ScriptMgr.h`, and `src/game/ScriptMgr.cpp`.
+
+### 4. `a0a9a423e` — `AGENTS.md` One-Feature-Per-Commit Rule
+- Documented the strict 1:1 / one-feature-per-commit import policy in `AGENTS.md`.
+
+### 5. Pending (`Database.AutoUpdate.Migrations.Enabled` & `MigrationsDir`)
+- Extracted `Database::CollectMigrationDiff` and added `Database::GetMissingRequiredMigrations` in `src/shared/Database/Database.h` / `Database.cpp`.
+- Added `SplitSqlStatements` and `StartDB()` auto-apply support in `src/mangosd/Master.cpp` (`world`, `characters`, `logon`, `logs`).
+- Added `Database.AutoUpdate.Migrations.Enabled = 0` and `Database.AutoUpdate.MigrationsDir = ""` in `src/mangosd/mangosd.conf.dist.in`.
