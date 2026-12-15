@@ -200,6 +200,9 @@ class SpellAuraHolder
         uint8 GetAuraLevel() const { return m_auraLevel; }
         void SetAuraLevel(uint8 level) { m_auraLevel = level; }
         uint32 GetAuraCharges() const { return m_procCharges; }
+        // TortoiseWoW: duration a channel lost to pushback; it lowers the ticks still owed
+        int32 GetSkippedTime() const { return m_skippedTime; }
+        void AddSkippedTime(int32 duration) { m_skippedTime += duration; }
         void SetAuraCharges(uint32 charges)
         {
             if (m_procCharges == charges)
@@ -272,6 +275,7 @@ class SpellAuraHolder
         uint8 m_auraSlot;                                   // Aura slot on unit (for show in client)
         uint8 m_auraLevel;                                  // Aura level (store caster level for correct show level dep amount)
         uint32 m_procCharges;                               // Aura charges (0 for infinite)
+        int32 m_skippedTime = 0;                            // Duration lost to pushback
         uint32 m_stackAmount;                               // Aura stack amount
         int32 m_maxDuration;                                // Max aura duration
         int32 m_duration;                                   // Current time
@@ -493,7 +497,7 @@ class Aura
         int32 GetAuraPeriodicTimer() const { return m_periodicTimer; }
         uint32 GetAuraMaxTicks() const
         {
-            int32 maxDuration = GetAuraMaxDuration();
+            int32 maxDuration = GetAuraMaxDuration() - GetHolder()->GetSkippedTime();
             return maxDuration > 0 && m_modifier.periodictime > 0 ? maxDuration / m_modifier.periodictime : 0;
         }
         uint32 GetStackAmount() const { return GetHolder()->GetStackAmount(); }

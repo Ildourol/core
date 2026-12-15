@@ -309,6 +309,9 @@ class Creature : public Unit
         Player* GetOriginalLootRecipient() const;           // ignore group changes/etc, not for looting
         bool IsTappedBy(Player const* player) const;
         bool IsSkinnableBy(Player const* player) const { return !skinningForOthersTimer || IsTappedBy(player); }
+        // TortoiseWoW: the players in a raid map when this creature died; only they may
+        // receive its soulbound loot by trade.
+        bool WasPlayerPresentAtDeath(Player const* player) const;
 
         bool GetCharmSpellCooldown(uint32 spellId, uint32& cooldown);
         nonstd::optional<CreatureCharmSpellEntry> m_spells[CREATURE_MAX_SPELLS];
@@ -636,6 +639,7 @@ class Creature : public Unit
         uint32 m_lootMoney;
         ObjectGuid m_lootRecipientGuid;                     // player who will have rights for looting if m_lootGroupRecipient==0 or group disbanded
         uint32 m_lootGroupRecipientId;                      // group who will have rights for looting if set and exist
+        ObjectGuidSet m_playersPresentAtDeath;              // players in the raid map at the time of death
 
         // Timers
         uint32 m_corpseDecayTimer;                          // (msecs)timer for death or corpse disappearance

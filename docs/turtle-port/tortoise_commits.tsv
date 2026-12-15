@@ -102,7 +102,7 @@ fee5caf	2026-05-30	Penqle	sql	16391	0	Moving new zone creatures guid to make roo
 c85b257	2026-06-03	Penqle	sql	3889	0	Huge Balor update	in-dump		
 63fde13	2026-06-04	Penqle	sql	261	0	Fixing quest chains for new quests	in-dump		
 0fbd657	2026-06-04	Penqle	sql	1900	0	Adding missing quest reward items for new quests	in-dump		
-89dc170	2026-06-05	Penqle	code	124	12	Redefining the bounding north edge of Stormiwnd instance and south edge of Ironforge instance for Northwind	deferred		continent instance borders; Continents.Instanciate is 0
+89dc170	2026-06-05	Penqle	code	124	12	Redefining the bounding north edge of Stormiwnd instance and south edge of Ironforge instance for Northwind	ported	TortoiseWoW: continent instance borders for the new zones	Continents.Instanciate stays off by default, as on Tortoise
 4651569	2026-06-05	Penqle	sql	8148	0	Large Northwind update and pet and mount fixes	in-dump		
 17333bc	2026-06-06	Penqle	sql	126	0	Updating gobject flags and faction value for objects in Balor, Stormwrought, and Dragonmaw	in-dump		
 0a77549	2026-06-07	Penqle	sql	1751	1762	Fixing typo in old update that broke auras on creatures	in-dump		
@@ -110,11 +110,11 @@ c85b257	2026-06-03	Penqle	sql	3889	0	Huge Balor update	in-dump
 9b85bb8	2026-06-10	Penqle	both	1481	1	Polishing of Frostmane Hollow	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
 2431313	2026-06-14	Penqle	both	6813	0	Adding Grim Reaches properly, along with Dragonmaw Retreat entrance	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
 17c3462	2026-06-14	Penqle	sql	2455	0	Restoring some spell and item data that was lost in the 1.18.1 update	in-dump		
-a0f73ae	2026-06-14	Rundao Lu	code	33	21	add an option to do database autoupdate alphabetically or by file modification time acending.	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+a0f73ae	2026-06-14	Rundao Lu	code	33	21	add an option to do database autoupdate alphabetically or by file modification time acending.	dropped		the DB auto-updater, an optional system, dropped (owner, 2026-12-14); control.sh update_db applies migrations
 8af5cc3	2026-06-18	Penqle	both	14872	0	Adding moonwhisper zone	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
 07ebc9c	2026-06-19	Penqle	sql	320	0	Fixing required gameobject definitions for quests	in-dump		
 f21deeb	2026-06-19	Penqle	both	1026	0	Adding Slickwick Oil Rig	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
-07d2d23	2026-06-20	Penqle	code	78	158	Overhaul of continent instance arrays for Eastern Kingdoms	deferred		continent instance borders; Continents.Instanciate is 0
+07d2d23	2026-06-20	Penqle	code	78	158	Overhaul of continent instance arrays for Eastern Kingdoms	ported	TortoiseWoW: continent instance borders for the new zones	Continents.Instanciate stays off by default, as on Tortoise
 b9def56	2026-06-20	Penqle	sql	653	0	Updating Thousand Needles to 1.18.1	in-dump		
 8e8b12c	2026-06-20	Penqle	sql	466	0	Adding Temple of Agamaggan - Razorfen Downs	in-dump		
 89e0e2c	2026-06-20	Penqle	sql	368	0	Adding The Brambled Grotto to Razorfen Karul	in-dump		
@@ -126,7 +126,7 @@ dec8955	2026-06-25	Penqle	sql	724	0	Updating Dun Morogh to 1.18.1	in-dump
 2f58e87	2026-06-27	Penqle	code	0	1	Updating Farraki Arena script	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
 461f510	2026-06-28	Penqle	sql	552	0	Adding Ursan Heights	in-dump		
 3e346a9	2026-06-29	Penqle	sql	1888	0	Adding item_template data that was lost in 1.18.1 update	in-dump		
-b684fde	2026-06-29	Penqle	code	1	1	Defaulting autoupdater to alphabetical	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+b684fde	2026-06-29	Penqle	code	1	1	Defaulting autoupdater to alphabetical	dropped		the DB auto-updater, an optional system, dropped (owner, 2026-12-14); control.sh update_db applies migrations
 52e645d	2026-06-29	Penqle	sql	1	5	cleaning old migrations from base sql	in-dump		
 4388467	2026-06-29	Penqle	sql	26078	26078	Cleaning up old updates adding backtick encapsulation where needed	in-dump		
 9d17586	2026-06-30	Penqle	sql	1958	0	Updating Dragonmaw Trash Mobs	in-dump		
@@ -159,7 +159,7 @@ bb68b9c	2026-07-15	Penqle	sql	11	0	Fixing throwing weapon buy count	in-dump
 b0b210b	2026-07-18	Penqle	sql	428	0	A few quest fixes	in-dump		
 1b9cbe4	2026-07-18	Penqle	sql	931	0	Blackstone Isle fixes	in-dump		
 355ef3a	2026-07-18	Penqle	both	386	1	Some Trainer fixes	ported	Survival is a gathering profession	complete: trainer fixes complete with Survival ([Survival is a gathering profession])
-ac473a2	2026-07-21	Penqle	both	9018	6364	Adding a more modern spell and aura scripting system	ported	Spell scripts: more of TortoiseWoW's script API | Spell scripts: TortoiseWoW script API for item scripts | TortoiseWoW: custom spell flags | TortoiseWoW: mount speed from the riding skill | Spells: drop core cases that Tortoise's spell scripts replace	complete: script hooks and API ported (nonstd::optional for std::optional), per-spell code in the class script files, the core cases that doubled or blocked scripts removed ([Spells: drop core cases that Tortoise's spell scripts replace]), mount speed bits with the riding skill mount speed; dungeon spell scripts are VMaNGOS's own under the same names (Turtle's spell_loatheb_corrupted_mind, spell_mutating_injection and spell_sapphiron_ice_block stay held back, VMaNGOS's equivalents run)
+ac473a2	2026-07-21	Penqle	both	9018	6364	Adding a more modern spell and aura scripting system	ported	Spell scripts: more of TortoiseWoW's script API | Spell scripts: TortoiseWoW script API for item scripts | TortoiseWoW: custom spell flags | TortoiseWoW: mount speed from the riding skill | Spells: drop core cases that Tortoise's spell scripts replace | TortoiseWoW: illusion items | TortoiseWoW: GM flight mode and the flying mount aura | TortoiseWoW: skin change tokens | TortoiseWoW: guild houses	complete: script hooks and API ported (nonstd::optional for std::optional), per-spell code in the class script files, the core cases that doubled or blocked scripts removed ([Spells: drop core cases that Tortoise's spell scripts replace]), mount speed bits with the riding skill mount speed; dungeon spell scripts are VMaNGOS's own under the same names (Turtle's spell_loatheb_corrupted_mind, spell_mutating_injection and spell_sapphiron_ice_block stay held back, VMaNGOS's equivalents run)
 81c7f9a	2026-07-21	Penqle	both	108	6	Base druid spell fixes and added a new custom flag	ported	"A refreshed HoT or replaced spell specific is removed ""by stack"""	complete: core part: the attack power coefficient is in SpellCaster.cpp and VMaNGOS has the stacking remove mode; spell scripts in the spell script port
 780b944	2026-07-21	Penqle	both	569	109	Druid Talent Fixes	covered		OnPeriodicHealingBonus/OnSpellCritChanceCalculate in the fork
 4bda862	2026-07-22	Penqle	code	60	11	Implemented new SpellEffects, SpellModOps, AuraStates, and ReactStates	ported	Spell effects 132-134: raid, owner and pet auras	complete: effect 122, the spell mods, aura states and react states are in the fork; Baited Shot is deprecated in Tortoise
@@ -177,7 +177,7 @@ acbac13	2026-07-25	Penqle	code	2	2	defaulting ALLOW_TURTLE_ADDONS to ON	dropped	
 cf29c1f	2026-07-30	Penqle	code	2	2	Updating default connection strings in realmd.conf and mangosd.conf	dropped		connection strings; the wrapper writes them (apply_settings)
 b321b0a	2026-07-30	Penqle	sql	6	0	Adding char_transfer_names table tool	dropped		sql/tools helper script, not applied to any database
 ba943dc	2026-07-31	Penqle	both	50	4	Updated Rested XP System to 1.18.1	ported	TortoiseWoW: 1.18.1 rested experience in taverns	
-d2af631	2026-07-31	Penqle	code	66	15	Updating Tradable Raid Loot	partial	TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding	partial: raid soulbound trade in [TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding] lets everyone in the instance receive, without the present-at-kill list
+d2af631	2026-07-31	Penqle	code	66	15	Updating Tradable Raid Loot	ported	TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding	complete: chest loot and every raid creature, members present at the death (Creature::WasPlayerPresentAtDeath); the enchant refusals
 054bdc1	2026-07-31	Penqle	both	86	18	Adding Pet Stable Slots 3 and 4	ported	Four pet stable slots	complete: stable slots 3 and 4 are in the fork (the rest differs in whitespace only); spell scripts in the spell script port
 fcf8ba0	2026-07-31	Penqle	code	2	5	Fixing hang on shutdown	superseded		fixes Tortoise's ACE socket shutdown; VMaNGOS's network stops its own threads
 bbd330d	2026-07-31	Penqle	code	2	2	Updating keyring to 32 slots	ported	Keyring of 32 slots from level 1	
@@ -207,12 +207,12 @@ f0358da	2026-08-13	Penqle	sql	1480	0	Restoring limited stock settings for vendor
 9cde222	2026-08-14	Penqle	sql	51	0	Adding two missing items, removing graveyard gameobect spawns, and removing invalid stranglekelp spawn	in-dump		
 04f5836	2026-08-15	Penqle	sql	711	0	Cleanup up redundant data	in-dump		
 686b5a3	2026-08-16	Penqle	sql	862	0	Adding 535 missing items	in-dump		
-f8a606d	2026-08-17	Penqle	both	4	4	Reorganizing database migrations	deferred		backlog: DB auto-updater (phase 7); control.sh update_db applies migrations
+f8a606d	2026-08-17	Penqle	both	4	4	Reorganizing database migrations	dropped		the DB auto-updater, an optional system, dropped (owner, 2026-12-14); control.sh update_db applies migrations
 7c67018	2026-08-17	Penqle	both	2415	464	Implemented the new honor and rank system Honor gains reduces to 10% of their previous values Rank gains are now immediate and not pool based Honor gains as a currency instead of just a ranking measur	ported	TortoiseWoW's honor and rank system: rank points as honor is earned	
 0bf14fb	2026-08-18	Penqle	both	320	22	Updated Challenge Modes	ported	TortoiseWoW's hardcore mode | TortoiseWoW: experience at the end of a battleground | TortoiseWoW's hardcore mode: creature charms skip hardcore characters	complete: challenges in [TortoiseWoW's leveling challenges]/[TortoiseWoW's hardcore mode]; CF_IGNORE_HARDCORE_TARGETS, the guild leader hand-over and no battleground experience for challenge characters came on 2026-12-11
 f9228f5	2026-08-19	Piotr Zadka	both	8	1687	chore: remove legacy PlayerBots subsystem	dropped		removes Tortoise's legacy PlayerBots; VMaNGOS PlayerBots stay (see f62cd95)
 2128f7a	2026-08-19	Piotr Zadka	code	3	7	chore: finish PlayerBots comment and address-fallback cleanup	dropped		removes Tortoise's legacy PlayerBots; VMaNGOS PlayerBots stay (see f62cd95)
-93a5faa	2026-08-21	Penqle	both	3828	119	Added Module system	partial	TortoiseWoW: module system and script hooks	partial: module system, script objects and hooks ported (no Eluna, no item script dispatch); module_string comes with the bot step, the module SQL auto-updater is left to the wrapper; Turtle scripts on script objects in [Tortoise scripts: Balor explosives, Northwind keg and the first caravan]
+93a5faa	2026-08-21	Penqle	both	3828	119	Added Module system	ported	TortoiseWoW: module system and script hooks	complete: module system, script objects and hooks ported (no item script dispatch); the Eluna hooks are dropped with Eluna (owner, 2026-12-14); module_string comes with the bot step, the module SQL auto-updater is left to the wrapper; Turtle scripts on script objects in [Tortoise scripts: Balor explosives, Northwind keg and the first caravan]
 1ce85cf	2026-08-21	Penqle	sql	488	0	Updating survival trainers	in-dump		
 6483533	2026-08-21	Penqle	sql	388	0	Updating taxi_path_transitions to new path IDs	in-dump		
 3bca9d0	2026-08-22	Penqle	code	24	341	Updated Readme and Removed Leech and Autoscale behavior	covered		the fork never had leech or autoscaling
@@ -289,16 +289,16 @@ bc2eea7	2026-09-08	Penqle	sql	576	0	Grim Reaches quest fixes	in-dump
 0099834	2026-09-10	Penqle	code	8	21	Updating Weapon Skill hit and glance formulas	ported	Weapon skill: Tortoise's hit and glancing formulas	
 95e674f	2026-09-10	Penqle	sql	51	0	Adding a set of optional test weapons	dropped		sql/tools helper script, not applied to any database
 284f9df	2026-09-10	Penqle	sql	183	0	Updating Hateforge Quarry creature stats	in-dump		
-7e67f72	2026-09-10	damodara	code	210	97	Battleground: make queue state world-thread owned	deferred		BG queue world-thread ownership refactor; same race upstream, phase 8
+7e67f72	2026-09-10	damodara	code	210	97	Battleground: make queue state world-thread owned	ported	Battleground: queues change only on the world thread	VMaNGOS has the same races: fixed on fix/bg-queue-world-thread (upstream candidate, credited Based on), also the battlebot join
 44c236b	2026-09-10	damodara	code	117	95	Battleground: route arena queue joins through world thread	covered		arena joins reach BattleGroundMgr::Update through a mailbox ([TortoiseWoW's battlegrounds Blood Ring and Sunnyglade Valley])
 9a765d3	2026-09-11	damodara	code	12	3	Build: generate revision header in the build tree	dropped		fixes Tortoise's own build tree; the fork builds with VMaNGOS's
 67478ec	2026-09-09	staney	code	2	2	Quote the groups table in Group::Create and ConvertToRaid	covered		fork quotes groups everywhere
 4fa52ba	2026-09-09	staney	code	6	6	Quote the rank column in four SQL statements	covered		fork quotes rank everywhere
 a686bc5	2026-09-10	Penqle	sql	368	0	Updating Lower Karazhan creatures	in-dump		
-e228a5a	2026-09-10	Penqle	code	23	5	Adding some guards to the battlegrounds queue system	deferred		arena queue; arenas are content (phase 5)
+e228a5a	2026-09-10	Penqle	code	23	5	Adding some guards to the battlegrounds queue system	covered	TortoiseWoW: Blood Ring start points, arena master queue	the port's arena join already drops duplicate requests, rechecks battleground, queue and free slot on the world thread, and queues solo unless asked as a group
 12f9d3e	2026-09-07	shyalya	code	5879	902	mangosd: re-add the SOAP remote-command interface (ns1__executeCommand)	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
 e04f495	2026-09-08	shyalya	code	32	9	mangosd: make SOAP optional via ENABLE_SOAP (fixes Windows build)	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
-07be1a3	2026-09-10	Shyalya	code	43	0	core: add Player::BeginTradeWith for server-side trade initiation	deferred		module API without a caller; TortoiseBots does not use BeginTradeWith yet
+07be1a3	2026-09-10	Shyalya	code	43	0	core: add Player::BeginTradeWith for server-side trade initiation	ported	TortoiseWoW: Player::BeginTradeWith for modules	nothing calls it yet; TortoiseBots does not use it
 b9219ea	2026-09-11	Shyalya	code	7	0	core: add PlayerScript OnChatYell hook	ported	TortoiseWoW: module system and script hooks	
 c90a3c0	2026-09-12	pjerra	code	28	1	mangosd: SOAP reads the account rank from the database, not the startup cache	superseded		VMaNGOS has its own SOAP interface (SOAP.Enabled, off here)
 35d62bf	2026-09-13	Shyalya	code	23	4	fix(chat): fire the module channel hook on the world thread, not in the broadcaster	covered	TortoiseWoW: module system and script hooks	VMaNGOS has no channel broadcaster thread: Channel::Say runs on the caller thread, the hook fires there after the delivery checks
@@ -334,65 +334,65 @@ d802054	2026-10-12	pjerra	code	1	0	Delete character_transmogs rows when a charac
 ca6234d	2026-10-13	pjerra	code	6	0	ChannelBroadcaster: sleep briefly when the queue is empty instead of spinning	superseded		VMaNGOS has no channel broadcaster thread (see 35d62bf)
 4f133ab	2026-10-13	pjerra	code	57	13	ChannelBroadcaster: wait on a condition variable instead of sleeping	superseded		VMaNGOS has no channel broadcaster thread (see 35d62bf)
 392f381	2026-10-13	pjerra	code	1	1	Map: take the terrain grid reference for the right grid	covered		all added lines in the fork (zones, dungeons and spell scripts ported from main)
-b48b076	2026-10-15	pjerra	code	1548	21	Re-apply TuringKi's Eluna integration (Nighthawk42, aa0b2be)	deferred		backlog: Eluna (phase 7)
-e5a36da	2026-10-15	pjerra	code	516	31	Re-apply TuringKi's SpellInfo compatibility layer (Nighthawk42, e649428)	deferred		backlog: Eluna (phase 7); compatibility layer for Eluna only
-abe52e0	2026-10-15	pjerra	code	18	7	Re-apply TuringKi's continent motion fix (Nightdawg, bdbe530)	deferred		backlog: Eluna (phase 7); only matters when Eluna turns off parallel motion updates
-00f1cae	2026-10-15	pjerra	code	344	206	Eluna: opt-in build, runtime switch, every core change behind ENABLE_ELUNA, threading rules	deferred		backlog: Eluna (phase 7)
-0bf6dad	2026-10-15	pjerra	code	47	7	Eluna: pin Eluna to 1b06f28 again, fix hook placement and build errors	deferred		backlog: Eluna (phase 7)
-a36e2d1	2026-10-15	pjerra	code	5	0	Eluna: give SpellSchoolMask the uint32 underlying type Eluna declares (from aa0b2be)	deferred		backlog: Eluna (phase 7)
-b6ca49d	2026-10-15	pjerra	code	184	185	Eluna: docs/ELUNA.md for this port, credits in AUTHORS.md, sample smoke script	deferred		backlog: Eluna (phase 7)
-3085cf8	2026-10-15	pjerra	code	4	1	Eluna: OnFirstLogin keys on AT_LOGIN_FIRST (this core has no showedIntroCinematic)	deferred		backlog: Eluna (phase 7)
-6bcd2de	2026-10-15	pjerra	code	10	0	Eluna: include ScriptObjects.h in Creature.cpp and dispatch OnCreatureAddWorld (the bridge listened for it, nothing called it)	deferred		backlog: Eluna (phase 7)
-ab277c7	2026-10-15	pjerra	code	31	7	Eluna: dispatch the hooks the bridge listens for	deferred		backlog: Eluna (phase 7)
-4a41e92	2026-10-15	pjerra	code	67	2	Eluna: core helpers Eluna's VMaNGOS methods call (Eluna builds only)	deferred		backlog: Eluna (phase 7)
-8448fe6	2026-10-15	pjerra	code	6	1	Eluna: define Unit::IsSpellReady(SpellEntry const*) in Unit.cpp	deferred		backlog: Eluna (phase 7)
-b5bd740	2026-10-15	pjerra	code	2	2	Eluna: SpellInfo range getters use Spells:: helpers	deferred		backlog: Eluna (phase 7)
-813e927	2026-10-16	pjerra	code	18	13	Eluna: game events from GameEventMgr, not the GameEventScript registry	deferred		backlog: Eluna (phase 7)
-80d7cb0	2026-10-16	pjerra	code	67	7	Eluna: game-event hooks queued to the world thread; dialog status documented	deferred		backlog: Eluna (phase 7)
+b48b076	2026-10-15	pjerra	code	1548	21	Re-apply TuringKi's Eluna integration (Nighthawk42, aa0b2be)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+e5a36da	2026-10-15	pjerra	code	516	31	Re-apply TuringKi's SpellInfo compatibility layer (Nighthawk42, e649428)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); compatibility layer for Eluna only
+abe52e0	2026-10-15	pjerra	code	18	7	Re-apply TuringKi's continent motion fix (Nightdawg, bdbe530)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); only matters when Eluna turns off parallel motion updates
+00f1cae	2026-10-15	pjerra	code	344	206	Eluna: opt-in build, runtime switch, every core change behind ENABLE_ELUNA, threading rules	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+0bf6dad	2026-10-15	pjerra	code	47	7	Eluna: pin Eluna to 1b06f28 again, fix hook placement and build errors	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+a36e2d1	2026-10-15	pjerra	code	5	0	Eluna: give SpellSchoolMask the uint32 underlying type Eluna declares (from aa0b2be)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+b6ca49d	2026-10-15	pjerra	code	184	185	Eluna: docs/ELUNA.md for this port, credits in AUTHORS.md, sample smoke script	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+3085cf8	2026-10-15	pjerra	code	4	1	Eluna: OnFirstLogin keys on AT_LOGIN_FIRST (this core has no showedIntroCinematic)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+6bcd2de	2026-10-15	pjerra	code	10	0	Eluna: include ScriptObjects.h in Creature.cpp and dispatch OnCreatureAddWorld (the bridge listened for it, nothing called it)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+ab277c7	2026-10-15	pjerra	code	31	7	Eluna: dispatch the hooks the bridge listens for	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+4a41e92	2026-10-15	pjerra	code	67	2	Eluna: core helpers Eluna's VMaNGOS methods call (Eluna builds only)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+8448fe6	2026-10-15	pjerra	code	6	1	Eluna: define Unit::IsSpellReady(SpellEntry const*) in Unit.cpp	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+b5bd740	2026-10-15	pjerra	code	2	2	Eluna: SpellInfo range getters use Spells:: helpers	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+813e927	2026-10-16	pjerra	code	18	13	Eluna: game events from GameEventMgr, not the GameEventScript registry	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+80d7cb0	2026-10-16	pjerra	code	67	7	Eluna: game-event hooks queued to the world thread; dialog status documented	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
 374daae	2026-10-19	Michael Serajnik	code	12	2	Keep transports visible on routes within one map	ported	Transports: Tortoise path ids and the client's path length	complete: path ids in [Transports: Tortoise path ids and the client's path length]; within-map teleports already resend the transport (Map::Remove/Add)
 3e8449a	2026-10-19	Michael Serajnik	code	73	30	Match the client's timing for the Feathermoon Stronghold ship	ported	Transports: Tortoise path ids and the client's path length	complete: consecutive TaxiPathNode records in [Transports: Tortoise path ids and the client's path length]; the span timing is VMaNGOS's own path generator (benilla's period for path 122 matches the server's)
 49fc695	2026-10-19	Penqle	sql	12	0	Setting several creatured to 1.0 damage multiplier Originally the db had proper values * mult, but the data used to update the minimum and maximum damage values were sourced from a 'finalized' number,	in-dump		
-d9bbcd5	2026-10-20	pjerra	code	122	23	Eluna: submodule moved to dep/Eluna; core fixes to Eluna as patches	deferred		backlog: Eluna (phase 7)
-fdebefd	2026-10-20	pjerra	code	802	51	Eluna: fixes from the #603 review	deferred		backlog: Eluna (phase 7)
-ceea5b8	2026-10-20	pjerra	code	255	55	Eluna: patches are verified in the copy; git apply no longer skips them	deferred		backlog: Eluna (phase 7)
-5e3d7d8	2026-10-20	pjerra	code	14	5	Eluna: patch fallback verify fails on an unapplied patch; --fuzz=0	deferred		backlog: Eluna (phase 7)
-51aec33	2026-10-21	pjerra	code	7	1	Eluna: docs say how patch application behaves on Windows (tried with Git for Windows)	deferred		backlog: Eluna (phase 7)
-b00e7cd	2026-10-21	pjerra	code	147	29	Eluna: per-type name and decoding table set once (TSan race on reload)	deferred		backlog: Eluna (phase 7)
-748dc97	2026-10-21	pjerra	code	40	10	docs/ELUNA.md: per-state reload, patch 0005, ThreadSanitizer result, limits	deferred		backlog: Eluna (phase 7)
-120db0b	2026-10-21	pjerra	code	4	2	Eluna smoke script: item 4 says what a TSan run must show	deferred		backlog: Eluna (phase 7)
-e5818d1	2026-10-21	pjerra	code	1	1	Eluna: docs give the right TSan run lengths (17 min before 0005, 15 min with it)	deferred		backlog: Eluna (phase 7)
+d9bbcd5	2026-10-20	pjerra	code	122	23	Eluna: submodule moved to dep/Eluna; core fixes to Eluna as patches	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+fdebefd	2026-10-20	pjerra	code	802	51	Eluna: fixes from the #603 review	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+ceea5b8	2026-10-20	pjerra	code	255	55	Eluna: patches are verified in the copy; git apply no longer skips them	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+5e3d7d8	2026-10-20	pjerra	code	14	5	Eluna: patch fallback verify fails on an unapplied patch; --fuzz=0	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+51aec33	2026-10-21	pjerra	code	7	1	Eluna: docs say how patch application behaves on Windows (tried with Git for Windows)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+b00e7cd	2026-10-21	pjerra	code	147	29	Eluna: per-type name and decoding table set once (TSan race on reload)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+748dc97	2026-10-21	pjerra	code	40	10	docs/ELUNA.md: per-state reload, patch 0005, ThreadSanitizer result, limits	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+120db0b	2026-10-21	pjerra	code	4	2	Eluna smoke script: item 4 says what a TSan run must show	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+e5818d1	2026-10-21	pjerra	code	1	1	Eluna: docs give the right TSan run lengths (17 min before 0005, 15 min with it)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
 b38dfcb	2026-10-11	kalistoking	code	32	0	Refuse pdump file names that leave the pdump directory	dropped		guards Tortoise's pdump directory; VMaNGOS's .pdump takes a path by design (administrator command)
 570de82	2026-10-23	Uncle-Jackalope	code	12	1	Include five missing character tables in player dumps	ported	Player dumps include Tortoise's character tables	
 a5e2b4c	2026-10-23	Shyalya	sql	35	0	Let 14 trainers with no type or class train players	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
 e124f63	2026-10-23	Vít Barabáš	sql	27	0	Give Duke Dreadmoore his voice back	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
-29bf63e	2026-10-24	pjerra	code	207	10	Eluna: free Lua references of timers of objects that are gone; gameobject spawn event once in the world	deferred		backlog: Eluna (phase 7)
-212873a	2026-10-24	pjerra	code	101	12	Eluna: a reload also marks replaced processors' events ERASE; smoke items 6 and 8	deferred		backlog: Eluna (phase 7)
+29bf63e	2026-10-24	pjerra	code	207	10	Eluna: free Lua references of timers of objects that are gone; gameobject spawn event once in the world	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
+212873a	2026-10-24	pjerra	code	101	12	Eluna: a reload also marks replaced processors' events ERASE; smoke items 6 and 8	dropped		Eluna, an optional system, dropped (owner, 2026-12-14)
 6875a8b	2026-10-24	Penqle	code	3	0	Updating CONTRIBUTING.md	dropped		documentation or repository files
 6e0a8ed	2026-10-25	pjerra	code	3	0	Karazhan Crypt: off-mesh links for the flooded shaft (map 800)	ported	Karazhan Crypt: off-mesh links for the flooded shaft (map 800)	
 271bd7a	2026-10-27	tortoise	code	374	59	LFT: module API for group listings (create, remove, role answers, snapshot)	ported	TortoiseWoW's group finder (LFT)	came with the group finder port
 6c5c7a2	2026-10-27	pjerra	code	23	9	LFT: listing API declines only managed party members; DEL rejected; create returns the id	ported	TortoiseWoW's group finder (LFT)	came with the group finder port
 025752d	2026-10-28	Penqle	sql	19	0	Updated spawn of Daghelm in SM Armory and Crimson Spectral Tiger Mount now learns correct mount spell	in-dump		
 22badbc	2026-10-29	Xapne	code	11	0	mangosd: set the realm offline before loading and on shutdown	ported	Imported characters log in at once; the realm is offline while loading	
-bcefcb1	2026-10-30	Uncle-Jackalope	code	235	3	Eluna: creature AI falls back to the native AI when the creature has no state	deferred		backlog: Eluna (phase 7); on 1181dev
-dca127b	2026-10-31	pjerra	code	88	4	Eluna patch 0008: Spell:GetTarget looks its target up by guid (in-flight projectile crash)	deferred		backlog: Eluna (phase 7); on 1181dev
+bcefcb1	2026-10-30	Uncle-Jackalope	code	235	3	Eluna: creature AI falls back to the native AI when the creature has no state	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+dca127b	2026-10-31	pjerra	code	88	4	Eluna patch 0008: Spell:GetTarget looks its target up by guid (in-flight projectile crash)	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
 a76d9b9	2026-11-02	Penqle	sql	256	62	Several Trainer and NPC fixes, added some missing Hyjal data Pushed Dreadmoore voice fix to migration Pushed missing NPC Trainer assignments to migration Removed Michael Duguder spawns as they seem to	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
 5fb00e6	2026-11-04	Penqle	sql	384	157	Validated and pushed disenchant IDs to migration Source of validation is a web db dump from 2026-05-09 Several items may be incorrect, as the web database was not always kept up to date, and even obfu	in-dump		world SQL Tortoise's database has applied (wip files were later moved into migrations)
 18c8013	2026-11-05	Penqle	code	34	4	Updated EffectSummonChangeItem, added handling for items swapping to different slot type and for stripping enhancements	covered		in the fork through the upload port
-57f0fcc	2026-11-05	pjerra	code	4	2	cmake: run the Eluna patch tools in the C locale	deferred		backlog: Eluna (phase 7); on 1181dev
+57f0fcc	2026-11-05	pjerra	code	4	2	cmake: run the Eluna patch tools in the C locale	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
 0df1555	2026-11-05	Penqle	sql	193	0	Restored missing Dranei Exile quartermasters Fixed Lothos Riftwalker flags for Molten Core Attunement quest Fixed graveyard assignments for Frostmane Hollow and Dragonmaw Retreat Renamed old broken fr	in-dump		
 217790f	2026-11-06	pjerra	code	34	1	Player script hook: let a module pick the entrance a released bot revives at	ported	Player script hook: a module picks the entrance a released bot revives at	
 eb32f16	2026-11-06	pjerra	code	15	0	Shaman: Totem of Tides casts Tidal Wave when Water Shield procs	ported	Shaman: Totem of Tides casts Tidal Wave when Water Shield procs	
-0f26c3c	2026-11-06	pjerra	code	98	1	Eluna patch 0009: server-wide methods are world-only in the VMaNGOS backend	deferred		backlog: Eluna (phase 7); on 1181dev
-ad89999	2026-11-06	pjerra	code	302	1	Eluna patch 0010: null-safe method chains and instance AI in the VMaNGOS backend	deferred		backlog: Eluna (phase 7); on 1181dev
-38ef824	2026-11-06	pjerra	code	73	4	Eluna: a map hands out its Lua state only to the thread that may enter it	deferred		backlog: Eluna (phase 7); on 1181dev
-7a4cd8c	2026-11-06	pjerra	code	75	13	Eluna docs: patches 0009 and 0010, the map-state tripwire, rules for scripts	deferred		backlog: Eluna (phase 7); on 1181dev
-c526bd9	2026-11-06	pjerra	code	154	0	Eluna smoke: items 9 and 10 for the world-only refusals and a gone caster	deferred		backlog: Eluna (phase 7); on 1181dev
-d2aebb9	2026-11-07	pjerra	code	30	21	Eluna patch 0010: Load keeps its data and Save returns it without a state	deferred		backlog: Eluna (phase 7); on 1181dev
-78575f2	2026-11-07	pjerra	code	12	7	Eluna patch 0009: Player:KickPlayer is world-only too	deferred		backlog: Eluna (phase 7); on 1181dev
-96974e5	2026-11-07	pjerra	code	5	1	Eluna: a map created off the world thread still gets its instance script	deferred		backlog: Eluna (phase 7); on 1181dev
-8625603	2026-11-07	pjerra	code	49	32	Eluna docs and smoke: KickPlayer is world-only	deferred		backlog: Eluna (phase 7); on 1181dev
-fb04ea4	2026-11-07	pjerra	code	22	19	Eluna patch 0010: Save returns NULL without a state, Load keeps its data	deferred		backlog: Eluna (phase 7); on 1181dev
-8275b4a	2026-11-07	pjerra	code	23	8	Eluna 0008: Spell:GetTarget finds a trade enchant item by guid after updateTradeSlotItem as well as by slot	deferred		backlog: Eluna (phase 7); on 1181dev
+0f26c3c	2026-11-06	pjerra	code	98	1	Eluna patch 0009: server-wide methods are world-only in the VMaNGOS backend	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+ad89999	2026-11-06	pjerra	code	302	1	Eluna patch 0010: null-safe method chains and instance AI in the VMaNGOS backend	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+38ef824	2026-11-06	pjerra	code	73	4	Eluna: a map hands out its Lua state only to the thread that may enter it	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+7a4cd8c	2026-11-06	pjerra	code	75	13	Eluna docs: patches 0009 and 0010, the map-state tripwire, rules for scripts	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+c526bd9	2026-11-06	pjerra	code	154	0	Eluna smoke: items 9 and 10 for the world-only refusals and a gone caster	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+d2aebb9	2026-11-07	pjerra	code	30	21	Eluna patch 0010: Load keeps its data and Save returns it without a state	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+78575f2	2026-11-07	pjerra	code	12	7	Eluna patch 0009: Player:KickPlayer is world-only too	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+96974e5	2026-11-07	pjerra	code	5	1	Eluna: a map created off the world thread still gets its instance script	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+8625603	2026-11-07	pjerra	code	49	32	Eluna docs and smoke: KickPlayer is world-only	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+fb04ea4	2026-11-07	pjerra	code	22	19	Eluna patch 0010: Save returns NULL without a state, Load keeps its data	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
+8275b4a	2026-11-07	pjerra	code	23	8	Eluna 0008: Spell:GetTarget finds a trade enchant item by guid after updateTradeSlotItem as well as by slot	dropped		Eluna, an optional system, dropped (owner, 2026-12-14); on 1181dev
 5d104ab	2026-11-07	Penqle	both	84	14	Adding taxipathnode override system and adding 3 missing nodes to path 355	ported	Taxi path nodes can be added or replaced from the table taxipathnode	
 b26c3cc	2026-11-08	Penqle	both	1222	2	Added Broodcommander Axelus encounter Cindarion added to Onyxia’s encounter Onyxia now uses Thrash during her ground phases Two Onyxian Hatchers spawn shortly after Onyxia lands for Phase 3 Phase 3 wh	ported	Tortoise scripts: Broodcommander Axelus and Cindarion in Onyxia's Lair	
 959feeb	2026-11-09	Michael Serajnik	code	4	48	Read the pet training skill line from CreatureFamily.dbc	covered		VMaNGOS 09a9a84ae, which development has; on 1181dev

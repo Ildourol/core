@@ -780,6 +780,11 @@ uint32 Player::EnvironmentalDamage(EnvironmentalDamageType type, uint32 damage)
         DurabilityLossAll(0.10f, false);
         // durability lost message
         GetSession()->SendPacket(std::make_unique<WorldPackets::Misc::DurabilityDamageDeath>());
+
+        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_PLAYER_KILLED_BY_ENVIRONMENT, [&](PlayerScript* script)
+        {
+            script->OnPlayerKilledByEnvironment(this, static_cast<uint8>(type));
+        });
     }
 
     return damage;
@@ -6160,7 +6165,7 @@ void Player::RepopAtGraveyard()
         if (GetAreaId() == 4011 && GetRace() == RACE_GOBLIN)
             TeleportTo(1, 1788.58f, 1335.74f, 144.35f, 4.0f, TELE_TO_NOT_UNSUMMON_PET, std::move(recover));
         else
-            TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, orientation, TELE_TO_NOT_UNSUMMON_PET, std::move(recover)); 
+            TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, orientation, TELE_TO_NOT_UNSUMMON_PET, std::move(recover));
     }
 
     // Fix invisible spirit healer if you die close to graveyard.
@@ -9517,6 +9522,7 @@ void Player::SendInitWorldStates(uint32 zoneid) const
         case 2597:                                      // AV
         case 3277:                                      // WS
         case 3358:                                      // AB
+        case 5023:                                      // SV
             if (BattleGround* bg = GetBattleGround())
                 bg->FillInitialWorldStates(packet->states);
             break;
@@ -11581,6 +11587,10 @@ Item* Player::StoreItem(ItemPosCountVec const& dest, Item* pItem, bool update)
         }
 
         lastItem = _StoreItem(pos, pItem, count, true, update);
+    }
+
+    if (lastItem)
+    {
     }
 
     return lastItem;
@@ -15355,6 +15365,7 @@ void Player::SetQuestStatus(uint32 questId, QuestStatus status)
             q_status.uState = QUEST_CHANGED;
 
         UpdateForQuestWorldObjects();
+
     }
 }
 
@@ -24280,13 +24291,15 @@ void Player::AllowRaidLootTrade(Item* newItem, LootItem const& lootItem, WorldOb
     if (!group)
         return;
 
-    // Tortoise allows only the members present at the creature's death; this
-    // core does not track that, so every member in the same instance counts.
+    // The members in the same instance; for a creature's loot, only those who
+    // were in the raid when it died.
+    Creature const* creature = lootSource->ToCreature();
     newItem->SetCanTradeWithRaidUntil(sWorld.GetGameTime() + 10 * MINUTE, GetMapId());
     for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
     {
         if (Player* member = itr->getSource())
-            if (member->GetMapId() == GetMapId() && member->GetInstanceId() == GetInstanceId())
+            if (member->GetMapId() == GetMapId() && member->GetInstanceId() == GetInstanceId() &&
+                (!creature || creature->WasPlayerPresentAtDeath(member)))
                 newItem->AddPlayerToAllowedTradeList(member->GetObjectGuid());
     }
 

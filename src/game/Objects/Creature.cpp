@@ -2292,6 +2292,11 @@ float Creature::GetAttackDistance(Unit const* pTarget) const
     return (finalDistance * aggroRate);
 }
 
+bool Creature::WasPlayerPresentAtDeath(Player const* player) const
+{
+    return m_playersPresentAtDeath.find(player->GetObjectGuid()) != m_playersPresentAtDeath.end();
+}
+
 void Creature::SetDeathState(DeathState s)
 {
     if ((s == JUST_DIED && !IsDeadByDefault()) || (s == JUST_ALIVED && IsDeadByDefault()))
@@ -2320,6 +2325,13 @@ void Creature::SetDeathState(DeathState s)
 
     if (s == JUST_DIED)
     {
+        // TortoiseWoW: who may receive the raid loot by trade.
+        m_playersPresentAtDeath.clear();
+        if (IsInWorld() && GetMap()->IsRaid())
+            for (auto const& itr : GetMap()->GetPlayers())
+                if (Player* player = itr.getSource())
+                    m_playersPresentAtDeath.insert(player->GetObjectGuid());
+
         SetTargetGuid(ObjectGuid());                        // remove target selection in any cases (can be set at aura remove in Unit::SetDeathState)
         SetFollowTargetGuid(ObjectGuid());
         SetUInt32Value(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_NONE);

@@ -32,7 +32,8 @@ int PetEventAI::Permissible(Creature const* creature)
 
 void PetEventAI::MoveInLineOfSight(Unit* pWho)
 {
-    if (m_creature->GetVictim())
+    // TortoiseWoW: hardcore characters' login and transport immunity
+    if (m_creature->GetVictim() || pWho->HasHCImmunity())
         return;
 
     //Check for OOC LOS Event
