@@ -706,7 +706,8 @@ void Player::SatisfyItemRequirements(ItemPrototype const* pItem)
 
     // Learn required profession
     if (pItem->RequiredSkill && (!HasSkill(pItem->RequiredSkill) || (GetSkill(pItem->RequiredSkill, false, false) <  pItem->RequiredSkillRank)))
-        SetSkill(pItem->RequiredSkill, pItem->RequiredSkillRank, 300);
+        if (sSpellMgr.GetSkillRaceClassInfo(pItem->RequiredSkill, GetRace(), GetClass()))
+            SetSkill(pItem->RequiredSkill, pItem->RequiredSkillRank, 300);
 
     // Learn Dual Wield Specialization
     if (pItem->InventoryType == INVTYPE_WEAPONOFFHAND && !HasSpell(674))
@@ -4444,7 +4445,8 @@ bool Player::AddSpell(uint32 spellId, bool active, bool learning, bool dependent
             CharacterDatabase.PExecute("DELETE FROM `character_spell` WHERE `spell` = '%u'", spellId);
         }
         else
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Player::AddSpell: nonexistent in SpellStore spell #%u request.", spellId);
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Player::AddSpell: nonexistent in SpellStore spell #%u request (player %s, %s, class %u, level %u).",
+                spellId, GetObjectGuid().GetString().c_str(), GetName(), uint32(GetClass()), uint32(GetLevel()));
 
         return false;
     }

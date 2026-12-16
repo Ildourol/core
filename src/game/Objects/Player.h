@@ -1896,12 +1896,6 @@ class Player final: public Unit
         bool HasJustBoarded() const { return m_justBoarded; }
 
         void SetCanDelayTeleport(bool setting) { m_bCanDelayTeleport = setting; }
-        bool IsHasDelayedTeleport() const
-        {
-            // we should not execute delayed teleports for now dead players but has been alive at teleport
-            // because we don't want player's ghost teleported from graveyard
-            return m_bHasDelayedTeleport && (IsAlive() || !m_bHasBeenAliveAtDelayedTeleport);
-        }
 
         bool SetDelayedTeleportFlagIfCan()
         {
@@ -1996,6 +1990,12 @@ class Player final: public Unit
         bool IsBeingTeleported() const { return m_semaphoreTeleportNear || m_semaphoreTeleportFar || m_pendingFarTeleport; }
         bool IsBeingTeleportedNear() const { return m_semaphoreTeleportNear; }
         bool IsBeingTeleportedFar() const { return m_semaphoreTeleportFar; }
+        bool IsHasDelayedTeleport() const
+        {
+            // we should not execute delayed teleports for now dead players but has been alive at teleport
+            // because we don't want player's ghost teleported from graveyard
+            return m_bHasDelayedTeleport && (IsAlive() || !m_bHasBeenAliveAtDelayedTeleport);
+        }
         void SetSemaphoreTeleportNear(bool semphsetting);
         void SetSemaphoreTeleportFar(bool semphsetting);
         void SetPendingFarTeleport(bool pending) { m_pendingFarTeleport = pending; }

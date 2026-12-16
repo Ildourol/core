@@ -31,6 +31,8 @@
 #include "World.h"
 #include "WorldSession.h"
 
+#include <chrono>
+
 HeadlessSessionMgr::~HeadlessSessionMgr()
 {
     Shutdown();
@@ -288,7 +290,12 @@ void HeadlessSessionMgr::HandleLoginCallback(LoginQueryHolder* holder)
         entry = &active.first->second;
     }
 
-    entry->session->HandlePlayerLogin(holder);
+    PendingLogin pending;
+    pending.characterGuid = characterGuid;
+    pending.accountId = holder->GetAccountId();
+    pending.requestToken = holder->GetRequestToken();
+    pending.holder = holder;
+    m_pendingLogins.push_back(pending);
 }
 
 bool HeadlessSessionMgr::ReclaimForNetwork(ObjectGuid characterGuid, WorldSession* session,
@@ -341,8 +348,71 @@ void HeadlessSessionMgr::PromotePending()
     }
 }
 
+void HeadlessSessionMgr::DrainPendingLogins()
+{
+    if (m_pendingLogins.empty())
+        return;
+
+    constexpr size_t MAX_HEADLESS_LOGINS_PER_TICK = 4;
+    constexpr auto MAX_HEADLESS_LOGIN_BUDGET = std::chrono::milliseconds(15);
+
+    auto const startTime = std::chrono::steady_clock::now();
+    size_t processed = 0;
+
+    while (!m_pendingLogins.empty())
+    {
+        PendingLogin pending = m_pendingLogins.front();
+        m_pendingLogins.pop_front();
+
+        LoginQueryHolder* holder = pending.holder;
+        if (!holder)
+            continue;
+
+        SessionEntry* entry = FindEntry(pending.characterGuid, pending.accountId,
+            SessionTransport::Headless, pending.requestToken);
+        if (!entry)
+        {
+            delete holder;
+            continue;
+        }
+
+        if (sAccountMgr.IsAccountBanned(pending.accountId))
+        {
+            StopForAccount(pending.accountId, true);
+            delete holder;
+            continue;
+        }
+
+        PlayerCacheData* character = sObjectMgr.GetPlayerDataByGUID(pending.characterGuid.GetCounter());
+        Player* livePlayer = sObjectAccessor.FindPlayerNotInWorld(pending.characterGuid);
+        if (!character || character->uiAccount != pending.accountId)
+        {
+            Stop(pending.characterGuid, false);
+            delete holder;
+            continue;
+        }
+
+        if (livePlayer)
+        {
+            if (entry->session->GetPlayer() != livePlayer)
+                Stop(pending.characterGuid, false);
+            delete holder;
+            continue;
+        }
+
+        entry->session->HandlePlayerLogin(holder);
+        ++processed;
+
+        if (processed >= MAX_HEADLESS_LOGINS_PER_TICK ||
+            (std::chrono::steady_clock::now() - startTime) >= MAX_HEADLESS_LOGIN_BUDGET)
+            break;
+    }
+}
+
 void HeadlessSessionMgr::Update(uint32 /*diff*/)
 {
+    DrainPendingLogins();
+
     for (auto active = m_sessions.begin(); active != m_sessions.end(); )
     {
         WorldSession* session = active->second.session;
@@ -362,6 +432,13 @@ void HeadlessSessionMgr::Update(uint32 /*diff*/)
 
 void HeadlessSessionMgr::Shutdown()
 {
+    while (!m_pendingLogins.empty())
+    {
+        PendingLogin pending = m_pendingLogins.front();
+        m_pendingLogins.pop_front();
+        delete pending.holder;
+    }
+
     while (!m_pendingSessions.empty())
     {
         auto pending = m_pendingSessions.begin();

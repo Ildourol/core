@@ -25,6 +25,7 @@
 #include "ObjectGuid.h"
 #include "SessionTransport.h"
 
+#include <deque>
 #include <string>
 #include <unordered_map>
 
@@ -85,14 +86,24 @@ private:
         uint64 requestToken = 0;
     };
 
+    struct PendingLogin
+    {
+        ObjectGuid characterGuid;
+        uint32 accountId = 0;
+        uint64 requestToken = 0;
+        LoginQueryHolder* holder = nullptr;
+    };
+
     HeadlessSessionStartResult ValidateStart(uint32 accountId, ObjectGuid characterGuid) const;
     uint64 NextRequestToken();
     void DestroySession(SessionEntry& entry, bool save, bool clearCharacterOnline);
     SessionEntry* FindEntry(ObjectGuid characterGuid, uint32 accountId,
         SessionTransport transport, uint64 requestToken);
+    void DrainPendingLogins();
 
     World& m_world;
     std::unordered_map<ObjectGuid, SessionEntry> m_sessions;
     std::unordered_map<ObjectGuid, SessionEntry> m_pendingSessions;
+    std::deque<PendingLogin> m_pendingLogins;
     uint64 m_nextRequestToken = 0;
 };
