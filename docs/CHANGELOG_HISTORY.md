@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-16 — World DB Fixes: EventAI Healing Targets & Fallenroot Rogue `SET_INST_DATA`
+
+- **`sql/migrations/20261216171500_world.sql`** (`-- turtle-dump: on top`):
+  - Switched `creature_ai_scripts` `6278902` (Blackroot Shaman), `6280701` (Lunarclaw Elder), and `6293002` (Fallen One Seer) from `target_type = 17` (`TARGET_T_FRIENDLY_INJURED`) to `target_type = 0` (`TARGET_T_PROVIDED_TARGET`) so `EVENT_T_FRIENDLY_HP` heals the triggered target instead of logging `FindScriptTargets` failures.
+  - Deleted invalid `creature_ai_events` / `creature_ai_scripts` `478903` (Fallenroot Rogue `SCRIPT_COMMAND_SET_INST_DATA` on open-world Map 1).
+
 ## 2026-12-16 — World DB Fixes: Vendor Lists, Dorius Stonetender Movement, and Orphaned Quest 6641 Scripts
 
 - **`sql/migrations/20261216165000_world.sql`** (`-- turtle-dump: on top`):
