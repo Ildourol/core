@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-16 ? Solo GM realm maintenance scope
+
+- Documented the private solo GM deployment target in [AGENTS.md](../AGENTS.md#solo-gm-realm-scope), the master plan, and the maintenance roadmap. Preserve intentional GM/PTR features and bot gameplay.
+
+## 2026-12-16 ? Guild-bank audit log and module migration registration
+
+- Mark guild-bank unlock history dirty after adding the audit entry so the normal save writes it.
+- Stop startup and report which module SQL file ran when its migration record cannot be written.
+
 ## 2026-12-15 — 6-Bit Quest Counter & Windows Redirected-Stdin CLI Shutdown Fixes
 
 - **6-Bit Quest Slot Counter Saturation & Batch Total (`src/game/Objects/Player.h`, `src/game/Objects/Player.cpp`):**

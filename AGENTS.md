@@ -1,5 +1,15 @@
 # Agents on the tortoise-1181 branch
 
+## Solo GM realm scope
+
+The maintained Turtle WoW 1.18.1 VMaNGOS realm is a private solo-play server for the maintainer, who plays as GM alongside TortoiseBots. Treat this as the deployment target when triaging issues and planning work.
+
+- Skip issues and changes whose sole purpose is commercial launch, supporting many human players, restricting intended gameplay permissions, or preventing an advantage over other human players. Preserve intentional GM and PTR privileges and bot boosts used for solo play.
+- Prioritize stability, save and recovery integrity, and fidelity to TurtleWoW custom content. Preserve bot reaction speed, combat, questing, travel, gearing, and progression. Keep maintenance changes isolated from those behaviors.
+- Continue to address defects that affect this solo realm, including unintended authority crossing the realm's trust boundary, data loss, and crashes.
+
+See the [workspace policy](../../AGENTS.md) for cross-project triage.
+
 This branch ports TortoiseWoW 1.18.1 onto VMaNGOS.
 Before you port Tortoise code or data, fix a startup error with Turtle's
 world, or rebase on `development`, read

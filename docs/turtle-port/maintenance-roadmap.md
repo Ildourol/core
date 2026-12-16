@@ -1,5 +1,7 @@
 # TurtleWoW maintenance roadmap
 
+> **Realm scope.** Apply the [solo GM realm policy](../../AGENTS.md#solo-gm-realm-scope) when triaging issues for the private Turtle WoW realm with TortoiseBots. Commercial or multi-player-only work and restrictions on intentional GM/PTR features are out of scope.
+
 The working checkout is `core` on `main`. Keep TurtleWoW 1.18.1 playable on
 VMaNGOS and use upstream VMaNGOS corrections wherever they preserve Turtle's
 intended behavior. The archive is a reference for specific fixes, test cases,

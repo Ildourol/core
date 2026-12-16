@@ -892,9 +892,19 @@ bool Master::_StartDB()
                             std::string escFile = fileName;
                             target.db->escape_string(escMod);
                             target.db->escape_string(escFile);
-                            target.db->DirectPExecute(
+                            if (!target.db->DirectPExecute(
                                 "INSERT IGNORE INTO `module_migrations` (`module`, `filename`) VALUES ('%s', '%s')",
-                                escMod.c_str(), escFile.c_str());
+                                escMod.c_str(), escFile.c_str()))
+                            {
+                                sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                                    "[ModuleSQL] Could not record %s/%s/%s (%s). SQL ran but registration failed.",
+                                    modName.c_str(), subDirName, fileName.c_str(), target.label);
+                                WorldDatabase.HaltDelayThread();
+                                CharacterDatabase.HaltDelayThread();
+                                LoginDatabase.HaltDelayThread();
+                                LogsDatabase.HaltDelayThread();
+                                return false;
+                            }
                             target.applied.emplace(modName, fileName);
 
                             sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> [ModuleSQL] Applied %s/%s/%s (%s, %u statements)",

@@ -1,9 +1,17 @@
 # Turtle WoW VMaNGOS Core (`core`) — Master Implementation & Remediation Plans
 
+> **Realm scope.** Apply the [solo GM realm policy](../AGENTS.md#solo-gm-realm-scope) when triaging issues for the private Turtle WoW realm with TortoiseBots. Commercial or multi-player-only work and restrictions on intentional GM/PTR features are out of scope.
+
 > **Plan Policy:** All implementation, import, and remediation plans for `core` are maintained in this single unified master file. **Never** create separate `.md` files for individual plans.
 > **Read-Only Reference Flag:** `C:\Users\Admin\AntigravityProfiles\Projects Twow\Turtle wow core\tortoise-wow-original-dev` is strictly read-only — zero Turtle WoW custom spells, talents, items, creatures, quests, or encounters are altered.
 
 ---
+
+## Solo realm maintenance
+
+- **M2:** Queue persistence of the existing guild-bank unlock audit entry through the usual save path.
+- **M3:** Treat a failed module migration ledger write as a startup failure and log that the migration SQL already ran.
+- **C1:** Gate transaction error-handling changes on an isolated baseline and candidate save-latency comparison at the usual bot load. Table-engine changes are outside this work.
 
 ## Plan Status Overview
 

@@ -587,6 +587,7 @@ void GuildBank::UnlockGuildBank(std::string msg) {
         b_moneyLog[index].stamp      = time(nullptr);
         b_moneyLog[index].playerName = _player->GetName();
         b_moneyLog[index].state      = ITEM_NEW;
+        b_moneyLog_changed = true;
 
         return;
     }
