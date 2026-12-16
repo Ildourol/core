@@ -32,7 +32,7 @@ SqlDelayThread::SqlDelayThread(Database* db, SqlConnection* conn)
 SqlDelayThread::~SqlDelayThread()
 {
     //process all requests which might have been queued while thread was stopping
-    ProcessRequests();
+    while (ProcessRequests()) {}
     delete m_dbConnection;
 }
 
@@ -55,7 +55,7 @@ void SqlDelayThread::run()
     auto lastAliveCheck = Clock::now();
     auto aliveCheckInterval = std::chrono::milliseconds(m_dbEngine->GetPingIntervalMs());
 
-    while (m_running)
+    while (m_running.load(std::memory_order_acquire))
     {
         // if the running state gets turned off while sleeping
         // empty the queue before exiting
@@ -75,19 +75,25 @@ void SqlDelayThread::run()
         }
     }
 
+    // Drain any remaining queued operations before tearing down MySQL thread state.
+    while (ProcessRequests()) {}
+
     mysql_thread_end();
 }
 
 void SqlDelayThread::Stop()
 {
-    m_running = false;
+    m_running.store(false, std::memory_order_release);
 }
 
-void SqlDelayThread::ProcessRequests()
+size_t SqlDelayThread::ProcessRequests()
 {
     SqlOperation* s = nullptr;
+    size_t processed = 0;
+
     while (m_dbEngine->NextDelayedOperation(s))
     {
+        ++processed;
         s->Execute(m_dbConnection);
         delete s;
     }
@@ -95,7 +101,10 @@ void SqlDelayThread::ProcessRequests()
     // Process any serial operations for this worker
     while (m_serialDelayQueue.next(s))
     {
+        ++processed;
         s->Execute(m_dbConnection);
         delete s;
     }
+
+    return processed;
 }

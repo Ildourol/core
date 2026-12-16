@@ -181,8 +181,11 @@ bool MySQLConnection::HandleMySQLError(uint32 errNo)
             // connection to still be open. If we close first, stale MYSQL_STMT* objects
             // in m_holder have dangling m_pMySQLConn pointers, crashing on cleanup.
             FreePreparedStatements();
-            mysql_close(mMysql);
-            mMysql = nullptr; // prevent dangling pointer
+            if (mMysql)
+            {
+                mysql_close(mMysql);
+                mMysql = nullptr; // prevent dangling pointer
+            }
             return Reconnect();
         }
 
@@ -216,26 +219,28 @@ bool MySQLConnection::HandleMySQLError(uint32 errNo)
 
 bool MySQLConnection::_Query(std::string const& sql, MYSQL_RES** pResult, MYSQL_FIELD** pFields, uint64* pRowCount, uint32* pFieldCount)
 {
-    if (!mMysql && !Reconnect())
-        return false;
-
-    uint32 _s = WorldTimer::getMSTime();
-
-    if (mysql_query(mMysql, sql.c_str()))
+    for (int attempt = 0; attempt < 2; ++attempt)
     {
-        uint32 lErrno = mysql_errno(mMysql);
+        if (!mMysql && !Reconnect())
+            return false;
 
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "SQL: %s", sql.c_str());
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "[%u] %s", lErrno, mysql_error(mMysql));
+        uint32 _s = WorldTimer::getMSTime();
 
-        if (HandleMySQLError(lErrno)) // If error is handled, just try again
-            return _Query(sql, pResult, pFields, pRowCount, pFieldCount);
+        if (mysql_query(mMysql, sql.c_str()))
+        {
+            uint32 lErrno = mysql_errno(mMysql);
 
-        return false;
-    }
-    else
-    {
-        DEBUG_FILTER_LOG(LOG_FILTER_SQL_TEXT, "[%u ms] SQL: %s", WorldTimer::getMSTimeDiff(_s,WorldTimer::getMSTime()), sql.c_str());
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "SQL: %s", sql.c_str());
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "[%u] %s", lErrno, mysql_error(mMysql));
+
+            if (HandleMySQLError(lErrno) && attempt == 0) // If error is handled, retry once
+                continue;
+
+            return false;
+        }
+
+        DEBUG_FILTER_LOG(LOG_FILTER_SQL_TEXT, "[%u ms] SQL: %s", WorldTimer::getMSTimeDiff(_s, WorldTimer::getMSTime()), sql.c_str());
+        break;
     }
 
     *pResult = mysql_store_result(mMysql);
@@ -293,36 +298,44 @@ std::unique_ptr<QueryNamedResult> MySQLConnection::QueryNamed(std::string const&
 
 bool MySQLConnection::Execute(std::string const& sql)
 {
-    if (!mMysql)
-        return false;
-
-    uint32 _s = WorldTimer::getMSTime();
-
-    if (mysql_query(mMysql, sql.c_str()))
+    for (int attempt = 0; attempt < 2; ++attempt)
     {
-        uint32 lErrno = mysql_errno(mMysql);
+        if (!mMysql && !Reconnect())
+            return false;
 
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "SQL: %s", sql.c_str());
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "[%u] %s", lErrno, mysql_error(mMysql));
+        uint32 _s = WorldTimer::getMSTime();
 
-        if (HandleMySQLError(lErrno)) // If error is handled, just try again
-            return Execute(sql);
-        return false;
+        if (mysql_query(mMysql, sql.c_str()))
+        {
+            uint32 lErrno = mysql_errno(mMysql);
+
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "SQL: %s", sql.c_str());
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "[%u] %s", lErrno, mysql_error(mMysql));
+
+            if (HandleMySQLError(lErrno) && attempt == 0) // If error is handled, retry once
+                continue;
+
+            return false;
+        }
+
+        DEBUG_FILTER_LOG(LOG_FILTER_SQL_TEXT, "[%u ms] SQL: %s", WorldTimer::getMSTimeDiff(_s, WorldTimer::getMSTime()), sql.c_str());
+        return true;
     }
-    else
-    {
-        DEBUG_FILTER_LOG(LOG_FILTER_SQL_TEXT, "[%u ms] SQL: %s", WorldTimer::getMSTimeDiff(_s,WorldTimer::getMSTime()), sql.c_str());
-    }
 
-    return true;
+    return false;
 }
 
 bool MySQLConnection::_TransactionCmd(std::string const& sql)
 {
+    if (!mMysql)
+        return false;
+
     if (mysql_query(mMysql, sql.c_str()))
     {
+        uint32 lErrno = mysql_errno(mMysql);
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL: %s", sql.c_str());
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL ERROR: %s", mysql_error(mMysql));
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL ERROR: [%u] %s", lErrno, mysql_error(mMysql));
+        HandleMySQLError(lErrno);
         return false;
     }
     else
@@ -518,13 +531,16 @@ void MySqlPreparedStatement::RemoveBinds()
 
 bool MySqlPreparedStatement::execute()
 {
-    if(!isPrepared())
+    if (!isPrepared())
         return false;
 
-    if(mysql_stmt_execute(m_stmt))
+    if (mysql_stmt_execute(m_stmt))
     {
+        unsigned int err = mysql_stmt_errno(m_stmt);
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL: cannot execute '%s'", m_szFmt.c_str());
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL ERROR: %s", mysql_stmt_error(m_stmt));
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL ERROR: [%u] %s", err, mysql_stmt_error(m_stmt));
+        // HandleMySQLError may call FreePreparedStatements() and delete `this`, so return immediately.
+        static_cast<MySQLConnection&>(m_pConn).HandleMySQLError(err);
         return false;
     }
 

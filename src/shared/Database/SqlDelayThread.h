@@ -24,6 +24,8 @@
 
 #include "LockedQueue.h"
 
+#include <atomic>
+
 
 class Database;
 class SqlOperation;
@@ -38,11 +40,11 @@ class SqlDelayThread
         Database *m_dbEngine;                               // Pointer to used Database engine
         SqlQueue m_serialDelayQueue;
         SqlConnection *m_dbConnection;                      // Pointer to DB connection
-        volatile bool m_running;
+        std::atomic<bool> m_running;
 
 
         //process all enqueued requests
-        void ProcessRequests();
+        size_t ProcessRequests();
 
     public:
         SqlDelayThread(Database* db, SqlConnection* conn);
@@ -52,6 +54,7 @@ class SqlDelayThread
         bool Delay(SqlOperation* sql) { m_sqlQueue.add(sql); return true; }
         void addSerialOperation(SqlOperation *op);
         bool HasAsyncQuery();
+        size_t DrainRequests() { return ProcessRequests(); }
 
         virtual void Stop();                                // Stop event
         void run();                                         // Main Thread loop

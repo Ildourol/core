@@ -71,17 +71,17 @@ SqlPreparedStatement* SqlConnection::GetStmt(int nIndex)
         std::string fmt = m_db.GetStmtString(nIndex);
         MANGOS_ASSERT(fmt.length());
         //allocate SQlPreparedStatement object
-        pStmt = CreateStatement(fmt);
-        //prepare statement
-        if(!pStmt->prepare())
+        std::unique_ptr<SqlPreparedStatement> pending(CreateStatement(fmt));
+        // Keep ownership until preparation succeeds, including exception paths.
+        if(!pending->prepare())
         {
             //MANGOS_ASSERT(false && "Unable to prepare SQL statement");
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Can't prepare %s, statement not executed!", fmt.c_str());
-            delete pStmt;
             return nullptr;
         }
 
-        //save statement in internal registry
+        // Transfer ownership to the connection only after successful preparation.
+        pStmt = pending.release();
         m_holder[nIndex] = pStmt;
     }
     else
@@ -190,11 +190,14 @@ bool Database::Initialize(char const* infoString, int nConns /*= 1*/, int nWorke
     if(!m_pAsyncConn->Initialize(infoString))
         return false;
 
-    m_numAsyncWorkers = nWorkers;
+    m_numAsyncWorkers = 0;
 
     for (int i = 0; i < nWorkers; ++i)
+    {
         if (!InitDelayThread(infoString))
             return false;
+        ++m_numAsyncWorkers;
+    }
 
     return true;
 }
@@ -231,7 +234,10 @@ bool Database::InitDelayThread(std::string const& infoString)
 
     SqlConnection* threadConnection = CreateConnection();
     if(!threadConnection->Initialize(infoString))
+    {
+        delete threadConnection;
         return false;
+    }
 
     std::shared_ptr<SqlDelayThread> tbody = std::make_shared<SqlDelayThread>(this, threadConnection);
     m_threadsBodies.emplace_back(tbody);
@@ -244,14 +250,26 @@ bool Database::InitDelayThread(std::string const& infoString)
 
 void Database::HaltDelayThread()
 {
-    if (m_delayThreads.empty() || m_threadsBodies.empty())
-        return;
+    // Initialization can fail after only part of the configured pool starts.
+    // Stop/join the objects we own, not the requested worker count.
+    for (auto const& worker : m_threadsBodies)
+        worker->Stop();
 
-    for (uint32 i = 0; i < m_numAsyncWorkers; ++i)
-        m_threadsBodies[i]->Stop();
+    for (auto& thread : m_delayThreads)
+    {
+        if (thread.joinable())
+            thread.join();
+    }
 
-    for (uint32 i = 0; i < m_numAsyncWorkers; ++i)
-        m_delayThreads[i].join();
+    // A final callback may have queued work to a worker that already exited.
+    // Keep all worker/connection objects alive until that tail also drains.
+    size_t drained;
+    do
+    {
+        drained = 0;
+        for (auto const& worker : m_threadsBodies)
+            drained += worker->DrainRequests();
+    } while (drained);
 
     m_threadsBodies.clear();
     m_delayThreads.clear();
@@ -558,10 +576,10 @@ bool Database::CommitTransactionDirect()
 
     // directly execute SqlTransaction
     SqlTransaction* pTrans = m_currentTransaction.release();
-    pTrans->Execute(m_pAsyncConn);
+    bool res = pTrans->Execute(m_pAsyncConn);
     delete pTrans;
 
-    return true;
+    return res;
 }
 
 bool Database::RollbackTransaction()
