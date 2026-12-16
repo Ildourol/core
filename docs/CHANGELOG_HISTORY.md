@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-16 — World DB Fixes: Vendor Lists, Dorius Stonetender Movement, and Orphaned Quest 6641 Scripts
+
+- **`sql/migrations/20261216165000_world.sql`** (`-- turtle-dump: on top`):
+  - Removed erroneous `UNIT_NPC_FLAG_VENDOR` (`4`) from `creature_template` `2834` (Myizz Luckycatch, Fishing Trainer) and `80933` (Gizzix Grimegurgle, Questgiver).
+  - Populated `npc_vendor` with the 19-weapon inventory for `62571` (Grexx `<Weapons>` in Stormbreaker Point, Balor).
+  - Ensured `creature` `guid = 6823` (`id = 8284`, Dorius Stonetender) has `movement_type = 0, wander_distance = 0`.
+  - Deleted unreferenced `quest_start_scripts` `6641` and `generic_scripts` `66410` (superseded by C++ `npc_muglash` + `20261216111500_world.sql`).
+
 ## 2026-12-16 — Serialize `Pet::SavePetToDB` & Idempotent `character_pet` Save
 
 - **`src/game/Objects/Pet.cpp` (`Pet::SavePetToDB`):** Passed `ownerLow` to `CharacterDatabase.BeginTransaction(ownerLow)` so pet saves serialize on the owner's DB worker, and switched `INSERT INTO character_pet` to `REPLACE INTO character_pet` to prevent duplicate-key (`1062`) errors.
