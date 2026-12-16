@@ -1533,6 +1533,8 @@ void Spell::EffectTriggerSpell(SpellEffectIndex effIdx)
     }
 
     uint32 triggeredSpellId = m_spellInfo->EffectTriggerSpell[effIdx];
+    if (!triggeredSpellId)
+        return;
 
     // normal case
     SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(triggeredSpellId);

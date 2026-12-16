@@ -614,6 +614,9 @@ void Aura::Update(uint32 diff)
 
             for (uint32 i = 0; i < neededTicks; ++i)
             {
+                if (GetHolder()->IsDeleted() || (!GetTarget()->IsAlive() && !GetHolder()->IsDeathPersistent()))
+                    break;
+
                 ++m_periodicTick; // for some infinity auras in some cases can overflow and reset
                 PeriodicTick();
             }

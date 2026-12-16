@@ -88,6 +88,7 @@ size_t ThreadPool::size() const
 
 std::vector<std::exception_ptr> ThreadPool::taskErrors() const
 {
+    std::lock_guard<std::mutex> lock(m_errorsMutex);
     return m_errors;
 }
 
@@ -126,52 +127,85 @@ ThreadPool::worker::~worker()
 
 void ThreadPool::worker::loop_wrapper()
 {
-    if (pool->m_errorHandling == ErrorHandling::NONE)
-        loop();
-    else
+    while (pool->status() != Status::TERMINATING)
     {
         std::exception_ptr err_p;
         try
         {
             loop();
+            return;
         }
         catch (...)
         {
-
             err_p = std::current_exception();
         }
 
         if (pool->m_errorHandling == ErrorHandling::IGNORE)
         {
-            if (pool->status() == Status::TERMINATING)
-                return;
-            loop_wrapper();
-            return;
+            finishWork();
+            continue;
         }
-        try{
-            if (err_p)
+
+        if (err_p)
+        {
+            if (pool->m_errorHandling == ErrorHandling::LOG || pool->m_errorHandling == ErrorHandling::TERMINATE)
             {
+                std::lock_guard<std::mutex> lock(pool->m_errorsMutex);
                 pool->m_errors.push_back(err_p);
+            }
+            try
+            {
                 std::rethrow_exception(err_p);
             }
+            catch (const std::exception& e)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception: %s", e.what());
+            }
+            catch (const std::string& e)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception: %s", e.c_str());
+            }
+            catch (...)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception");
+            }
         }
-        catch (const std::exception &e)
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception: %s",e.what());
-        }
-        catch (const std::string &e)
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception: %s", e.c_str());
-        }
-        catch (...)
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "A ThreadPool task generated an exception");
-        }
+
+        finishWork();
+
         if (pool->m_errorHandling == ErrorHandling::TERMINATE)
             pool->m_status = Status::TERMINATING;
-        if (pool->status() == Status::TERMINATING)
-            return;
-        loop_wrapper();
+    }
+}
+
+void ThreadPool::worker::finishWork()
+{
+    if (!busy.exchange(false))
+        return;
+    int remaining = --(pool->m_active);
+    if (!remaining)
+    {
+        if (pool->m_clearMode == ClearMode::UPPON_COMPLETION)
+            pool->clearWorkload();
+        if (pool->m_status == Status::ERROR)
+        {
+            std::exception_ptr firstErr;
+            {
+                std::lock_guard<std::mutex> lock(pool->m_errorsMutex);
+                if (!pool->m_errors.empty())
+                    firstErr = pool->m_errors.front();
+            }
+            pool->m_status = Status::READY;
+            if (firstErr)
+                pool->m_result.set_exception(firstErr);
+            else
+                pool->m_result.set_value();
+        }
+        else
+        {
+            pool->m_status = Status::READY;
+            pool->m_result.set_value();
+        }
     }
 }
 
@@ -198,23 +232,7 @@ void ThreadPool::worker::loop()
         if (post)
             post();
 
-        busy = false;
-        int remaning = --(pool->m_active);
-        if (!remaning)
-        {
-            if (pool->m_clearMode == ClearMode::UPPON_COMPLETION)
-                pool->clearWorkload();
-            if (pool->m_status == Status::ERROR)
-            {
-                pool->m_status = Status::READY;
-                pool->m_result.set_exception(pool->m_errors.front());
-            }
-            else
-            {
-                pool->m_status = Status::READY;
-                pool->m_result.set_value();
-            }
-        }
+        finishWork();
     }
 }
 

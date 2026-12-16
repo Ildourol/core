@@ -110,6 +110,7 @@ void SqlResultQueue::Update(uint32 timeout)
     // execute the callbacks waiting in the synchronization queue
     MaNGOS::IQueryCallback* callback = NULL;
     int n = 0;
+    constexpr int MAX_THREADSAFE_CALLBACKS_PER_TICK = 64;
     while (next(callback))
     {
         if (!callback->IsThreadSafe())
@@ -121,29 +122,41 @@ void SqlResultQueue::Update(uint32 timeout)
         {
             ++n;
             //caller->queue.add(callback);
-            m_callbackThreads << [callback, n](){
+            m_callbackThreads << [callback](){
                 callback->Execute();
                 delete callback;
             };
+            if (timeout && (n >= MAX_THREADSAFE_CALLBACKS_PER_TICK || WorldTimer::getMSTimeDiffToNow(begin) >= timeout))
+                break;
         }
     }
     std::future<void> job = m_callbackThreads->processWorkload();
     MaNGOS::IQueryCallback* s = NULL;
-    while (_threadUnsafeWaitingQueries.next(s))
+    while (!timeout || WorldTimer::getMSTimeDiffToNow(begin) < timeout)
     {
+        if (!_threadUnsafeWaitingQueries.next(s))
+            break;
+        uint32 cbBegin = WorldTimer::getMSTime();
         s->Execute();
         delete s;
         --numUnsafeQueries;
-        if (timeout && WorldTimer::getMSTimeDiffToNow(begin) > timeout)
-            break;
+        uint32 cbElapsed = WorldTimer::getMSTimeDiffToNow(cbBegin);
+        if (cbElapsed > 100 || (timeout && cbElapsed > timeout))
+            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Database: slow unsafe async query callback: %ums", cbElapsed);
     }
 
     if (numUnsafeQueries > 1000) // Bottleneck here
         sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Database: %u unsafe queries remaining!", numUnsafeQueries);
 
     if (job.valid())
+    {
+        uint32 waitBegin = WorldTimer::getMSTime();
         job.wait();
- }
+        uint32 waitElapsed = WorldTimer::getMSTimeDiffToNow(waitBegin);
+        if (waitElapsed > 100 || (timeout && waitElapsed > timeout))
+            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Database: slow thread-safe async query batch (%d callbacks): %ums", n, waitElapsed);
+    }
+}
 
 
 using SqlResultQueueWorker = ThreadPool::ThreadPool::MySQL<>;

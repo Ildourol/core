@@ -966,7 +966,15 @@ void MapManager::ScheduleFarTeleport(Player* player, ScheduledTeleportData* data
     {
         std::unique_lock<std::mutex> guard(m_scheduledFarTeleportsLock);
         player->SetPendingFarTeleport(true);
-        m_scheduledFarTeleports[player] = data;
+        auto it = m_scheduledFarTeleports.find(player);
+        if (it != m_scheduledFarTeleports.end())
+        {
+            if (it->second != data)
+                delete it->second;
+            it->second = data;
+        }
+        else
+            m_scheduledFarTeleports.emplace(player, data);
     }
 }
 

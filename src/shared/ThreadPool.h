@@ -26,6 +26,7 @@
 #include <functional>
 #include <atomic>
 #include <future>
+#include <mutex>
 
 #ifdef WIN32
 #undef ERROR
@@ -156,11 +157,12 @@ private:
         void loop();
         virtual void doWork() = 0;
         virtual void prepare(Callable pre, Callable post);
+        void finishWork();
         void waitForWork();
 
         int id;
         ErrorHandling errorHandling;
-        volatile bool busy = false;
+        std::atomic<bool> busy{false};
         ThreadPool *pool;
         std::thread thread;
         Callable pre, post;
@@ -192,7 +194,7 @@ private:
 
     using workers_t = std::vector<std::unique_ptr<worker>>;
 
-    Status m_status = Status::STOPPED;
+    std::atomic<Status> m_status{Status::STOPPED};
     std::string m_poolName;
     ErrorHandling m_errorHandling;
     size_t m_size;
@@ -203,6 +205,7 @@ private:
     bool m_dirty = false;
     std::atomic<int> m_active;
     std::atomic<int> m_index;
+    mutable std::mutex m_errorsMutex;
     std::vector<std::exception_ptr> m_errors;
     std::promise<void> m_result;
     workers_t m_workers;

@@ -3799,7 +3799,8 @@ ReputationRank WorldObject::GetReactionTo(WorldObject const* target) const
     }
 
     // TortoiseWoW: a possessed unit (Mind Control) follows the rules for player controlled units
-    bool const isPossessed = HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED) || target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED);
+    bool const isPossessed = (IsUnit() && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED))
+        || (target->IsUnit() && target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED));
     if (IsUnit() && (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED) || isPossessed))
     {
         if (target->IsUnit() && (target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED) || isPossessed))

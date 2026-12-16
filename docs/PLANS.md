@@ -10,7 +10,7 @@
 | Plan / Stage | Status | Scope | Notes |
 | :--- | :--- | :--- | :--- |
 | **Stage A** — Core Concurrency, Memory & Correctness | **DONE** | `core` (Items 1–6) | Applied, built, and deployed (`5df876bc8`) |
-| **Stage B** — Core, Module Hooks & TWow Audit Remediation | **IN PROGRESS** | `core` (`C2–C5` DONE; `H1–H13`, `M1–M7` PENDING) | `C2–C5` fixed, built & verified live (`2026-12-15`) |
+| **Stage B** — Core, Module Hooks & TWow Audit Remediation | **IN PROGRESS** | `core` (`C2–C5`, `H1–H13` DONE; `M1–M7` PENDING) | `C2–C5` & `H1–H13` fixed & built (`2026-12-16`) |
 | **Stage C** — Critical Conflict-Free Core Fixes | **DONE** | `core` (`Player.h`, `Player.cpp`, `Master.cpp`) | 6-bit quest counter saturation/batching & Windows redirected-stdin CLI shutdown (`2026-12-15`); mailbox cutoff, pet ordering, WMO/world SQL deferred |
 
 ---
@@ -29,7 +29,7 @@
 
 ## Stage B — Core, Module Hooks & TWow Audit Remediation (`IN PROGRESS`)
 
-> **Status:** `C2–C5` fixed, built, deployed to `Turtle wow server vmangos`, and verified running (`2026-12-15`). `H1–H13` and `M1–M7` remain `PENDING` awaiting user selection.
+> **Status:** `C2–C5` and `H1–H13` fixed and built (`2026-12-16`). `M1–M7` remain `PENDING` awaiting user selection.
 
 ### Critical (`DONE`)
 1. **`C2` — Dynamic module linking on Windows (`modules/CMakeLists.txt:186-211`, `src/game/CMakeLists.txt:665`, `ScriptMgr.h:750-753`, `DynamicModules.cpp:168-190`):** `game`/`shared`/`framework` are static archives without DLL export/import boundaries, so dynamic module `.dll`s duplicate core singletons and `ScriptRegistry` instances. Reject/disable `dynamic` mode on Windows until shared-library exports exist.
@@ -37,7 +37,7 @@
 3. **`C4` — `WorldSocket::m_Session` UAF & unsynchronized `QueueBinaryPacket` (`WorldSocket.h:71,119-122`, `WorldSocket.cpp:160-191,513-517`, `WorldSession.cpp:419-426,588-591,1348-1351`):** Synchronize `m_Session` lifetime (`std::weak_ptr<WorldSession>` / close mutex) and defer/lock `m_sniffFile` and `GetCheatData()` off the network thread.
 4. **`C5` — Cross-thread `KilledMonster` & broken controller guard in Alah'thalas (`alahthalas.cpp:21-48,122-132`):** Check `pMember->GetMap() == player->GetMap()` and distance in `GOSelect_go_sacred_water`, and pass `true` (alive) when checking `NPC_INVISIBLE_CONTROLLER`.
 
-### High
+### High (`DONE`)
 5. **`H1` — `ScriptRegistry` ID collision (`ScriptMgr.h:544-585,707-713,753`):** Separate key space/container for non-DB-bound scripts vs DB-bound `scriptId`s (`1..N`).
 6. **`H2` — `ScriptMgr::IsScriptObjectBound` omits 6 of 12 DB registries (`ScriptMgr.cpp:63-85,2454-2458`):** Add `ItemScript`, `TransportScript`, `WeatherScript`, `ConditionScript`, `BattlegroundScript`, and `OutdoorPvPScript`.
 7. **`H3` — `ScriptRegistry` iteration & duplicate hook registration (`ScriptMgr.h:612-657,715-729`):** Deduplicate hook indices in `RegisterEnabledHooks()` and guard/snapshot against mutation during dispatch.

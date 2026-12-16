@@ -742,6 +742,16 @@ class GameEventScript : public ScriptObject
         virtual void OnUpdate(uint16 /*eventId*/) {}
 };
 
+class AllGameEventScript : public ScriptObject
+{
+    protected:
+        explicit AllGameEventScript(char const* name) : ScriptObject(name) { ScriptRegistry<AllGameEventScript>::AddScript(this); }
+    public:
+        virtual void OnStart(uint16 /*eventId*/) {}
+        virtual void OnStop(uint16 /*eventId*/) {}
+        virtual void OnUpdate(uint16 /*eventId*/) {}
+};
+
 class AuctionHouseScript : public ScriptObject
 {
     protected:

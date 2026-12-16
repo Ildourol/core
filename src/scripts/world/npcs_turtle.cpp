@@ -208,7 +208,7 @@ enum
 
 bool GOHello_go_brainwashing_device(Player* pPlayer, GameObject* pGo)
 {
-    if (pPlayer->GetLevel() >= 10 && pPlayer->HasSpell(SPELL_BRAINWASHING_DEVICE))
+    if (pPlayer->GetLevel() >= 10 && pPlayer->HasSpell(SPELL_BRAINWASHING_DEVICE) && pPlayer->IsAlive())
     {
         if (pPlayer->IsInCombat())
         {
@@ -250,6 +250,19 @@ bool GOHello_go_brainwashing_device(Player* pPlayer, GameObject* pGo)
 
 bool GOSelect_go_brainwashing_device(Player* pPlayer, GameObject* /*pGo*/, uint32 /*uiSender*/, uint32 uiAction)
 {
+    if (!pPlayer->IsAlive() || pPlayer->GetLevel() < 10 || !pPlayer->HasSpell(SPELL_BRAINWASHING_DEVICE))
+    {
+        pPlayer->CLOSE_GOSSIP_MENU();
+        return true;
+    }
+
+    if (pPlayer->IsInCombat())
+    {
+        pPlayer->GetSession()->SendNotification("You're in combat.");
+        pPlayer->CLOSE_GOSSIP_MENU();
+        return true;
+    }
+
     if (uiAction == ACTION_RESET_TALENTS)
     {
         pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_DISARM);

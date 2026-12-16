@@ -99,6 +99,15 @@ void GameEventMgr::StartEvent(uint16 event_id, bool overwrite /*=false*/, bool r
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::StartEvent game event id (%u) not exist in `game_event`.", event_id);
         return;
     }
+
+    std::thread::id const worldTid = m_worldThreadId.load(std::memory_order_acquire);
+    if (worldTid != std::thread::id{} && std::this_thread::get_id() != worldTid)
+    {
+        std::lock_guard<std::mutex> guard(m_pendingEventMutex);
+        m_pendingEventRequests.push_back({ true, event_id, overwrite, resume });
+        return;
+    }
+
     ApplyNewEvent(event_id, resume);
 
     //invoke enable on hardcoded events
@@ -135,6 +144,15 @@ void GameEventMgr::StopEvent(uint16 event_id, bool overwrite)
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::StopEvent game event id (%u) not exist in `game_event`.", event_id);
         return;
     }
+
+    std::thread::id const worldTid = m_worldThreadId.load(std::memory_order_acquire);
+    if (worldTid != std::thread::id{} && std::this_thread::get_id() != worldTid)
+    {
+        std::lock_guard<std::mutex> guard(m_pendingEventMutex);
+        m_pendingEventRequests.push_back({ false, event_id, overwrite, false });
+        return;
+    }
+
     UnApplyEvent(event_id);
     if (overwrite)
     {
@@ -732,9 +750,29 @@ void GameEventMgr::Initialize(MapPersistentState* state)
             sPoolMgr.InitSpawnPool(*state, *pool_itr);
 }
 
+void GameEventMgr::DrainPendingEventRequests()
+{
+    std::vector<PendingEventRequest> pending;
+    {
+        std::lock_guard<std::mutex> guard(m_pendingEventMutex);
+        pending.swap(m_pendingEventRequests);
+    }
+
+    for (PendingEventRequest const& req : pending)
+    {
+        if (req.start)
+            StartEvent(req.eventId, req.overwrite, req.resume);
+        else
+            StopEvent(req.eventId, req.overwrite);
+    }
+}
+
 // return the next event delay in ms
 uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
 {
+    m_worldThreadId.store(std::this_thread::get_id(), std::memory_order_release);
+    DrainPendingEventRequests();
+
     // process hardcoded events
     time_t currenttime = time(nullptr);
     uint32 nextEventDelay = max_ge_check_delay;             // 1 day

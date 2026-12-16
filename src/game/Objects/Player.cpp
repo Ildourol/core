@@ -24607,8 +24607,9 @@ void Player::AddCooldown(SpellEntry const* spellEntry, ItemPrototype const* item
         auto& cdData = cdDataItr->second;
         if (!cdData->IsPermanent() && (!cdData->IsSpellCDExpired(sWorld.GetCurrentClockTime()) || !cdData->IsCatCDExpired(sWorld.GetCurrentClockTime())))
         {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Player::AddCooldown> Spell(%u) try to add and already existing cooldown?", spellEntry->Id);
-            return;
+            if (!permanent && !forcedDuration && !recTime && !categoryRecTime &&
+                !(spellEntry->HasAttribute(SPELL_ATTR_USES_RANGED_SLOT) && !spellEntry->HasAttribute(SPELL_ATTR_EX2_DO_NOT_RESET_COMBAT_TIMERS)))
+                return;
         }
         wasPermanent = cdData->IsPermanent();
         oldItemId = cdData->GetItemId();

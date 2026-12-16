@@ -40,6 +40,9 @@
 #include "GameEventMgr.h"
 #include "ScriptObjects.h"
 
+#include <mutex>
+#include <unordered_set>
+
 // Supported shift-links (client generated and server side)
 // |color|Harea:area_id|h[name]|h|r
 // |color|Hareatrigger:id|h[name]|h|r
@@ -1358,8 +1361,11 @@ ChatCommand * ChatHandler::getCommandTable()
     // Top level commands of the core followed by those of module CommandScripts
     // (TortoiseWoW's module system). Rebuilt only when scripts were added, so
     // the DB data below stays applied in between.
+    static std::mutex commandTableMutex;
     static std::vector<ChatCommand> scriptCommandTable;
     static size_t loadedCommandScriptCount = 0;
+
+    std::lock_guard<std::mutex> lock(commandTableMutex);
     size_t const currentCommandScriptCount = ScriptRegistry<CommandScript>::ScriptPointerList.size();
 
     if (scriptCommandTable.empty() || loadedCommandScriptCount != currentCommandScriptCount)
@@ -1367,8 +1373,14 @@ ChatCommand * ChatHandler::getCommandTable()
         loadedCommandScriptCount = currentCommandScriptCount;
         scriptCommandTable.clear();
 
+        std::unordered_set<std::string> seenCommandNames;
+
         for (uint32 i = 0; commandTable[i].Name != nullptr; ++i)
+        {
+            if (!seenCommandNames.emplace(commandTable[i].Name).second)
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ChatHandler::getCommandTable: duplicate core command '%s'", commandTable[i].Name);
             scriptCommandTable.push_back(commandTable[i]);
+        }
 
         ScriptRegistry<CommandScript>::ForEach([&](CommandScript* script)
         {
@@ -1377,7 +1389,11 @@ ChatCommand * ChatHandler::getCommandTable()
             for (ChatCommand& command : commands)
             {
                 if (command.Name)
+                {
+                    if (!seenCommandNames.emplace(command.Name).second)
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ChatHandler::getCommandTable: duplicate command '%s' from CommandScript", command.Name);
                     scriptCommandTable.push_back(command);
+                }
             }
         });
 

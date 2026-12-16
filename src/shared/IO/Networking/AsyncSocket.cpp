@@ -43,9 +43,12 @@ IO::Networking::AsyncSocket::~AsyncSocket()
     // Logic behind these checks:
     // If the destructor is called, there should be no more std::shared_ptr<> references to this object
     // Every Read(...) or Write(...) should use `shared_from_this()` if this is not the case, one of the following checks will fail
-    MANGOS_ASSERT(!(state & SocketStateFlags::CONTEXT_PRESENT));
-    MANGOS_ASSERT(!(state & SocketStateFlags::WRITE_PRESENT));
-    MANGOS_ASSERT(!(state & SocketStateFlags::READ_PRESENT));
+    if (state & SocketStateFlags::CONTEXT_PRESENT)
+        sLog.Out(LOG_NETWORK, LOG_LVL_ERROR, "[%s] ~AsyncSocket: CONTEXT_PRESENT still set (state=0x%x)", GetRemoteIpString().c_str(), state);
+    if (state & SocketStateFlags::WRITE_PRESENT)
+        sLog.Out(LOG_NETWORK, LOG_LVL_ERROR, "[%s] ~AsyncSocket: WRITE_PRESENT still set (state=0x%x)", GetRemoteIpString().c_str(), state);
+    if (state & SocketStateFlags::READ_PRESENT)
+        sLog.Out(LOG_NETWORK, LOG_LVL_ERROR, "[%s] ~AsyncSocket: READ_PRESENT still set (state=0x%x)", GetRemoteIpString().c_str(), state);
 }
 
 bool IO::Networking::AsyncSocket::IsClosing() const

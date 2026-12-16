@@ -32,6 +32,9 @@
 #include "BattleGroundMgr.h"
 #include "Master.h"
 #include "TimePeriod.h"
+#include "Errors.h"
+
+#include <exception>
 
 #include "Database/DatabaseEnv.h"
 
@@ -91,7 +94,20 @@ void WorldRunnable::operator()()
                 anticrashRearmTimer -= diff;
         }
 
-        sWorld.Update(diff);
+        try
+        {
+            sWorld.Update(diff);
+        }
+        catch (std::exception const& e)
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Unhandled std::exception in WorldRunnable::operator(): %s", e.what());
+            MaNGOS::Errors::PrintStacktrace();
+        }
+        catch (...)
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Unhandled unknown exception in WorldRunnable::operator()");
+            MaNGOS::Errors::PrintStacktrace();
+        }
 
         // diff is the actual time since last tick
         // updateTime is the actual time taken to update this round

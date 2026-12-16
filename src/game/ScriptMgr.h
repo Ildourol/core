@@ -522,6 +522,7 @@ class ScriptRegistry
         typedef std::vector<std::vector<TScript*>> EnabledHooksList;
 
         static ScriptMap ScriptPointerList;
+        static ScriptMap BoundScriptPointerList;
         static AfterDatabaseLoadScriptList AfterDatabaseLoadScripts;
         static EnabledHooksList EnabledHooks;
 
@@ -547,7 +548,7 @@ class ScriptRegistry
                 return;
             }
 
-            AddLoadedScript(script, _scriptIdCounter++, std::move(enabledHooks));
+            AddLoadedScript(script, _scriptIdCounter++, std::move(enabledHooks), false);
         }
 
         static void AddAfterDatabaseLoadScripts()
@@ -580,12 +581,12 @@ class ScriptRegistry
                     if (oldScript)
                         RemoveScript(oldScript);
 
-                    AddLoadedScript(script, scriptId, std::move(scriptData.second));
+                    AddLoadedScript(script, scriptId, std::move(scriptData.second), true);
                     scriptData.first = nullptr;
                 }
                 else
                 {
-                    AddLoadedScript(script, _scriptIdCounter++, std::move(scriptData.second));
+                    AddLoadedScript(script, _scriptIdCounter++, std::move(scriptData.second), false);
                     scriptData.first = nullptr;
                 }
             }
@@ -595,13 +596,17 @@ class ScriptRegistry
 
         static TScript* GetScriptById(uint32 id)
         {
-            auto itr = ScriptPointerList.find(id);
-            return itr != ScriptPointerList.end() ? itr->second : nullptr;
+            auto itr = BoundScriptPointerList.find(id);
+            return itr != BoundScriptPointerList.end() ? itr->second : nullptr;
         }
 
         static TScript* GetScriptByName(std::string const& name)
         {
             for (auto const& scriptPair : ScriptPointerList)
+                if (scriptPair.second && scriptPair.second->GetName() == name)
+                    return scriptPair.second;
+
+            for (auto const& scriptPair : BoundScriptPointerList)
                 if (scriptPair.second && scriptPair.second->GetName() == name)
                     return scriptPair.second;
 
@@ -611,9 +616,20 @@ class ScriptRegistry
         template<class Callback>
         static void ForEach(Callback&& callback)
         {
+            if (ScriptPointerList.empty() && BoundScriptPointerList.empty())
+                return;
+
+            std::vector<TScript*> scripts;
+            scripts.reserve(ScriptPointerList.size() + BoundScriptPointerList.size());
             for (auto const& scriptPair : ScriptPointerList)
                 if (scriptPair.second)
-                    callback(scriptPair.second);
+                    scripts.push_back(scriptPair.second);
+            for (auto const& scriptPair : BoundScriptPointerList)
+                if (scriptPair.second)
+                    scripts.push_back(scriptPair.second);
+
+            for (TScript* script : scripts)
+                callback(script);
         }
 
         // VMaNGOS port: lets a caller skip work done only for a hook's scripts.
@@ -625,10 +641,11 @@ class ScriptRegistry
         template<class Callback>
         static void ForEachEnabledHook(uint16 hook, Callback&& callback)
         {
-            if (hook >= EnabledHooks.size())
+            if (hook >= EnabledHooks.size() || EnabledHooks[hook].empty())
                 return;
 
-            for (TScript* script : EnabledHooks[hook])
+            std::vector<TScript*> const scripts = EnabledHooks[hook];
+            for (TScript* script : scripts)
                 if (script)
                     callback(script);
         }
@@ -636,8 +653,20 @@ class ScriptRegistry
         template<class Callback>
         static bool ForEachWithReturn(Callback&& callback)
         {
+            if (ScriptPointerList.empty() && BoundScriptPointerList.empty())
+                return false;
+
+            std::vector<TScript*> scripts;
+            scripts.reserve(ScriptPointerList.size() + BoundScriptPointerList.size());
             for (auto const& scriptPair : ScriptPointerList)
-                if (scriptPair.second && callback(scriptPair.second))
+                if (scriptPair.second)
+                    scripts.push_back(scriptPair.second);
+            for (auto const& scriptPair : BoundScriptPointerList)
+                if (scriptPair.second)
+                    scripts.push_back(scriptPair.second);
+
+            for (TScript* script : scripts)
+                if (callback(script))
                     return true;
 
             return false;
@@ -646,10 +675,11 @@ class ScriptRegistry
         template<class Callback>
         static bool ForEachEnabledHookWithReturn(uint16 hook, Callback&& callback)
         {
-            if (hook >= EnabledHooks.size())
+            if (hook >= EnabledHooks.size() || EnabledHooks[hook].empty())
                 return false;
 
-            for (TScript* script : EnabledHooks[hook])
+            std::vector<TScript*> const scripts = EnabledHooks[hook];
+            for (TScript* script : scripts)
                 if (script && callback(script))
                     return true;
 
@@ -667,6 +697,13 @@ class ScriptRegistry
                     delete script;
             }
 
+            for (auto const& scriptPair : BoundScriptPointerList)
+            {
+                TScript* script = scriptPair.second;
+                if (script && deletedScripts.insert(script).second)
+                    delete script;
+            }
+
             for (auto const& scriptData : AfterDatabaseLoadScripts)
             {
                 TScript* script = scriptData.first;
@@ -675,6 +712,7 @@ class ScriptRegistry
             }
 
             ScriptPointerList.clear();
+            BoundScriptPointerList.clear();
             AfterDatabaseLoadScripts.clear();
             EnabledHooks.clear();
             _scriptIdCounter = 0;
@@ -692,6 +730,15 @@ class ScriptRegistry
                 }
             }
 
+            for (auto const& scriptPair : BoundScriptPointerList)
+            {
+                if (scriptPair.second == script && scriptPair.second != allowedDuplicate)
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Script %s uses the same memory pointer as an already registered bound script.", script->GetName().c_str());
+                    return false;
+                }
+            }
+
             for (auto const& scriptData : AfterDatabaseLoadScripts)
             {
                 if (scriptData.first == script && scriptData.first != allowedDuplicate)
@@ -704,11 +751,14 @@ class ScriptRegistry
             return true;
         }
 
-        static void AddLoadedScript(TScript* script, uint32 scriptId, std::vector<uint16> enabledHooks)
+        static void AddLoadedScript(TScript* script, uint32 scriptId, std::vector<uint16> enabledHooks, bool isDatabaseBound)
         {
             script->CheckValidity();
             RegisterEnabledHooks(script, enabledHooks);
-            ScriptPointerList[scriptId] = script;
+            if (isDatabaseBound)
+                BoundScriptPointerList[scriptId] = script;
+            else
+                ScriptPointerList[scriptId] = script;
             ++num_sc_scripts;
         }
 
@@ -724,7 +774,9 @@ class ScriptRegistry
                     continue;
                 }
 
-                EnabledHooks[hook].push_back(script);
+                std::vector<TScript*>& hookScripts = EnabledHooks[hook];
+                if (std::find(hookScripts.begin(), hookScripts.end(), script) == hookScripts.end())
+                    hookScripts.push_back(script);
             }
         }
 
@@ -734,6 +786,14 @@ class ScriptRegistry
             {
                 if (itr->second == script)
                     itr = ScriptPointerList.erase(itr);
+                else
+                    ++itr;
+            }
+
+            for (auto itr = BoundScriptPointerList.begin(); itr != BoundScriptPointerList.end();)
+            {
+                if (itr->second == script)
+                    itr = BoundScriptPointerList.erase(itr);
                 else
                     ++itr;
             }
@@ -748,6 +808,7 @@ class ScriptRegistry
 };
 
 template<class TScript> typename ScriptRegistry<TScript>::ScriptMap ScriptRegistry<TScript>::ScriptPointerList;
+template<class TScript> typename ScriptRegistry<TScript>::ScriptMap ScriptRegistry<TScript>::BoundScriptPointerList;
 template<class TScript> typename ScriptRegistry<TScript>::AfterDatabaseLoadScriptList ScriptRegistry<TScript>::AfterDatabaseLoadScripts;
 template<class TScript> typename ScriptRegistry<TScript>::EnabledHooksList ScriptRegistry<TScript>::EnabledHooks;
 template<class TScript> uint32 ScriptRegistry<TScript>::_scriptIdCounter = 0;

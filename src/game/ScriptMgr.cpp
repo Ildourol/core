@@ -80,8 +80,11 @@ namespace
     bool IsScriptObjectBound(uint32 id)
     {
         return ScriptRegistry<CreatureScript>::GetScriptById(id) || ScriptRegistry<GameObjectScript>::GetScriptById(id) ||
-            ScriptRegistry<SpellScriptLoader>::GetScriptById(id) || ScriptRegistry<AreaTriggerScript>::GetScriptById(id) ||
-            ScriptRegistry<InstanceMapScript>::GetScriptById(id) || ScriptRegistry<GameEventScript>::GetScriptById(id);
+            ScriptRegistry<ItemScript>::GetScriptById(id) || ScriptRegistry<SpellScriptLoader>::GetScriptById(id) ||
+            ScriptRegistry<AreaTriggerScript>::GetScriptById(id) || ScriptRegistry<InstanceMapScript>::GetScriptById(id) ||
+            ScriptRegistry<TransportScript>::GetScriptById(id) || ScriptRegistry<WeatherScript>::GetScriptById(id) ||
+            ScriptRegistry<ConditionScript>::GetScriptById(id) || ScriptRegistry<GameEventScript>::GetScriptById(id) ||
+            ScriptRegistry<BattlegroundScript>::GetScriptById(id) || ScriptRegistry<OutdoorPvPScript>::GetScriptById(id);
     }
 }
 
@@ -2123,7 +2126,8 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
         if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return script->OnGossipSelectCode(pPlayer, pGameObject, sender, action, code);
+            if (script->OnGossipSelectCode(pPlayer, pGameObject, sender, action, code))
+                return true;
         }
     }
     else
@@ -2138,7 +2142,8 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
         if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
         {
             pPlayer->PlayerTalkClass->ClearMenus();
-            return script->OnGossipSelect(pPlayer, pGameObject, sender, action);
+            if (script->OnGossipSelect(pPlayer, pGameObject, sender, action))
+                return true;
         }
     }
 
@@ -2329,10 +2334,14 @@ bool ScriptMgr::OnGameObjectUse(Player* pPlayer, GameObject* pGameObject)
     if (GameObjectScript* script = ScriptRegistry<GameObjectScript>::GetScriptById(pGameObject->GetGOInfo()->ScriptId))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        return script->OnGossipHello(pPlayer, pGameObject);
+        if (script->OnGossipHello(pPlayer, pGameObject))
+            return true;
     }
 
-    return false;
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->CanGameObjectGossipHello(pPlayer, pGameObject);
+    });
 }
 
 bool ScriptMgr::OnAreaTrigger(Player* pPlayer, AreaTriggerEntry const* atEntry)

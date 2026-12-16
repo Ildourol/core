@@ -473,8 +473,12 @@ struct spell_rogue_improved_ambush : public AuraScript
 {
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
+        uint32 const triggerSpellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()];
+        if (!triggerSpellId)
+            return SPELL_AURA_PROC_CANT_TRIGGER;
+
         int32 energy = aura->GetModifier()->m_amount;
-        owner->CastCustomSpell(owner, aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()], &energy, nullptr, nullptr, true, nullptr, aura);
+        owner->CastCustomSpell(owner, triggerSpellId, &energy, nullptr, nullptr, true, nullptr, aura);
         return SPELL_AURA_PROC_OK;
     }
 };

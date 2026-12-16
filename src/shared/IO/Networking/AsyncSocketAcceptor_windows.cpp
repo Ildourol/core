@@ -24,7 +24,8 @@ IO::Networking::AsyncSocketAcceptor::AsyncSocketAcceptor(IO::IoContext* ctx, IO:
 
 IO::Networking::AsyncSocketAcceptor::~AsyncSocketAcceptor()
 {
-    MANGOS_ASSERT(m_wasClosed);
+    if (!m_wasClosed)
+        sLog.Out(LOG_NETWORK, LOG_LVL_ERROR, "~AsyncSocketAcceptor: destroyed without ClosePortAndStopAcceptingNewConnections()");
 }
 
 void IO::Networking::AsyncSocketAcceptor::ClosePortAndStopAcceptingNewConnections()

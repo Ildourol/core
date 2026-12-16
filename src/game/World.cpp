@@ -3172,10 +3172,36 @@ void World::InitResultQueue()
 
 void World::UpdateResultQueue()
 {
+    uint32 const slowThreshold = getConfig(CONFIG_UINT32_PERFLOG_SLOW_ASYNC_QUERIES);
+    uint32 const totalBudget = getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT);
+    uint32 const begin = WorldTimer::getMSTime();
+
+    auto runDbQueue = [&](Database& db, char const* dbName) -> bool
+    {
+        uint32 remaining = 0;
+        if (totalBudget > 0)
+        {
+            uint32 elapsed = WorldTimer::getMSTimeDiffToNow(begin);
+            if (elapsed >= totalBudget)
+                return false;
+            remaining = totalBudget - elapsed;
+        }
+
+        uint32 dbStart = WorldTimer::getMSTime();
+        db.ProcessResultQueue(remaining);
+        uint32 dbElapsed = WorldTimer::getMSTimeDiffToNow(dbStart);
+        if (slowThreshold && dbElapsed > slowThreshold)
+            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Slow async query queue (%s): %ums", dbName, dbElapsed);
+
+        return true;
+    };
+
     //process async result queues
-    CharacterDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
-    WorldDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
-    LoginDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
+    if (!runDbQueue(CharacterDatabase, "CharacterDatabase"))
+        return;
+    if (!runDbQueue(WorldDatabase, "WorldDatabase"))
+        return;
+    runDbQueue(LoginDatabase, "LoginDatabase");
 }
 
 void World::UpdateRealmCharCount(uint32 accountId)
@@ -3638,6 +3664,14 @@ void World::ProcessGameEventScriptQueue()
 
     for (auto const& entry : queue)
     {
+        ScriptRegistry<AllGameEventScript>::ForEach([&](AllGameEventScript* script)
+        {
+            if (entry.second)
+                script->OnStart(entry.first);
+            else
+                script->OnStop(entry.first);
+        });
+
         ScriptRegistry<GameEventScript>::ForEach([&](GameEventScript* script)
         {
             if (script->IsDatabaseBound())

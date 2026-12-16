@@ -47,6 +47,17 @@ namespace
             return spell.RecoveryTime <= 10 * MINUTE * IN_MILLISECONDS && spell.CategoryRecoveryTime <= 10 * MINUTE * IN_MILLISECONDS;
         });
     }
+
+    void CheckArenaWinCondition(BattleGroundBR& bg)
+    {
+        if (bg.GetStatus() != STATUS_IN_PROGRESS)
+            return;
+
+        if (bg.GetAlivePlayersCountByTeam(ALLIANCE) == 0)
+            bg.EndBattleGround(HORDE);
+        else if (bg.GetAlivePlayersCountByTeam(HORDE) == 0)
+            bg.EndBattleGround(ALLIANCE);
+    }
 }
 
 uint32 BattleGroundBR::GetNextArenaId()
@@ -195,6 +206,7 @@ void BattleGroundBR::AddPlayer(Player *plr)
 
 void BattleGroundBR::RemovePlayer(Player* /*plr*/, ObjectGuid /*guid*/)
 {
+    CheckArenaWinCondition(*this);
 }
 
 void BattleGroundBR::UpdateTeamScore(Team team)
@@ -295,11 +307,8 @@ void BattleGroundBR::UpdatePlayerScore(Player *Source, uint32 type, uint32 value
                 break;
         }
 
-        // If both all team members are dead on either side, end arena.
-        if (m_AllianceDeaths >= GetMaxPlayersPerTeam())
-            EndBattleGround(HORDE);
-        else if (m_HordeDeaths >= GetMaxPlayersPerTeam())
-            EndBattleGround(ALLIANCE);
+        // End the arena once all active/present members of a team are dead.
+        CheckArenaWinCondition(*this);
     }
 }
 

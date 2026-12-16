@@ -27,6 +27,10 @@
 #include "Platform/Define.h"
 #include "Policies/Singleton.h"
 
+#include <atomic>
+#include <mutex>
+#include <thread>
+
 #define max_ge_check_delay 86400                            // 1 day in seconds
 #define default_year_length 525600                          // 365 days in minutes
 
@@ -137,6 +141,19 @@ class GameEventMgr
         void UpdateCreatureData(int16 event_id, bool activate);
         void UpdateEventQuests(uint16 event_id, bool activate);
         void SendEventMails(int16 event_id);
+        void DrainPendingEventRequests();
+
+        struct PendingEventRequest
+        {
+            bool start;
+            uint16 eventId;
+            bool overwrite;
+            bool resume;
+        };
+
+        std::atomic<std::thread::id> m_worldThreadId{};
+        std::mutex m_pendingEventMutex;
+        std::vector<PendingEventRequest> m_pendingEventRequests;
     protected:
         typedef std::vector<uint32> GuidList;
         typedef std::vector<uint16> IdList;
