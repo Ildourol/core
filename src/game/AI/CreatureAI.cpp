@@ -300,9 +300,12 @@ struct EnterEvadeModeHelper
             ((Totem*)unit)->UnSummon();
         else if (unit->IsAlive())
         {
-            unit->GetMotionMaster()->Clear(false);
-            // for a controlled unit this will result in a follow move
-            unit->GetMotionMaster()->MoveTargetedHome();
+            if (unit->IsCreature())
+            {
+                unit->GetMotionMaster()->Clear(false);
+                // for a controlled unit this will result in a follow move
+                unit->GetMotionMaster()->MoveTargetedHome();
+            }
             unit->DeleteThreatList();
             unit->CombatStop(true);
         }

@@ -131,3 +131,7 @@
 - Extracted `Database::CollectMigrationDiff` and added `Database::GetMissingRequiredMigrations` in `src/shared/Database/Database.h` / `Database.cpp`.
 - Added `SplitSqlStatements` and `StartDB()` auto-apply support in `src/mangosd/Master.cpp` (`world`, `characters`, `logon`, `logs`).
 - Added `Database.AutoUpdate.Migrations.Enabled = 0` and `Database.AutoUpdate.MigrationsDir = ""` in `src/mangosd/mangosd.conf.dist.in`.
+
+### 2026-12-16 — Focused world-data corrections
+
+Migration 20261216231000 makes Seer Wiserunner check for a player before evaluating Rite of Vision, restores the Turtle donor faction for the two Mazthoril runes, and suppresses expected missing-target errors for eight direct melee EventAI casts. The migration preserves the rune spells and radius, the quest and dialogue action, and the cast, target and retry data. The forward Gnomeregan correction remains the sole change to broadcast text 4137. Staging MariaDB application and rerun, Turtle data contract tests, snapshot check and Release build passed. In-game teleport, dialogue and combat verification remain open.

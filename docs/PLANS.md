@@ -105,3 +105,7 @@
 ### Stage 3 — Restored-Copy Verification & Transactional Storage (`core` + `characters` SQL)
 - Build out-of-tree in `vmangos-test-builds` and test **Stage 1 + Stage 2 + `aiplayerbot.conf` pacing (`1000` / `10`)** against a restored copy of the realm DB at 1,000-bot load.
 - Evaluate converting save-critical `characters` `MyISAM` tables (`characters`, `character_spell`, `character_inventory`, `character_queststatus`, `character_skills`, `pet_spell`, etc.) to `InnoDB` alongside `tortoise-wow-T-imothy-playerbots`'s `m_transactionalSchema` check (`information_schema.tables`) and bounded `ER_LOCK_DEADLOCK` retry (never replaying an ambiguous lost `COMMIT`). Defer live migration if Stage 1 + Stage 2 + config pacing already keep saves clean and atomic rollback is not yet required.
+
+### World-data follow-up verification
+
+Migration 20261216231000 is staged. Verify Seer Wiserunner dialogue for a character on Rite of Vision and no interaction for a passing pet, both Mazthoril teleport directions for player and bot characters, and the eight EventAI spells with an eligible target and with the target out of reach. Record results before live deployment.
