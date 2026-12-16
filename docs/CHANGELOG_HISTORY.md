@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-16 — Serialize `Pet::SavePetToDB` & Idempotent `character_pet` Save
+
+- **`src/game/Objects/Pet.cpp` (`Pet::SavePetToDB`):** Passed `ownerLow` to `CharacterDatabase.BeginTransaction(ownerLow)` so pet saves serialize on the owner's DB worker, and switched `INSERT INTO character_pet` to `REPLACE INTO character_pet` to prevent duplicate-key (`1062`) errors.
+
 ## 2026-12-16 — Stage 1: Database Connection Recovery, Transaction Guards & Idempotent Character Saves
 
 - **MySQL Connection Recovery & Null-Handle Guards (`src/shared/Database/DatabaseMysql.cpp`):**
