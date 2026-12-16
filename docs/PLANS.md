@@ -20,6 +20,7 @@
 | **Stage A** — Core Concurrency, Memory & Correctness | **DONE** | `core` (Items 1–6) | Applied, built, and deployed (`5df876bc8`) |
 | **Stage B** — Core, Module Hooks & TWow Audit Remediation | **DONE** | `core` (`C2–C5`, `H1–H13`, `M1–M7` DONE) | All `C2–C5`, `H1–H13`, and `M1–M7` fixed (`2026-12-16`) |
 | **Stage C** — Critical Conflict-Free Core Fixes | **DONE** | `core` (`Player.h`, `Player.cpp`, `Master.cpp`) | 6-bit quest counter saturation/batching & Windows redirected-stdin CLI shutdown (`2026-12-15`); mailbox cutoff, pet ordering, WMO/world SQL deferred |
+| **Stage D** — Database Reliability & Save Recovery | **PLANNED** | `core` + `TortoiseBots-extended` (`Stage 1–2` **DONE**; `Stage 3` **PLANNED**) | Stage 1–2 implemented & built (`2026-12-16`); `Stage 4` removed; replaced by `aiplayerbot.conf.dist.in` login pacing `1000` ms / `10` per interval) |
 
 ---
 
@@ -76,3 +77,31 @@
 1. **6-bit quest slot counter corruption (`src/game/Objects/Player.h`, `src/game/Objects/Player.cpp`):** Added `Player::PackQuestSlotCounter` with wide `uint32` saturation to `0x3F` (63) and `counter < QUEST_OBJECTIVES_COUNT` bounds check; widened `Player::SetQuestSlotCounter` to `uint32 count`; and advanced `current += batchCount` across `Player::SendQuestUpdateAddItem` batches while preserving authoritative `m_itemcount`, adjacent counters, and state bits (contrasted with `comfycraft-source-main` `4ef215b`, stock VMaNGOS, and `tortoise-wow-original-dev` `a4972d9`).
 2. **Windows redirected-stdin CLI shutdown hang (`src/mangosd/Master.cpp`):** Preserved `WriteConsoleInput` when `STD_INPUT_HANDLE` is a real console, and when `stdin` is redirected (e.g. a pipe) or `WriteConsoleInput` fails, boundedly cancel the CLI thread's synchronous read via `CancelSynchronousIo` (retrying `ERROR_NOT_FOUND` up to 50 × 100ms, logging unexpected errors) while keeping the lifetime `cliThread->join()` (inspired by `comfycraft-source-main` `c704fb8`).
 3. **Deferred:** Unverified mailbox client cutoff, pet ordering, and WMO/donor world SQL/other work.
+
+---
+
+## Stage D — Database Reliability & Save Recovery (`PLANNED`)
+
+> **Status:** Planned (`2026-12-16`). Based on the read-only cross-core audit (`vmangos-original-dev`, `tortoise-wow-original-dev`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`, `comfycraft-source-main`).
+> **Config Pacing Change (`Stage 4` removed):** `TortoiseBots-extended/ai/playerbot/aiplayerbot.conf.dist.in` updated to `AiPlayerbot.RandomBotUpdateInterval = 1000` and `AiPlayerbot.RandomBotsMaxLoginsPerInterval = 10` (10 bots/sec instead of 60 bots/sec), eliminating the need for Stage 4's C++ bot-login DB-queue backpressure.
+
+### Stage 1 — Core Connection Recovery, Transaction Guards & Spell Upsert (`core` — `DONE 2026-12-16`)
+1. **Connection recovery & null-handle guards (`src/shared/Database/DatabaseMysql.cpp`):**
+   - Add `!mMysql` → `Reconnect()` guard in `MySQLConnection::Execute()` (matching `_Query()`), and bound retry recursion.
+   - Guard `if (!mMysql)` in `_TransactionCmd()` (fail cleanly without reconnecting mid-transaction).
+   - Check `HandleMySQLError(mysql_stmt_errno(m_stmt))` in `MySqlPreparedStatement::execute()`.
+2. **Transaction `BEGIN` & direct commit result (`src/shared/Database/SqlOperations.cpp`, `Database.cpp`):**
+   - Abort immediately in `SqlTransaction::Execute()` if `!conn->BeginTransaction()` (never fall through to autocommit), and call `RollbackTransaction()` if `CommitTransaction()` fails.
+   - Return the actual `bool` result from `Database::CommitTransactionDirect()` instead of unconditionally returning `true`.
+3. **Worker lifecycle & shutdown drain (`src/shared/Database/Database.cpp`, `SqlDelayThread.cpp`):**
+   - Port `std::atomic<bool> m_running`, `SqlDelayThread::run()` queue drain before `mysql_thread_end()`, `InitDelayThread` leak fix, and safe `HaltDelayThread()` bounds from `tortoise-wow-T-imothy-playerbots` / `twow-playerbots-Shyalya`.
+4. **Duplicate `character_spell` key `1062` fix (`src/game/Objects/Player.cpp`):**
+   - Switch `Player::_SaveSpells` (`character_spell`) from `INSERT INTO` to `REPLACE INTO` (matching `Pet::_SaveSpells` and `tortoise-wow-original-dev` / `T-imothy` / `Shyalya`) or `INSERT ... ON DUPLICATE KEY UPDATE active=VALUES(active), disabled=VALUES(disabled)`.
+   - Audit `Player::_SaveQuestStatus` (`QUEST_NEW`) and `Player::_SaveSkills` (`SKILL_NEW`) for the same `1062` duplicate-key risk.
+
+### Stage 2 — Bot Orphan-Item Cleanup Serialization (`TortoiseBots-extended` — `DONE 2026-12-16`)
+- Key `PlayerbotFactory.cpp:181-189` (`DELETE ii FROM item_instance ii LEFT JOIN character_inventory ci ...`) on `owner_guid`'s serial queue instead of unkeyed `CharacterDatabase.PExecute(...)`, and exclude `mail_items` / `auction` so active mail/auction items are preserved.
+
+### Stage 3 — Restored-Copy Verification & Transactional Storage (`core` + `characters` SQL)
+- Build out-of-tree in `vmangos-test-builds` and test **Stage 1 + Stage 2 + `aiplayerbot.conf` pacing (`1000` / `10`)** against a restored copy of the realm DB at 1,000-bot load.
+- Evaluate converting save-critical `characters` `MyISAM` tables (`characters`, `character_spell`, `character_inventory`, `character_queststatus`, `character_skills`, `pet_spell`, etc.) to `InnoDB` alongside `tortoise-wow-T-imothy-playerbots`'s `m_transactionalSchema` check (`information_schema.tables`) and bounded `ER_LOCK_DEADLOCK` retry (never replaying an ambiguous lost `COMMIT`). Defer live migration if Stage 1 + Stage 2 + config pacing already keep saves clean and atomic rollback is not yet required.

@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-16 — Stage 1: Database Connection Recovery, Transaction Guards & Idempotent Character Saves
+
+- **MySQL Connection Recovery & Null-Handle Guards (`src/shared/Database/DatabaseMysql.cpp`):**
+  - Guarded `mysql_close(mMysql)` in `MySQLConnection::HandleMySQLError`, added `!mMysql` → `Reconnect()` in `MySQLConnection::Execute`, and replaced unbounded error recursion in `_Query` and `Execute` with a 2-attempt loop.
+  - Added `if (!mMysql) return false;` in `MySQLConnection::_TransactionCmd` and called `HandleMySQLError` on `mysql_query` failure without re-executing mid-transaction.
+  - Added `mysql_stmt_errno(m_stmt)` → `HandleMySQLError` cleanup on `MySqlPreparedStatement::execute` failure.
+- **Transaction `BEGIN`/Commit Guards & Worker Shutdown Drain (`src/shared/Database/SqlOperations.cpp`, `Database.cpp`, `SqlDelayThread.h/.cpp`):**
+  - Checked `if (!conn->BeginTransaction()) return false;` in `SqlTransaction::Execute`, added `RollbackTransaction()` on failed `CommitTransaction()`, and returned the actual `bool` from `Database::CommitTransactionDirect`.
+  - Ported `std::atomic<bool> m_running`, `SqlDelayThread::run()` queue drain before `mysql_thread_end()`, `InitDelayThread` leak fix, safe `HaltDelayThread()` bounds, and `std::unique_ptr` prepared-statement ownership in `SqlConnection::GetStmt` (preserving `core`'s `Query("SELECT 1")` ping fix).
+- **Idempotent Character Save Statements (`src/game/Objects/Player.cpp`):**
+  - Switched `Player::_SaveSpells` (`character_spell`), `Player::_SaveQuestStatus` (`character_queststatus`), and `Player::_SaveSkills` (`character_skills`) from `INSERT INTO` to `REPLACE INTO` to prevent duplicate-key (`1062`) transaction aborts.
+- **Verification:** `git diff --check` passed; out-of-tree Release build (`mangosd.exe`, `realmd.exe`) succeeded in `vmangos-test-builds/build-tortoisebots`.
+
 ## 2026-12-16 ? Solo GM realm maintenance scope
 
 - Documented the private solo GM deployment target in [AGENTS.md](../AGENTS.md#solo-gm-realm-scope), the master plan, and the maintenance roadmap. Preserve intentional GM/PTR features and bot gameplay.
