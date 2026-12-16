@@ -1,5 +1,7 @@
 # TortoiseWoW 1.18.1 on VMaNGOS (branch `tortoise-1181`)
 
+> **About this fork (`Ildourol/core`):** A maintained Turtle WoW 1.18.1 server core built on VMaNGOS `development`, featuring static module loading (`TortoiseBots` + 17 `mod-twow-*` modules) and ongoing concurrency, crash-boundary, and database reliability hardening.
+
 This branch is current VMaNGOS `development` plus the
 [TortoiseWoW](https://github.com/tortoise-wow/tortoise-wow) core (version
 1.18.1), ported onto VMaNGOS's code. It runs a realm for the 1.18.1 client
@@ -106,3 +108,9 @@ This project is an independent continuation of the Elysium / LightsHope codebase
 - [Discord](https://discord.gg/x9a2jt7)
 - [Script Editor](https://github.com/brotalnia/scripteditor)
 - [Script Converter](https://github.com/vmangos/ScriptConverter)
+
+---
+
+## Current Continuation & Active Work
+
+This repository is actively maintained as a continuation of the VMaNGOS + Turtle WoW 1.18.1 port (`Ildourol/core`). Current work focuses on stabilizing high-bot-count solo GM realms: hardening MySQL reconnect and transaction `BEGIN`/commit handling, making character and pet persistence idempotent, isolating static module builds, and tracking open plans and changelogs in [`docs/PLANS.md`](docs/PLANS.md) and [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md).
