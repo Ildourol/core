@@ -834,7 +834,8 @@ struct spell_priest_elunes_grace : public AuraScript
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
         int32 mana = owner->GetStat(STAT_AGILITY);
-        owner->CastCustomSpell(owner, aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()], &mana, nullptr, nullptr, true);
+        if (uint32 triggerSpellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()])
+            owner->CastCustomSpell(owner, triggerSpellId, &mana, nullptr, nullptr, true);
         return SPELL_AURA_PROC_OK;
     }
 };

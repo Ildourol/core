@@ -5389,7 +5389,8 @@ void Spell::EffectFeedPet(SpellEffectIndex effIdx)
 
     uint32 count = 1;
     pPlayer->DestroyItemCount(foodItem, count, true);
-    pPlayer->CastCustomSpell(pPlayer, m_spellInfo->EffectTriggerSpell[effIdx], benefit, {}, {}, true);
+    if (uint32 triggerSpellId = m_spellInfo->EffectTriggerSpell[effIdx])
+        pPlayer->CastCustomSpell(pPlayer, triggerSpellId, benefit, {}, {}, true);
 
     AddExecuteLogInfo(effIdx, info);
 }

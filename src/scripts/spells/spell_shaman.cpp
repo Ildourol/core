@@ -1495,7 +1495,7 @@ struct spell_shaman_molten_blast : public SpellScript
 
 void CastEarthquakeAreaDamage(Unit* caster, Unit* center, uint32 spellId, int32 damage)
 {
-    if (!caster || !center || damage <= 0)
+    if (!caster || !center || !spellId || damage <= 0)
         return;
 
     caster->CastCustomSpell(center, spellId, &damage, nullptr, nullptr, true);

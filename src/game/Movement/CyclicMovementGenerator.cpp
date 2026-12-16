@@ -85,6 +85,9 @@ void CyclicMovementGenerator<Creature>::_setTargetLocation(Creature & owner)
     }
     else
     {
+        if (!i_path || i_path->size() < 2)
+            return;
+
         PointsArray genPath;
         genPath.resize(i_path->size());
         for (auto const& node : *i_path)

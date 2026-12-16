@@ -459,7 +459,8 @@ struct spell_mage_arcane_instability : public AuraScript
         if (manaCost)
             player->ModifyPower(POWER_MANA, -int32(manaCost));
 
-        owner->CastCustomSpell(victim, aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()], &bonusDamage, nullptr, nullptr, true, nullptr, aura);
+        if (uint32 triggerSpellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()])
+            owner->CastCustomSpell(victim, triggerSpellId, &bonusDamage, nullptr, nullptr, true, nullptr, aura);
         return SPELL_AURA_PROC_OK;
     }
 };

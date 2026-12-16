@@ -54,6 +54,11 @@ INSTANTIATE_SINGLETON_1(ScriptMgr);
 
 namespace
 {
+    Script* GetLegacyScript(uint32 id)
+    {
+        return id < m_scripts.size() ? m_scripts[id] : nullptr;
+    }
+
     template<class TScript>
     void AddAfterDatabaseLoadScripts()
     {
@@ -1875,7 +1880,7 @@ uint32 ScriptMgr::GetEventIdScriptId(uint32 eventId) const
 
 CreatureAI* ScriptMgr::GetCreatureAI(Creature* pCreature)
 {
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (!pTempScript || !pTempScript->GetAI)
     {
@@ -1898,7 +1903,7 @@ CreatureAI* ScriptMgr::GetCreatureAI(Creature* pCreature)
 
 GameObjectAI* ScriptMgr::GetGameObjectAI(GameObject* pGobj)
 {
-    Script* pTempScript = m_scripts[pGobj->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGobj->GetGOInfo()->ScriptId);
 
     if (!pTempScript || !pTempScript->GOGetAI)
     {
@@ -1921,7 +1926,7 @@ GameObjectAI* ScriptMgr::GetGameObjectAI(GameObject* pGobj)
 
 InstanceData* ScriptMgr::CreateInstanceData(Map* pMap)
 {
-    Script* pTempScript = m_scripts[pMap->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pMap->GetScriptId());
 
     if (!pTempScript || !pTempScript->GetInstanceData)
     {
@@ -1936,7 +1941,7 @@ InstanceData* ScriptMgr::CreateInstanceData(Map* pMap)
 
 SpellScript* ScriptMgr::GetSpellScript(SpellEntry const* pSpell)
 {
-    Script* pTempScript = m_scripts[pSpell->ScriptId];
+    Script* pTempScript = GetLegacyScript(pSpell->ScriptId);
 
     if (!pTempScript || !pTempScript->GetSpellScript)
     {
@@ -1951,7 +1956,7 @@ SpellScript* ScriptMgr::GetSpellScript(SpellEntry const* pSpell)
 
 AuraScript* ScriptMgr::GetAuraScript(SpellEntry const* pSpell)
 {
-    Script* pTempScript = m_scripts[pSpell->ScriptId];
+    Script* pTempScript = GetLegacyScript(pSpell->ScriptId);
 
     if (!pTempScript || !pTempScript->GetAuraScript)
     {
@@ -2015,7 +2020,7 @@ void ScriptMgr::OnBotLogout(Player* bot)
 
 bool ScriptMgr::OnGossipHello(Player* pPlayer, Creature* pCreature)
 {
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (pTempScript && pTempScript->pGossipHello)
     {
@@ -2039,7 +2044,7 @@ bool ScriptMgr::OnGossipHello(Player* pPlayer, Creature* pCreature)
 
 bool ScriptMgr::OnGossipHello(Player* pPlayer, GameObject* pGameObject)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pGOGossipHello)
     {
@@ -2065,7 +2070,7 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 send
 {
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Gossip selection%s, sender: %d, action: %d", code ? " with code" : "", sender, action);
 
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (code)
     {
@@ -2112,7 +2117,7 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
 {
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Gossip selection%s, sender: %d, action: %d", code ? " with code" : "", sender, action);
 
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (code)
     {
@@ -2155,7 +2160,7 @@ bool ScriptMgr::OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 
 
 bool ScriptMgr::OnQuestAccept(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
 {
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (pTempScript && pTempScript->pQuestAcceptNPC)
     {
@@ -2179,7 +2184,7 @@ bool ScriptMgr::OnQuestAccept(Player* pPlayer, Creature* pCreature, Quest const*
 
 bool ScriptMgr::OnQuestAccept(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pGOQuestAccept)
     {
@@ -2203,7 +2208,7 @@ bool ScriptMgr::OnQuestAccept(Player* pPlayer, GameObject* pGameObject, Quest co
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
 {
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (pTempScript && pTempScript->pQuestRewardedNPC)
     {
@@ -2227,7 +2232,7 @@ bool ScriptMgr::OnQuestRewarded(Player* pPlayer, Creature* pCreature, Quest cons
 
 bool ScriptMgr::OnQuestRewarded(Player* pPlayer, GameObject* pGameObject, Quest const* pQuest)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pQuestRewardedGO)
     {
@@ -2251,7 +2256,7 @@ bool ScriptMgr::OnQuestRewarded(Player* pPlayer, GameObject* pGameObject, Quest 
 
 uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, Creature* pCreature)
 {
-    Script* pTempScript = m_scripts[pCreature->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pCreature->GetScriptId());
 
     if (pTempScript && pTempScript->pNPCDialogStatus)
     {
@@ -2270,7 +2275,7 @@ uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, Creature* pCreature)
 
 uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, GameObject* pGameObject)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pGODialogStatus)
     {
@@ -2289,7 +2294,7 @@ uint32 ScriptMgr::GetDialogStatus(Player* pPlayer, GameObject* pGameObject)
 
 bool ScriptMgr::OnGameObjectOpen(Player* pPlayer, GameObject* pGameObject)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pGOOpen && pTempScript->pGOOpen(pPlayer, pGameObject))
         return true;
@@ -2305,11 +2310,14 @@ bool ScriptMgr::OnGameObjectOpen(Player* pPlayer, GameObject* pGameObject)
 // which takes the item, runs only while it is still there.
 bool ScriptMgr::OnItemUseSpell(Player* pPlayer, ItemPrototype const* pProto, ObjectGuid itemGuid, SpellCastTargets const& targets)
 {
+    if (!pProto)
+        return false;
+
     uint32 const scriptId = pProto->ScriptId;
     if (!scriptId)
         return false;
 
-    Script* pTempScript = m_scripts[scriptId];
+    Script* pTempScript = GetLegacyScript(scriptId);
     if (pTempScript && pTempScript->pItemUseSpell && pTempScript->pItemUseSpell(pPlayer, pProto, targets))
         return true;
 
@@ -2322,7 +2330,7 @@ bool ScriptMgr::OnItemUseSpell(Player* pPlayer, ItemPrototype const* pProto, Obj
 
 bool ScriptMgr::OnGameObjectUse(Player* pPlayer, GameObject* pGameObject)
 {
-    Script* pTempScript = m_scripts[pGameObject->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pGameObject->GetGOInfo()->ScriptId);
 
     if (pTempScript && pTempScript->pGOHello)
     {
@@ -2346,7 +2354,7 @@ bool ScriptMgr::OnGameObjectUse(Player* pPlayer, GameObject* pGameObject)
 
 bool ScriptMgr::OnAreaTrigger(Player* pPlayer, AreaTriggerEntry const* atEntry)
 {
-    Script* pTempScript = m_scripts[atEntry->script_name];
+    Script* pTempScript = GetLegacyScript(atEntry->script_name);
 
     if (pTempScript && pTempScript->pAreaTrigger && pTempScript->pAreaTrigger(pPlayer, atEntry))
         return true;
@@ -2363,7 +2371,7 @@ bool ScriptMgr::OnAreaTrigger(Player* pPlayer, AreaTriggerEntry const* atEntry)
 
 bool ScriptMgr::OnProcessEvent(uint32 eventId, Object* pSource, Object* pTarget, bool isStart)
 {
-    Script* pTempScript = m_scripts[GetEventIdScriptId(eventId)];
+    Script* pTempScript = GetLegacyScript(GetEventIdScriptId(eventId));
 
     // isStart may be false, when event is from taxi node events (arrival=false, departure=true)
     if (pTempScript && pTempScript->pProcessEventId)
@@ -2390,7 +2398,7 @@ bool ScriptMgr::OnProcessEvent(uint32 eventId, Object* pSource, Object* pTarget,
 
 bool ScriptMgr::OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectIndex effIndex, Creature* pTarget)
 {
-    Script* pTempScript = m_scripts[pTarget->GetScriptId()];
+    Script* pTempScript = GetLegacyScript(pTarget->GetScriptId());
 
     if (!pTempScript || !pTempScript->pEffectDummyCreature)
         return false;
@@ -2400,7 +2408,7 @@ bool ScriptMgr::OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectI
 
 bool ScriptMgr::OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectIndex effIndex, GameObject* pTarget)
 {
-    Script* pTempScript = m_scripts[pTarget->GetGOInfo()->ScriptId];
+    Script* pTempScript = GetLegacyScript(pTarget->GetGOInfo()->ScriptId);
 
     if (!pTempScript || !pTempScript->pEffectDummyGameObj)
         return false;
@@ -2410,7 +2418,18 @@ bool ScriptMgr::OnEffectDummy(WorldObject* pCaster, uint32 spellId, SpellEffectI
 
 bool ScriptMgr::OnAuraDummy(Aura const* pAura, bool apply)
 {
-    Script* pTempScript = m_scripts[((Creature*)pAura->GetTarget())->GetScriptId()];
+    if (!pAura)
+        return false;
+
+    Unit* target = pAura->GetTarget();
+    if (!target || !target->IsUnit())
+        return false;
+
+    Creature* creature = target->ToCreature();
+    if (!creature)
+        return false;
+
+    Script* pTempScript = GetLegacyScript(creature->GetScriptId());
 
     if (!pTempScript || !pTempScript->pEffectAuraDummy)
         return false;

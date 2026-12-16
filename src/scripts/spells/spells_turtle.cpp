@@ -239,8 +239,8 @@ struct spell_item_simple_wooden_planter : public SpellScript
 
         float x, y, z, orientation, rot2, rot3;
         GetForwardPosition(player, 2.0f, x, y, z, orientation, rot2, rot3);
-        player->SummonGameObject(1000334, x, y, z - 0.1f, orientation, 0.0f, 0.0f, rot2, rot3, 60 * MINUTE * IN_MILLISECONDS, true);
-        player->SummonGameObject(1000335, x, y, z + 0.1f, orientation + 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 60 * MINUTE * IN_MILLISECONDS, true);
+        player->SummonGameObject(1000334, x, y, z - 0.1f, orientation, 0.0f, 0.0f, rot2, rot3, 60 * MINUTE, true);
+        player->SummonGameObject(1000335, x, y, z + 0.1f, orientation + 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 60 * MINUTE, true);
         return false;
     }
 };
@@ -764,8 +764,9 @@ struct spell_item_teresas_copper_coin : public SpellScript
                 spell->ForceConsumeCastItem();
             }
         }
+        else
+            player->GetSession()->SendNotification("Requires Stormwind Fountain.");
 
-        player->GetSession()->SendNotification("Requires Stormwind Fountain.");
         return false;
     }
 };
@@ -1453,9 +1454,6 @@ struct spell_turtle_collection : public SpellScript
 {
     SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
     {
-        if (Type == COLLECTION_TOY)
-            return SPELL_CAST_OK;
-
         Player* player = spell->m_caster->ToPlayer();
         if (!player || !spell->m_CastItem)
             return SPELL_CAST_OK;
@@ -1464,7 +1462,13 @@ struct spell_turtle_collection : public SpellScript
         if (!spellId || !player->HasSpell(spellId))
             return SPELL_CAST_OK;
 
-        player->GetSession()->SendNotification(Type == COLLECTION_MOUNT ? "You already know this mount." : "You already know this companion.");
+        char const* msg = "You already know this companion.";
+        if (Type == COLLECTION_MOUNT)
+            msg = "You already know this mount.";
+        else if (Type == COLLECTION_TOY)
+            msg = "You already know this toy.";
+
+        player->GetSession()->SendNotification(msg);
         return SPELL_FAILED_DONT_REPORT;
     }
 

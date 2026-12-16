@@ -10,7 +10,7 @@
 | Plan / Stage | Status | Scope | Notes |
 | :--- | :--- | :--- | :--- |
 | **Stage A** — Core Concurrency, Memory & Correctness | **DONE** | `core` (Items 1–6) | Applied, built, and deployed (`5df876bc8`) |
-| **Stage B** — Core, Module Hooks & TWow Audit Remediation | **IN PROGRESS** | `core` (`C2–C5`, `H1–H13` DONE; `M1–M7` PENDING) | `C2–C5` & `H1–H13` fixed & built (`2026-12-16`) |
+| **Stage B** — Core, Module Hooks & TWow Audit Remediation | **DONE** | `core` (`C2–C5`, `H1–H13`, `M1–M7` DONE) | All `C2–C5`, `H1–H13`, and `M1–M7` fixed (`2026-12-16`) |
 | **Stage C** — Critical Conflict-Free Core Fixes | **DONE** | `core` (`Player.h`, `Player.cpp`, `Master.cpp`) | 6-bit quest counter saturation/batching & Windows redirected-stdin CLI shutdown (`2026-12-15`); mailbox cutoff, pet ordering, WMO/world SQL deferred |
 
 ---
@@ -27,9 +27,9 @@
 
 ---
 
-## Stage B — Core, Module Hooks & TWow Audit Remediation (`IN PROGRESS`)
+## Stage B — Core, Module Hooks & TWow Audit Remediation (`DONE`)
 
-> **Status:** `C2–C5` and `H1–H13` fixed and built (`2026-12-16`). `M1–M7` remain `PENDING` awaiting user selection.
+> **Status:** `C2–C5`, `H1–H13`, and `M1–M7` fixed (`2026-12-16`).
 
 ### Critical (`DONE`)
 1. **`C2` — Dynamic module linking on Windows (`modules/CMakeLists.txt:186-211`, `src/game/CMakeLists.txt:665`, `ScriptMgr.h:750-753`, `DynamicModules.cpp:168-190`):** `game`/`shared`/`framework` are static archives without DLL export/import boundaries, so dynamic module `.dll`s duplicate core singletons and `ScriptRegistry` instances. Reject/disable `dynamic` mode on Windows until shared-library exports exist.

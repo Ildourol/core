@@ -106,7 +106,7 @@ MovementInfo const& MovementAnticheat::GetLastMovementInfo() const
 
 uint32 MovementAnticheat::Update(Player* pPlayer, uint32 diff, std::stringstream& reason)
 {
-    if (!sWorld.getConfig(CONFIG_BOOL_AC_MOVEMENT_ENABLED))
+    if (!sWorld.getConfig(CONFIG_BOOL_AC_MOVEMENT_ENABLED) || (m_session && m_session->IsHeadless()))
         return CHEAT_ACTION_NONE;
 
     // Every X seconds, combine detected cheats

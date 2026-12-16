@@ -221,7 +221,8 @@ void WaypointMovementGenerator<Creature>::StartMove(Creature &creature)
     WaypointNode const& nextNode = currPoint->second;
     Movement::MoveSplineInit init(creature, "WaypointMovementGenerator<Creature>::StartMove");
 
-    if (WaypointPath const* pSubpath = (nextNode.path_id ? sWaypointMgr.GetPathFromOrigin(nextNode.path_id, 0, 0, PATH_FROM_SPECIAL) : nullptr))
+    WaypointPath const* pSubpath = (nextNode.path_id ? sWaypointMgr.GetPathFromOrigin(nextNode.path_id, 0, 0, PATH_FROM_SPECIAL) : nullptr);
+    if (pSubpath && pSubpath->size() >= 2)
     {
         PointsArray genPath;
         genPath.resize(pSubpath->size());
@@ -409,6 +410,8 @@ void FlightPathMovementGenerator::Reset(Player & player, float modSpeed)
         G3D::Vector3 vertice((*i_path)[i].x, (*i_path)[i].y, (*i_path)[i].z);
         init.Path().push_back(vertice);
     }
+    if (init.Path().size() < 2)
+        return;
     init.SetFirstPointId(GetCurrentNode());
     init.SetFly();
     init.SetVelocity(modSpeed * PLAYER_FLIGHT_SPEED);

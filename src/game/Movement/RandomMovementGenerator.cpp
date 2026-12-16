@@ -30,6 +30,8 @@ void RandomMovementGenerator::_setRandomLocation(Creature &creature)
         //typedef std::vector<Vector3> PointsArray;
         Movement::PointsArray path;
         uint32 ptsPerCycle = ceil(i_wanderDistance * 2);
+        if (!ptsPerCycle)
+            return;
         static uint32 const nbCyclesPerPacket = 1;
         for (uint32 i = 0; i <= nbCyclesPerPacket * ptsPerCycle; ++i)
             path.emplace_back(i_startPosition.x + i_wanderDistance * cos(i * 2 * M_PI / ptsPerCycle), i_startPosition.y + i_wanderDistance * sin(i * 2 * M_PI / ptsPerCycle), i_startPosition.z);

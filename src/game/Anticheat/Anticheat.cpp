@@ -73,6 +73,9 @@ MovementAnticheat* AnticheatManager::CreateAnticheatFor(Player* player)
 Warden* AnticheatManager::CreateWardenForInternal(WorldSession* client, BigNumber* K)
 {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
+    if (!client || client->IsHeadless())
+        return nullptr;
+
     if ((client->GetSecurity() != SEC_PLAYER) &&
         sWorld.getConfig(CONFIG_BOOL_AC_WARDEN_PLAYERS_ONLY))
         return nullptr;

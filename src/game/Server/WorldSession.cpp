@@ -1346,6 +1346,9 @@ void WorldSession::ExecuteOpcode(OpcodeHandlerPacketImplDetails const& opHandler
 
 void WorldSession::InitWarden()
 {
+    if (IsHeadless())
+        return;
+
     MANGOS_ASSERT(!m_warden);
     m_warden = sAnticheatMgr->CreateWardenFor(this, &m_sessionKey);
 }
@@ -1365,6 +1368,9 @@ MovementAnticheat* WorldSession::GetCheatData()
 
 void WorldSession::ProcessAnticheatAction(char const* detector, char const* reason, uint32 cheatAction, uint32 banSeconds)
 {
+    if (IsHeadless())
+        return;
+
     char const* action = "";
     if (cheatAction & CHEAT_ACTION_MUTE_PUB_CHANS)
     {

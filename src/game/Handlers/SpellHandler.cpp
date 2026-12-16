@@ -131,6 +131,7 @@ void WorldSession::HandleUseItemOpcode(WorldPackets::Spell::UseItem const& packe
         return;
     }
 
+    // Inverted return convention: AllItemScript::CanItemUse returns true to block item use.
     if (ScriptRegistry<AllItemScript>::ForEachWithReturn([&](AllItemScript* script)
     {
         return script->CanItemUse(_player, pItem, const_cast<SpellCastTargets&>(packet.targets));

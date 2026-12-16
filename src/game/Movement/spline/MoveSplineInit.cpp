@@ -92,6 +92,13 @@ int32 MoveSplineInit::Launch()
         // should i do the things that user should do?
         MoveTo(real_position);
     }
+    else if (args.path.size() < 2)
+    {
+        if (args.flags.done)
+            MoveTo(real_position);
+        else
+            return 0;
+    }
 
     // corrent first vertex
     args.path[0] = real_position;

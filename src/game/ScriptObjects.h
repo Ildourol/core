@@ -622,6 +622,7 @@ class AllItemScript : public ScriptObject
     protected:
         explicit AllItemScript(char const* name) : ScriptObject(name) { ScriptRegistry<AllItemScript>::AddScript(this); }
     public:
+        // Inverted return convention: return true to block item use, false to allow it.
         virtual bool CanItemUse(Player* /*player*/, Item* /*item*/, SpellCastTargets& /*targets*/) { return false; }
         virtual bool CanItemQuestAccept(Player* /*player*/, Item* /*item*/, Quest const* /*quest*/) { return false; }
         virtual void OnItemRemove(Player* /*player*/, Item* /*item*/) {}

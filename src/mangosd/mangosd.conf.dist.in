@@ -594,12 +594,12 @@ DebuffLimit = 40
 #    LogLevel.Console
 #        Server console level of logging
 #        0 = Error; 1 = Minimum; 2 = Basic; 3 = Detail; 4 = Full/Debug
-#        Default: 2
+#        Default: 1
 #
 #    LogLevel.File
 #        Server file level of logging
 #        0 = Error; 1 = Minimum; 2 = Basic; 3 = Detail; 4 = Full/Debug
-#        Default: 2
+#        Default: 1
 #
 #    LogLevel.DB
 #        Database level of logging
@@ -840,8 +840,8 @@ DebuffLimit = 40
 
 LogSQL = 0
 PidFile = ""
-LogLevel.Console = 2
-LogLevel.File = 2
+LogLevel.Console = 1
+LogLevel.File = 1
 LogLevel.DB = 2
 LogTime = 0
 LogFilter_TransportMoves = 1
