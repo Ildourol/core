@@ -2169,12 +2169,60 @@ void World::ProcessAsyncPackets()
     } while (!IsStopped());
 }
 
+namespace
+{
+struct WorldDbQueueTimings
+{
+    uint32 charMs = 0;
+    uint32 worldMs = 0;
+    uint32 loginMs = 0;
+};
+
+void ProcessWorldResultQueues(World const& world, uint32 loopCounter, WorldDbQueueTimings* timings)
+{
+    uint32 const slowThreshold = world.getConfig(CONFIG_UINT32_PERFLOG_SLOW_ASYNC_QUERIES);
+    uint32 const totalBudget = world.getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT);
+    uint32 const begin = WorldTimer::getMSTime();
+
+    auto runDbQueue = [&](Database& db, char const* dbName, uint32* outMs) -> bool
+    {
+        uint32 remaining = 0;
+        if (totalBudget > 0)
+        {
+            uint32 elapsed = WorldTimer::getMSTimeDiffToNow(begin);
+            if (elapsed >= totalBudget)
+                return false;
+            remaining = totalBudget - elapsed;
+        }
+
+        uint32 dbStart = WorldTimer::getMSTime();
+        db.ProcessResultQueue(remaining);
+        uint32 dbElapsed = WorldTimer::getMSTimeDiffToNow(dbStart);
+        if (outMs)
+            *outMs = dbElapsed;
+        if (slowThreshold && dbElapsed > slowThreshold)
+            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Slow async query queue (%s) [loop=%u]: %ums", dbName, loopCounter, dbElapsed);
+
+        return true;
+    };
+
+    //process async result queues
+    if (!runDbQueue(CharacterDatabase, "CharacterDatabase", timings ? &timings->charMs : nullptr))
+        return;
+    if (!runDbQueue(WorldDatabase, "WorldDatabase", timings ? &timings->worldMs : nullptr))
+        return;
+    runDbQueue(LoginDatabase, "LoginDatabase", timings ? &timings->loginMs : nullptr);
+}
+} // namespace
+
 // Update the World !
 void World::Update(uint32 diff)
 {
     m_currentMSTime = WorldTimer::getMSTime();
     m_currentTime = std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now());
     m_currentDiff = diff;
+    uint32 const loopCounter = m_worldLoopCounter.load(std::memory_order_relaxed);
+    uint32 const slowWorldThreshold = getConfig(CONFIG_UINT32_PERFLOG_SLOW_WORLD_UPDATE);
 
     // TortoiseWoW: a slow update counts for the next few; hardcore characters do not die meanwhile.
     if (diff > getConfig(CONFIG_UINT32_HARDCORE_DIFF_PROTECTION) && m_diffThresholdHits < 20)
@@ -2196,17 +2244,22 @@ void World::Update(uint32 diff)
 
     // Update mass mailer tasks if any
     sMassMailMgr.Update();
+    uint32 const preMs = WorldTimer::getMSTimeDiffToNow(m_currentMSTime);
 
     // <ul><li> Handle auctions when the timer has passed
+    uint32 auctionsMs = 0;
     if (m_timers[WUPDATE_AUCTIONS].Passed())
     {
+        uint32 const auctionsStart = WorldTimer::getMSTime();
         m_timers[WUPDATE_AUCTIONS].Reset();
 
         sAuctionHouseBotMgr.Update();
         // Handle expired auctions
         sAuctionMgr.Update();
+        auctionsMs = WorldTimer::getMSTimeDiffToNow(auctionsStart);
     }
 
+    uint32 const sessionsPhaseStart = WorldTimer::getMSTime();
     {
         m_canProcessAsyncPackets = false;
         std::lock_guard<std::mutex> lock(m_asyncPacketsMutex);
@@ -2222,16 +2275,20 @@ void World::Update(uint32 diff)
 
         m_canProcessAsyncPackets = true;
     }
+    uint32 const sessionsMs = WorldTimer::getMSTimeDiffToNow(sessionsPhaseStart);
 
     // <li> Update uptime table
+    uint32 uptimeMs = 0;
     if (m_timers[WUPDATE_UPTIME].Passed())
     {
+        uint32 const uptimeStart = WorldTimer::getMSTime();
         uint32 tmpDiff = uint32(m_gameTime - m_startTime);
         uint32 onlineClientsNum = GetActiveSessionCount();
         uint32 maxClientsNum = GetMaxActiveSessionCount();
 
         m_timers[WUPDATE_UPTIME].Reset();
         LoginDatabase.PExecute("UPDATE `uptime` SET `uptime` = %u, `onlineplayers` = %u, `maxplayers` = %u WHERE `realmid` = %u AND `starttime` = " UI64FMTD, tmpDiff, onlineClientsNum, maxClientsNum, realmID, uint64(m_startTime));
+        uptimeMs = WorldTimer::getMSTimeDiffToNow(uptimeStart);
     }
 
     // Update objects (maps, transport, creatures,...)
@@ -2252,94 +2309,142 @@ void World::Update(uint32 diff)
     _asyncTasks.clear();
     lock.unlock();
 
+    uint32 const mapsStart = WorldTimer::getMSTime();
     sMapMgr.Update(diff);
+    uint32 const mapsMs = WorldTimer::getMSTimeDiffToNow(mapsStart);
+
+    uint32 const bgStart = WorldTimer::getMSTime();
     sBattleGroundMgr.Update(diff);
+    uint32 const bgMs = WorldTimer::getMSTimeDiffToNow(bgStart);
+
+    uint32 const lftStart = WorldTimer::getMSTime();
     sLFTMgr.Update(diff);
+    uint32 const lftMs = WorldTimer::getMSTimeDiffToNow(lftStart);
+
+    uint32 const limitsStart = WorldTimer::getMSTime();
     UpdateTurtleLimitsAndRestart(diff);
+    uint32 const limitsMs = WorldTimer::getMSTimeDiffToNow(limitsStart);
+
+    uint32 const guardStart = WorldTimer::getMSTime();
     sGuardMgr.Update(diff);
+    uint32 const guardMs = WorldTimer::getMSTimeDiffToNow(guardStart);
+
+    uint32 const zoneStart = WorldTimer::getMSTime();
     sZoneScriptMgr.Update(diff);
+    uint32 const zoneMs = WorldTimer::getMSTimeDiffToNow(zoneStart);
 
     // Update groups with offline leaders
+    uint32 groupsMs = 0;
     if (m_timers[WUPDATE_GROUPS].Passed())
     {
+        uint32 const groupsStart = WorldTimer::getMSTime();
         m_timers[WUPDATE_GROUPS].Reset();
         if (uint32 const delay = getConfig(CONFIG_UINT32_GROUP_OFFLINE_LEADER_DELAY))
         {
             for (ObjectMgr::GroupMap::const_iterator i = sObjectMgr.GetGroupMapBegin(); i != sObjectMgr.GetGroupMapEnd(); ++i)
                 i->second->UpdateOfflineLeader(m_gameTime, delay);
         }
+        groupsMs = WorldTimer::getMSTimeDiffToNow(groupsStart);
     }
 
     // TortoiseWoW: Shellcoin owners hear how the price moved.
+    uint32 const shellcoinStart = WorldTimer::getMSTime();
     sShellCoinMgr.Update(diff);
+    uint32 const shellcoinMs = WorldTimer::getMSTimeDiffToNow(shellcoinStart);
 
     uint32 asyncWaitBegin = WorldTimer::getMSTime();
 
     if (job.valid())
         job.wait();
 
+    uint32 const asyncWaitMs = WorldTimer::getMSTimeDiffToNow(asyncWaitBegin);
     updateMapSystemTime = WorldTimer::getMSTimeDiffToNow(updateMapSystemTime);
     if (getConfig(CONFIG_UINT32_PERFLOG_SLOW_MAPSYSTEM_UPDATE) && updateMapSystemTime > getConfig(CONFIG_UINT32_PERFLOG_SLOW_MAPSYSTEM_UPDATE))
-        sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Update map system: %ums [%ums for async]", updateMapSystemTime, WorldTimer::getMSTimeDiffToNow(asyncWaitBegin));
+        sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Update map system: %ums [%ums for async]", updateMapSystemTime, asyncWaitMs);
 
     // Save internal variables (table variables) : DB update
+    uint32 saveVarMs = 0;
     if (m_timers[WUPDATE_SAVE_VAR].Passed())
     {
+        uint32 const saveVarStart = WorldTimer::getMSTime();
         m_timers[WUPDATE_SAVE_VAR].Reset();
         sObjectMgr.SaveVariables();
+        saveVarMs = WorldTimer::getMSTimeDiffToNow(saveVarStart);
     }
 
     // execute callbacks from sql queries that were queued recently
+    WorldDbQueueTimings dbTimings;
     uint32 asyncQueriesTime = WorldTimer::getMSTime();
-    UpdateResultQueue();
+    ProcessWorldResultQueues(*this, loopCounter, &dbTimings);
     asyncQueriesTime = WorldTimer::getMSTimeDiffToNow(asyncQueriesTime);
     if (getConfig(CONFIG_UINT32_PERFLOG_SLOW_ASYNC_QUERIES) && asyncQueriesTime > getConfig(CONFIG_UINT32_PERFLOG_SLOW_ASYNC_QUERIES))
         sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Update async queries: %ums", asyncQueriesTime);
 
     // Erase old corpses
+    uint32 corpsesMs = 0;
     if (m_timers[WUPDATE_CORPSES].Passed())
     {
+        uint32 const corpsesStart = WorldTimer::getMSTime();
         m_timers[WUPDATE_CORPSES].Reset();
 
         sObjectAccessor.RemoveOldCorpses();
+        corpsesMs = WorldTimer::getMSTimeDiffToNow(corpsesStart);
     }
 
     // Process Game events when necessary
+    uint32 eventsMs = 0;
     if (m_timers[WUPDATE_EVENTS].Passed())
     {
+        uint32 const eventsStart = WorldTimer::getMSTime();
         m_timers[WUPDATE_EVENTS].Reset();                   // to give time for Update() to be processed
         uint32 nextGameEvent = sGameEventMgr.Update();
         m_timers[WUPDATE_EVENTS].SetInterval(nextGameEvent);
         m_timers[WUPDATE_EVENTS].Reset();
+        eventsMs = WorldTimer::getMSTimeDiffToNow(eventsStart);
     }
 
     // </ul>
     // Move all creatures with "delayed move" and remove and delete all objects with "delayed remove"
+    uint32 const removeObjsStart = WorldTimer::getMSTime();
     sMapMgr.RemoveAllObjectsInRemoveList();
+    uint32 const removeObjsMs = WorldTimer::getMSTimeDiffToNow(removeObjsStart);
 
     // update the instance reset times
+    uint32 const mapPersistStart = WorldTimer::getMSTime();
     sMapPersistentStateMgr.Update();
+    uint32 const mapPersistMs = WorldTimer::getMSTimeDiffToNow(mapPersistStart);
 
     // Maintenance checker
+    uint32 maintMs = 0;
     if (m_MaintenanceTimeChecker < diff)
     {
+        uint32 const maintStart = WorldTimer::getMSTime();
         sHonorMaintenancer.CheckMaintenanceDay();
         m_MaintenanceTimeChecker = 60000;
+        maintMs = WorldTimer::getMSTimeDiffToNow(maintStart);
     }
     else
         m_MaintenanceTimeChecker -= diff;
 
+    uint32 botsMs = 0;
 #ifdef BUILD_PLAYERBOTS
     // Update PlayerBotMgr
-    sPlayerBotMgr.Update(diff);
+    {
+        uint32 const botsStart = WorldTimer::getMSTime();
+        sPlayerBotMgr.Update(diff);
+        botsMs = WorldTimer::getMSTimeDiffToNow(botsStart);
+    }
 #endif
+    uint32 const miscStart = WorldTimer::getMSTime();
     // Update AutoBroadcast
     sAutoBroadCastMgr.Update(diff);
     // Update ban list if necessary
     sAccountMgr.Update(diff);
 
     sDailyQuestHandler.Update(diff);
+    uint32 const miscMs = WorldTimer::getMSTimeDiffToNow(miscStart);
 
+    uint32 const cliStart = WorldTimer::getMSTime();
     {
         m_canProcessAsyncPackets = false;
         std::lock_guard<std::mutex> lock(m_asyncPacketsMutex);
@@ -2349,22 +2454,61 @@ void World::Update(uint32 diff)
 
         m_canProcessAsyncPackets = true;
     }
+    uint32 const cliMs = WorldTimer::getMSTimeDiffToNow(cliStart);
 
     //cleanup unused GridMap objects as well as VMaps
+    uint32 terrainMs = 0;
     if (getConfig(CONFIG_BOOL_CLEANUP_TERRAIN))
+    {
+        uint32 const terrainStart = WorldTimer::getMSTime();
         sTerrainMgr.Update(diff);
+        terrainMs = WorldTimer::getMSTimeDiffToNow(terrainStart);
+    }
 
     // Dispatch queued non-DB-bound GameEventScript transitions on the world
     // thread after map updates and before WorldScript::OnUpdate.
+    uint32 const evScriptsStart = WorldTimer::getMSTime();
     ProcessGameEventScriptQueue();
+    uint32 const evScriptsMs = WorldTimer::getMSTimeDiffToNow(evScriptsStart);
 
     // Last, as in TortoiseWoW: firing first meant a module acted before
     // UpdateSessions, sMapMgr, sBattleGroundMgr and sLFTMgr had run, so every
     // module tick decided on the PREVIOUS tick's world.
+    uint32 const hooksStart = WorldTimer::getMSTime();
+    char const* slowestWorldHookName = nullptr;
+    uint32 slowestWorldHookMs = 0;
     ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_UPDATE, [&](WorldScript* script)
     {
+        uint32 const hookStart = WorldTimer::getMSTime();
         script->OnUpdate(diff);
+        uint32 const hookElapsed = WorldTimer::getMSTimeDiffToNow(hookStart);
+        char const* hookName = script->GetName().empty() ? "<unnamed>" : script->GetName().c_str();
+        if (hookElapsed >= slowestWorldHookMs)
+        {
+            slowestWorldHookMs = hookElapsed;
+            slowestWorldHookName = hookName;
+        }
+        if (slowWorldThreshold && hookElapsed > slowWorldThreshold)
+        {
+            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL,
+                "Slow world hook [loop=%u]: %s took %ums",
+                loopCounter, hookName, hookElapsed);
+        }
     });
+    uint32 const hooksMs = WorldTimer::getMSTimeDiffToNow(hooksStart);
+
+    uint32 const totalUpdateMs = WorldTimer::getMSTimeDiffToNow(m_currentMSTime);
+    if (slowWorldThreshold && totalUpdateMs > slowWorldThreshold)
+    {
+        sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL,
+            "World::Update stall [loop=%u]: total=%ums in_diff=%ums | pre=%u auctions=%u sessions=%u uptime=%u map_sys=%u(maps=%u bg=%u lft=%u limits=%u guard=%u zone=%u groups=%u shellcoin=%u async_wait=%u) save_var=%u db_q=%u(char=%u world=%u login=%u) corpses=%u events=%u remove_objs=%u map_persist=%u maint=%u bots=%u misc=%u cli=%u terrain=%u ev_scripts=%u hooks=%u(max=%s:%u)",
+            loopCounter, totalUpdateMs, diff,
+            preMs, auctionsMs, sessionsMs, uptimeMs,
+            updateMapSystemTime, mapsMs, bgMs, lftMs, limitsMs, guardMs, zoneMs, groupsMs, shellcoinMs, asyncWaitMs,
+            saveVarMs, asyncQueriesTime, dbTimings.charMs, dbTimings.worldMs, dbTimings.loginMs,
+            corpsesMs, eventsMs, removeObjsMs, mapPersistMs, maintMs, botsMs, miscMs, cliMs, terrainMs, evScriptsMs,
+            hooksMs, slowestWorldHookName ? slowestWorldHookName : "none", slowestWorldHookMs);
+    }
 }
 
 void World::SendGlobalMessage(WorldPacket const* binaryPacket, WorldSession const* self, uint32 team)
@@ -3172,36 +3316,7 @@ void World::InitResultQueue()
 
 void World::UpdateResultQueue()
 {
-    uint32 const slowThreshold = getConfig(CONFIG_UINT32_PERFLOG_SLOW_ASYNC_QUERIES);
-    uint32 const totalBudget = getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT);
-    uint32 const begin = WorldTimer::getMSTime();
-
-    auto runDbQueue = [&](Database& db, char const* dbName) -> bool
-    {
-        uint32 remaining = 0;
-        if (totalBudget > 0)
-        {
-            uint32 elapsed = WorldTimer::getMSTimeDiffToNow(begin);
-            if (elapsed >= totalBudget)
-                return false;
-            remaining = totalBudget - elapsed;
-        }
-
-        uint32 dbStart = WorldTimer::getMSTime();
-        db.ProcessResultQueue(remaining);
-        uint32 dbElapsed = WorldTimer::getMSTimeDiffToNow(dbStart);
-        if (slowThreshold && dbElapsed > slowThreshold)
-            sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Slow async query queue (%s): %ums", dbName, dbElapsed);
-
-        return true;
-    };
-
-    //process async result queues
-    if (!runDbQueue(CharacterDatabase, "CharacterDatabase"))
-        return;
-    if (!runDbQueue(WorldDatabase, "WorldDatabase"))
-        return;
-    runDbQueue(LoginDatabase, "LoginDatabase");
+    ProcessWorldResultQueues(*this, m_worldLoopCounter.load(std::memory_order_relaxed), nullptr);
 }
 
 void World::UpdateRealmCharCount(uint32 accountId)
