@@ -725,18 +725,33 @@ uint32 MapManager::GetContinentInstanceId(uint32 mapId, float x, float y, bool* 
                 1458.520264f,  1727.373291f,
                 1591.916138f,  3728.139404f
             };
+            static float const middleNorthSouthLimit[] = {
+                 -2521.00f,  -5866.67f,
+                 -2525.00f,  -2083.33f,
+                 -2450.00f,  -1958.33f,
+                 -2400.00f,  -1808.33f,
+                 -3033.33f,    541.67f,
+                 -3008.33f,   4816.67f
+            };
             static float const ironforgeAreaSouthLimit[] = {
-                -7491.33f,  3093.74f,
-                -7472.04f,  -391.88f,
-                -6366.68f,  -730.10f,
-                -6063.96f, -1411.76f,
-                -6087.62f, -2190.21f,
-                -6349.54f, -2533.66f,
-                -6308.63f, -3049.32f,
-                -6107.82f, -3345.30f,
-                -6008.49f, -3590.52f,
-                -5989.37f, -4312.29f,
-                -5806.26f, -5864.11f
+                 -6858.33f,   4800.00f,
+                 -6866.67f,   1333.33f,
+                 -6775.00f,   1233.33f,
+                 -6766.67f,   1066.67f,
+                 -6816.67f,    950.00f,
+                 -6841.67f,    475.00f,
+                 -6166.67f,   -866.67f,
+                 -6100.00f,  -1441.67f,
+                 -6133.33f,  -1991.67f,
+                 -6266.67f,  -2225.00f,
+                 -6233.33f,  -2366.67f,
+                 -6233.33f,  -2700.00f,
+                 -6150.00f,  -3066.67f,
+                 -6000.00f,  -3100.00f,
+                 -6000.00f,  -3566.67f,
+                 -6233.33f,  -4275.00f,
+                 -6733.33f,  -4966.67f,
+                 -6733.33f,  -5866.67f
             };
             static float const stormwindAreaNorthLimit[] = {
                  -8000.00f,   2133.33f,
@@ -792,7 +807,7 @@ uint32 MapManager::GetContinentInstanceId(uint32 mapId, float x, float y, bool* 
             };
             if (IsNorthTo(x, y, topNorthSouthLimit, sizeof(topNorthSouthLimit) / (2 * sizeof(float))))
                 return MAP0_TOP_NORTH;
-            if (x > -2521)
+            if (IsNorthTo(x, y, middleNorthSouthLimit, sizeof(middleNorthSouthLimit) / (2 * sizeof(float))))
                 return MAP0_MIDDLE_NORTH;
             // Forcing Balor onto MAP0_MIDDLE via bounding box since naturally it crosses many different instance bounding areas, but is an isolated zone
             if (x >= -9633.33f && x <= -7400.00f && y >= 2233.33f && y <= 4133.33f)
