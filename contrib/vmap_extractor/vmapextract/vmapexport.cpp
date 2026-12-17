@@ -699,8 +699,12 @@ int main(int argc, char** argv)
     for (size_t i = 0; i < archiveNames.size(); ++i)
     {
         MPQArchive* archive = new MPQArchive(archiveNames[i].c_str());
-        if (!gOpenArchives.size() || gOpenArchives.front() != archive)
+        if (gOpenArchives.empty() || gOpenArchives.front() != archive)
+        {
+            printf("FATAL ERROR: Could not open MPQ archive '%s'.\n", archiveNames[i].c_str());
             delete archive;
+            success = false;
+        }
     }
 
     if (gOpenArchives.empty())
