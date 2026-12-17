@@ -22,6 +22,7 @@
 #include "CreatureAI.h"
 #include "Chat.h"
 #include "Spell.h"
+#include "SpellModifier.h"
 #include "SpellAuras.h"
 #include "World.h"
 #include "WorldPacket.h"
@@ -884,6 +885,10 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
         if (Player* modOwner = pUnit->GetSpellModOwner())
         {
             modOwner->ApplySpellMod(pSpellEntry->Id, SPELLMOD_RESIST_MISS_CHANCE, modHitChance, pSpell);
+            // Seeking Thunder guarantees the Lightning Bolt using its charged spell modifier.
+            if (pSpell && std::any_of(pSpell->m_appliedMods.begin(), pSpell->m_appliedMods.end(),
+                [](SpellModifier const* mod) { return mod->spellId == 51845 && mod->op == SPELLMOD_RESIST_MISS_CHANCE; }))
+                return 10000;
         }
     }
 

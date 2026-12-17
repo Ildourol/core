@@ -5655,6 +5655,11 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                             if (pVictim->IsFrozen())
                                 critChance += i->GetModifier()->m_amount;
                             break;
+                        case 5061: // Improved Healing Way
+                            if (spellProto->IsPositiveSpell() && spellProto->HasEffect(SPELL_EFFECT_HEAL))
+                                if (SpellAuraHolder const* healingWay = pVictim->GetSpellAuraHolder(29203))
+                                    critChance += i->GetModifier()->m_amount * healingWay->GetStackAmount();
+                            break;
                         default:
                             break;
                     }

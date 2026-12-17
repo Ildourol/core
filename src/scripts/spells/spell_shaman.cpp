@@ -17,6 +17,7 @@
 #include "scriptPCH.h"
 #include "DynamicObject.h"
 #include "Pet.h"
+#include "Timer.h"
 #include "Totem.h"
 
 namespace
@@ -47,6 +48,19 @@ enum ShamanSpells
     SPELL_SHAMAN_FLAMETONGUE_DAMAGE_BONUS = 51838,
     SPELL_SHAMAN_ELEMENTAL_SHELL          = 51847,
     SPELL_SHAMAN_ELEMENTAL_SHELL_PASSIVE  = 51848,
+    SPELL_SHAMAN_EARTHMOTHERS_ATTUNEMENT  = 51849,
+    SPELL_SHAMAN_EMPOWERED_SHIELD_BONUS  = 51850,
+    SPELL_SHAMAN_EARTH_SHIELD_RESISTANCE = 51866,
+    SPELL_SHAMAN_EARTH_SHIELD_SET        = 51867,
+    SPELL_SHAMAN_LIGHTNING_BOLT_COPY     = 51869,
+    SPELL_SHAMAN_ECHOED_THUNDER_DAMAGE   = 51842,
+    SPELL_SHAMAN_CHAIN_LIGHTNING_SET    = 51884,
+    SPELL_SHAMAN_STORMWOLFS_CUNNING      = 51890,
+    SPELL_SHAMAN_STORMWOLFS_CUNNING_SET  = 51891,
+    SPELL_SHAMAN_WATER_SHIELD_REGEN      = 28820,
+    SPELL_SHAMAN_WATER_SHIELD_SET        = 28821,
+    SPELL_SHAMAN_PURGE_HASTE_SET         = 52701,
+    SPELL_SHAMAN_PURGE_HASTE             = 52702,
     SPELL_SHAMAN_TIDAL_WAVE_PASSIVE       = 41826, // Totem of Tides (58146) equip aura
     SPELL_SHAMAN_TIDAL_WAVE               = 41825, // 25-32 frost, enemies within 10 yd
     SPELL_SHAMAN_LIGHTNING_STRIKE_NATURE_R1 = 51386,
@@ -400,11 +414,13 @@ uint32 GetEarthenBulwarkBuildPct(Aura const* aura)
     return std::max<int32>(aura->GetModifier()->m_amount, 0);
 }
 
-uint32 GetEarthenBulwarkBuildAmount(Unit const* owner, Aura const* aura, uint32 damage)
+uint32 GetEarthenBulwarkBuildAmount(Unit* owner, Aura const* aura, uint32 damage)
 {
     uint32 buildAmount = CalculatePct(damage, GetEarthenBulwarkBuildPct(aura));
     if (HasShieldEquipped(owner))
         buildAmount *= 3;
+    if (Aura const* bonus = owner->GetAura(SPELL_SHAMAN_EARTHMOTHERS_ATTUNEMENT, EFFECT_INDEX_0))
+        buildAmount += CalculatePct(buildAmount, bonus->GetModifier()->m_amount);
 
     return buildAmount;
 }
@@ -419,7 +435,10 @@ int32 GetEarthenBulwarkAbsorbPct(Aura const* aura)
     if (!aura || !IsEarthenBulwarkSpell(aura->GetId()))
         return 0;
 
-    return std::max<int32>(aura->GetSpellProto()->CalculateSimpleValue(aura->GetEffIndex()), 0);
+    int32 pct = aura->GetSpellProto()->CalculateSimpleValue(aura->GetEffIndex());
+    if (Aura const* bonus = aura->GetTarget()->GetAura(SPELL_SHAMAN_EARTHMOTHERS_ATTUNEMENT, EFFECT_INDEX_1))
+        pct += bonus->GetModifier()->m_amount;
+    return std::clamp(pct, 0, 100);
 }
 
 void CastElementalWeaponsTrigger(Unit* owner, Aura* aura, uint32 amount = 0)
@@ -708,6 +727,8 @@ int32 GetLightningStrikeShieldAmount(Unit* owner, Aura const* shieldAura)
     else if (IsEarthShieldSpell(shieldSpell))
         amount += attackPower / 15;
 
+    if (Aura const* bonus = owner->GetAura(SPELL_SHAMAN_EMPOWERED_SHIELD_BONUS, EFFECT_INDEX_0))
+        amount += CalculatePct(amount, bonus->GetModifier()->m_amount);
     return amount;
 }
 
@@ -910,12 +931,35 @@ struct spell_shaman_lightning_shield : public AuraScript
     }
 };
 
+void UpdateShieldSetAura(Unit* owner, uint32 spellId, bool apply)
+{
+    if (!apply)
+        owner->RemoveAurasDueToSpell(spellId);
+    else if (!owner->HasAura(spellId))
+        owner->CastSpell(owner, spellId, true);
+}
+
+struct spell_shaman_shield_set : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Unit* owner = aura->GetTarget();
+        if (aura->GetId() == SPELL_SHAMAN_EARTH_SHIELD_SET)
+            UpdateShieldSetAura(owner, SPELL_SHAMAN_EARTH_SHIELD_RESISTANCE, apply && GetActiveEarthShieldHolder(owner));
+        else
+            UpdateShieldSetAura(owner, SPELL_SHAMAN_WATER_SHIELD_REGEN, apply && GetActiveWaterShieldHolder(owner));
+    }
+};
+
 struct spell_shaman_water_shield : public AuraScript
 {
-    void OnAfterApply(Aura* aura, bool /*apply*/) override
+    void OnAfterApply(Aura* aura, bool apply) override
     {
-        if (aura && aura->GetEffIndex() == EFFECT_INDEX_1)
-            aura->GetTarget()->UpdateManaRegen();
+        Unit* owner = aura->GetTarget();
+        if (aura->GetEffIndex() == EFFECT_INDEX_0)
+            UpdateShieldSetAura(owner, SPELL_SHAMAN_WATER_SHIELD_REGEN, apply && owner->HasAura(SPELL_SHAMAN_WATER_SHIELD_SET));
+        else if (aura->GetEffIndex() == EFFECT_INDEX_1)
+            owner->UpdateManaRegen();
     }
 
     void OnAuraChargesChanged(SpellAuraHolder* holder) override
@@ -937,6 +981,15 @@ struct spell_shaman_water_shield : public AuraScript
 
 struct spell_shaman_earth_shield : public AuraScript
 {
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (aura->GetEffIndex() == EFFECT_INDEX_0)
+        {
+            Unit* owner = aura->GetTarget();
+            UpdateShieldSetAura(owner, SPELL_SHAMAN_EARTH_SHIELD_RESISTANCE, apply && owner->HasAura(SPELL_SHAMAN_EARTH_SHIELD_SET));
+        }
+    }
+
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
         if (!aura || aura->GetEffIndex() != EFFECT_INDEX_0 || !IsEarthShieldSpell(aura->GetSpellProto()))
@@ -944,6 +997,155 @@ struct spell_shaman_earth_shield : public AuraScript
 
         TriggerElementalShell(owner);
         return nullopt;
+    }
+};
+
+struct spell_shaman_ten_storms_shield : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*amount*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        Aura const* shield = GetActiveElementalShield(owner);
+        if (!victim || !procSpell || !shield || !IsLightningShieldSpell(shield->GetSpellProto()))
+            return SPELL_AURA_PROC_FAILED;
+
+        uint32 const chance = procSpell->IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_BOLT>() ? 15 : aura->GetSpellProto()->procChance;
+        if (!roll_chance_u(chance))
+            return SPELL_AURA_PROC_FAILED;
+
+        uint32 const discharge = GetLightningShieldDamageSpell(shield->GetId());
+        if (!discharge || owner->CastSpell(victim, discharge, true, nullptr, aura) != SPELL_CAST_OK)
+            return SPELL_AURA_PROC_FAILED;
+        TriggerElementalShell(owner);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+void CastSetDamageAfterHit(Unit* caster, Unit* target, uint32 spellId, int32 damage)
+{
+    ObjectGuid const targetGuid = target->GetObjectGuid();
+    // Spell procs run before the original hit has dealt damage.
+    caster->m_Events.AddLambdaEventAtOffset([caster, targetGuid, spellId, damage]()
+    {
+        if (Unit* victim = ObjectAccessor::GetUnit(*caster, targetGuid))
+            if (victim->IsAlive())
+                caster->CastCustomSpell(victim, spellId, &damage, nullptr, nullptr, true);
+    }, 0);
+}
+
+struct spell_shaman_ten_storms_lightning_bolt : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        uint32 const now = WorldTimer::getMSTime();
+        if (!victim || damage < 2 || (m_lastProc && WorldTimer::getMSTimeDiff(*m_lastProc, now) < 3 * IN_MILLISECONDS))
+            return SPELL_AURA_PROC_FAILED;
+
+        m_lastProc = now;
+        CastSetDamageAfterHit(owner, victim, SPELL_SHAMAN_LIGHTNING_BOLT_COPY, damage / 2);
+        return SPELL_AURA_PROC_OK;
+    }
+
+private:
+    optional<uint32> m_lastProc;
+};
+
+struct spell_shaman_echoed_thunder : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!victim || !damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        int32 const bonusDamage = CalculatePct(damage, aura->GetModifier()->m_amount);
+        if (bonusDamage > 0)
+            CastSetDamageAfterHit(owner, victim, SPELL_SHAMAN_ECHOED_THUNDER_DAMAGE, bonusDamage);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_shaman_shock_cooldown_reset : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        Player* player = owner->ToPlayer();
+        if (!player)
+            return SPELL_AURA_PROC_FAILED;
+
+        for (auto const& knownSpell : player->GetSpellMap())
+            if (SpellEntry const* info = sSpellMgr.GetSpellEntry(knownSpell.first))
+                if (info->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_EARTH_SHOCK, CF_SHAMAN_FROST_SHOCK, CF_SHAMAN_FLAME_SHOCK>())
+                    player->RemoveSpellCooldown(info->Id, true);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_shaman_purge : public SpellScript
+{
+    void OnSuccessfulDispel(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        if (m_grantedHaste || !caster)
+            return;
+
+        if (Aura* bonus = caster->GetAura(SPELL_SHAMAN_PURGE_HASTE_SET, EFFECT_INDEX_0))
+        {
+            m_grantedHaste = true;
+            caster->CastSpell(caster, SPELL_SHAMAN_PURGE_HASTE, true, nullptr, bonus);
+        }
+    }
+
+private:
+    mutable bool m_grantedHaste = false;
+};
+
+struct spell_shaman_chain_lightning : public SpellScript
+{
+    void OnEffectDamageCalculate(Spell* spell, SpellEffectIndex effIdx, float& damage) const override
+    {
+        if (effIdx != EFFECT_INDEX_0 || !spell->m_casterUnit || !spell->m_casterUnit->HasAura(SPELL_SHAMAN_CHAIN_LIGHTNING_SET))
+            return;
+
+        auto const hits = std::count_if(spell->m_UniqueTargetInfo.begin(), spell->m_UniqueTargetInfo.end(), [](Spell::TargetInfo const& target)
+        {
+            return !target.deleted && (target.effectMask & (1 << EFFECT_INDEX_0)) && target.missCondition == SPELL_MISS_NONE;
+        });
+        if (hits == 1)
+            damage *= 1.15f;
+    }
+};
+
+struct spell_shaman_elemental_shell : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* /*attacker*/, Unit* /*victim*/, uint32 /*damage*/, int32 originalAmount, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (aura->GetEffIndex() != EFFECT_INDEX_1 || !procSpell || !procSpell->IsDirectDamageSpell() || originalAmount <= 0)
+            return SPELL_AURA_PROC_CANT_TRIGGER;
+
+        aura->GetTarget()->RemoveSpellAuraHolder(aura->GetHolder());
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_shaman_elemental_mastery : public SpellScript
+{
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        if (Unit* caster = spell->m_casterUnit)
+            if (Aura* bonus = caster->GetAura(SPELL_SHAMAN_STORMWOLFS_CUNNING_SET, EFFECT_INDEX_0))
+                caster->CastSpell(caster, SPELL_SHAMAN_STORMWOLFS_CUNNING, true, nullptr, bonus);
+    }
+};
+
+struct spell_shaman_stormwolfs_cunning : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 procFlag, uint32 procEx, uint32 /*cooldown*/) override
+    {
+        if (aura->GetEffIndex() != EFFECT_INDEX_1 || !(procEx & PROC_EX_CRITICAL_HIT) ||
+            !IsOffensiveNatureDirectSpell(owner, victim, procSpell, procFlag, procEx, false))
+            return SPELL_AURA_PROC_CANT_TRIGGER;
+
+        aura->GetHolder()->RefreshHolder();
+        return SPELL_AURA_PROC_OK;
     }
 };
 
@@ -1771,5 +1973,15 @@ void AddSC_shaman_spell_scripts()
     RegisterAuraScript("spell_shaman_ghost_wolf_speed", &GetAuraScript<spell_shaman_ghost_wolf_speed>);
     RegisterAuraScript("spell_shaman_calming_river", &GetAuraScript<spell_shaman_calming_river>);
     RegisterSpellScript("spell_shaman_totemic_recall", &GetSpellScript<spell_shaman_totemic_recall>);
+    RegisterSpellScript("spell_shaman_purge", &GetSpellScript<spell_shaman_purge>);
+    RegisterSpellScript("spell_shaman_chain_lightning", &GetSpellScript<spell_shaman_chain_lightning>);
+    RegisterSpellScript("spell_shaman_elemental_mastery", &GetSpellScript<spell_shaman_elemental_mastery>);
+    RegisterAuraScript("spell_shaman_shield_set", &GetAuraScript<spell_shaman_shield_set>);
+    RegisterAuraScript("spell_shaman_ten_storms_shield", &GetAuraScript<spell_shaman_ten_storms_shield>);
+    RegisterAuraScript("spell_shaman_ten_storms_lightning_bolt", &GetAuraScript<spell_shaman_ten_storms_lightning_bolt>);
+    RegisterAuraScript("spell_shaman_echoed_thunder", &GetAuraScript<spell_shaman_echoed_thunder>);
+    RegisterAuraScript("spell_shaman_shock_cooldown_reset", &GetAuraScript<spell_shaman_shock_cooldown_reset>);
+    RegisterAuraScript("spell_shaman_elemental_shell", &GetAuraScript<spell_shaman_elemental_shell>);
+    RegisterAuraScript("spell_shaman_stormwolfs_cunning", &GetAuraScript<spell_shaman_stormwolfs_cunning>);
     RegisterAuraScript("spell_spirit_armor", &GetAuraScript<spell_spirit_armor>);
 }

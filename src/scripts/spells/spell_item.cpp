@@ -103,22 +103,6 @@ uint32 GetClassBuffForTarget(Unit* target, uint32 healerBuff, uint32 casterBuff,
     }
 }
 
-bool HasLightningShield(Unit* target)
-{
-    if (!target)
-        return false;
-
-    Unit::SpellAuraHolderMap const& auras = target->GetSpellAuraHolderMap();
-    for (const auto& aura : auras)
-    {
-        SpellEntry const* spellInfo = aura.second->GetSpellProto();
-        if (spellInfo->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_LIGHTNING_SHIELD>())
-            return true;
-    }
-
-    return false;
-}
-
 bool IsUndeadOrDemon(Unit const* target)
 {
     if (!target)
@@ -571,35 +555,6 @@ struct spell_item_holy_power : public AuraScript
 
         owner->CastSpell(victim, triggerSpellId, true, nullptr, aura);
         return SPELL_AURA_PROC_OK;
-    }
-};
-
-struct spell_item_earthshatterer_t3 : public SpellScript
-{
-    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
-    {
-        if (!spell->m_triggeredBySpellInfo || spell->m_triggeredBySpellInfo->Id != 28820)
-            return true;
-
-        Unit* target = spell->GetUnitTarget();
-        if (!target || target->GetTypeId() != TYPEID_PLAYER)
-            return false;
-
-        if (!HasLightningShield(target))
-            target->RemoveAurasDueToSpell(28820);
-
-        return false;
-    }
-};
-
-struct spell_item_earthshatterer_t3_aura : public AuraScript
-{
-    void OnPeriodicTrigger(Aura* /*aura*/, Unit* /*caster*/, Unit* target, WorldObject* /*targetObject*/, SpellEntry const*& spellInfo) override
-    {
-        if (target && !HasLightningShield(target))
-            target->RemoveAurasDueToSpell(28820);
-
-        spellInfo = nullptr;
     }
 };
 
@@ -1653,8 +1608,6 @@ void AddSC_item_spell_scripts()
     RegisterAuraScript("spell_item_dreamwalker_rejuvenation", &GetAuraScript<spell_item_dreamwalker_rejuvenation>);
     RegisterAuraScript("spell_item_dreamwalker_regrowth", &GetAuraScript<spell_item_dreamwalker_regrowth>);
     RegisterAuraScript("spell_item_holy_power", &GetAuraScript<spell_item_holy_power>);
-    RegisterSpellScript("spell_item_earthshatterer_t3", &GetSpellScript<spell_item_earthshatterer_t3>);
-    RegisterAuraScript("spell_item_earthshatterer_t3_aura", &GetAuraScript<spell_item_earthshatterer_t3_aura>);
     RegisterAuraScript("spell_item_totemic_power", &GetAuraScript<spell_item_totemic_power>);
     RegisterAuraScript("spell_item_lesser_healing_wave_relic", &GetAuraScript<spell_item_lesser_healing_wave_relic>);
     RegisterAuraScript("spell_item_ten_storms_lightning_shield", &GetAuraScript<spell_item_ten_storms_lightning_shield>);

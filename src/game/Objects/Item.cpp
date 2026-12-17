@@ -32,6 +32,19 @@
 
 #include <sstream>
 
+namespace
+{
+bool HasItemSetSpell(Player const* player, SpellEntry const* spell)
+{
+    for (auto const& setEntry : player->GetItemSetEffects())
+        for (SpellEntry const* activeSpell : setEntry.second.spells)
+            if (activeSpell == spell)
+                return true;
+
+    return false;
+}
+}
+
 void AddItemsSetItem(Player* player, Item* item)
 {
     ItemPrototype const* proto = item->GetProto();
@@ -85,9 +98,11 @@ void AddItemsSetItem(Player* player, Item* item)
                     break;
                 }
 
-                // spell casted only if fit form requirement, in other case will casted at form change
-                player->ApplyEquipSpell(spellInfo, nullptr, true);
+                // Several equipped sets can grant the same aura.
+                bool const alreadyGranted = HasItemSetSpell(player, spellInfo);
                 spell = spellInfo;
+                if (!alreadyGranted)
+                    player->ApplyEquipSpell(spellInfo, nullptr, true);
                 break;
             }
         }
@@ -127,9 +142,10 @@ void RemoveItemsSetItem(Player* player, ItemPrototype const* proto)
         {
             if (spell && spell->Id == set->spells[x])
             {
-                // spell can be not active if not fit form requirement
-                player->ApplyEquipSpell(spell, nullptr, false);
+                SpellEntry const* removedSpell = spell;
                 spell = nullptr;
+                if (!HasItemSetSpell(player, removedSpell))
+                    player->ApplyEquipSpell(removedSpell, nullptr, false);
                 break;
             }
         }

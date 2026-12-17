@@ -1560,6 +1560,7 @@ class Player final: public Unit
         void CastItemUseSpell(Item* item, SpellCastTargets const& targets);
 
         ItemSetEffect* GetItemSetEffect(uint32 setId);
+        std::map<uint32, ItemSetEffect> const& GetItemSetEffects() const { return m_itemSetEffects; }
         ItemSetEffect* AddItemSetEffect(uint32 setId);
         void RemoveItemSetEffect(uint32 setId);
 
