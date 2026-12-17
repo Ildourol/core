@@ -35,7 +35,7 @@
 
 ## Current audit
 
-The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 closed, 508 comments) into per-issue evidence dossiers with local DB/forum/core evidence and triaged all 95 open issues into the remediation phases and fixability routes in PLANS.md; five read-only DeepSeek workers cross-checked the queue and fixed candidates. The incremental Herzeleid `a42a778` review remains recorded below; no core code, SQL, or config changed in this audit pass.
+The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 closed, 508 comments) into per-issue evidence dossiers with local DB/forum/core evidence and triaged all 95 open issues into the remediation phases and fixability routes in PLANS.md; five read-only DeepSeek workers cross-checked the queue and fixed candidates. Phase 0 verification (2026-12-18) checked all 36 candidates against current source, migrations, the shipped dump and a disposable MariaDB: 32 need no new source change; `d896ff7c2` adds the transmog replica reference guard and ID exhaustion guard (#605), `d72361bbf` restores Blackjack Rank 2 proc event 14094 (#604), and `40542f919` completes quest 2608 translations (#686). #208 remains partial pending C10 loot rows 50/51/52 for 27 Desecrated class-4 items; #609's source fix needs vmaps/mmaps rebuilt; #538's core fix is present but a duplicate `mod-twow-barbershop` addon hook remains in the static-module deployment. Repack compile/link and disposable SQL replay passed; Phase 1 critical defects are next. The incremental Herzeleid `a42a778` review remains recorded below.
 
 ## Audit tracker
 
@@ -49,6 +49,7 @@ The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 c
 | Cross-core & playerbot donor audit | 2026-12-17 | Complete | 100% | Multiple | `comfycraft`, `T-imothy`, `Shyalya`, `ileboi` vs `core` | — | Re-audited 28 concrete portable core fix candidates against core at 055bcd9f5: 12 `Shyalya` concurrency/visibility/honor/pet-number/taximask/auction/GuildBank fixes, 7 `T-imothy` socketless speed/spline/addon-trade/Balor/Penqle/module-migration fixes, 7 `comfycraft` map-grid/chair/quest-counter/offhand-hit/companion-loot/playerbot fixes, and 2 `ileboi` warrior-charge/combat-distance and windfury-animation fixes; recorded as Candidate rows in Port Candidates. | Medium |
 | Archive non-code workflow & tooling audit | 2026-12-17 | Complete | 100% | Local | `Archive Projects\Turtle wow` `.agents/`, `docs/`, `state/`, `config/`, `tests/`, `tools/` vs `core` (read-only) | — | Identified adoptable non-code mechanisms for commit filtering, skills/checklists, CTest/SQLite/diff-compatibility gates, and donor audit/SQL-lint tooling while preserving core's 3-master Layout Lock; awaiting maintainer selection. | Medium |
 | TortoiseWoW GitHub issue evidence dossier & open-issue triage audit | 2026-12-17 | Complete | 100% | TortoiseWoW | 471 `tortoise-wow/tortoise-wow` issues (95 open / 376 closed, 508 comments), local `mangos` DB + forum archive + `core` source/migration evidence, all 95 open issues triaged | — | Built 471 per-issue dossiers in `tortoise-wow-original-dev/issues` (38,840 read-only DB queries, 458 forum hit issues, 448 core-hit issues, external viewer links, verification checklist); classified all 95 open issues by priority/phase/route/verification and created the prioritized remediation plan in PLANS.md; no code/SQL changed. | High |
+| Open TortoiseWoW issue Phase 0 verification | 2026-12-18 | Complete | 100% | TortoiseWoW | 36 Phase 0 verify/close candidates across core and world SQL | `d896ff7c2`, `d72361bbf`, `40542f919` | Verified all 36 candidates against HEAD, shipped dump/migrations and disposable MariaDB; fixed transmog replica deletion (#605), Blackjack Rank 2 proc event (#604) and quest 2608 translations (#686); #208 remains partial (C10 loot ids 50/51/52), #609 needs vmaps/mmaps rebuild, #538 notes duplicate module hook; repack compile/link and SQL replay passed. | High |
 | Herzeleid dungeon and world-data delta | 2026-12-17 | In progress | 100% | herzeleid1337 | One donor commit, three dungeon files and eight world SQL files | `d1420a0c7`, `47a73d1e4`, `8f7814de0`, `4cbd931c1` | Scripts covered and compatible data ported. Disposable replay passed. In-game validation pending. | Medium |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
@@ -295,6 +296,53 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 ### Planning verdict
 
 - **Criticality: High** because the 95 open issues include crash/data-integrity/stability risks plus player-facing quest/NPC/spell/content defects; the open queue is actionable through a mix of core code and world SQL, with some client/DBC/design/needs-info items explicitly separated. **No issue is marked resolved by this audit**; Phase 0 candidates require observed current-build/DB verification. Testing/runtime evidence for any future fix must be recorded separately per `docs/turtle-port/verification.md`.
+
+## Open TortoiseWoW issue Phase 0 verification (2026-12-18)
+
+- **Scope and sources:** 36 Phase 0 verify/close candidates from `issues/data/issues-index.json`, checked by 10 read-only DeepSeek workers against current `core`, migrations, the shipped world dump, local `mangos` read-only probes, and disposable MariaDB replay; verification levels remain distinct from in-game probes.
+- **Fixes landed:** `d896ff7c2` (transmog replica reference guard and ID exhaustion guard, TortoiseWoW #605), `d72361bbf` (Blackjack Rank 2 `spell_proc_event` 14094, TortoiseWoW #604), `40542f919` (remaining Touch of Zanzil quest 2608 translations, TortoiseWoW #686). Planning docs landed in `0486122c6`; repack compile/link and disposable SQL replay passed.
+- **Residuals:** #208 partial — 27 Desecrated class-4 items still have `disenchant_id=0` because `disenchant_loot_template` 50/51/52 are absent (C10 data source needed; 7 class-15 items are intentionally stripped); #609 source is fixed but `Server/data/vmaps` and `mmaps` predate the extractor fix (rebuild/re-extract pending); #538 core fix is present, but the static-module deployment still loads `mod-twow-barbershop`'s duplicate addon intercept.
+
+| Issue | Phase 0 outcome | Evidence / remaining verification |
+| :--- | :--- | :--- |
+| #245 | Covered: source/schema check | realmd account queries omit `rank` and backtick identifiers; logon schema has no `rank` column. Live MySQL 8 login smoke not run. |
+| #530 | Fixed: migration | `20261211150000_world.sql` negates quest 40624/604 rep; local DB shows `-2000`/`-500`. In-game rep and At-War checks pending. |
+| #533 | Fixed: source | `ApplySpellMod` computes `(base+flat)*(1+pct/100)` per `320c2268a`. Flat+pct regression probe pending. |
+| #650 | Fixed: module source | `ElunaCreatureAI` checks `GetEluna()` on every hook; off-thread/null returns null. Eluna `.npc delete` runtime retest pending. |
+| #60 | Fixed: source | SpellModOp 26/29-33 and `MAX_SPELLMOD=34` match Tortoise; op29/30/33 consumers present. Probe pending. |
+| #89 | Fixed: source/data | ShopMgr implements 1.18.1 `TW_SHOP` format; local DB `shop_categories` 8 / `shop_items` 244. Client render probe pending. |
+| #208 | **Partial**: C10 residual | Dump restores validated nonzero IDs and intentional zeros; 27 Desecrated class-4 items still zero because disenchant loot ids 50/51/52 do not exist. Recover loot data then restore IDs. |
+| #484 | Fixed: migration | `20261211160000_world.sql` restores all 18 nested loot groups; local probes match Tortoise base. Kill probe pending. |
+| #538 | Fixed core; module caveat | Core `BarbershopMgr` opens `TW_BARBERSHOP` window from chair 105180; static `mod-twow-barbershop` also intercepts the prefix and needs deduplication/testing. |
+| #559 | Fixed: source/data | `5db464ca9` removes legacy script modifier; spell 52502 has the expected aura masks. In-game missile/cost probe pending. |
+| #565 | Fixed: migrations | `20261211170000` + `20261217101500` give Reshift 47380 `reqlevel=60` and `spellcost=34000`; local DB confirms. Trainer menu probe pending. |
+| #589 | Fixed: source | `8f7814de0` uses `urand(0, MAX_SPAWN_POINTS - 1)` for the 11-entry helpers. Summon probe pending. |
+| #591 | Fixed: source | `47a73d1e4` initializes Pusillin `uiGlobalCD` to 0 in Reset. Pull/cast probe pending. |
+| #593 | Fixed: source | `d1420a0c7` guards duplicate `instance_black_morass` Initialize with `unknownEntity`. New/reloaded instance probe pending. |
+| #600 | Fixed: source/data | Tortoise names Onyxian Inciter 49016, Flamespawn 49017, Broodcommander Axelus 49018, Cindarion 50143, Hatcher 50144; scripts/spawns/spells verified in dump and local DB. Encounter probe pending. |
+| #604 | **Fixed: `d72361bbf`** | `20261217130000_world.sql` (on-top) restores `spell_proc_event` 14094 row from Tortoise 20260504214035; disposable replay pass 1/2 verified registration/row. Sap/stealth probe pending. |
+| #605 | **Fixed: `d896ff7c2`** | `DeleteItemTransmogrifyTemplate` now checks `item_instance` (other guid) and `guild_bank` references before removing memory/DB row; replica ID exhaustion returns 0. Repack compile/link passed; bank/split/relog probe pending. |
+| #607 | Fixed: migration | `20261217100200_world.sql` adds slots 1-12 for 80946; local DB shows 13 rows. Vendor rank probe pending. |
+| #609 | Source fixed; assets stale | `fdeb6d04b` hashes colliding vmap model names across extractor paths; deployed `Server/data/vmaps`/`mmaps` are dated 2026-09-13 and predate the fix. Rebuild/re-extract pending. |
+| #612 | Fixed: source/data | `4a4f05cb5` leap-day calculation and `20261212230700_world.sql` event extensions are present. Leap-boundary runtime probe pending. |
+| #639 | Covered: absent feature | Core has no `account_ip_logins`/`AccountAnalyser` query; failing only_full_group_by query is obsolete Tortoise code. Strict-mode login probe pending. |
+| #645 | Covered: absent feature | Core has no `character_inventory_copy` or backup-inventory config/query. Boot probe pending. |
+| #663 | Fixed: source/data | `cc6f78637` adds `AddProcCooldown` for the four scripted procs and fixes 5000 ms Adrift cooldown. Timing probe pending. |
+| #664 | Fixed: migration | `20261217100200_world.sql` restores spawn 2806640, movement, gossip/text 6272601 and menu 62726 for 62726/41811. In-game dialogue probe pending. |
+| #672 | Fixed: source/data | `5bc38f4be` patches enchant 267 spell 8086 to 51388 (+125 fishing); client DBC only displays enchant name. Equip probe pending. |
+| #673 | Fixed: migration | `20261217100200_world.sql` restores Withered Cross spawns 5039001-4 for quest 41859. Turn-in probe pending. |
+| #677 | Fixed: source/data | `646f2841a` + `d3e9aa831` open Reserve Gate on Zuluhed death/load/saved respawn; map/spawn rows match. Instance probe pending. |
+| #683 | Fixed: source/data | `85c0cd8b6` fixes Overpower proc mask, all weapon skills and Whirlwind target mod; migration `20261211180000_world.sql` present. Set-bonus probe pending. |
+| #685 | Fixed: source/data | `d3e9aa831` clears `ENCHANTMENT_CAN_SOULBOUND` on Rift Tear (enchant 449); spell 36942 has no own-item-only attribute. Cross-player probe pending. |
+| #686 | **Fixed: `40542f919`** | `20261217130100_world.sql` completes Korean/French/German/Spanish quest 2608 and locale target instructions; disposable replay pass 1/2 verified translations and emote hook data. Quest `/lay` probe pending. |
+| #461 | Fixed: source | `37ba9a343` removed false-positive `ScheduleReset` validation/log noise (missing-raid diagnostic was dropped). Clean boot log probe pending. |
+| #502 | Fixed: source | `dc208cc3a` warning strings now name `EmoteId1`/`EmoteId2`/`EmoteId3` matching fields. Invalid-row boot probe pending. |
+| #506 | Fixed: dump | Shipped dump and local DB contain `sound_entries` 60443/60444; clean boot warning check pending. |
+| #515 | Fixed: source | `Log.cpp` opens `DBErrors.log` with timestamp/overwrite control via `LogFile.TimeStamp`. Two-run split probe pending. |
+| #558 | Fixed: source/data | `Pet.cpp` reads `CreatureFamily.dbc` `skillLine[0]`; family 36 maps to 1010 and Bite ranks exist. Train probe pending. |
+| #626 | Fixed: source | `Chat.cpp` registers `.gm fly` to `HandleCheatFlyCommand`; toggle smoke test pending. |
+
+- **Criticality: High** — Phase 0 confirmed most already-fixed candidates and landed three integrity/data fixes; #208 and #609 remain explicit follow-ups before closure.
 
 ## Port Candidates
 
@@ -1186,6 +1234,12 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | herzeleid1337 | Core | a42a7784f98def94706ddd1668bf04dec391858f | 2026-12-17 | Fix dungeon scripts and restore world spawns and trainer services | Partial | Dungeon fixes and stable services covered; conflict-safe residual SQL implemented in `20261217121300_world.sql` by `4cbd931c1`. Donor balance overrides omitted; in-game verification pending. | Medium |
 
 ## Audit timeline (newest first)
+
+### 2026-12-18 — Open TortoiseWoW issue Phase 0 verification (`Open TortoiseWoW issue Phase 0 verification`)
+
+- Criticality: High. Confirms the 36 Phase 0 candidates and lands the remaining integrity/data fixes (#605, #604, #686); bounded residuals remain for #208 and #609.
+- Verification at HEAD after `01cb44b0d`: 10 read-only DeepSeek workers checked source/migrations/dump/local DB; disposable MariaDB pass 1/2 applied new on-top migrations `20261217130000_world.sql` and `20261217130100_world.sql`; repack `build-server.bat` compiled/linked Release `mangosd.exe` and `realmd.exe` with 0 errors.
+- Findings: 32 candidates already covered/fixed/absent, `d896ff7c2` fixes #605, `d72361bbf` fixes #604, `40542f919` fixes #686. Residuals: #208 partial (C10 disenchant loot 50/51/52 missing), #609 source fixed but deployed vmaps/mmaps stale, #538 core fixed but duplicate `mod-twow-barbershop` hook remains. In-game probes for all runtime behaviors remain pending.
 
 ### 2026-12-17 — Herzeleid dungeon and world-data delta
 

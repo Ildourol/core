@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `b779de5ea` (+ history update), observed 2026-12-17 |
+| Branch / HEAD | `main` at `40542f919` (+ Phase 0 tracking update), observed 2026-12-18 |
 | Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
 | Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-17 — TortoiseWoW open-issue evidence dossiers, triage audit, and remediation plan (documentation only); prior C++14/preflight/repack build records retained |
+| Last history update | 2026-12-18 — Phase 0 open-issue verification and fixes (`d896ff7c2`, `d72361bbf`, `40542f919`, planning docs `0486122c6`); prior C++14/preflight/repack build records retained |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — Phase 0 open-issue verification and fixes
+
+- **Commits:** `d896ff7c2` (`Transmog: keep a replica another item still references`, TortoiseWoW #605 local core fix), `d72361bbf` (`Rogue: restore Blackjack Rank 2 proc event (14094)`, TortoiseWoW #604 restored from TortoiseWoW `20260504214035_world.sql`), `40542f919` (`Touch of Zanzil: complete remaining quest translations`, TortoiseWoW #686), and planning docs `0486122c6`.
+- **Changed:** `src/game/ObjectMgr.{h,cpp}`, `src/game/Objects/Item.cpp`, `src/game/TransmogMgr.cpp`; `sql/migrations/20261217130000_world.sql`, `sql/migrations/20261217130100_world.sql`.
+- **Phase 0 verification:** all 36 candidates checked against HEAD/source/migrations/dump and disposable DB. 32 candidates have no new source gap; #208 remains partial (C10 disenchant loot rows 50/51/52 absent for 27 Desecrated class-4 items), #609 source fixed but deployed vmaps/mmaps predate the extractor fix, #538 core fixed but duplicate `mod-twow-barbershop` addon hook remains.
+- **Verification:** Repack `build-server.bat` (Release x64, static modules, TortoiseBots static, legacy bots off) compiled/linked with 0 errors and deployed `mangosd.exe`/`realmd.exe` to `Server\bin`; log `C:\Users\Admin\AntigravityProfiles\Projects Twow\vmangos-test-builds\phase0-repack-build.log`. Disposable MariaDB port 33471 applied `20261217130000_world.sql` (row 14094: SchoolMask 0, family 8, masks 128/128/128, build 0/5875) and `20261217130100_world.sql` twice with one migration registration each and verified translations. `python -B docs/turtle-port/verify_compat.py` passed; `verify_all.py` run at completion. In-game probes remain pending.
 
 ### 2026-12-17 — Restore Herzeleid world spawns and missing trainer lessons
 
@@ -671,8 +678,14 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
 | 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
 | 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
+| 2026-12-18 | `40542f919` | Local | Touch of Zanzil: complete remaining quest translations |
+| 2026-12-18 | `d72361bbf` | TortoiseWoW | Rogue: restore Blackjack Rank 2 proc event (14094) |
+| 2026-12-18 | `d896ff7c2` | Local | Transmog: keep a replica another item still references |
+| 2026-12-18 | `0486122c6` | Local | docs: add TortoiseWoW open-issue remediation plan |
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 Phase 0 open-issue verification (`d896ff7c2`, `d72361bbf`, `40542f919`):** repack `build-server.bat` compiled/linked `mangosd.exe`/`realmd.exe` with 0 errors (log `vmangos-test-builds\phase0-repack-build.log`); disposable MariaDB port 33471 applied both new world migrations twice and verified rows/translations; `verify_compat.py` passed; `verify_all.py` run at completion. In-game probes for Phase 0 candidates remain pending; #208 remains partial C10, #609 needs vmaps/mmaps rebuild, #538 has duplicate module hook.
 
 - **2026-12-17 TortoiseWoW open-issue dossiers & remediation plan (documentation only):** evidence collection produced 471 dossiers and 95-issue triage; verification is limited to documentation/link checks and `git diff --check`. No core source/SQL/config changed and no builds were run for this triage/plan.
 

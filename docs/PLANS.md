@@ -36,7 +36,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 ## Current plan
 
-Open TortoiseWoW GitHub issue remediation is now the lead plan: all 95 open `tortoise-wow/tortoise-wow` issues are triaged into verification, stability, core/data, content, and tooling phases below, with evidence dossiers in `tortoise-wow-original-dev/issues`. Start with Phase 0 verification/close candidates, then Phase 1 P0 crash/data-loss/startup-build defects, while keeping the Herzeleid `a42a778` residual world-SQL adaptation and existing verification work in the tracker. No issue is claimed fixed until current-build/DB/in-game evidence is observed.
+Open TortoiseWoW GitHub issue remediation is the lead plan: all 95 open `tortoise-wow/tortoise-wow` issues are triaged into verification, stability, core/data, content, and tooling phases below, with evidence dossiers in `tortoise-wow-original-dev/issues`. Phase 0 is complete: all 36 candidates were checked against current source, migrations, the shipped dump and a disposable MariaDB; 32 need no new source change, `d896ff7c2` fixes the transmog replica reference guard (#605), `d72361bbf` restores Blackjack Rank 2 proc event 14094 (#604), and `40542f919` completes the Touch of Zanzil translations (#686). #208 remains partial pending the C10 disenchant loot rows (50/51/52), #609 needs rebuilt vmaps/mmaps, and #538 notes the duplicate `mod-twow-barbershop` addon hook. Repack compile/link and disposable SQL replay passed; Phase 1 critical defects (#373, #497, #646, #339, #485, #541) are next while the Herzeleid `a42a778` residual world-SQL adaptation and existing verification work stay in the tracker. No issue is claimed fixed until current-build/DB/in-game evidence is observed.
 
 ## Plan tracker
 
@@ -51,7 +51,7 @@ Open TortoiseWoW GitHub issue remediation is now the lead plan: all 95 open `tor
 | VMaNGOS upstream sync | Planned | 0% | vmangos | Upstream sync of unmerged VMaNGOS commit `6ac8a74f1` ahead of merge-base `5793125fc`; `0b25313bd`, `4caac33c7`, `89a0aefe4` already covered | `6ac8a74f1` | Choose rebase/cherry-pick for `6ac8a74f1`. | Medium |
 | Held-back world content & Navigation Grid | In progress | 20% | TortoiseWoW | Held-back world content, module SQL follow-up, Navigation Grid | `336c1c570`, `b8e69b167`, `f4751ab42`, `3ce01bae8`, `4cfaf0605` | Reconcile held-back SQL with runtime, validate 20261216231000 in game, keep Navigation Grid deferred. | Medium |
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
-| Open TortoiseWoW GitHub issue remediation | In progress | 10% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: verify/close fixed candidates, then fix remaining crash/data-loss, core/data, content, and tooling issues; dossiers at `tortoise-wow-original-dev/issues` | — | Work Phase 0 verification/close candidates first, then Phase 1 critical defects; keep issue index + masters updated after each verified fix. | High |
+| Open TortoiseWoW GitHub issue remediation | In progress | 25% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: verify/close fixed candidates, then fix remaining crash/data-loss, core/data, content, and tooling issues; dossiers at `tortoise-wow-original-dev/issues` | `d896ff7c2`, `d72361bbf`, `40542f919` | Start Phase 1 critical defects (#373, #497, #646, #339, #485, #541); rebuild vmaps/mmaps for #609 and recover C10 disenchant loot data for #208. | High |
 | Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
 
 ## Completed plans
@@ -65,6 +65,13 @@ Open TortoiseWoW GitHub issue remediation is now the lead plan: all 95 open `tor
 | Pre-hardfork focused ports | Done | 100% | mserajnik | Pre-hardfork focused ports (committed batch) | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `03abbfa29`, `84b33ed9c`, `ceb454d75`, `6a845c60d`, `271986251`, `a0a4af85e`, `d38fb459c`, `b8241bf3f`, `6d360be97`, `36cc881e0` | Committed batch in origin/main..HEAD; see CHANGELOG_HISTORY.md. Runtime validation remains under Pre-hardfork content batch & runtime validation. | Medium |
 
 ## Plan timeline (newest first)
+
+### 2026-12-18 — Phase 0 open-issue verification and remaining fixes
+
+- **Scope and priority:** High. Verify all 36 Phase 0 already-fixed candidates and fix any concrete gap before Phase 1.
+- **Outcome:** 32 candidates were confirmed covered, fixed and/or absent in current `core`/world data; three gaps were fixed in separate commits: `d896ff7c2` (transmog replica deletion guard and ID exhaustion guard, TortoiseWoW #605), `d72361bbf` (Blackjack Rank 2 `spell_proc_event` 14094, TortoiseWoW #604) and `40542f919` (remaining Touch of Zanzil quest 2608 translations, TortoiseWoW #686). Residuals: #208 remains partial pending C10 loot rows 50/51/52 for 27 Desecrated class-4 items; #609 source is fixed but deployed vmaps/mmaps predate the extractor fix; #538 core is fixed but the duplicate `mod-twow-barbershop` addon hook remains in the static-module deployment.
+- **Verification:** Repack `build-server.bat` (Release x64, static modules, TortoiseBots static, legacy bots off) compiled/linked `mangosd.exe` and `realmd.exe` with 0 errors and deployed them to `Server\bin`. `20261217130000_world.sql` and `20261217130100_world.sql` applied twice on disposable MariaDB port 33471 with one registration each and verified rows/translations. In-game probes remain pending per issue.
+- **Tracking:** planning documentation committed as `0486122c6`; this entry is recorded in the three masters.
 
 ### 2026-12-17 — Herzeleid dungeon and world-data delta
 
