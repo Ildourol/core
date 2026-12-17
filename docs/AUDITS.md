@@ -12,10 +12,10 @@
 | Last audit update | 2026-12-17 |
 | Baseline | `core` branch `main` at `055bcd9f5`; fork range `origin/development..HEAD` = 505 commits (432 Thorsten / 73 Ildourol); `origin/main..HEAD` = 36 local commits |
 | Working tree note | Uncommitted docs edits in AGENTS.md, docs/PLANS.md, docs/AUDITS.md, and docs/CHANGELOG_HISTORY.md (plain names, Progress/Linked commits tracking, Port Candidates, Authors dashboard); no code, SQL, or config edits in the working tree. |
-| Registered audits | 6 (including `Cross-core & playerbot donor audit`) |
+| Registered audits | 9 |
 | Landed herzeleid-attributed commits | 12 (11 explicit ports `a6717aaa9`–`055bcd9f5` + `a9d9584a6` audit bookkeeping); re-audited donor head `803a79f` (2026-12-17) |
 | Landed mserajnik-adapted commits | 19 explicit in fork history; local 2026-12-17 batch includes `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `6ed03a1f6`, `397cfd339`, `c828cabdd` plus prior ports |
-| Open/deferred candidates | 13 Herzeleid candidates; 2 Mserajnik residuals (`c0b8ad8`, `f7bc230`); 1 unmerged VMaNGOS upstream commit (`6ac8a74f1`); cross-core/playerbot candidates from `Shyalya`, `T-imothy`, `comfycraft`, and `ileboi`; `mserajnik` Navigation Grid deferred; held-back SQL content and branch drift tracked in PLANS |
+| Open/deferred candidates | 14 Herzeleid candidates (including the partial `a42a778`); 2 Mserajnik residuals (`c0b8ad8`, `f7bc230`); 1 unmerged VMaNGOS upstream commit (`6ac8a74f1`); cross-core/playerbot candidates from `Shyalya`, `T-imothy`, `comfycraft`, and `ileboi`; `mserajnik` Navigation Grid deferred; held-back SQL content and branch drift tracked in PLANS; 95 open TortoiseWoW GitHub issues triaged for remediation in PLANS (36 verify candidates, 7 Phase 1 critical items) |
 | Archived ledger statistics | Preserved below in `Core Git history & donor checkout inventory` and `Legacy ledger archive summary` because old `docs/turtle-port` ledgers were deleted in the 2026-12-17 tracking revamp |
 
 ### Source repository index (observed 2026-12-17)
@@ -25,7 +25,7 @@
 | `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `055bcd9f5` (2026-12-17) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `tortoise-wow` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` (2026-11-09) | Read-only custom-content reference / port source |
-| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `803a79f` (2026-12-17; prior audit baseline `fd7eec0`) | Donor fork |
+| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `a42a778` (2026-12-17; previous reviewed head `803a79f`) | Donor fork |
 | `mserajnik` | `mserajnik-twow-pre-hardfork` | `github.com/mserajnik/tortoise-wow` — `pre-hardfork` | `7b70b45` (2026-12-06) | Donor fork |
 | `Thorsten42` | `Thorsten42-updated`, `vmangos-Thorsten42-tortoise-1181` | `github.com/Thorsten42/vmangos` — `tortoise-1181` | `c2b2359b2` (2026-12-16) / `0a21cf37e` | Donor branch/series source |
 | `comfycraft` | `comfycraft-source-main` | `github.com/aloofbit/comfycraft-source` — `main` | `a0889b3` (2026-12-09) | Cross-core audit donor |
@@ -35,7 +35,7 @@
 
 ## Current audit
 
-The 2026-12-17 full donor re-audit covered all donor repositories against `core` at `055bcd9f5`: `herzeleid1337` at `803a79f`, `mserajnik`, `vmangos`, `comfycraft`, `T-imothy`, `Shyalya`, and `ileboi`. Three new Herzeleid commits landed (`dc754304d` Shaman set bonuses, `42c470be6` Echoed Thunder same-tick damage, `055bcd9f5` Warrior raid/AQ20 set bonuses), C6 (Armor of Wrath) and C15 (module config error reasons) are now covered by `85c0cd8b6` and `6d360be97`, and 13 Herzeleid candidates remain. Mserajnik has 32/34 non-Nav-Grid commits covered (`3a4e67f` verified) with 2 residuals (`c0b8ad8`, `f7bc230`), and only 1 VMaNGOS upstream commit (`6ac8a74f1`) remains unported (`0b25313bd`, `4caac33c7`, `89a0aefe4` covered). The cross-core/playerbot review recorded 28 concrete portable core fix candidates from `Shyalya`, `T-imothy`, `comfycraft`, and `ileboi`; see the details and Port Candidates table for evidence.
+The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 closed, 508 comments) into per-issue evidence dossiers with local DB/forum/core evidence and triaged all 95 open issues into the remediation phases and fixability routes in PLANS.md; five read-only DeepSeek workers cross-checked the queue and fixed candidates. The incremental Herzeleid `a42a778` review remains recorded below; no core code, SQL, or config changed in this audit pass.
 
 ## Audit tracker
 
@@ -48,6 +48,7 @@ The 2026-12-17 full donor re-audit covered all donor repositories against `core`
 | Legacy ledger archive summary | 2026-12-17 | Complete | 100% | Multiple | Ledger statistics archive before deletion | `ca10d22d5` | Archived counts preserved; old ledgers deleted. | Low |
 | Cross-core & playerbot donor audit | 2026-12-17 | Complete | 100% | Multiple | `comfycraft`, `T-imothy`, `Shyalya`, `ileboi` vs `core` | — | Re-audited 28 concrete portable core fix candidates against core at 055bcd9f5: 12 `Shyalya` concurrency/visibility/honor/pet-number/taximask/auction/GuildBank fixes, 7 `T-imothy` socketless speed/spline/addon-trade/Balor/Penqle/module-migration fixes, 7 `comfycraft` map-grid/chair/quest-counter/offhand-hit/companion-loot/playerbot fixes, and 2 `ileboi` warrior-charge/combat-distance and windfury-animation fixes; recorded as Candidate rows in Port Candidates. | Medium |
 | Archive non-code workflow & tooling audit | 2026-12-17 | Complete | 100% | Local | `Archive Projects\Turtle wow` `.agents/`, `docs/`, `state/`, `config/`, `tests/`, `tools/` vs `core` (read-only) | — | Identified adoptable non-code mechanisms for commit filtering, skills/checklists, CTest/SQLite/diff-compatibility gates, and donor audit/SQL-lint tooling while preserving core's 3-master Layout Lock; awaiting maintainer selection. | Medium |
+| TortoiseWoW GitHub issue evidence dossier & open-issue triage audit | 2026-12-17 | Complete | 100% | TortoiseWoW | 471 `tortoise-wow/tortoise-wow` issues (95 open / 376 closed, 508 comments), local `mangos` DB + forum archive + `core` source/migration evidence, all 95 open issues triaged | — | Built 471 per-issue dossiers in `tortoise-wow-original-dev/issues` (38,840 read-only DB queries, 458 forum hit issues, 448 core-hit issues, external viewer links, verification checklist); classified all 95 open issues by priority/phase/route/verification and created the prioritized remediation plan in PLANS.md; no code/SQL changed. | High |
 | Herzeleid dungeon and world-data delta | 2026-12-17 | In progress | 100% | herzeleid1337 | One donor commit, three dungeon files and eight world SQL files | `d1420a0c7`, `47a73d1e4`, `8f7814de0`, `4cbd931c1` | Scripts covered and compatible data ported. Disposable replay passed. In-game validation pending. | Medium |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
@@ -204,6 +205,96 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 - **`turtle_hunks.tsv`:** 25,718 data rows, 17 columns (`id,file,dev_file,area,feature,kind,old_start,old_len,new_start,new_len,added,removed,share,status,decision,commit,note`). Normalized status: `in-vmangos` 9,169; `superseded` 6,235; `dropped` 3,837; `db` 3,527; `ported` 2,705; `backlog` 234; `covered` 9; `partial` 1; `report` 1. 6,115 distinct files; top areas: game 4,149; scripts 3,705; dep 3,702; sql 3,527; objects 3,374; spells 1,848; maps 1,016; handlers 929; mangosd 437; battlegrounds 422. Feature populated for 1,221 rows (top anticheat 309, discord 233, modules 147, hardcore 115, bots 70, perfmon 57, transmog 54, battlegrounds-turtle 35, races 27).
 - **`herzeleid_commits.tsv`:** 530 data rows, 6 columns (`donor_sha,date,provenance,core_disposition,evidence,subject`); provenance: original-history 511, fork-only 14, original-patch-copy 5; disposition distribution recorded under Herzeleid donor audit.
 - **Old tracking prose removed:** `docs/turtle-port/README.md`, `maintenance-roadmap.md`, `reference-audit.md`, `tortoise_fixes.md`. Helper scripts (`legacy_check.py`, `guardlambdas.py`, `unguard_unused.py`, `heldback_for.py`, `migclash.py`, `dropreg.py`, `dropdefs.py`, `hookport.py`, `strip_eluna.py`, `check_world_snapshot.py`, test files) and `verification.md` were kept.
+
+## TortoiseWoW GitHub issue evidence dossier & open-issue triage audit (2026-12-17)
+
+- **Scope and sources:** all **471 issues** fetched from `https://github.com/tortoise-wow/tortoise-wow/issues` — **95 open / 376 closed**, **508 issue comments**, including **169 empty-body** issues — plus saved Turtle WoW forum archive (22,155 threads), local server `mangos` DB read-only snapshot, current `core` source/migrations, external viewers (`xian55`, `database.ravencraft.io`, `database.capycraft.io`), and the read-only `tortoise-wow-original-dev` reference. Five read-only DeepSeek workers triaged open-issue batches and cross-checked fixed candidates against core commits/migrations/source.
+- **Artifacts:** one dossier per issue `tortoise-wow-original-dev/issues/issue-<number>.md` (471 files), master `issues/INDEX.md`, `issues/OPEN_ISSUES.md` (priority queue), `issues/SUMMARY.md`, `issues/README.md`, `issues/METHODOLOGY.md`, and `issues/data/{issues-index.json,github-issues-raw.json,run-manifest.json}`.
+- **Evidence coverage:** 327/471 issues had at least one local DB row match; 458/471 had at least one saved forum hit; 448/471 had at least one core source/migration hit; **38,840** read-only local DB SELECTs executed with bounded result sets and representative SQL recorded per dossier. External viewer links (search + direct Xian55 routes where supported) are embedded per issue. No core source/SQL/config was modified by this collection/audit.
+- **Triage result:** all **95 open issues** classified in `issues/data/issues-index.json` (`triage`: priority, phase, route, verification, focus_rank, first_action, why) and in the prioritized remediation plan in [PLANS.md](PLANS.md) (`### 2026-12-17 — TortoiseWoW open-issue remediation plan (95 open issues)`).
+
+### Open-issue findings summary
+
+| Priority | Meaning | Open issues |
+| :--- | :--- | :--- |
+| P0 | Critical: crash, data loss/corruption, security, startup/login/build blocker | 3 |
+| P1 | High: major broken progression/content or broad correctness impact | 8 |
+| P2 | Medium: bounded gameplay/tooling defect | 49 |
+| P3 | Low: tracker/meta or low-impact polish | 35 |
+
+| Phase | Focus | Count | Issues |
+| :--- | :--- | :--- | :--- |
+| Phase 0 — Verify already-fixed / close candidates | Verify apparent fixes already in core/world data, then close or narrow the remaining gap. | 36 | #245, #530, #533, #650, #60, #89, #208, #484, #538, #559, #565, #589, #591, #593, #600, #604, #605, #607, #609, #612, #639, #645, #663, #664, #672, #673, #677, #683, #685, #686, #461, #502, #506, #515, #558, #626 |
+| Phase 1 — Stability, data-loss & startup/build blockers | Crashes, data loss/corruption, startup/login/build blockers; fix first. | 7 | #373, #497, #646, #339, #485, #541, #304 |
+| Phase 2 — Core/data blockers & high-impact gameplay | Core correctness, data integrity, and broad high-impact gameplay defects. | 8 | #82, #374, #529, #532, #534, #597, #675, #676 |
+| Phase 3 — Content, quests, NPCs, items & spells | Bounded quest/NPC/item/spell/zone content fixes; batch small world SQL. | 12 | #571, #237, #423, #547, #554, #556, #572, #579, #620, #681, #688, #555 |
+| Phase 4 — Tooling, polish, client data, meta & needs-info | Tooling/logging/polish, client DBC/assets, design decisions, trackers, and needs-info items. | 32 | #146, #231, #288, #662, #73, #77, #147, #148, #149, #150, #151, #153, #154, #155, #157, #170, #190, #238, #239, #240, #241, #327, #328, #460, #477, #508, #511, #522, #599, #669, #682, #684 |
+
+| Fixability route | Meaning | Count | Issues |
+| :--- | :--- | :--- | :--- |
+| `core-code` | Core C++ / scripts | 35 | #245, #533, #650, #60, #89, #538, #559, #589, #591, #593, #604, #605, #609, #612, #639, #663, #672, #461, #502, #515, #558, #626, #373, #497, #339, #485, #541, #374, #529, #532, #534, #597, #675, #676, #460 |
+| `world-SQL` | World DB SQL migration | 24 | #530, #208, #484, #565, #607, #664, #673, #677, #686, #506, #82, #571, #237, #547, #554, #572, #579, #620, #681, #688, #662, #508, #511, #522 |
+| `tracker-or-meta` | Issue tracker / meta thread | 20 | #73, #77, #147, #148, #149, #150, #151, #153, #154, #155, #157, #170, #190, #238, #239, #240, #241, #327, #328, #684 |
+| `needs-info-or-design` | Needs info or design decision | 8 | #304, #146, #231, #288, #477, #599, #669, #682 |
+| `core+SQL` | Core + world SQL | 6 | #600, #645, #683, #685, #646, #556 |
+| `client-DBC-or-assets` | Client DBC / assets / data | 2 | #423, #555 |
+
+### Phase 0 verification candidates (already-fixed / covered evidence to verify)
+
+| Issue | Title | Priority | Route | Evidence / first verification action |
+| :--- | :--- | :--- | :--- | :--- |
+| #245 | ## Fix for MySQL 8 syntax error caused by `rank` column in `realmd` | P1 | `core-code` | Current src/realmd/AuthSocket.cpp account query omits the unescaped rank column and backticks identifiers; file was touched by 86fa00712; MySQL 8 syntax error appears already addressed. — Verify realmd AuthSocket query on MySQL 8 strict mode; close if login succeeds. |
+| #530 | [QUEST/REPUTATION] Desolace Gelkis and Magram clans reputation bug | P1 | `world-SQL` | Migration 20261211150000_world.sql explicitly negates RewRepValue for quest 40624/604 and peers citing TortoiseWoW issue #530; verify in game/DB. — Verify migration 20261211150000_world.sql applied; test quest 40624 Protecting the Weak and Bloodsail reputation signs. |
+| #533 | According to vmangos' latest algorithm, the algorithm of the function ApplySpellMod needs to be modified. | P1 | `core-code` | Current Player.cpp ApplySpellMod has ((basevalue + totalflat) * totalpct / 100) + totalflat from commit 320c2268a; verify semantics match report. — Regression-check flat+pct spell mods for ApplySpellMod; close if formula matches. |
+| #650 | [CRASH]  .npc delete on a Lua-scripted creature crashes the server | P1 | `core-code` | Current mod-twow-eluna ElunaCreatureAI.h null-checks GetEluna() in UpdateAI; runtime retest advisable with Eluna enabled. — Retest .npc delete on Lua-scripted creature (14428) with Eluna enabled; confirm null guard prevents crash. |
+| #60 | Missing SpellModOp enums | P2 | `core-code` | SpellDefines.h defines SPELLMOD_PROC_CHANCE(26), PROC_COOLDOWN(29), POWER_GAIN(30), CUSTOM_VALUE_1/2(31/32), CHANCE_TO_NOT_CONSUME(33); only runtime semantic audit remains. — Verify SpellModOp 26/29-33 enum definitions and data semantics; close if wired. |
+| #89 | Client expects shop data in a new format | P2 | `core-code` | ShopMgr.cpp/h implement TW_SHOP and new shop table loading; verify the client-side new format expectation and supplied shop data. — Verify TW_SHOP addon protocol and ShopMgr shop_categories/shop_items handling with target client data; close if compatible. |
+| #208 | World | P2 | `world-SQL` | Comment links donor 20260505222630 partial-column REPLACE that zeroed disenchant_id (#246); current Dec world dump is likely post-fix; verify before changing data. — Check shipped item_template.disenchant_id rows; add restore migration only if donor REPLACE zeroed them. |
+| #484 | [NPC] Rares always drop from some normal mobs | P2 | `world-SQL` | Migration 20261211160000_world.sql explicitly fixes TortoiseWoW issue #484 nested reference loot chances; confirm on realm/disposable DB. — Verify migration 20261211160000_world.sql applied (loot reference chances restored) and test affected drop tables. |
+| #538 | Barbershop chair opens no window | P2 | `core-code` | 2d83d2278 barbershop implementation (BarbershopMgr, GameObject.cpp) and 1f87afc8a Horde chairs migration exist; verify live client behavior. — Verify Barbershop chair window/addon flow and Horde chairs; close if window opens. |
+| #559 | [SPELL] Arcane Rupture not correctly modifying arcane missiles | P2 | `core-code` | Core commit 5db464ca9 addresses Arcane Rupture/Arcane Missiles; verify in-game. — Verify Arcane Rupture modifies Arcane Missiles correctly; close if fixed. |
+| #565 | [SPELL] Reshift lacking level requirement at trainer. | P2 | `world-SQL` | Migration 20261211170000_world.sql explicitly cites TortoiseWoW issue #565 and sets Reshift/profession reqlevel; commit 9e8fe9085. — Verify migration 20261211170000 sets Reshift (47380) reqlevel 60 and profession trainer requirements; close. |
+| #589 | [NPC] Ardaeus's call for help sometimes summons nothing (entry 0) | P2 | `core-code` | Commit 8f7814de0 fixes urand(0, MAX_SPAWN_POINTS) out-of-bounds and references issue #589. — Verify Ardaeus call-for-help spawn script; close after code check. |
+| #591 | [NPC] Pusillin sometimes never casts and only melees | P2 | `core-code` | Commit 47a73d1e4 initializes Pusillin uiGlobalCD and references issue #591. — Verify Pusillin casts spells in Dire Maul East; close after script check. |
+| #593 | Black Morass: two An Unknown Entity on the same spot in a new instance | P2 | `core-code` | Commit d1420a0c7 guards duplicate instance Initialize and references issue #593. — Verify Black Morass new instance spawns one An Unknown Entity; close. |
+| #600 | Onyxia's Lair | P2 | `core+SQL` | Commits 0f031cf66/7f32d5b32 port Tortoise 1.18.1 Onyxia scripts; dump has 50143/Cindarion/Inciters data; issue names may be approximate. — Verify Axelus, Cindarion, Flame Child/Inciter and new Onyxia phases in-game; close if names/mechanics match. |
+| #604 | [TALENT] [Rogue] Blackjack fails to restore Stealth after a successful Sap | P2 | `core-code` | Commit e444198f8 fixes Rogue Blackjack/Vanished after Sap and references issue #604. — Verify Blackjack restores Stealth after successful Sap; close. |
+| #605 | [ITEM] [Core] Dynamic item template IDs can collide with normal items and leave invalid references | P2 | `core-code` | Commits 198f84775/9d2593136/271986251 allocate dynamic IDs above item entries, renumber displaced replicas, guard lookup, and publish after insert; verify no collision remains. — Verify dynamic item template ID allocator/collision guards and persistence cleanup; optionally add reference guard to De… |
+| #607 | [NPC] Anna Lacroix, Syndicate Quartermaster and her Reputation items | P2 | `world-SQL` | Commit dd31fb562 / migration 20261217100200_world.sql restores Anna Lacroix Syndicate reputation stock. — Verify Anna Lacroix (80946) Syndicate quartermaster stock; close. |
+| #609 | [Tools] vmap extractor merges models that share a file name causing collision/pathing issues | P2 | `core-code` | Commit fdeb6d04b gives models that share a file name distinct files; verify extractor output/pathing. — Verify vmap extractor handles same-named models without collisions; close after extractor/rebuild check. |
+| #612 | Yearly events start one day late | P2 | `core-code` | Commit 4a4f05cb5 counts only leap days after event start in GameEventMgr; 2f3cdc214 extends recurring events; test leap-day/event boundaries. — Verify recurring yearly event start dates with leap-day test; close if on time. |
+| #639 | Error when logging in | P2 | `core-code` | Current core has no account_ip_logins/login_count reference for the reported failing login query; likely already fixed/removed. — Test login on MySQL 8 strict mode (only_full_group_by); close if no account_ip_logins/login_count error. |
+| #645 | [SQL] Table 'tw_char.character_inventory_copy' doesn't exist | P2 | `core+SQL` | No character_inventory_copy table/query reference remains in core src/sql/modules; database updater query appears obsolete. — Start server/disposable schema and verify no TRUNCATE character_inventory_copy error; close if stale query is gone. |
+| #663 | [SPELL] Several scripted procs ignore their proc cooldown (and Adrift Strikes has the cooldown set too long) | P2 | `core-code` | Commit cc6f78637 adds AddProcCooldown to all four scripted proc spells and fixes Adrift 5000ms cooldown; references issue #663. — Verify proc cooldowns for Adrift Strikes, Shadowguard, Lightning Shield, Magic Absorption; close. |
+| #664 | [QUEST NPC] Zalsu the Wanderer missing | P2 | `world-SQL` | Commit dd31fb562 / migration 20261217100200_world.sql restores Zalsu Wanderer rows/greeting. — Verify Zalsu the Wanderer (62726) spawn, gossip, and quest 41811; close. |
+| #672 | [ITEM] Premium Fishing Lure -> Learns spell "Fire Nova Totem" | P2 | `core-code` | Commit 5bc38f4be corrects enchant 267 spell to 51388 in DBCStores.cpp and references issue #672. — Equip Premium Fishing Lure and verify +125 fishing with no Fire Nova Totem learned; close. |
+| #673 | [QUEST] "After All This Time" Northwind Quest End Missing | P2 | `world-SQL` | Commit dd31fb562 / migration 20261217100200_world.sql restores quest 41859 end-object/gob rows. — Verify gob 2020241 spawn/turn-in for quest 41859 in Elwynn; close. |
+| #677 | [DUNGEON] Dragonmaw Retreat: Reserve Gate stays shut after Zuluhed the Whacked dies | P2 | `world-SQL` | Commit 646f2841a opens Reserve Gate on boss death/load; d3e9aa831 fixes saved-state reopen; verify in dungeon. — Kill Zuluhed the Whacked and verify Dragonmaw Retreat Reserve Gate opens/reloads; close. |
+| #683 | [ITEM] Armor of Wrath set bonuses not working | P2 | `core+SQL` | Commit 85c0cd8b6 and migration 20261211180000_world.sql explicitly fix TortoiseWoW issue #683 (proc family mask, all weapon skills, Whirlwind targets). — Verify Armor of Wrath 3/5/8-piece bonuses in game; close. |
+| #685 | Rift Tear Enchant | P2 | `core+SQL` | Commit d3e9aa831 clears ENCHANTMENT_CAN_SOULBOUND on Rift Tear (enchant 449) in DBCStores.cpp; cross-player behavior needs runtime verification. — Enchant another player's 1H weapon with Rift Tear and verify no soulbound; close. |
+| #686 | The Touch Of Zanzil | P2 | `world-SQL` | Migration 20261217100100_world.sql / d3e9aa831 clarifies Touch of Zanzil EventAI /lay targeting and locales; verify quest sequence. — Run Touch of Zanzil (2607) /lay down sequence at Doc Mixilpixil; close. |
+| #461 | DungeonReset logs routine, expected misses as "unknown instance" | P3 | `core-code` | Current ScheduleReset path does not contain the reported unknown-instance message; likely already resolved. — Verify boot log for DungeonReset unknown-instance noise; close if gone. |
+| #502 | BroadcastText emote warnings name the wrong column | P3 | `core-code` | Current ObjectMgr.cpp prints EmoteId1/2/3 validation warnings with corrected columns. — Verify BroadcastText emote warning column names on clean boot; close. |
+| #506 | sound_entries missing rows for custom Naxxramas boss lines 60443/60444 | P3 | `world-SQL` | Local DB snapshot already contains rows 60443/60444; upstream comments say PR #632 fixed; verify dump/boot warning is gone. — Verify sound_entries rows 60443 Dukedread1 and 60444 Dukedread2 in shipped world dump/clean boot; close if present. |
+| #515 | errors.log cannot be split per run, so old warnings read as current | P3 | `core-code` | Current logging code applies LogFile.TimeStamp to DBErrors.log (src/shared/Log.cpp) and config option exists; verify behavior. — Verify per-run DBErrors.log timestamp behavior for errors.log warnings; close. |
+| #558 | [TALENT] Hunter Pet - Young Arctic Fox | P3 | `core-code` | Current Pet.cpp reads CreatureFamilyEntry::skillLine[0] (same as original 959feeb fix), so custom family 36 should resolve; old switch was the cause. — Test training Bite 2/3 on Young Arctic Fox; verify custom family 36 resolves its skill line and close. |
+| #626 | .gm fly command missing | P3 | `core-code` | Current src/game/Chat/Chat.cpp gmCommandTable maps fly -> HandleCheatFlyCommand. — Smoke-test .gm fly command; close if present. |
+
+### Phase 1 critical queue (fix first after Phase 0 verification)
+
+| Issue | Title | Priority | Route | First action | Evidence / why |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| #373 | [CRASH] `mangosd` dies with SIGSEGV inside Detour. | P0 | `core-code` | Verify loadedMMaps_lock coverage and protect findPath vs unloadMap/removeTile across full path calculation; stress 1000 bots. | Detour SIGSEGV from navmesh tile unloaded while pathfinding; current MoveMap has partial locks (unloadMap shared_lock, findPath no shared guard) so race may remain; needs stress verification. |
+| #497 | [CRASH] SIGSEGV in Item::GetProto() from BuildListAuctionItems during auction house search | P0 | `core-code` | Audit raw Item* lifetime/GetAItem ownership in BuildListAuctionItems; add null/strong reference guard; stress AH search with large AH. | SIGSEGV in Item::GetProto() from BuildListAuctionItems during auction search; current code still dereferences item->GetProto() without lifetime protection. |
+| #646 | Character persistence can continue after failed BEGIN or lost transactions, and trade halves commit independe… | P0 | `core+SQL` | Audit remaining MyISAM character tables, failed-BEGIN/lost-commit paths, and trade atomicity/gold-cap order on top of 9a00f6f16/e8fd3a488/38045ac1d. | Character persistence can continue after failed BEGIN or lost transactions and trade halves commit independently; earlier Stage 1/trade-mail fixes cover part, MyISAM-heavy schema and pair atomicity remain. |
+| #339 | Gorilla Pet automatically added for some new toons | P1 | `core-code` | Add class/ownership check in Pet::LoadPetFromDB and character-delete pet cleanup/GUID guard; reproduce with reused character GUID. | Report plus mserajnik analysis: new Tauren Shaman received a gorilla pet via reused character GUID/orphan character_pet row; core pet load path lacks validity guard. |
+| #485 | Windows: mangosd.exe needs libcrypto-3-x64.dll/libssl-3-x64.dll, which nothing deploys | P1 | `core-code` | Audit CMake Windows OpenSSL dependency/link and deploy libcrypto-3-x64/libssl-3-x64 or build single consistent OpenSSL; retest fresh Windows start. | Fresh Windows mangosd fails with missing libcrypto-3/libssl-3 DLLs while CMake/module deps mix OpenSSL 1.1/3; current module pin/CMake still needs verification. |
+| #541 | Mob tags broken when pet dies during combat and is resummoned (Warlock) | P1 | `core-code` | Store/check owner player GUID instead of pet GUID in SetLootRecipient/IsTappedBy; test Warlock pet death->resummon->loot. | Creature::SetLootRecipient stores pet GUID when pet taps; resummoned pet has a different GUID so tap/loot fails; reproducible report. |
+| #304 | This is a common Turtle WoW issue — after running for 1–2 days, latency for all 20–30 players spikes to sever… | P2 | `needs-info-or-design` | Profile Windows server update/save/pathfinding after 1-2 days; capture data before coding fix. | Anecdotal Windows-only latency report; may relate to navmesh cleanup (#373) but no profile/repro data yet. |
+
+### Planning verdict
+
+- **Criticality: High** because the 95 open issues include crash/data-integrity/stability risks plus player-facing quest/NPC/spell/content defects; the open queue is actionable through a mix of core code and world SQL, with some client/DBC/design/needs-info items explicitly separated. **No issue is marked resolved by this audit**; Phase 0 candidates require observed current-build/DB verification. Testing/runtime evidence for any future fix must be recorded separately per `docs/turtle-port/verification.md`.
 
 ## Port Candidates
 
@@ -1100,6 +1191,12 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 
 - Criticality: Medium. Bounded progression and world-content effects.
 - `4cbd931c1` implements the compatible world data. MariaDB replay passed. Donor balance overrides remain outside the port.
+
+### 2026-12-17 — TortoiseWoW GitHub issue dossiers and open-issue triage audit (`TortoiseWoW GitHub issue evidence dossier & open-issue triage audit`)
+
+- Criticality: High. The 95 open issues include crash/data-loss/stability, broken progression, and core/data defects; the prioritized plan puts verification candidates and critical stability fixes first.
+- Captured 471 upstream issues (95 open / 376 closed, 508 comments) into per-issue evidence dossiers in `tortoise-wow-original-dev/issues` using 38,840 read-only local `mangos` DB queries, the 22,155-thread forum archive, current `core` source/migration search, and external DB viewer links; 5 read-only DeepSeek workers triaged open batches and cross-checked fixed candidates.
+- Results: all 95 open issues classified by priority, phase, fixability route, and verification status in `issues/data/issues-index.json` / `issues/OPEN_ISSUES.md`; prioritized remediation plan added to [PLANS.md](PLANS.md). Phase 0 candidates are source/migration/dump-evidenced verification items only; no issue is marked resolved without observed verification. No source, SQL, or config changes were made.
 
 ### 2026-12-17 — Archive Projects\Turtle wow non-code workflow, docs, and test audit (`Archive non-code workflow & tooling audit`)
 - Criticality: Medium

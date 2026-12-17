@@ -13,7 +13,7 @@
 | Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
 | Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-17 — C++14 fix, local `verify_compat.py`/checklists, repack build verification, and removal of failing `ci-build.yaml` |
+| Last history update | 2026-12-17 — TortoiseWoW open-issue evidence dossiers, triage audit, and remediation plan (documentation only); prior C++14/preflight/repack build records retained |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -52,6 +52,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 - **Commit:** `4cbd931c1`, adapted from herzeleid1337 `a42a778`.
 - **Changed:** `sql/migrations/20261217121300_world.sql`.
 - **Verification:** Disposable fresh and upgraded MariaDB replay, repeat application, and spawn collision checks passed. Release repack compile/link passed. Startup and gameplay validation pending.
+
+### 2026-12-17 — TortoiseWoW open-issue evidence dossiers, triage audit, and remediation plan (documentation only)
+
+- **Source:** `tortoise-wow/tortoise-wow` GitHub issue snapshot (471 issues: 95 open / 376 closed; 508 comments) plus read-only local DB/forum/`core` evidence and 5 read-only DeepSeek triage workers.
+- **Changed (docs/tracking only, no `core` commit):** added 471 per-issue dossiers + index/priority queue under `tortoise-wow-original-dev/issues` (from the companion evidence-collection task); updated `docs/PLANS.md` (new `Open TortoiseWoW GitHub issue remediation` plan row and prioritized timeline plan), `docs/AUDITS.md` (new audit tracker row, detailed section, and timeline entry), and this history entry. No source, SQL, config, or build output changed in `core`.
+- **Plan summary:** 95 open issues classified into Phase 0 verify/close candidates, Phase 1 crash/data-loss/startup-build blockers, Phase 2 core/data blockers + high-impact gameplay, Phase 3 bounded content, and Phase 4 tooling/polish/client/meta/needs-info; route buckets and focus order recorded in PLANS.md and `issues/OPEN_ISSUES.md`.
+- **Verification:** documentation-only validation (`python -B docs/turtle-port/verify_docs.py`, `git diff --check`); no compile/link/SQL/startup/in-game claims are made for the triage/plan itself.
 
 ### 2026-12-17 ? Backfill tracking criticality
 
@@ -666,6 +673,8 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
 
 ## Verification summary (observed records only)
+
+- **2026-12-17 TortoiseWoW open-issue dossiers & remediation plan (documentation only):** evidence collection produced 471 dossiers and 95-issue triage; verification is limited to documentation/link checks and `git diff --check`. No core source/SQL/config changed and no builds were run for this triage/plan.
 
 - **2026-12-17 Repack build & preflight (`51763d79c`–`fc721d46c` + local compat/CI cleanup):** `build-eluna-excluded` Release `mangosd.exe` and `Turtle wow server vmangos\build-server.bat` (`build-tortoisebots` with `TortoiseBots` `d6a15c5dd` + 16 active `mod-*` static modules) both compiled and linked with 0 errors; `python -B docs/turtle-port/verify_all.py` passed all 5 stages (47/47 unit tests). Live MariaDB migration run and in-game probes remain pending.
 
