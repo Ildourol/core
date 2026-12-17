@@ -7,6 +7,8 @@
 - Reconcile remaining Turtle class-trainer prices and levels from the donor's guarded rules, including the Reshift price. The Plate Mail row remains in the earlier migration.
 - Complete the remaining Eluna module gaps in mod-twow-eluna: OnFirstLogin/GameObjectSpawn hooks, cancellable pre-send chat dispatch with world-thread chat routing, map-leave timer release, weather dispatch, startup-only Eluna.Enabled, map thread-limit clamping, and removal of packet bridges. Generic core hooks: `PlayerScript::CanSendChatMessage`, `AllMapScript::OnWeatherChange`, world-thread chat requirement, and single GameObject spawn/respawn event semantics.
 - Adapt mserajnik vmap extractor doodad-set selection in `Doodad::ExtractSet` (set 0 plus placement set, set 0 fallback). The other reviewed extractor/mmap candidates are already present or superseded in core.
+- Restore Duln Ashtotem's stable-master service in the on-top world migration.
+- Dispatch first-login scripts after login scripts and fire battleground module start/end hooks at match start and end.
 
 ## 2026-12-17 ? Focused pre-hardfork ports
 
