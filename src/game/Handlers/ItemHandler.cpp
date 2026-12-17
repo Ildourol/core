@@ -791,7 +791,8 @@ void WorldSession::SendRestoreItemList(ObjectGuid vendorguid)
 
 void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
 {
-    Creature* pCreature = GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_VENDOR);
+    bool outOfRange = false;
+    Creature* pCreature = GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_VENDOR, &outOfRange);
 
     // TortoiseWoW: the item restore NPC lists the character's destroyed items.
     if (!pCreature && GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_ITEMRESTORE))
@@ -805,6 +806,9 @@ void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
 
     if (!pCreature)
     {
+        if (outOfRange)
+            return;
+
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: SendListInventory - %s not found or you can't interact with him.", vendorguid.GetString().c_str());
         _player->SendSellError(SELL_ERR_CANT_FIND_VENDOR, nullptr, ObjectGuid(), 0);
         return;

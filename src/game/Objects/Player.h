@@ -2341,8 +2341,8 @@ class Player final: public Unit
         bool CanUseBank(ObjectGuid bankerGUID = ObjectGuid()) const;
         bool CanInteractWithQuestGiver(Object const* questGiver) const;
         Creature* FindNearestInteractableNpcWithFlag(uint32 npcFlags) const;
-        Creature* GetNPCIfCanInteractWith(ObjectGuid guid, uint32 npcFlagMask) const;
-        bool CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask) const;
+        Creature* GetNPCIfCanInteractWith(ObjectGuid guid, uint32 npcFlagMask, bool* outOfRange = nullptr) const;
+        bool CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask, bool* outOfRange = nullptr) const;
         GameObject* GetGameObjectIfCanInteractWith(ObjectGuid guid, uint32 goType = MAX_GAMEOBJECT_TYPE) const;
         bool CanInteractWithGameObject(GameObject const* pGo, uint32 goType = MAX_GAMEOBJECT_TYPE) const;
         bool CanSeeHealthOf(Unit const* pTarget) const;

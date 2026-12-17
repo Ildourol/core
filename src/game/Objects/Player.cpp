@@ -3379,20 +3379,18 @@ Creature* Player::FindNearestInteractableNpcWithFlag(uint32 npcFlags) const
     return pCreature;
 }
 
-Creature* Player::GetNPCIfCanInteractWith(ObjectGuid guid, uint32 npcFlagMask) const
+Creature* Player::GetNPCIfCanInteractWith(ObjectGuid guid, uint32 npcFlagMask, bool* outOfRange) const
 {
-    // some basic checks
-    if (!guid || !IsInWorld())
-        return nullptr;
-
-    // exist (we need look pets also for some interaction (quest/etc)
-    Creature* pCreature = GetMap()->GetAnyTypeCreature(guid);
-
-    return CanInteractWithNPC(pCreature, npcFlagMask) ? pCreature : nullptr;
+    // Look up pets as well for interactions such as quests.
+    Creature* pCreature = guid && IsInWorld() ? GetMap()->GetAnyTypeCreature(guid) : nullptr;
+    return CanInteractWithNPC(pCreature, npcFlagMask, outOfRange) ? pCreature : nullptr;
 }
 
-bool Player::CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask) const
+bool Player::CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask, bool* outOfRange) const
 {
+    if (outOfRange)
+        *outOfRange = false;
+
     if (!pCreature)
         return false;
 
@@ -3443,9 +3441,12 @@ bool Player::CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask) c
     if (pCreature->GetReactionTo(this) <= REP_UNFRIENDLY)
         return false;
 
-    // not too far
     if (!pCreature->IsWithinDistInMap(this, INTERACTION_DISTANCE))
+    {
+        if (outOfRange)
+            *outOfRange = true;
         return false;
+    }
 
     return true;
 }
