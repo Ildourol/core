@@ -429,6 +429,10 @@ void BattleGround::Update(uint32 diff)
 #endif
             SetStatus(STATUS_IN_PROGRESS);
             SetStartDelayTime(m_startDelayTimes[BG_STARTING_EVENT_FOURTH]);
+            ScriptRegistry<AllBattlegroundScript>::ForEach([&](AllBattlegroundScript* script)
+            {
+                script->OnBattlegroundStart(this);
+            });
 
             PlaySoundToAll(SOUND_BG_START);
 
@@ -708,6 +712,11 @@ int32 BattleGround::GetHeraldEntry() const
 
 void BattleGround::EndBattleGround(Team winner)
 {
+    ScriptRegistry<AllBattlegroundScript>::ForEach([&](AllBattlegroundScript* script)
+    {
+        script->OnBattlegroundEnd(this, static_cast<uint32>(winner));
+    });
+
     RemoveFromBGFreeSlotQueue();
 
     if (winner == ALLIANCE)
@@ -826,11 +835,6 @@ void BattleGround::EndBattleGround(Team winner)
     // remove any invited players from the queue when bg ends
     if (GetInvitedCount(HORDE) || GetInvitedCount(ALLIANCE))
         sBattleGroundMgr.ScheduleQueueUpdate(BattleGroundMgr::BgQueueTypeId(GetTypeID()), GetTypeID(), GetBracketId());
-
-    ScriptRegistry<AllBattlegroundScript>::ForEach([&](AllBattlegroundScript* script)
-    {
-        script->OnBattlegroundEnd(this, static_cast<uint32>(winner));
-    });
 }
 
 uint32 BattleGround::GetBonusHonorFromKill(uint32 kills) const
@@ -1125,11 +1129,6 @@ void BattleGround::StartBattleGround()
     // This must be done here, because we need to have already invited some players when first BG::Update() method is executed
     // and it doesn't matter if we call StartBattleGround() more times, because m_battleGrounds is a map and instance id never changes
     sBattleGroundMgr.AddBattleGround(GetInstanceID(), GetTypeID(), this);
-
-    ScriptRegistry<AllBattlegroundScript>::ForEach([&](AllBattlegroundScript* script)
-    {
-        script->OnBattlegroundStart(this);
-    });
 }
 
 void BattleGround::AddPlayer(Player* pPlayer)
