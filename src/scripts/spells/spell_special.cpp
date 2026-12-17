@@ -442,7 +442,7 @@ struct spell_controlling_steam_tonk : public AuraScript
 {
     void OnAfterApply(Aura* aura, bool apply) override
     {
-        if (apply)
+        if (apply || aura->GetEffIndex() != EFFECT_INDEX_0)
             return;
 
         Unit* target = aura->GetTarget();
@@ -460,6 +460,13 @@ struct spell_controlling_steam_tonk : public AuraScript
             console->SetLootState(GO_READY);
             console->RemoveFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE);
         }
+
+        // Aura cleanup can run during map removal. Restore the pet on the next player update.
+        if (Player* player = caster->ToPlayer())
+            player->m_Events.AddLambdaEventAtOffset([player]()
+            {
+                player->ResummonPetTemporaryUnSummonedIfAny();
+            }, 1);
     }
 };
 
