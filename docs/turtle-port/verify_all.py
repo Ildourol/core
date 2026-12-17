@@ -32,6 +32,10 @@ STEPS = (
         "documentation verification",
         [sys.executable, "-B", "docs/turtle-port/verify_docs.py"],
     ),
+    (
+        "compatibility verification",
+        [sys.executable, "-B", "docs/turtle-port/verify_compat.py"],
+    ),
 )
 
 

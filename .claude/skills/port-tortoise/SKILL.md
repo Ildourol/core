@@ -14,7 +14,10 @@ start without errors.
 Use the [verification runbook](../../../docs/turtle-port/verification.md)
 to choose checks for a docs edit, focused correction, world migration, or
 rebase, and to record which compile, link, database, startup, and gameplay
-checks ran.
+checks ran. The
+[audit and port checklists](references/audit-and-port-checklists.md) collect
+the 9-step core audit, row-level SQL port recipe, 9-facet playerbots review,
+and proof/divergence verdict notation for `docs/AUDITS.md`.
 
 The [master audit file](../../../docs/AUDITS.md) records the original
 TortoiseWoW/VMaNGOS reference checkouts, donor audits, and candidate

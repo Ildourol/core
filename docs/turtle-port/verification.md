@@ -1,6 +1,8 @@
 # Verifying changes to the Turtle port
 
-Use the smallest check that exercises the changed behavior. A documentation edit takes a diff review. A calculation can usually be checked in an incremental build and a focused regression. A change to world data, login, or an encounter needs the corresponding database or realm check. The [port skill](../../.claude/skills/port-tortoise/SKILL.md) and [repository instructions](../../AGENTS.md) define the port and history rules.
+Use the smallest check that exercises the changed behavior. A documentation edit takes a diff review. A calculation can usually be checked in an incremental build and a focused regression. A change to world data, login, or an encounter needs the corresponding database or realm check. The [port skill](../../.claude/skills/port-tortoise/SKILL.md) and [repository instructions](../../AGENTS.md) define the port and history rules. The [audit and port checklists](../../.claude/skills/port-tortoise/references/audit-and-port-checklists.md) hold the 9-step core audit, row-level SQL recipe, playerbots review, and `AUDITS.md` verdict notation.
+
+For the fast repository preflight, run `python -B docs/turtle-port/verify_all.py`. It also runs [`verify_compat.py`](verify_compat.py), which checks changed `src/` C++ for C++14 compatibility and lints changed `sql/migrations/*.sql` files using the manifest in [`compatibility.json`](compatibility.json). Its focused tests live in [`test_verify_compat.py`](test_verify_compat.py).
 
 ## Identify the change
 
