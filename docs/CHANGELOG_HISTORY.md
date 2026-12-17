@@ -9,24 +9,24 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `f94991960` (`f949919603cfac3bfc89f8c2fd988c04069d22e6`), observed 2026-12-17 after concurrent commits landed |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `f94991960` = **501 commits** |
-| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **32 local-only commits** (2026-12-17, all `Ildourol`) |
-| Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base and unmerged |
-| Last history update | 2026-12-17 — tracking revamp baseline backfill |
+| Branch / HEAD | `main` at `055bcd9f5` (`055bcd9f530e6903e1623a677146b0c1210409a9`), observed 2026-12-17 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `055bcd9f5` = **505 commits** |
+| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **36 local-only commits** (2026-12-17, all `Ildourol`) |
+| Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
+| Last history update | 2026-12-17 — Herzeleid Shaman/Warrior set bonuses and Echoed Thunder tick fix |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
 | Source category | Commits | Notes |
 | :--- | ---: | :--- |
-| `tortoise-wow` original (`1181dev`) | 301 | Explicit `Ported from TortoiseWoW ...` lines in Thorsten-authored port commits |
+| `TortoiseWoW` (original `1181dev`) | 301 | Explicit `Ported from TortoiseWoW ...` lines in Thorsten-authored port commits |
 | `mserajnik` (`pre-hardfork`) | 19 | Explicit donor references in Thorsten-authored port commits (trains/professions, extractors, recurring events, missing spawns, etc.) + local 2026-12-17 adaptations (`6ed03a1f6`, `397cfd339`, `c828cabdd`) |
-| `Shyalya` (commits inside TortoiseWoW history) | 4 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
-| `Thorsten42` local TortoiseWoW checkout | 2 | `400e4c82d`, `f0d18a854` (not in TortoiseWoW upstream) |
-| `herzeleid1337` | 9 | 8 explicit herzeleid ports `a6717aaa9`–`dd31fb562` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
-| `Thorsten42` port/integration series (no donor trailer) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
-| `Ildourol` local work (no donor trailer) | 58 | Stage A–D stabilization, module hooks, docs, DB fixes; 29 before `origin/main`, 29 local-only on 2026-12-17 (the other 3 of the 32 local-only commits are mserajnik adaptations) |
-| **Total** | **501** | Git authors: `Thorsten` 432, `Ildourol` 69 |
+| `Shyalya` | 4 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
+| `Thorsten42` (local TortoiseWoW checkout) | 2 | `400e4c82d`, `f0d18a854` (not in TortoiseWoW upstream) |
+| `herzeleid1337` | 12 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
+| `Thorsten42` (port/integration series, no donor trailer) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
+| `Local` (Ildourol fork work, no donor trailer) | 59 | Stage A–D stabilization, module hooks, docs, DB fixes; 29 before `origin/main`, 30 local-only on 2026-12-17 (the other 3 of the 33 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
+| **Total** | **505** | Git authors: `Thorsten` 432, `Ildourol` 73 |
 
 Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 497 range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
 
@@ -34,10 +34,10 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 | Category (author) | Local checkout alias | Remote / branch | Observed HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `f94991960` | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `055bcd9f5` (2026-12-17) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
-| `tortoise-wow` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
-| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `8219e2a` (2026-12-17; prior audit `fd7eec0`) | Donor fork |
+| `TortoiseWoW` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
+| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `803a79f` (2026-12-17; prior audit `fd7eec0`) | Donor fork |
 | `mserajnik` | `mserajnik-twow-pre-hardfork` | `github.com/mserajnik/tortoise-wow` — `pre-hardfork` | `7b70b45` | Donor fork |
 | `Thorsten42` | `Thorsten42-updated`, `vmangos-Thorsten42-tortoise-1181` | `github.com/Thorsten42/vmangos` — `tortoise-1181` | `c2b2359b2` (newer) / `0a21cf37e` | Donor series source |
 | `comfycraft` | `comfycraft-source-main` | `github.com/aloofbit/comfycraft-source` — `main` | `a0889b3` | Cross-core audit donor |
@@ -46,6 +46,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-17 — Herzeleid Shaman/Warrior set bonuses & Echoed Thunder tick fix
+- **Source:** `herzeleid1337-twow-dev` at `803a79f` (donor commits `a7646cb`, `8219e2a`, `803a79f`); authored by `Ildourol`.
+- **`dc754304d`** — Fix Shaman raid and PvP set bonuses (`20261217120000`–`120200_world.sql`; adapted to core VMaNGOS APIs, optional/nullopt, and `spell_template.effectItemType1` migrations).
+- **`42c470be6`** — Apply Echoed Thunder damage in the same server tick (`AfterHitActions`/`OnProcWithAfterHit`; adapted to core's `ProcSystemArguments` immediate-proc handling).
+- **`055bcd9f5`** — Fix Warrior raid and AQ20 set bonuses (`20261217120300`–`120400_world.sql`; adapted to `SpellModifier::IsAffectedOnSpell`, C++14 syntax, optional/nullopt).
+- **Verification:** docs/tracking update; `git diff --check -- docs/` clean. Compile/link and SQL runtime checks for these commits are recorded separately once observed.
 
 ### 2026-12-17 — Tracking revamp baseline (documentation only)
 - **Source:** local documentation work; read-only DeepSeek baseline audits of core source, SQL, Git/ledgers, TortoiseBots, donor checkouts, and Twow-Master-Changelog.
@@ -116,274 +123,274 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 | Date | Commit | Source category | Subject |
 | :--- | :--- | :--- | :--- |
-| 2026-12-11 | `dcbb4eaa2` | Thorsten42 (port/integration) | TortoiseWoW 1.18.1 on VMaNGOS: guide, port skill and ledgers |
-| 2026-12-11 | `336c1c570` | Thorsten42 (port/integration) | TortoiseWoW's world database: dump, converter and held-back data |
-| 2026-12-06 | `a3180a2d0` | Thorsten42 (port/integration) | Suzi Test Object 1: drop the linked trap that is not a trap |
-| 2026-12-07 | `1e6de4806` | Thorsten42 (port/integration) | Extractors: read TortoiseWoW's Noggit-edited map files |
-| 2026-12-07 | `c66070f0b` | tortoise-wow (original) | Extractors: TortoiseWoW's patch archives and shallow coast tiles |
-| 2026-12-07 | `55ff2cdeb` | tortoise-wow (original) | Karazhan Crypt: off-mesh links for the flooded shaft (map 800) |
-| 2026-12-07 | `af6db4e82` | Thorsten42 (port/integration) | realmd: accept TortoiseWoW 1.18.1 (build 7272) with the 1.12.1 protocol |
-| 2026-12-07 | `4a28f0d63` | tortoise-wow (original) | Addons: answer Tortoise's signed addons with Tortoise's public key |
-| 2026-12-07 | `810838e85` | tortoise-wow (original) | Races: Goblin (9) and High Elf (10) are playable |
-| 2026-12-07 | `a4b3d34e1` | tortoise-wow (original) | Goblin and High Elf start data |
-| 2026-12-07 | `da7b1f446` | tortoise-wow (original) | Goblin and High Elf player models |
-| 2026-12-07 | `b6c626005` | Thorsten42 (port/integration) | Realm list: list the realm for TortoiseWoW's login build |
-| 2026-12-07 | `8f6f3a5e2` | tortoise-wow (original) | Goblin and High Elf intro cinematic camera paths |
-| 2026-12-07 | `b8f26b862` | Thorsten42 (port/integration) | Factions of the Goblin and High Elf races |
-| 2026-12-07 | `188148d6a` | tortoise-wow (original) | Items: TortoiseWoW's item subclasses |
-| 2026-12-07 | `7245a2a7b` | tortoise-wow (original) | Read TortoiseWoW's challenge mask in CMSG_CHAR_CREATE |
-| 2026-12-07 | `7516899aa` | Thorsten42 (port/integration) | Auras: proc handler for SPELL_AURA_AURA_SPELL (192) |
-| 2026-12-07 | `308ad7543` | tortoise-wow (original) | Auras: TortoiseWoW's aura numbers 193 to 226 |
-| 2026-12-07 | `09d331e4f` | tortoise-wow (original) | Auras: TortoiseWoW's damage taken modifiers (194, 197, 198) |
-| 2026-12-07 | `29c0dd3b7` | tortoise-wow (original) | Auras: TortoiseWoW's honor gain modifier (195) |
-| 2026-12-07 | `3e8582636` | tortoise-wow (original) | Auras: TortoiseWoW's healing power from armor (199) |
-| 2026-12-07 | `6c9f071e1` | tortoise-wow (original) | Auras: TortoiseWoW's Spirit Link (193) |
-| 2026-12-07 | `3c7a85462` | tortoise-wow (original) | Auras: TortoiseWoW's mechanic duration modifier (209) |
-| 2026-12-07 | `cabd2516b` | tortoise-wow (original) | Auras: TortoiseWoW's chance to save a reagent (208) |
-| 2026-12-07 | `1b73ce57c` | tortoise-wow (original) | Auras: TortoiseWoW's armor penetration in percent (212) |
-| 2026-12-07 | `3d904bdcd` | tortoise-wow (original) | Auras: TortoiseWoW's spell damage from intellect (213) |
-| 2026-12-07 | `59fb6c775` | tortoise-wow (original) | Auras: TortoiseWoW's mana gain modifier (214) |
-| 2026-12-07 | `b9f58cb35` | tortoise-wow (original) | Auras: TortoiseWoW's damage taken from the caster's pets (220) |
-| 2026-12-07 | `ebfd1fdce` | tortoise-wow (original) | Auras: TortoiseWoW's self-resurrection recovery (210) |
-| 2026-12-07 | `6c9e82189` | tortoise-wow (original) | Auras: TortoiseWoW's faster regeneration ticks (217) |
-| 2026-12-07 | `009ad0f28` | tortoise-wow (original) | Auras: TortoiseWoW's item proc chance modifier (223) |
-| 2026-12-07 | `abed106c7` | tortoise-wow (original) | Auras: TortoiseWoW's block damage and rage from damage (224, 226) |
-| 2026-12-07 | `6636dcdff` | tortoise-wow (original) | Auras: TortoiseWoW's pets scaling from their owner (202-206, 211, 215, 216) |
-| 2026-12-07 | `088fa3085` | tortoise-wow (original) | Auras: TortoiseWoW's attack and spell range (207) |
-| 2026-12-07 | `94e6e2a47` | tortoise-wow (original) | Auras: TortoiseWoW's totem threat transfer and auras on totems (200, 201) |
-| 2026-12-07 | `8a3e58896` | tortoise-wow (original) | Auras: TortoiseWoW's periodic trigger 2 and area attack power (218, 221, 222) |
-| 2026-12-07 | `8101ae911` | tortoise-wow (original) | Auras: TortoiseWoW's gathering item chance (225) |
-| 2026-12-07 | `ebe0097ec` | tortoise-wow (original) | Area auras: a player's owner aura reaches their pet |
-| 2026-12-07 | `4bc3b6d68` | tortoise-wow (original) | Spell scripts: TortoiseWoW's script hooks |
-| 2026-12-07 | `d3839eb1e` | Thorsten42 (port/integration) | Spell scripts: TortoiseWoW script API compatibility |
-| 2026-12-07 | `d62360815` | tortoise-wow (original) | Rogue: TortoiseWoW's reactive state after a dodge (Surprise Attack) |
-| 2026-12-07 | `8ac200eb0` | tortoise-wow (original) | Rogue: TortoiseWoW's rogue spell scripts |
-| 2026-12-07 | `9f43c29fe` | tortoise-wow (original) | Spell scripts: more of TortoiseWoW's script API |
-| 2026-12-07 | `514f51071` | tortoise-wow (original) | TortoiseWoW: aura state for a resisted spell |
-| 2026-12-07 | `357561cd7` | tortoise-wow (original) | Warrior: TortoiseWoW's warrior spell scripts |
-| 2026-12-07 | `f074f7ca1` | tortoise-wow (original) | Priest: TortoiseWoW's priest spell scripts |
-| 2026-12-07 | `0887f6342` | tortoise-wow (original) | Mage: TortoiseWoW's mage spell scripts |
-| 2026-12-07 | `0d88f6e4f` | tortoise-wow (original) | TortoiseWoW: class flags of Tortoise's new and changed spells |
-| 2026-12-07 | `79e0ab634` | tortoise-wow (original) | Spell scripts: TortoiseWoW script API for the other classes |
-| 2026-12-07 | `e9dbcaf70` | tortoise-wow (original) | Hunter: TortoiseWoW's hunter spell scripts |
-| 2026-12-07 | `cf11eff9a` | tortoise-wow (original) | Druid: TortoiseWoW's druid spell scripts |
-| 2026-12-07 | `85fbda4af` | tortoise-wow (original) | Paladin: TortoiseWoW's paladin spell scripts |
-| 2026-12-07 | `4e74ada78` | tortoise-wow (original) | Shaman: TortoiseWoW's shaman spell scripts |
-| 2026-12-07 | `cc224201c` | tortoise-wow (original) | Warlock: TortoiseWoW's warlock spell scripts |
-| 2026-12-07 | `da6aecda3` | tortoise-wow (original) | Spell scripts: TortoiseWoW script API for item scripts |
-| 2026-12-07 | `d3055bffc` | tortoise-wow (original) | Items: TortoiseWoW's item spell scripts |
-| 2026-12-07 | `475df0554` | tortoise-wow (original) | Special: TortoiseWoW's special spell scripts |
-| 2026-12-07 | `8b1eb91a1` | tortoise-wow (original) | Spell scripts: TortoiseWoW's spells_turtle.cpp |
-| 2026-12-07 | `84e1466cf` | Thorsten42 (port/integration) | Spell scripts: drop VMaNGOS scripts Tortoise replaces under other names |
-| 2026-12-07 | `bc03b307c` | Thorsten42 (port/integration) | TortoiseWoW: unregister scripts Tortoise's world never assigns |
-| 2026-12-07 | `78a1401ac` | tortoise-wow (original) | spell_mod: add custom flags instead of replacing spell_template's |
-| 2026-12-07 | `2527a8c64` | tortoise-wow (original) | TortoiseWoW: custom spell flags |
-| 2026-12-07 | `fa3b3775c` | tortoise-wow (original) | TortoiseWoW: non-damaging weapon abilities skip damaging weapon procs |
-| 2026-12-07 | `0a794a16e` | tortoise-wow (original) | TortoiseWoW: aura states for crits, low health and shapeshift |
-| 2026-12-07 | `1df97445b` | tortoise-wow (original) | TortoiseWoW: Plainsrunning |
-| 2026-12-07 | `75d27463a` | tortoise-wow (original) | TortoiseWoW: spell modifiers for proc cooldowns, power gains and charges |
-| 2026-12-07 | `5bd7deacc` | tortoise-wow (original) | TortoiseWoW: weapon totems pass Improved Weapon Totems on |
-| 2026-12-07 | `6845761f7` | tortoise-wow (original) | TortoiseWoW: item change effect checks use and finds a place |
-| 2026-12-07 | `0c06a1294` | tortoise-wow (original) | TortoiseWoW: Reincarnation Mana Bonus |
-| 2026-12-07 | `6f050c230` | tortoise-wow (original) | TortoiseWoW: extra attacks add up to five |
-| 2026-12-07 | `9cd96eada` | tortoise-wow (original) | TortoiseWoW: honor from spells is a tenth of their value |
-| 2026-12-07 | `0981e9838` | tortoise-wow (original) | TortoiseWoW: Winter Veil Gourmet, Polly and the object summon hook |
-| 2026-12-07 | `d7183ed74` | tortoise-wow (original) | TortoiseWoW: Starshards' first ticks are not reduced |
-| 2026-12-07 | `ef1498851` | tortoise-wow (original) | TortoiseWoW: debuff limit categories |
-| 2026-12-07 | `f9f49789f` | tortoise-wow (original) | TortoiseWoW: Die by the Sword |
-| 2026-12-07 | `5e8a1f03d` | tortoise-wow (original) | TortoiseWoW: Seal of Command twisting and Drain Soul fixes |
-| 2026-12-07 | `55611c1fe` | tortoise-wow (original) | TortoiseWoW: Improved Shadowform and Moonclaw |
-| 2026-12-07 | `d4943a27c` | tortoise-wow (original) | TortoiseWoW: weapon-bound resistance auras need the weapon |
-| 2026-12-07 | `cc9253ccf` | tortoise-wow (original) | TortoiseWoW: Ryson's All Seeing Eye is dropped in Alterac Valley |
-| 2026-12-07 | `8ebbe81b3` | tortoise-wow (original) | TortoiseWoW: periodic timers of Flametongue Totem, Ignite and channels |
-| 2026-12-07 | `fe3784015` | tortoise-wow (original) | TortoiseWoW: Frost Blast deals 21% per tick |
-| 2026-12-07 | `2cf95346f` | tortoise-wow (original) | TortoiseWoW: stunned creatures keep facing, Draconic Eruption Rune, feather fall |
-| 2026-12-07 | `876e1c687` | tortoise-wow (original) | TortoiseWoW: shapeshift forms end water walking |
-| 2026-12-07 | `4fbf30bd1` | tortoise-wow (original) | TortoiseWoW: auras hidden client side get no aura slot |
-| 2026-12-07 | `177e1afa2` | tortoise-wow (original) | TortoiseWoW: no mage portals in battlegrounds |
-| 2026-12-07 | `bdf38f4aa` | tortoise-wow (original) | TortoiseWoW: mounts allowed outdoors in Ahn'Qiraj |
-| 2026-12-07 | `627afbeb8` | tortoise-wow (original) | TortoiseWoW: no water walking on shapeshifted or mounted targets |
-| 2026-12-07 | `d89aa1754` | tortoise-wow (original) | TortoiseWoW: Loatheb's fizzle also blocks Holy Shock |
-| 2026-12-07 | `992f20814` | tortoise-wow (original) | TortoiseWoW: chests require their level to open |
-| 2026-12-07 | `b8274f176` | tortoise-wow (original) | TortoiseWoW: humanoids and undead can always be pickpocketed |
-| 2026-12-07 | `cf9dd4da3` | tortoise-wow (original) | TortoiseWoW: Steam Tonk mortar does not hit players |
-| 2026-12-07 | `a8f88ab8f` | tortoise-wow (original) | TortoiseWoW: Irritating Agent |
-| 2026-12-07 | `eb5f93e3b` | tortoise-wow (original) | TortoiseWoW: Stormstrike can proc Windfury Weapon |
-| 2026-12-07 | `56698ed58` | tortoise-wow (original) | TortoiseWoW: Piercing Shots uses no ammo |
-| 2026-12-07 | `222e3b135` | tortoise-wow (original) | TortoiseWoW: damaging paladin spells proc Wrath of Cenarius |
-| 2026-12-07 | `85cd7f201` | tortoise-wow (original) | TortoiseWoW: hidden cooldown for procs that trigger no spell |
-| 2026-12-07 | `cfe00816e` | tortoise-wow (original) | TortoiseWoW: aura stacking rules |
-| 2026-12-07 | `745a238e2` | tortoise-wow (original) | TortoiseWoW: location rules for recalls, big mounts and Winter Veil trees |
-| 2026-12-07 | `c985adcaa` | tortoise-wow (original) | TortoiseWoW: kill and tick procs do not skip hit checks |
-| 2026-12-11 | `dda4b5b6d` | tortoise-wow (original) | Kill procs: the honor or experience check only for the kill itself |
-| 2026-12-07 | `46e02257a` | tortoise-wow (original) | TortoiseWoW: Trueshot Aura is not an aspect |
-| 2026-12-07 | `6cd1327f9` | tortoise-wow (original) | TortoiseWoW: Planning Ahead lengthens spell durations |
-| 2026-12-07 | `035196aa5` | tortoise-wow (original) | TortoiseWoW: Spirit Armor adds shield armor |
-| 2026-12-07 | `3422847cd` | tortoise-wow (original) | TortoiseWoW: Lightning Reflexes adds melee attack power |
-| 2026-12-07 | `d4c60ebd5` | tortoise-wow (original) | TortoiseWoW: honor rules |
-| 2026-12-07 | `5a172addd` | tortoise-wow (original) | TortoiseWoW: talent reset removes the Demonic Sacrifice buffs |
-| 2026-12-07 | `6ef513146` | tortoise-wow (original) | TortoiseWoW: no damage for 2 seconds after a duel |
-| 2026-12-07 | `13bb5801b` | tortoise-wow (original) | TortoiseWoW: no exploration experience for low levels in high zones |
-| 2026-12-07 | `6f3f757ab` | tortoise-wow (original) | TortoiseWoW: 1.18.1 rested experience in taverns |
-| 2026-12-07 | `7da6e0f26` | tortoise-wow (original) | TortoiseWoW: profession bags |
-| 2026-12-07 | `fba246df2` | tortoise-wow (original) | TortoiseWoW: quest-starting items count as quest loot |
-| 2026-12-07 | `ce00c76dd` | tortoise-wow (original) | TortoiseWoW: equipping an off-hand item unequips a two-handed weapon |
-| 2026-12-07 | `70df84b4c` | tortoise-wow (original) | TortoiseWoW: mail unlooted rare roll wins |
-| 2026-12-07 | `e44c29c38` | tortoise-wow (original) | TortoiseWoW: Frostmane Ritual heals stack |
-| 2026-12-07 | `3c5dbb0bb` | tortoise-wow (original) | TortoiseWoW: more DoTs resisted like direct spells |
-| 2026-12-07 | `e3505c401` | tortoise-wow (original) | TortoiseWoW: mounting while morphed |
-| 2026-12-07 | `7462273d1` | tortoise-wow (original) | Quest objectives for casting a spell on a player |
-| 2026-12-07 | `a1bb509fe` | tortoise-wow (original) | Daily quests |
-| 2026-12-07 | `8dd974038` | tortoise-wow (original) | Daily quests Slay the Honorable and Slay the Dishonorable |
-| 2026-12-07 | `25817d395` | tortoise-wow (original) | Timed quests with a special objective do not fail once completed |
-| 2026-12-07 | `469dcc643` | tortoise-wow (original) | Battleground exit: Soul Shards, health and mana, dismount |
-| 2026-12-07 | `43c4adbac` | tortoise-wow (original) | No battleground entry in combat while flagged for PvP |
-| 2026-12-07 | `11c6de385` | tortoise-wow (original) | No leaving a raid through its exit in combat |
-| 2026-12-07 | `c24164d73` | tortoise-wow (original) | Companions with gossip keep following after an option |
-| 2026-12-07 | `f61dbf306` | tortoise-wow (original) | Bloody Mess: effect past first mod on Hemorrhage's third effect |
-| 2026-12-07 | `de33415b0` | tortoise-wow (original) | Spell effects 132-134: raid, owner and pet auras |
-| 2026-12-07 | `a544c795e` | tortoise-wow (original) | Rend and Deep Wounds stack, matched by icon and bleed aura |
-| 2026-12-07 | `d51863dba` | tortoise-wow (original) | Sitting creatures may cast learn spells |
-| 2026-12-07 | `4240803d8` | tortoise-wow (original) | Keyring of 32 slots from level 1 |
-| 2026-12-07 | `4abb3bf4f` | tortoise-wow (original) | Four pet stable slots |
-| 2026-12-07 | `0299afab9` | tortoise-wow (original) | Weapon skill: Tortoise's hit and glancing formulas |
-| 2026-12-07 | `3e53cb0bb` | tortoise-wow (original) | A refreshed HoT or replaced spell specific is removed "by stack" |
-| 2026-12-07 | `bd098049a` | tortoise-wow (original) | Weapon-bound armor and resistance auras follow the main hand |
-| 2026-12-07 | `fc4a3f098` | tortoise-wow (original) | Shaman fire totems: owner's spell hit and crit, range talents |
-| 2026-12-10 | `5629276fa` | tortoise-wow (original) | Survival is a gathering profession |
-| 2026-12-10 | `03a91d2fc` | tortoise-wow (original) | Shatter reads its talent value, partial resists can proc |
-| 2026-12-10 | `84c095d3e` | tortoise-wow (original) | Spiritual Healing, Healing Light and Empowered Recovery |
-| 2026-12-10 | `d20d956d3` | tortoise-wow (original) | A warlock's enslaved demon is treated as a pet |
-| 2026-12-11 | `cf83fe6aa` | tortoise-wow (original) | TortoiseWoW hunter talents: trap damage bonuses and Bestial Precision |
-| 2026-12-11 | `8e28fc6ac` | tortoise-wow (original) | TortoiseWoW warrior: Shield Slam dispels once, Berserker Rage rage |
-| 2026-12-11 | `e578032e8` | tortoise-wow (original) | TortoiseWoW: Two-Handed Weapon Specialization raises weapon skills |
-| 2026-12-11 | `9e05916b3` | tortoise-wow (original) | TortoiseWoW: mount speed from the riding skill |
+| 2026-12-11 | `dcbb4eaa2` | Thorsten42 | TortoiseWoW 1.18.1 on VMaNGOS: guide, port skill and ledgers |
+| 2026-12-11 | `336c1c570` | Thorsten42 | TortoiseWoW's world database: dump, converter and held-back data |
+| 2026-12-06 | `a3180a2d0` | Thorsten42 | Suzi Test Object 1: drop the linked trap that is not a trap |
+| 2026-12-07 | `1e6de4806` | Thorsten42 | Extractors: read TortoiseWoW's Noggit-edited map files |
+| 2026-12-07 | `c66070f0b` | TortoiseWoW | Extractors: TortoiseWoW's patch archives and shallow coast tiles |
+| 2026-12-07 | `55ff2cdeb` | TortoiseWoW | Karazhan Crypt: off-mesh links for the flooded shaft (map 800) |
+| 2026-12-07 | `af6db4e82` | Thorsten42 | realmd: accept TortoiseWoW 1.18.1 (build 7272) with the 1.12.1 protocol |
+| 2026-12-07 | `4a28f0d63` | TortoiseWoW | Addons: answer Tortoise's signed addons with Tortoise's public key |
+| 2026-12-07 | `810838e85` | TortoiseWoW | Races: Goblin (9) and High Elf (10) are playable |
+| 2026-12-07 | `a4b3d34e1` | TortoiseWoW | Goblin and High Elf start data |
+| 2026-12-07 | `da7b1f446` | TortoiseWoW | Goblin and High Elf player models |
+| 2026-12-07 | `b6c626005` | Thorsten42 | Realm list: list the realm for TortoiseWoW's login build |
+| 2026-12-07 | `8f6f3a5e2` | TortoiseWoW | Goblin and High Elf intro cinematic camera paths |
+| 2026-12-07 | `b8f26b862` | Thorsten42 | Factions of the Goblin and High Elf races |
+| 2026-12-07 | `188148d6a` | TortoiseWoW | Items: TortoiseWoW's item subclasses |
+| 2026-12-07 | `7245a2a7b` | TortoiseWoW | Read TortoiseWoW's challenge mask in CMSG_CHAR_CREATE |
+| 2026-12-07 | `7516899aa` | Thorsten42 | Auras: proc handler for SPELL_AURA_AURA_SPELL (192) |
+| 2026-12-07 | `308ad7543` | TortoiseWoW | Auras: TortoiseWoW's aura numbers 193 to 226 |
+| 2026-12-07 | `09d331e4f` | TortoiseWoW | Auras: TortoiseWoW's damage taken modifiers (194, 197, 198) |
+| 2026-12-07 | `29c0dd3b7` | TortoiseWoW | Auras: TortoiseWoW's honor gain modifier (195) |
+| 2026-12-07 | `3e8582636` | TortoiseWoW | Auras: TortoiseWoW's healing power from armor (199) |
+| 2026-12-07 | `6c9f071e1` | TortoiseWoW | Auras: TortoiseWoW's Spirit Link (193) |
+| 2026-12-07 | `3c7a85462` | TortoiseWoW | Auras: TortoiseWoW's mechanic duration modifier (209) |
+| 2026-12-07 | `cabd2516b` | TortoiseWoW | Auras: TortoiseWoW's chance to save a reagent (208) |
+| 2026-12-07 | `1b73ce57c` | TortoiseWoW | Auras: TortoiseWoW's armor penetration in percent (212) |
+| 2026-12-07 | `3d904bdcd` | TortoiseWoW | Auras: TortoiseWoW's spell damage from intellect (213) |
+| 2026-12-07 | `59fb6c775` | TortoiseWoW | Auras: TortoiseWoW's mana gain modifier (214) |
+| 2026-12-07 | `b9f58cb35` | TortoiseWoW | Auras: TortoiseWoW's damage taken from the caster's pets (220) |
+| 2026-12-07 | `ebfd1fdce` | TortoiseWoW | Auras: TortoiseWoW's self-resurrection recovery (210) |
+| 2026-12-07 | `6c9e82189` | TortoiseWoW | Auras: TortoiseWoW's faster regeneration ticks (217) |
+| 2026-12-07 | `009ad0f28` | TortoiseWoW | Auras: TortoiseWoW's item proc chance modifier (223) |
+| 2026-12-07 | `abed106c7` | TortoiseWoW | Auras: TortoiseWoW's block damage and rage from damage (224, 226) |
+| 2026-12-07 | `6636dcdff` | TortoiseWoW | Auras: TortoiseWoW's pets scaling from their owner (202-206, 211, 215, 216) |
+| 2026-12-07 | `088fa3085` | TortoiseWoW | Auras: TortoiseWoW's attack and spell range (207) |
+| 2026-12-07 | `94e6e2a47` | TortoiseWoW | Auras: TortoiseWoW's totem threat transfer and auras on totems (200, 201) |
+| 2026-12-07 | `8a3e58896` | TortoiseWoW | Auras: TortoiseWoW's periodic trigger 2 and area attack power (218, 221, 222) |
+| 2026-12-07 | `8101ae911` | TortoiseWoW | Auras: TortoiseWoW's gathering item chance (225) |
+| 2026-12-07 | `ebe0097ec` | TortoiseWoW | Area auras: a player's owner aura reaches their pet |
+| 2026-12-07 | `4bc3b6d68` | TortoiseWoW | Spell scripts: TortoiseWoW's script hooks |
+| 2026-12-07 | `d3839eb1e` | Thorsten42 | Spell scripts: TortoiseWoW script API compatibility |
+| 2026-12-07 | `d62360815` | TortoiseWoW | Rogue: TortoiseWoW's reactive state after a dodge (Surprise Attack) |
+| 2026-12-07 | `8ac200eb0` | TortoiseWoW | Rogue: TortoiseWoW's rogue spell scripts |
+| 2026-12-07 | `9f43c29fe` | TortoiseWoW | Spell scripts: more of TortoiseWoW's script API |
+| 2026-12-07 | `514f51071` | TortoiseWoW | TortoiseWoW: aura state for a resisted spell |
+| 2026-12-07 | `357561cd7` | TortoiseWoW | Warrior: TortoiseWoW's warrior spell scripts |
+| 2026-12-07 | `f074f7ca1` | TortoiseWoW | Priest: TortoiseWoW's priest spell scripts |
+| 2026-12-07 | `0887f6342` | TortoiseWoW | Mage: TortoiseWoW's mage spell scripts |
+| 2026-12-07 | `0d88f6e4f` | TortoiseWoW | TortoiseWoW: class flags of Tortoise's new and changed spells |
+| 2026-12-07 | `79e0ab634` | TortoiseWoW | Spell scripts: TortoiseWoW script API for the other classes |
+| 2026-12-07 | `e9dbcaf70` | TortoiseWoW | Hunter: TortoiseWoW's hunter spell scripts |
+| 2026-12-07 | `cf11eff9a` | TortoiseWoW | Druid: TortoiseWoW's druid spell scripts |
+| 2026-12-07 | `85fbda4af` | TortoiseWoW | Paladin: TortoiseWoW's paladin spell scripts |
+| 2026-12-07 | `4e74ada78` | TortoiseWoW | Shaman: TortoiseWoW's shaman spell scripts |
+| 2026-12-07 | `cc224201c` | TortoiseWoW | Warlock: TortoiseWoW's warlock spell scripts |
+| 2026-12-07 | `da6aecda3` | TortoiseWoW | Spell scripts: TortoiseWoW script API for item scripts |
+| 2026-12-07 | `d3055bffc` | TortoiseWoW | Items: TortoiseWoW's item spell scripts |
+| 2026-12-07 | `475df0554` | TortoiseWoW | Special: TortoiseWoW's special spell scripts |
+| 2026-12-07 | `8b1eb91a1` | TortoiseWoW | Spell scripts: TortoiseWoW's spells_turtle.cpp |
+| 2026-12-07 | `84e1466cf` | Thorsten42 | Spell scripts: drop VMaNGOS scripts Tortoise replaces under other names |
+| 2026-12-07 | `bc03b307c` | Thorsten42 | TortoiseWoW: unregister scripts Tortoise's world never assigns |
+| 2026-12-07 | `78a1401ac` | TortoiseWoW | spell_mod: add custom flags instead of replacing spell_template's |
+| 2026-12-07 | `2527a8c64` | TortoiseWoW | TortoiseWoW: custom spell flags |
+| 2026-12-07 | `fa3b3775c` | TortoiseWoW | TortoiseWoW: non-damaging weapon abilities skip damaging weapon procs |
+| 2026-12-07 | `0a794a16e` | TortoiseWoW | TortoiseWoW: aura states for crits, low health and shapeshift |
+| 2026-12-07 | `1df97445b` | TortoiseWoW | TortoiseWoW: Plainsrunning |
+| 2026-12-07 | `75d27463a` | TortoiseWoW | TortoiseWoW: spell modifiers for proc cooldowns, power gains and charges |
+| 2026-12-07 | `5bd7deacc` | TortoiseWoW | TortoiseWoW: weapon totems pass Improved Weapon Totems on |
+| 2026-12-07 | `6845761f7` | TortoiseWoW | TortoiseWoW: item change effect checks use and finds a place |
+| 2026-12-07 | `0c06a1294` | TortoiseWoW | TortoiseWoW: Reincarnation Mana Bonus |
+| 2026-12-07 | `6f050c230` | TortoiseWoW | TortoiseWoW: extra attacks add up to five |
+| 2026-12-07 | `9cd96eada` | TortoiseWoW | TortoiseWoW: honor from spells is a tenth of their value |
+| 2026-12-07 | `0981e9838` | TortoiseWoW | TortoiseWoW: Winter Veil Gourmet, Polly and the object summon hook |
+| 2026-12-07 | `d7183ed74` | TortoiseWoW | TortoiseWoW: Starshards' first ticks are not reduced |
+| 2026-12-07 | `ef1498851` | TortoiseWoW | TortoiseWoW: debuff limit categories |
+| 2026-12-07 | `f9f49789f` | TortoiseWoW | TortoiseWoW: Die by the Sword |
+| 2026-12-07 | `5e8a1f03d` | TortoiseWoW | TortoiseWoW: Seal of Command twisting and Drain Soul fixes |
+| 2026-12-07 | `55611c1fe` | TortoiseWoW | TortoiseWoW: Improved Shadowform and Moonclaw |
+| 2026-12-07 | `d4943a27c` | TortoiseWoW | TortoiseWoW: weapon-bound resistance auras need the weapon |
+| 2026-12-07 | `cc9253ccf` | TortoiseWoW | TortoiseWoW: Ryson's All Seeing Eye is dropped in Alterac Valley |
+| 2026-12-07 | `8ebbe81b3` | TortoiseWoW | TortoiseWoW: periodic timers of Flametongue Totem, Ignite and channels |
+| 2026-12-07 | `fe3784015` | TortoiseWoW | TortoiseWoW: Frost Blast deals 21% per tick |
+| 2026-12-07 | `2cf95346f` | TortoiseWoW | TortoiseWoW: stunned creatures keep facing, Draconic Eruption Rune, feather fall |
+| 2026-12-07 | `876e1c687` | TortoiseWoW | TortoiseWoW: shapeshift forms end water walking |
+| 2026-12-07 | `4fbf30bd1` | TortoiseWoW | TortoiseWoW: auras hidden client side get no aura slot |
+| 2026-12-07 | `177e1afa2` | TortoiseWoW | TortoiseWoW: no mage portals in battlegrounds |
+| 2026-12-07 | `bdf38f4aa` | TortoiseWoW | TortoiseWoW: mounts allowed outdoors in Ahn'Qiraj |
+| 2026-12-07 | `627afbeb8` | TortoiseWoW | TortoiseWoW: no water walking on shapeshifted or mounted targets |
+| 2026-12-07 | `d89aa1754` | TortoiseWoW | TortoiseWoW: Loatheb's fizzle also blocks Holy Shock |
+| 2026-12-07 | `992f20814` | TortoiseWoW | TortoiseWoW: chests require their level to open |
+| 2026-12-07 | `b8274f176` | TortoiseWoW | TortoiseWoW: humanoids and undead can always be pickpocketed |
+| 2026-12-07 | `cf9dd4da3` | TortoiseWoW | TortoiseWoW: Steam Tonk mortar does not hit players |
+| 2026-12-07 | `a8f88ab8f` | TortoiseWoW | TortoiseWoW: Irritating Agent |
+| 2026-12-07 | `eb5f93e3b` | TortoiseWoW | TortoiseWoW: Stormstrike can proc Windfury Weapon |
+| 2026-12-07 | `56698ed58` | TortoiseWoW | TortoiseWoW: Piercing Shots uses no ammo |
+| 2026-12-07 | `222e3b135` | TortoiseWoW | TortoiseWoW: damaging paladin spells proc Wrath of Cenarius |
+| 2026-12-07 | `85cd7f201` | TortoiseWoW | TortoiseWoW: hidden cooldown for procs that trigger no spell |
+| 2026-12-07 | `cfe00816e` | TortoiseWoW | TortoiseWoW: aura stacking rules |
+| 2026-12-07 | `745a238e2` | TortoiseWoW | TortoiseWoW: location rules for recalls, big mounts and Winter Veil trees |
+| 2026-12-07 | `c985adcaa` | TortoiseWoW | TortoiseWoW: kill and tick procs do not skip hit checks |
+| 2026-12-11 | `dda4b5b6d` | TortoiseWoW | Kill procs: the honor or experience check only for the kill itself |
+| 2026-12-07 | `46e02257a` | TortoiseWoW | TortoiseWoW: Trueshot Aura is not an aspect |
+| 2026-12-07 | `6cd1327f9` | TortoiseWoW | TortoiseWoW: Planning Ahead lengthens spell durations |
+| 2026-12-07 | `035196aa5` | TortoiseWoW | TortoiseWoW: Spirit Armor adds shield armor |
+| 2026-12-07 | `3422847cd` | TortoiseWoW | TortoiseWoW: Lightning Reflexes adds melee attack power |
+| 2026-12-07 | `d4c60ebd5` | TortoiseWoW | TortoiseWoW: honor rules |
+| 2026-12-07 | `5a172addd` | TortoiseWoW | TortoiseWoW: talent reset removes the Demonic Sacrifice buffs |
+| 2026-12-07 | `6ef513146` | TortoiseWoW | TortoiseWoW: no damage for 2 seconds after a duel |
+| 2026-12-07 | `13bb5801b` | TortoiseWoW | TortoiseWoW: no exploration experience for low levels in high zones |
+| 2026-12-07 | `6f3f757ab` | TortoiseWoW | TortoiseWoW: 1.18.1 rested experience in taverns |
+| 2026-12-07 | `7da6e0f26` | TortoiseWoW | TortoiseWoW: profession bags |
+| 2026-12-07 | `fba246df2` | TortoiseWoW | TortoiseWoW: quest-starting items count as quest loot |
+| 2026-12-07 | `ce00c76dd` | TortoiseWoW | TortoiseWoW: equipping an off-hand item unequips a two-handed weapon |
+| 2026-12-07 | `70df84b4c` | TortoiseWoW | TortoiseWoW: mail unlooted rare roll wins |
+| 2026-12-07 | `e44c29c38` | TortoiseWoW | TortoiseWoW: Frostmane Ritual heals stack |
+| 2026-12-07 | `3c5dbb0bb` | TortoiseWoW | TortoiseWoW: more DoTs resisted like direct spells |
+| 2026-12-07 | `e3505c401` | TortoiseWoW | TortoiseWoW: mounting while morphed |
+| 2026-12-07 | `7462273d1` | TortoiseWoW | Quest objectives for casting a spell on a player |
+| 2026-12-07 | `a1bb509fe` | TortoiseWoW | Daily quests |
+| 2026-12-07 | `8dd974038` | TortoiseWoW | Daily quests Slay the Honorable and Slay the Dishonorable |
+| 2026-12-07 | `25817d395` | TortoiseWoW | Timed quests with a special objective do not fail once completed |
+| 2026-12-07 | `469dcc643` | TortoiseWoW | Battleground exit: Soul Shards, health and mana, dismount |
+| 2026-12-07 | `43c4adbac` | TortoiseWoW | No battleground entry in combat while flagged for PvP |
+| 2026-12-07 | `11c6de385` | TortoiseWoW | No leaving a raid through its exit in combat |
+| 2026-12-07 | `c24164d73` | TortoiseWoW | Companions with gossip keep following after an option |
+| 2026-12-07 | `f61dbf306` | TortoiseWoW | Bloody Mess: effect past first mod on Hemorrhage's third effect |
+| 2026-12-07 | `de33415b0` | TortoiseWoW | Spell effects 132-134: raid, owner and pet auras |
+| 2026-12-07 | `a544c795e` | TortoiseWoW | Rend and Deep Wounds stack, matched by icon and bleed aura |
+| 2026-12-07 | `d51863dba` | TortoiseWoW | Sitting creatures may cast learn spells |
+| 2026-12-07 | `4240803d8` | TortoiseWoW | Keyring of 32 slots from level 1 |
+| 2026-12-07 | `4abb3bf4f` | TortoiseWoW | Four pet stable slots |
+| 2026-12-07 | `0299afab9` | TortoiseWoW | Weapon skill: Tortoise's hit and glancing formulas |
+| 2026-12-07 | `3e53cb0bb` | TortoiseWoW | A refreshed HoT or replaced spell specific is removed "by stack" |
+| 2026-12-07 | `bd098049a` | TortoiseWoW | Weapon-bound armor and resistance auras follow the main hand |
+| 2026-12-07 | `fc4a3f098` | TortoiseWoW | Shaman fire totems: owner's spell hit and crit, range talents |
+| 2026-12-10 | `5629276fa` | TortoiseWoW | Survival is a gathering profession |
+| 2026-12-10 | `03a91d2fc` | TortoiseWoW | Shatter reads its talent value, partial resists can proc |
+| 2026-12-10 | `84c095d3e` | TortoiseWoW | Spiritual Healing, Healing Light and Empowered Recovery |
+| 2026-12-10 | `d20d956d3` | TortoiseWoW | A warlock's enslaved demon is treated as a pet |
+| 2026-12-11 | `cf83fe6aa` | TortoiseWoW | TortoiseWoW hunter talents: trap damage bonuses and Bestial Precision |
+| 2026-12-11 | `8e28fc6ac` | TortoiseWoW | TortoiseWoW warrior: Shield Slam dispels once, Berserker Rage rage |
+| 2026-12-11 | `e578032e8` | TortoiseWoW | TortoiseWoW: Two-Handed Weapon Specialization raises weapon skills |
+| 2026-12-11 | `9e05916b3` | TortoiseWoW | TortoiseWoW: mount speed from the riding skill |
 | 2026-12-07 | `ac7674d67` | Shyalya | MoveSpline: clamp a negative segment instead of asserting |
 | 2026-12-07 | `64245a9ae` | Shyalya | VMapManager2: guard the instance tree map with a shared mutex |
-| 2026-12-07 | `df48d0c6c` | tortoise-wow (original) | Battlegrounds: use Tortoise's WorldSafeLocs ids |
-| 2026-12-08 | `84f9e6262` | tortoise-wow (original) | Battlegrounds: Tortoise's level brackets (level 1 alone, 2-9, ..., 60) |
-| 2026-12-07 | `4a0ca3ef9` | tortoise-wow (original) | Chat channels: match built-in channel names whole |
+| 2026-12-07 | `df48d0c6c` | TortoiseWoW | Battlegrounds: use Tortoise's WorldSafeLocs ids |
+| 2026-12-08 | `84f9e6262` | TortoiseWoW | Battlegrounds: Tortoise's level brackets (level 1 alone, 2-9, ..., 60) |
+| 2026-12-07 | `4a0ca3ef9` | TortoiseWoW | Chat channels: match built-in channel names whole |
 | 2026-12-07 | `9943ce607` | mserajnik | Transports: Tortoise path ids and the client's path length |
-| 2026-12-07 | `4ffd7b495` | tortoise-wow (original) | SkillRaceClassInfo: apply Tortoise's skill_race_class_info_mod |
-| 2026-12-09 | `340fe01be` | tortoise-wow (original) | Character variables and TortoiseWoW's .xp command |
-| 2026-12-09 | `f271daa14` | tortoise-wow (original) | TortoiseWoW's titles and its addon message channel |
-| 2026-12-09 | `219db0566` | tortoise-wow (original) | TortoiseWoW's Cartographer title |
-| 2026-12-10 | `af8490c86` | Thorsten42 (port/integration) | TortoiseWoW's leveling challenges |
-| 2026-12-10 | `89e8f87ce` | Thorsten42 (port/integration) | TortoiseWoW's condition types |
-| 2026-12-10 | `bd415ac93` | tortoise-wow (original) | Script command TAKE_MONEY (120) |
-| 2026-12-10 | `70d2ed780` | tortoise-wow (original) | TortoiseWoW's hardcore mode |
-| 2026-12-10 | `b28646b01` | Thorsten42 (port/integration) | TortoiseWoW's talent specs |
-| 2026-12-10 | `f4959fabd` | Thorsten42 (port/integration) | TortoiseWoW's transmogrification |
-| 2026-12-10 | `826e90cff` | tortoise-wow (original) | TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding |
-| 2026-12-10 | `ff62fad29` | Thorsten42 (port/integration) | TortoiseWoW's collections: mounts, companions, toys |
-| 2026-12-10 | `2f422c8d2` | Thorsten42 (port/integration) | TortoiseWoW's shop |
-| 2026-12-10 | `5ebdce3a9` | Thorsten42 (port/integration) | TortoiseWoW's guild bank |
-| 2026-12-10 | `ef2d8450a` | Thorsten42 (port/integration) | TortoiseWoW's group finder (LFT) |
-| 2026-12-10 | `6405ef70b` | Thorsten42 (port/integration) | TortoiseWoW's battlegrounds Blood Ring and Sunnyglade Valley |
-| 2026-12-10 | `6a2ee56b7` | Thorsten42 (port/integration) | TortoiseWoW: Chronoboon Displacer, race and name change tokens |
-| 2026-12-10 | `b4595c0eb` | Thorsten42 (port/integration) | TortoiseWoW: scales of single spawns from object_scaling |
-| 2026-12-10 | `0c38cfdd4` | Thorsten42 (port/integration) | TortoiseWoW: Blood Ring start points, arena master queue |
-| 2026-12-11 | `f9fadd9a0` | tortoise-wow (original) | TortoiseWoW: spell blacklist for the Blood Ring arena |
-| 2026-12-11 | `7b8927517` | tortoise-wow (original) | TortoiseWoW: experience at the end of a battleground |
-| 2026-12-10 | `13b408136` | Thorsten42 (port/integration) | Tortoise: GM addon tickets, mail and whisper limits, open world honor, auto restart |
-| 2026-12-10 | `01ea2857b` | tortoise-wow (original) | TortoiseWoW's honor and rank system: rank points as honor is earned |
-| 2026-12-10 | `4c84f1586` | Thorsten42 (port/integration) | Tortoise: Mirage Raceway races (Daisy, Dolores, checkpoints, sheep, speed bonus) |
-| 2026-12-11 | `e68c87092` | tortoise-wow (original) | TortoiseWoW's hardcore mode: spell, damage, duel and logout protections |
-| 2026-12-11 | `67137d192` | tortoise-wow (original) | TortoiseWoW's hardcore mode: creature charms skip hardcore characters |
-| 2026-12-11 | `7a6ebaff8` | tortoise-wow (original) | TortoiseWoW's hardcore mode: gravestones |
-| 2026-12-10 | `36a17d470` | Thorsten42 (port/integration) | TortoiseWoW: Crescent Grove, Frostmane Hollow, Windhorn Canyon, Karazhan Crypt scripts |
-| 2026-12-10 | `c57e763b6` | Thorsten42 (port/integration) | TortoiseWoW script API: UNIT_STAT_* names, CanCastResult::CAST_OK, EventMap |
-| 2026-12-10 | `47c4394e6` | Thorsten42 (port/integration) | TortoiseWoW: Gilneas City, Dragonmaw Retreat, Hateforge Quarry, Emerald Sanctum scripts |
-| 2026-12-10 | `2ed7b20f1` | Thorsten42 (port/integration) | Send the formatted text of PMonsterSay/PMonsterYell with a text id |
-| 2026-12-10 | `05a42dc1b` | Thorsten42 (port/integration) | TortoiseWoW script API for the Tortoise instances (part 2) |
-| 2026-12-10 | `4867049c9` | Thorsten42 (port/integration) | TortoiseWoW: Stormwrought Ruins, Stormwind Vaults, Karazhan halls scripts |
-| 2026-12-10 | `99b70d54b` | Thorsten42 (port/integration) | TortoiseWoW script API (part 3): logging, chat, targeting, cast speed |
-| 2026-12-10 | `19b141c91` | Thorsten42 (port/integration) | TortoiseWoW: Black Morass and Scarlet Citadel scripts |
-| 2026-12-10 | `c1d477eb0` | Thorsten42 (port/integration) | TortoiseWoW script API: MonsterSayToPlayer |
-| 2026-12-10 | `b13383ada` | tortoise-wow (original) | Merge Tortoise's script changes that apply without conflicts |
-| 2026-12-10 | `cecb97427` | Thorsten42 (port/integration) | TortoiseWoW script API: UNIT_FLAG_DISABLE_MOVE |
-| 2026-12-10 | `869879540` | tortoise-wow (original) | Merge Tortoise's changes to the zone scripts |
-| 2026-12-10 | `273e6728b` | tortoise-wow (original) | Merge Tortoise's changes to the zone scripts (conflicts) |
-| 2026-12-10 | `3788018c6` | Thorsten42 (port/integration) | Tortoise scripts: Eastern Plaguelands and gameobject scripts |
-| 2026-12-10 | `b36da5509` | Thorsten42 (port/integration) | TortoiseWoW script API: AbilityTimer, Location overloads, CallsForHelp |
-| 2026-12-10 | `349dcca49` | Thorsten42 (port/integration) | Tortoise scripts: Silithus and Field Duty |
-| 2026-12-10 | `96a7e8b3e` | Thorsten42 (port/integration) | TortoiseWoW script API: hearing range of scripted text emotes |
-| 2026-12-10 | `5eb959397` | Thorsten42 (port/integration) | Tortoise scripts: Ruins of Ahn'Qiraj |
-| 2026-12-10 | `dfac63661` | Thorsten42 (port/integration) | Tortoise scripts: Temple of Ahn'Qiraj |
-| 2026-12-10 | `e1c3bb91f` | Thorsten42 (port/integration) | Tortoise scripts: Naxxramas |
-| 2026-12-10 | `9fa9c7cff` | Thorsten42 (port/integration) | Tortoise scripts: Molten Core |
-| 2026-12-10 | `2470f5769` | Thorsten42 (port/integration) | Tortoise scripts: Blackwing Lair |
-| 2026-12-10 | `d0476fc34` | Thorsten42 (port/integration) | Tortoise scripts: Zul'Gurub |
-| 2026-12-10 | `05dd49053` | Thorsten42 (port/integration) | Tortoise scripts: Stratholme |
-| 2026-12-10 | `13a358a80` | Thorsten42 (port/integration) | Tortoise scripts: Shadowfang Keep |
-| 2026-12-10 | `0f05bef4f` | Thorsten42 (port/integration) | Tortoise scripts: Blackrock Depths |
-| 2026-12-10 | `6bc9705a4` | Thorsten42 (port/integration) | Tortoise scripts: Blackrock Spire |
-| 2026-12-10 | `9e4f5ffbd` | Thorsten42 (port/integration) | Tortoise scripts: Dire Maul |
-| 2026-12-10 | `b1144e02b` | Thorsten42 (port/integration) | Tortoise scripts: Uldaman |
-| 2026-12-10 | `f1421d5da` | Thorsten42 (port/integration) | Tortoise scripts: Deadmines |
-| 2026-12-10 | `4e1f92381` | Thorsten42 (port/integration) | Tortoise scripts: Zul'Farrak |
-| 2026-12-10 | `51cad8a96` | Thorsten42 (port/integration) | Tortoise scripts: Blackfathom Deeps |
-| 2026-12-10 | `16d638060` | Thorsten42 (port/integration) | Tortoise scripts: Scarlet Monastery |
-| 2026-12-10 | `250abaafc` | Thorsten42 (port/integration) | Tortoise scripts: Razorfen Downs |
-| 2026-12-10 | `c075dac2a` | Thorsten42 (port/integration) | Tortoise scripts: Razorfen Kraul |
-| 2026-12-10 | `5d55ed731` | Thorsten42 (port/integration) | Tortoise scripts: Wailing Caverns |
-| 2026-12-10 | `2248347be` | Thorsten42 (port/integration) | Gnomeregan: Turtle's Matrix Punchographs as gossip data |
-| 2026-12-10 | `cc1336026` | Thorsten42 (port/integration) | Tortoise scripts: Maraudon |
-| 2026-12-10 | `7f32d5b32` | Thorsten42 (port/integration) | Tortoise scripts: Onyxia's Lair |
-| 2026-12-10 | `3de89a1c4` | Thorsten42 (port/integration) | Tortoise scripts: Scholomance |
-| 2026-12-10 | `215e12388` | Thorsten42 (port/integration) | Tortoise scripts: zone scripts Tortoise's world still names |
-| 2026-12-10 | `7abc45ad7` | Thorsten42 (port/integration) | Tortoise scripts: world bosses and events from Tortoise's events/ |
-| 2026-12-10 | `2021f6d68` | Thorsten42 (port/integration) | Tortoise scripts: battleground and miscellaneous scripts Tortoise's world names |
-| 2026-12-10 | `31ee0b85f` | Thorsten42 (port/integration) | Tortoise scripts: random_scripts_1 (Tortoise's quests, events and NPCs) |
-| 2026-12-10 | `567fa8b2d` | Thorsten42 (port/integration) | Tortoise scripts: random_scripts_3 (Tortoise's quests, events and NPCs) |
+| 2026-12-07 | `4ffd7b495` | TortoiseWoW | SkillRaceClassInfo: apply Tortoise's skill_race_class_info_mod |
+| 2026-12-09 | `340fe01be` | TortoiseWoW | Character variables and TortoiseWoW's .xp command |
+| 2026-12-09 | `f271daa14` | TortoiseWoW | TortoiseWoW's titles and its addon message channel |
+| 2026-12-09 | `219db0566` | TortoiseWoW | TortoiseWoW's Cartographer title |
+| 2026-12-10 | `af8490c86` | Thorsten42 | TortoiseWoW's leveling challenges |
+| 2026-12-10 | `89e8f87ce` | Thorsten42 | TortoiseWoW's condition types |
+| 2026-12-10 | `bd415ac93` | TortoiseWoW | Script command TAKE_MONEY (120) |
+| 2026-12-10 | `70d2ed780` | TortoiseWoW | TortoiseWoW's hardcore mode |
+| 2026-12-10 | `b28646b01` | Thorsten42 | TortoiseWoW's talent specs |
+| 2026-12-10 | `f4959fabd` | Thorsten42 | TortoiseWoW's transmogrification |
+| 2026-12-10 | `826e90cff` | TortoiseWoW | TortoiseWoW's PvP currency, custom merchants, item restore, raid trade, account binding |
+| 2026-12-10 | `ff62fad29` | Thorsten42 | TortoiseWoW's collections: mounts, companions, toys |
+| 2026-12-10 | `2f422c8d2` | Thorsten42 | TortoiseWoW's shop |
+| 2026-12-10 | `5ebdce3a9` | Thorsten42 | TortoiseWoW's guild bank |
+| 2026-12-10 | `ef2d8450a` | Thorsten42 | TortoiseWoW's group finder (LFT) |
+| 2026-12-10 | `6405ef70b` | Thorsten42 | TortoiseWoW's battlegrounds Blood Ring and Sunnyglade Valley |
+| 2026-12-10 | `6a2ee56b7` | Thorsten42 | TortoiseWoW: Chronoboon Displacer, race and name change tokens |
+| 2026-12-10 | `b4595c0eb` | Thorsten42 | TortoiseWoW: scales of single spawns from object_scaling |
+| 2026-12-10 | `0c38cfdd4` | Thorsten42 | TortoiseWoW: Blood Ring start points, arena master queue |
+| 2026-12-11 | `f9fadd9a0` | TortoiseWoW | TortoiseWoW: spell blacklist for the Blood Ring arena |
+| 2026-12-11 | `7b8927517` | TortoiseWoW | TortoiseWoW: experience at the end of a battleground |
+| 2026-12-10 | `13b408136` | Thorsten42 | Tortoise: GM addon tickets, mail and whisper limits, open world honor, auto restart |
+| 2026-12-10 | `01ea2857b` | TortoiseWoW | TortoiseWoW's honor and rank system: rank points as honor is earned |
+| 2026-12-10 | `4c84f1586` | Thorsten42 | Tortoise: Mirage Raceway races (Daisy, Dolores, checkpoints, sheep, speed bonus) |
+| 2026-12-11 | `e68c87092` | TortoiseWoW | TortoiseWoW's hardcore mode: spell, damage, duel and logout protections |
+| 2026-12-11 | `67137d192` | TortoiseWoW | TortoiseWoW's hardcore mode: creature charms skip hardcore characters |
+| 2026-12-11 | `7a6ebaff8` | TortoiseWoW | TortoiseWoW's hardcore mode: gravestones |
+| 2026-12-10 | `36a17d470` | Thorsten42 | TortoiseWoW: Crescent Grove, Frostmane Hollow, Windhorn Canyon, Karazhan Crypt scripts |
+| 2026-12-10 | `c57e763b6` | Thorsten42 | TortoiseWoW script API: UNIT_STAT_* names, CanCastResult::CAST_OK, EventMap |
+| 2026-12-10 | `47c4394e6` | Thorsten42 | TortoiseWoW: Gilneas City, Dragonmaw Retreat, Hateforge Quarry, Emerald Sanctum scripts |
+| 2026-12-10 | `2ed7b20f1` | Thorsten42 | Send the formatted text of PMonsterSay/PMonsterYell with a text id |
+| 2026-12-10 | `05a42dc1b` | Thorsten42 | TortoiseWoW script API for the Tortoise instances (part 2) |
+| 2026-12-10 | `4867049c9` | Thorsten42 | TortoiseWoW: Stormwrought Ruins, Stormwind Vaults, Karazhan halls scripts |
+| 2026-12-10 | `99b70d54b` | Thorsten42 | TortoiseWoW script API (part 3): logging, chat, targeting, cast speed |
+| 2026-12-10 | `19b141c91` | Thorsten42 | TortoiseWoW: Black Morass and Scarlet Citadel scripts |
+| 2026-12-10 | `c1d477eb0` | Thorsten42 | TortoiseWoW script API: MonsterSayToPlayer |
+| 2026-12-10 | `b13383ada` | TortoiseWoW | Merge Tortoise's script changes that apply without conflicts |
+| 2026-12-10 | `cecb97427` | Thorsten42 | TortoiseWoW script API: UNIT_FLAG_DISABLE_MOVE |
+| 2026-12-10 | `869879540` | TortoiseWoW | Merge Tortoise's changes to the zone scripts |
+| 2026-12-10 | `273e6728b` | TortoiseWoW | Merge Tortoise's changes to the zone scripts (conflicts) |
+| 2026-12-10 | `3788018c6` | Thorsten42 | Tortoise scripts: Eastern Plaguelands and gameobject scripts |
+| 2026-12-10 | `b36da5509` | Thorsten42 | TortoiseWoW script API: AbilityTimer, Location overloads, CallsForHelp |
+| 2026-12-10 | `349dcca49` | Thorsten42 | Tortoise scripts: Silithus and Field Duty |
+| 2026-12-10 | `96a7e8b3e` | Thorsten42 | TortoiseWoW script API: hearing range of scripted text emotes |
+| 2026-12-10 | `5eb959397` | Thorsten42 | Tortoise scripts: Ruins of Ahn'Qiraj |
+| 2026-12-10 | `dfac63661` | Thorsten42 | Tortoise scripts: Temple of Ahn'Qiraj |
+| 2026-12-10 | `e1c3bb91f` | Thorsten42 | Tortoise scripts: Naxxramas |
+| 2026-12-10 | `9fa9c7cff` | Thorsten42 | Tortoise scripts: Molten Core |
+| 2026-12-10 | `2470f5769` | Thorsten42 | Tortoise scripts: Blackwing Lair |
+| 2026-12-10 | `d0476fc34` | Thorsten42 | Tortoise scripts: Zul'Gurub |
+| 2026-12-10 | `05dd49053` | Thorsten42 | Tortoise scripts: Stratholme |
+| 2026-12-10 | `13a358a80` | Thorsten42 | Tortoise scripts: Shadowfang Keep |
+| 2026-12-10 | `0f05bef4f` | Thorsten42 | Tortoise scripts: Blackrock Depths |
+| 2026-12-10 | `6bc9705a4` | Thorsten42 | Tortoise scripts: Blackrock Spire |
+| 2026-12-10 | `9e4f5ffbd` | Thorsten42 | Tortoise scripts: Dire Maul |
+| 2026-12-10 | `b1144e02b` | Thorsten42 | Tortoise scripts: Uldaman |
+| 2026-12-10 | `f1421d5da` | Thorsten42 | Tortoise scripts: Deadmines |
+| 2026-12-10 | `4e1f92381` | Thorsten42 | Tortoise scripts: Zul'Farrak |
+| 2026-12-10 | `51cad8a96` | Thorsten42 | Tortoise scripts: Blackfathom Deeps |
+| 2026-12-10 | `16d638060` | Thorsten42 | Tortoise scripts: Scarlet Monastery |
+| 2026-12-10 | `250abaafc` | Thorsten42 | Tortoise scripts: Razorfen Downs |
+| 2026-12-10 | `c075dac2a` | Thorsten42 | Tortoise scripts: Razorfen Kraul |
+| 2026-12-10 | `5d55ed731` | Thorsten42 | Tortoise scripts: Wailing Caverns |
+| 2026-12-10 | `2248347be` | Thorsten42 | Gnomeregan: Turtle's Matrix Punchographs as gossip data |
+| 2026-12-10 | `cc1336026` | Thorsten42 | Tortoise scripts: Maraudon |
+| 2026-12-10 | `7f32d5b32` | Thorsten42 | Tortoise scripts: Onyxia's Lair |
+| 2026-12-10 | `3de89a1c4` | Thorsten42 | Tortoise scripts: Scholomance |
+| 2026-12-10 | `215e12388` | Thorsten42 | Tortoise scripts: zone scripts Tortoise's world still names |
+| 2026-12-10 | `7abc45ad7` | Thorsten42 | Tortoise scripts: world bosses and events from Tortoise's events/ |
+| 2026-12-10 | `2021f6d68` | Thorsten42 | Tortoise scripts: battleground and miscellaneous scripts Tortoise's world names |
+| 2026-12-10 | `31ee0b85f` | Thorsten42 | Tortoise scripts: random_scripts_1 (Tortoise's quests, events and NPCs) |
+| 2026-12-10 | `567fa8b2d` | Thorsten42 | Tortoise scripts: random_scripts_3 (Tortoise's quests, events and NPCs) |
 | 2026-12-10 | `a721d6475` | Shyalya | TortoiseWoW: module system and script hooks |
-| 2026-12-10 | `75490a829` | tortoise-wow (original) | Tortoise scripts: Balor explosives, Northwind keg and the first caravan |
-| 2026-12-10 | `e70342b7e` | tortoise-wow (original) | Modules: headless sessions |
+| 2026-12-10 | `75490a829` | TortoiseWoW | Tortoise scripts: Balor explosives, Northwind keg and the first caravan |
+| 2026-12-10 | `e70342b7e` | TortoiseWoW | Modules: headless sessions |
 | 2026-12-10 | `5e739cb78` | Shyalya | Modules: character creation and read access for modules |
 | 2026-12-10 | `cdecd00be` | Shyalya | Modules: chat commands, addon channel text, loot helper |
-| 2026-12-10 | `87bcd11d5` | Thorsten42 (port/integration) | TortoiseBots core API: Tortoise-shaped accessors and overloads |
-| 2026-12-10 | `d698b06a4` | tortoise-wow (original) | Imported characters log in at once; the realm is offline while loading |
-| 2026-12-10 | `982e5190f` | tortoise-wow (original) | TortoiseWoW's configuration defaults |
-| 2026-12-11 | `476e69a6b` | tortoise-wow (original) | Spells: drop core cases that Tortoise's spell scripts replace |
-| 2026-12-11 | `8db547195` | tortoise-wow (original) | Player dumps include Tortoise's character tables |
-| 2026-12-11 | `d98f69cbf` | tortoise-wow (original) | Player script hook: a module picks the entrance a released bot revives at |
-| 2026-12-11 | `743215fc2` | tortoise-wow (original) | Shaman: Totem of Tides casts Tidal Wave when Water Shield procs |
-| 2026-12-11 | `648187965` | tortoise-wow (original) | Taxi path nodes can be added or replaced from the table taxipathnode |
-| 2026-12-11 | `0f031cf66` | tortoise-wow (original) | Tortoise scripts: Broodcommander Axelus and Cindarion in Onyxia's Lair |
-| 2026-12-11 | `c7e37701f` | tortoise-wow (original) | Pathfinding: an A* node pool of 8192 for long paths |
-| 2026-12-11 | `525165e61` | tortoise-wow (original) | Quests: .quest complete fills spell-cast objective counters |
-| 2026-12-11 | `4a4f05cb5` | tortoise-wow (original) | Yearly events: count only the leap days after the start |
-| 2026-12-11 | `646f2841a` | tortoise-wow (original) | Dragonmaw Retreat: the Reserve Gate opens when Zuluhed the Whacked dies |
+| 2026-12-10 | `87bcd11d5` | Thorsten42 | TortoiseBots core API: Tortoise-shaped accessors and overloads |
+| 2026-12-10 | `d698b06a4` | TortoiseWoW | Imported characters log in at once; the realm is offline while loading |
+| 2026-12-10 | `982e5190f` | TortoiseWoW | TortoiseWoW's configuration defaults |
+| 2026-12-11 | `476e69a6b` | TortoiseWoW | Spells: drop core cases that Tortoise's spell scripts replace |
+| 2026-12-11 | `8db547195` | TortoiseWoW | Player dumps include Tortoise's character tables |
+| 2026-12-11 | `d98f69cbf` | TortoiseWoW | Player script hook: a module picks the entrance a released bot revives at |
+| 2026-12-11 | `743215fc2` | TortoiseWoW | Shaman: Totem of Tides casts Tidal Wave when Water Shield procs |
+| 2026-12-11 | `648187965` | TortoiseWoW | Taxi path nodes can be added or replaced from the table taxipathnode |
+| 2026-12-11 | `0f031cf66` | TortoiseWoW | Tortoise scripts: Broodcommander Axelus and Cindarion in Onyxia's Lair |
+| 2026-12-11 | `c7e37701f` | TortoiseWoW | Pathfinding: an A* node pool of 8192 for long paths |
+| 2026-12-11 | `525165e61` | TortoiseWoW | Quests: .quest complete fills spell-cast objective counters |
+| 2026-12-11 | `4a4f05cb5` | TortoiseWoW | Yearly events: count only the leap days after the start |
+| 2026-12-11 | `646f2841a` | TortoiseWoW | Dragonmaw Retreat: the Reserve Gate opens when Zuluhed the Whacked dies |
 | 2026-12-11 | `198f84775` | mserajnik | Transmog: a loaded dump starts without looks, GM item commands refuse replicas |
-| 2026-12-11 | `2d83d2278` | tortoise-wow (original) | TortoiseWoW's barbershop |
+| 2026-12-11 | `2d83d2278` | TortoiseWoW | TortoiseWoW's barbershop |
 | 2026-12-11 | `3dbfb58e0` | mserajnik | Vmap extractor: placements that share a client id keep their own spawn id |
-| 2026-12-11 | `fdeb6d04b` | tortoise-wow (original) | Vmap extractor: models that share a file name get a file each |
+| 2026-12-11 | `fdeb6d04b` | TortoiseWoW | Vmap extractor: models that share a file name get a file each |
 | 2026-12-11 | `556f3b9c7` | mserajnik | Vmap assembler: a model is listed in every map tile it reaches into |
-| 2026-12-11 | `400e4c82d` | Thorsten42 (port/integration) | Alah'Thalas Sentinel at Windrunner Pier stands on the deck |
-| 2026-12-11 | `f0d18a854` | Thorsten42 (port/integration) | Moon Priestess Amara's patrol no longer crosses the Dolanaar inn's furniture |
-| 2026-12-11 | `edc76518e` | Thorsten42 (port/integration) | Warrior: Intimidating Shout makes the selected enemy cower |
+| 2026-12-11 | `400e4c82d` | Thorsten42 | Alah'Thalas Sentinel at Windrunner Pier stands on the deck |
+| 2026-12-11 | `f0d18a854` | Thorsten42 | Moon Priestess Amara's patrol no longer crosses the Dolanaar inn's furniture |
+| 2026-12-11 | `edc76518e` | Thorsten42 | Warrior: Intimidating Shout makes the selected enemy cower |
 | 2026-12-11 | `cc6f78637` | mserajnik | Scripted procs keep their proc cooldown |
-| 2026-12-11 | `5db464ca9` | Thorsten42 (port/integration) | Mage: Arcane Rupture raises Arcane Missiles' damage and cost by 20% |
-| 2026-12-11 | `e444198f8` | Thorsten42 (port/integration) | Rogue: Blackjack returns the rogue to stealth after Sap |
+| 2026-12-11 | `5db464ca9` | Thorsten42 | Mage: Arcane Rupture raises Arcane Missiles' damage and cost by 20% |
+| 2026-12-11 | `e444198f8` | Thorsten42 | Rogue: Blackjack returns the rogue to stealth after Sap |
 | 2026-12-11 | `85c0cd8b6` | herzeleid1337 | Armor of Wrath: the three set bonuses work |
 | 2026-12-11 | `5bc38f4be` | mserajnik | Premium Fishing Lure gives 125 fishing skill, not Fire Nova Totem |
-| 2026-12-11 | `8f7814de0` | tortoise-wow (original) | Scarlet Citadel: Ardaeus's call for help stays inside his spawn points |
-| 2026-12-11 | `47a73d1e4` | tortoise-wow (original) | Dire Maul: Pusillin's spell timer starts at zero |
-| 2026-12-11 | `d1420a0c7` | tortoise-wow (original) | Black Morass: one An Unknown Entity per instance |
-| 2026-12-11 | `dc208cc3a` | Thorsten42 (port/integration) | BroadcastText: the emote warnings name the fields they check |
+| 2026-12-11 | `8f7814de0` | TortoiseWoW | Scarlet Citadel: Ardaeus's call for help stays inside his spawn points |
+| 2026-12-11 | `47a73d1e4` | TortoiseWoW | Dire Maul: Pusillin's spell timer starts at zero |
+| 2026-12-11 | `d1420a0c7` | TortoiseWoW | Black Morass: one An Unknown Entity per instance |
+| 2026-12-11 | `dc208cc3a` | Thorsten42 | BroadcastText: the emote warnings name the fields they check |
 | 2026-12-11 | `e126e6572` | mserajnik | Quests that cost reputation take it again |
 | 2026-12-11 | `2e443b1b6` | mserajnik | Loot: rare world drops no longer fall from every kill |
 | 2026-12-11 | `9e8fe9085` | mserajnik | Trainers: professions, Mail and Plate Mail ask for their level again |
-| 2026-12-11 | `15070d2df` | tortoise-wow (original) | Mage: Arcane Potency's critical damage bonus covers every arcane spell |
-| 2026-12-12 | `8dc03b9d8` | tortoise-wow (original) | TortoiseWoW's .queststatuses command: the turned-in quests for the client's addons |
-| 2026-12-12 | `082180a89` | tortoise-wow (original) | TortoiseWoW's .radio command: the client's Everlook Broadcasting Co. stations |
-| 2026-12-12 | `c509de93e` | tortoise-wow (original) | TortoiseWoW's addon whisper: an addon message for one player |
-| 2026-12-12 | `bd657933c` | tortoise-wow (original) | TortoiseWoW's shop tokens: .petname, .guildname and .copy redeem them |
-| 2026-12-12 | `f85ec0aa8` | tortoise-wow (original) | TortoiseWoW's threat list for the TWThreat addon |
-| 2026-12-12 | `ccabe7132` | tortoise-wow (original) | TortoiseWoW's Shellcoin exchange and .shellcoin |
-| 2026-12-12 | `5a67d4727` | tortoise-wow (original) | TortoiseWoW's .account email: a player changes the account's email address |
-| 2026-12-12 | `56bda98c0` | Thorsten42 (port/integration) | The 1.18.1 client's clock and challenge requests |
-| 2026-12-12 | `cfd678f38` | Thorsten42 (port/integration) | The realm broadcast names the 1.18.1 client |
+| 2026-12-11 | `15070d2df` | TortoiseWoW | Mage: Arcane Potency's critical damage bonus covers every arcane spell |
+| 2026-12-12 | `8dc03b9d8` | TortoiseWoW | TortoiseWoW's .queststatuses command: the turned-in quests for the client's addons |
+| 2026-12-12 | `082180a89` | TortoiseWoW | TortoiseWoW's .radio command: the client's Everlook Broadcasting Co. stations |
+| 2026-12-12 | `c509de93e` | TortoiseWoW | TortoiseWoW's addon whisper: an addon message for one player |
+| 2026-12-12 | `bd657933c` | TortoiseWoW | TortoiseWoW's shop tokens: .petname, .guildname and .copy redeem them |
+| 2026-12-12 | `f85ec0aa8` | TortoiseWoW | TortoiseWoW's threat list for the TWThreat addon |
+| 2026-12-12 | `ccabe7132` | TortoiseWoW | TortoiseWoW's Shellcoin exchange and .shellcoin |
+| 2026-12-12 | `5a67d4727` | TortoiseWoW | TortoiseWoW's .account email: a player changes the account's email address |
+| 2026-12-12 | `56bda98c0` | Thorsten42 | The 1.18.1 client's clock and challenge requests |
+| 2026-12-12 | `cfd678f38` | Thorsten42 | The realm broadcast names the 1.18.1 client |
 | 2026-12-12 | `ade196524` | mserajnik | Map extractor: liquid cells the client draws dry are dry |
 | 2026-12-12 | `83451dccb` | mserajnik | MoveMapGen: a navmesh that failed to initialize is not used |
 | 2026-12-12 | `add6e00d3` | mserajnik | Map extractor: only DBC files in DBFilesClient count as DBC files |
@@ -394,197 +401,197 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-12 | `2f3cdc214` | mserajnik | Recurring events run through 2037 |
 | 2026-12-12 | `9bd4c53be` | mserajnik | Seven creatures no longer stand inside models |
 | 2026-12-12 | `7170fd6f9` | mserajnik | 69 spawns the 1.18.1 world lost come back |
-| 2026-12-13 | `be483eac0` | Thorsten42 (port/integration) | Loot groups that TortoiseWoW's loot rebuild overwrote come back |
-| 2026-12-13 | `bcb5cf9e4` | Thorsten42 (port/integration) | Teleport: Alah'Thalas and its portal arrive in Alah'Thalas |
-| 2026-12-13 | `138ac227b` | Thorsten42 (port/integration) | Fishing in Balor, Northwind, the Grim Reaches, Gilneas and Moonwhisper Coast |
-| 2026-12-13 | `3381b2538` | Thorsten42 (port/integration) | Quest and exploration messages tell the experience that was given |
-| 2026-12-13 | `b73f81938` | Thorsten42 (port/integration) | Auction house: a bid needs the money it costs |
-| 2026-12-13 | `225f1f2fe` | Thorsten42 (port/integration) | Stable: a swap that cannot summon the pet is undone |
-| 2026-12-13 | `e8fd3a487` | Thorsten42 (port/integration) | Trade: both sides are saved in one transaction where that is safe |
-| 2026-12-13 | `38045ac1d` | Thorsten42 (port/integration) | Mail: a sent mail is saved in one transaction |
-| 2026-12-14 | `f75436b16` | Thorsten42 (port/integration) | Gnomeregan rework: fit Turtle's world around it |
-| 2026-12-14 | `abc1f805e` | Ildourol (local) | Modules: isolate legacy PlayerBots behind BUILD_PLAYERBOTS and add port verification |
-| 2026-12-14 | `67f381603` | Ildourol (local) | Support VMAP_6.0, .mmap transport fallback, and update port docs |
-| 2026-12-14 | `233643592` | Ildourol (local) | Auto-apply module SQL migrations when Database.AutoUpdate.Enabled is 1 |
-| 2026-12-14 | `dc8c9d9c6` | Ildourol (local) | Port core optimizations, PlayerBots OFF default, and changelog history |
-| 2026-12-14 | `d0b19874b` | Ildourol (local) | Harden multithreading safety, add MapUpdate.Continents.MaxThreads, and port Turtle continent bounds |
-| 2026-12-14 | `c009b405c` | Thorsten42 (port/integration) | Onu is meditating: one quest at a time |
-| 2026-12-14 | `cc9990040` | Thorsten42 (port/integration) | Quest chains: VMaNGOS's current chain data where TortoiseWoW kept 2019's |
-| 2026-12-14 | `443e05f69` | tortoise-wow (original) | Quests: TortoiseWoW's yearly reset flag |
-| 2026-12-14 | `8b82db31b` | tortoise-wow (original) | Core texts: TortoiseWoW's look where the message is the same |
-| 2026-12-14 | `63fb7aba1` | Thorsten42 (port/integration) | World dump: drop 16 script names Tortoise has no script for |
-| 2026-12-14 | `de0f2b910` | Thorsten42 (port/integration) | Quests: VMaNGOS's corrections since 2019 where TortoiseWoW kept the old data |
-| 2026-12-14 | `bbcece31e` | Thorsten42 (port/integration) | World dump: the converter merges VMaNGOS's quest corrections since 2019 |
-| 2026-12-14 | `b742dfb55` | tortoise-wow (original) | TortoiseWoW: illusion items |
-| 2026-12-14 | `cc2975693` | tortoise-wow (original) | TortoiseWoW: GM flight mode and the flying mount aura |
-| 2026-12-14 | `eb7b592c6` | tortoise-wow (original) | TortoiseWoW: skin change tokens |
-| 2026-12-14 | `1e6ee2568` | tortoise-wow (original) | TortoiseWoW: guild houses |
-| 2026-12-14 | `56e074255` | Thorsten42 (port/integration) | World dump: VMaNGOS's newer scripts instead of five 2019 copies |
-| 2026-12-14 | `d02d2494d` | tortoise-wow (original) | TortoiseWoW: item scripts |
-| 2026-12-14 | `583093e9b` | tortoise-wow (original) | TortoiseWoW: mounts in Crescent Grove and the Emerald Sanctum |
-| 2026-12-14 | `1b42d2178` | tortoise-wow (original) | TortoiseWoW: Kalimdor's clock runs twelve hours ahead |
-| 2026-12-14 | `a46966016` | tortoise-wow (original) | TortoiseWoW: straight paths on Tel'Abim's beaches |
-| 2026-12-14 | `51191f222` | tortoise-wow (original) | TortoiseWoW: players inside a raid that is reset are sent home |
-| 2026-12-14 | `373bfb5d7` | tortoise-wow (original) | Ruins of Ahn'Qiraj: General Andorov's spawn in TortoiseWoW's world |
-| 2026-12-14 | `ba0dc473b` | tortoise-wow (original) | TortoiseWoW: creatures out of combat heal friends out of combat |
-| 2026-12-14 | `e15a09a19` | tortoise-wow (original) | TortoiseWoW: creatures forget players who leave their sight |
-| 2026-12-14 | `ee407631f` | tortoise-wow (original) | TortoiseWoW: SCRIPT_COMMAND_ATTACK_START with a maximum distance |
-| 2026-12-14 | `d2fea6115` | Thorsten42 (port/integration) | Fix a crash when a new auction's bid is above its buyout |
-| 2026-12-14 | `91c1bb832` | tortoise-wow (original) | TortoiseWoW: water level lookups from just above the ground |
-| 2026-12-14 | `fd47ec2ae` | Thorsten42 (port/integration) | Guild leader: naming yourself no longer demotes you to officer |
-| 2026-12-14 | `3e90aa9a0` | Thorsten42 (port/integration) | Group loot: ignore a loot threshold outside the item qualities |
-| 2026-12-14 | `0c500a2bf` | tortoise-wow (original) | TortoiseWoW: /played shows deaths and completed quests |
-| 2026-12-14 | `d02f6fc29` | tortoise-wow (original) | TortoiseWoW: LocalDefense and WorldDefense speak the racial language |
-| 2026-12-14 | `8fe34c386` | tortoise-wow (original) | TortoiseWoW: falling out of the Black Morass |
-| 2026-12-14 | `8343e0ce1` | tortoise-wow (original) | TortoiseWoW: Mr. Freeze's goods without the vendor flag |
-| 2026-12-14 | `e572169d0` | tortoise-wow (original) | TortoiseWoW: no fatigue by default, no breath timer on transports |
-| 2026-12-14 | `51dddf572` | Thorsten42 (port/integration) | Spline: a segment ending before the previous one no longer crashes |
-| 2026-12-14 | `46f6f8a06` | Thorsten42 (port/integration) | Spell: cancelling a channel runs once |
-| 2026-12-14 | `46a933e3e` | tortoise-wow (original) | TortoiseWoW: glyph models for druid and shaman forms, Tree of Life Form |
-| 2026-12-14 | `3e49235f6` | tortoise-wow (original) | TortoiseWoW: Intervene and Shield Guard take hits for their target |
-| 2026-12-14 | `45ec1ea04` | Thorsten42 (port/integration) | Race change: the old race's racial skill lines go with its spells |
-| 2026-12-14 | `c6993a594` | Thorsten42 (port/integration) | Items: removing an item count skips a non-empty equipped bag |
-| 2026-12-14 | `b39738a25` | Thorsten42 (port/integration) | Character deletion: online players' friend and ignore lists drop it |
-| 2026-12-14 | `c2bad1423` | tortoise-wow (original) | TortoiseWoW: sold items stay in the buyback list after a logout |
-| 2026-12-14 | `50792a9bf` | tortoise-wow (original) | TortoiseWoW: full quest experience up to 25 levels above the quest |
-| 2026-12-14 | `f796346c8` | tortoise-wow (original) | TortoiseWoW: honor rank discount at the new races' capital vendors |
-| 2026-12-14 | `b758d173e` | tortoise-wow (original) | TortoiseWoW: an item's chance-on-hit spell does not proc while on cooldown |
-| 2026-12-14 | `88f87147b` | tortoise-wow (original) | TortoiseWoW: goblins who die in Venture Camp are released next to it |
-| 2026-12-14 | `9a201313d` | tortoise-wow (original) | TortoiseWoW: a raid member is told why a kill gave no quest credit |
-| 2026-12-14 | `af8ede60f` | tortoise-wow (original) | TortoiseWoW: items bound to an area or a map cannot be banked |
-| 2026-12-14 | `143c42c37` | tortoise-wow (original) | TortoiseWoW: the Petrified Scarab's shield stays when it is unequipped |
-| 2026-12-14 | `721273a9a` | tortoise-wow (original) | TortoiseWoW: hardcore characters are always deleted for good |
-| 2026-12-14 | `89fdf3e71` | Thorsten42 (port/integration) | Taxi: continuing a flight on a path without nodes no longer crashes |
-| 2026-12-14 | `8d3a81dd9` | tortoise-wow (original) | TortoiseWoW: spell hit at least one in three, holy never resisted, weapon spells take damage done mods |
-| 2026-12-14 | `9490bcf84` | tortoise-wow (original) | TortoiseWoW: power gains from spells cause threat |
-| 2026-12-14 | `fd71be89b` | tortoise-wow (original) | TortoiseWoW: damage shields take the attacker's damage taken modifiers |
-| 2026-12-14 | `00e55fad8` | tortoise-wow (original) | TortoiseWoW: damage from spells without threat starts no combat |
-| 2026-12-14 | `087f55678` | tortoise-wow (original) | TortoiseWoW: taking a player's insignia is not interrupted |
-| 2026-12-14 | `73a81b1ac` | tortoise-wow (original) | TortoiseWoW: main and off hand may swing together |
-| 2026-12-14 | `d3eac1e15` | tortoise-wow (original) | TortoiseWoW: swim speed auras stack |
-| 2026-12-14 | `6717886ae` | tortoise-wow (original) | TortoiseWoW: line of sight to a unit aims at its collision height |
-| 2026-12-14 | `44504370e` | tortoise-wow (original) | TortoiseWoW: a transformed creature has its new creature type |
-| 2026-12-14 | `6ecaeb305` | tortoise-wow (original) | TortoiseWoW: which shamans and druids creatures treat as casters |
-| 2026-12-14 | `5ac5fbbad` | tortoise-wow (original) | TortoiseWoW: melee leeway for auto attacks only between players |
-| 2026-12-14 | `e61f36640` | tortoise-wow (original) | TortoiseWoW: a wand shot starts the global cooldown |
-| 2026-12-14 | `169c31a10` | tortoise-wow (original) | TortoiseWoW: a charmed creature following its charmer takes its speed |
-| 2026-12-14 | `c29d283bd` | tortoise-wow (original) | TortoiseWoW: Rallying Cry of the Dragonslayer raises ranged attack power |
-| 2026-12-14 | `9efbde9c9` | tortoise-wow (original) | TortoiseWoW: Grace of Air stacks like Strength of Earth |
-| 2026-12-14 | `2d6059c15` | tortoise-wow (original) | TortoiseWoW: debuffs take free buff slots when the debuff slots are full |
-| 2026-12-14 | `f64389b64` | tortoise-wow (original) | TortoiseWoW: Thaumaturgy Channel casts once more as it ends |
-| 2026-12-14 | `0911144ea` | tortoise-wow (original) | TortoiseWoW: the Riding Turtle swims faster with the rider's level |
-| 2026-12-14 | `826681a89` | tortoise-wow (original) | TortoiseWoW: helping a flagged player flags you only on the continents |
-| 2026-12-14 | `a3545e3df` | tortoise-wow (original) | TortoiseWoW: Greater Blessings reach pets of the target's class |
-| 2026-12-14 | `4085b81d6` | tortoise-wow (original) | TortoiseWoW: a missed rage ability refunds its rage like a dodge or parry |
-| 2026-12-14 | `23cd88062` | tortoise-wow (original) | TortoiseWoW: Retaliation's strikes can trigger procs |
-| 2026-12-14 | `f863eb640` | tortoise-wow (original) | TortoiseWoW: no pets, demons, possessed units or critters summoned on transports |
-| 2026-12-14 | `8fc1ef470` | tortoise-wow (original) | TortoiseWoW: mounts are allowed in Booty Bay |
-| 2026-12-14 | `41ed5f66e` | tortoise-wow (original) | TortoiseWoW: Ritual of Summoning's effect may summon the caster |
-| 2026-12-14 | `af1bf239f` | tortoise-wow (original) | TortoiseWoW: a teleporting player keeps single target auras |
-| 2026-12-14 | `10fad756c` | tortoise-wow (original) | TortoiseWoW: in dungeons NPC damage does not cost the players the kill |
-| 2026-12-14 | `612718cf6` | tortoise-wow (original) | TortoiseWoW: passive spells keep the combo points |
-| 2026-12-14 | `919f30ce2` | Thorsten42 (port/integration) | Spell: a health cost never leaves a living unit at 0 health |
-| 2026-12-14 | `223c7ef03` | tortoise-wow (original) | TortoiseWoW: a possessed unit follows the rules for player controlled units |
-| 2026-12-14 | `f7ffa62d6` | tortoise-wow (original) | TortoiseWoW: members of one group never fight each other |
-| 2026-12-14 | `91a57f82b` | tortoise-wow (original) | TortoiseWoW: a pet loses the buffs not allowed on its map |
-| 2026-12-14 | `536ef7800` | tortoise-wow (original) | TortoiseWoW: a pet with more spent training points than possible is reset |
-| 2026-12-14 | `8d29feb96` | tortoise-wow (original) | TortoiseWoW: warlock demons summoned at level 50 learn Avoidance |
-| 2026-12-14 | `5088ee84e` | tortoise-wow (original) | TortoiseWoW: a pet does not save auras aimed at the caster's pet |
-| 2026-12-14 | `16d29d616` | tortoise-wow (original) | TortoiseWoW: a pet casts ground targeted spells at its unit target |
-| 2026-12-14 | `09ca40702` | tortoise-wow (original) | TortoiseWoW: members of the group looting a chest may open it too |
-| 2026-12-14 | `47412b168` | tortoise-wow (original) | TortoiseWoW: three boss chests open only for the players present at the kill |
-| 2026-12-14 | `c122e8673` | tortoise-wow (original) | TortoiseWoW: a chest spawned by a spell stays for the next looter |
-| 2026-12-14 | `361160ac2` | tortoise-wow (original) | TortoiseWoW: loot and experience from Darkmaster Gandling within 120 yards |
-| 2026-12-14 | `f98f8b4e3` | tortoise-wow (original) | TortoiseWoW: creatures and objects visible only after a quest |
-| 2026-12-14 | `47e59d8f3` | tortoise-wow (original) | TortoiseWoW: Turtle's dynamic respawn rule |
-| 2026-12-14 | `2b2b88b29` | tortoise-wow (original) | TortoiseWoW: no crash for an object or pet owner without a map |
-| 2026-12-14 | `196d1f779` | tortoise-wow (original) | TortoiseWoW: a pet loses no happiness while its owner flies |
-| 2026-12-14 | `bfa7fca5f` | tortoise-wow (original) | TortoiseWoW: guards notice players not flagged for PvP at half the range |
-| 2026-12-14 | `cecea256d` | tortoise-wow (original) | TortoiseWoW: a pet stops chasing a victim that turns invisible |
-| 2026-12-14 | `7cc1b5632` | tortoise-wow (original) | TortoiseWoW: pets also autocast buffs on the party members' pets |
-| 2026-12-14 | `b9ecd2367` | tortoise-wow (original) | TortoiseWoW: a charmed player is dismounted so that it can attack |
-| 2026-12-14 | `e90f594fc` | tortoise-wow (original) | TortoiseWoW: Karazhan's level 63 bosses are leashed 120 yards from home |
-| 2026-12-14 | `23d293032` | tortoise-wow (original) | TortoiseWoW: a creature finishes its cast before it flees |
-| 2026-12-14 | `d33797722` | tortoise-wow (original) | TortoiseWoW: a disconnected character leaves the world after 20 seconds |
-| 2026-12-14 | `8b010ea10` | tortoise-wow (original) | TortoiseWoW: returned mail arrives at once |
-| 2026-12-14 | `2235d4505` | tortoise-wow (original) | TortoiseWoW: a higher auction deposit for partial stacks |
-| 2026-12-14 | `66bee0f76` | tortoise-wow (original) | TortoiseWoW: dungeon experience rules |
-| 2026-12-14 | `bf5294b7a` | Thorsten42 (port/integration) | Names: a character name cannot start with ß |
-| 2026-12-14 | `7e8a1ffc2` | Thorsten42 (port/integration) | Dungeons: leaving one with several entrances uses the exit nearest its ghost entrance |
-| 2026-12-14 | `73f7219f3` | Thorsten42 (port/integration) | LFG: a queued group keeps its team and area when its members change |
-| 2026-12-14 | `d400aee7e` | tortoise-wow (original) | TortoiseWoW's hardcore mode: meeting stones, guards and PvP quests |
-| 2026-12-14 | `f5c78438d` | tortoise-wow (original) | TortoiseWoW: the team condition also checks a pet's or totem's owner |
-| 2026-12-14 | `cb4e8e8c3` | tortoise-wow (original) | TortoiseWoW: a group with both factions is told that open-world PvP is off |
-| 2026-12-14 | `4d84a221b` | tortoise-wow (original) | TortoiseWoW: the Darkmoon Faire changes sides every week |
-| 2026-12-14 | `3710b9799` | tortoise-wow (original) | TortoiseWoW: Westfall's day and night spawns |
-| 2026-12-14 | `effe479fc` | tortoise-wow (original) | TortoiseWoW: an elemental invasion boss's corpse stays 5 minutes |
-| 2026-12-14 | `00889fddb` | tortoise-wow (original) | TortoiseWoW: the Dragons of Nightmare stay longer after the last dies |
-| 2026-12-14 | `1e1e65d2e` | tortoise-wow (original) | TortoiseWoW: a pet does not pull idle creatures through walls in dungeons |
-| 2026-12-14 | `96e1d7e53` | tortoise-wow (original) | TortoiseWoW: an escort fails when its players died or dropped the quest |
-| 2026-12-14 | `a79145439` | tortoise-wow (original) | TortoiseWoW: Love is in the Air never breaks a heart at the first talk |
-| 2026-12-14 | `3b48b9f1b` | tortoise-wow (original) | TortoiseWoW: Chains of Kel'Thuzad remove Detonate Mana |
-| 2026-12-14 | `19447fd9f` | tortoise-wow (original) | TortoiseWoW: honor from NPCs shows a rank in the kill message |
-| 2026-12-14 | `96008f5dd` | tortoise-wow (original) | TortoiseWoW: Renataki swings his sword as a sword |
-| 2026-12-14 | `69fe2147d` | tortoise-wow (original) | TortoiseWoW: harvesting a crop removes its planter |
-| 2026-12-14 | `78216cbde` | Thorsten42 (port/integration) | Reputation: rising back to Neutral clears the at-war flag |
-| 2026-12-14 | `80dc5d218` | tortoise-wow (original) | TortoiseWoW: guild charter signatures and turn-in fixes |
-| 2026-12-14 | `71f3a5d48` | tortoise-wow (original) | TortoiseWoW: Gurubashi Arena PvP rules |
-| 2026-12-14 | `09ad6ed6a` | tortoise-wow (original) | TortoiseWoW: Blood Ring arena rules |
-| 2026-12-14 | `1e170889d` | tortoise-wow (original) | TortoiseWoW: a battleground that ends early goes to the leading side |
-| 2026-12-14 | `c9faa9d60` | tortoise-wow (original) | TortoiseWoW: the start of a battleground is announced at most every two minutes |
-| 2026-12-14 | `62a3265df` | tortoise-wow (original) | TortoiseWoW: Alterac Valley's world bosses hold their ground |
-| 2026-12-14 | `8a6fce71c` | tortoise-wow (original) | TortoiseWoW: Arathi Basin's call to arms doubles each reward |
-| 2026-12-14 | `39943cf4b` | tortoise-wow (original) | TortoiseWoW: Alterac Valley's Blitz and Inactive Tracker |
-| 2026-12-14 | `3de1a0603` | tortoise-wow (original) | TortoiseWoW: battleground queues wait for the whole group and keep the sides even |
-| 2026-12-14 | `51a14c3bd` | tortoise-wow (original) | TortoiseWoW: .reload bgplayers |
-| 2026-12-14 | `f4e8f0a61` | tortoise-wow (original) | TortoiseWoW: leaving a battleground returns players from a flight or a dungeon to a sensible place |
-| 2026-12-14 | `8bdce10b7` | tortoise-wow (original) | TortoiseWoW: any school immunity keeps a player from battleground objects |
-| 2026-12-14 | `3b2173628` | tortoise-wow (original) | TortoiseWoW: entering Dire Maul keeps the Gordok Inner Door Key |
-| 2026-12-14 | `ee5d839e5` | tortoise-wow (original) | TortoiseWoW: Cairne's hoofprint is cast as a triggered spell |
-| 2026-12-14 | `c98d3fc59` | tortoise-wow (original) | TortoiseWoW: other players see a player's scale between 0.5 and 2 |
-| 2026-12-14 | `62c4e3fde` | tortoise-wow (original) | TortoiseWoW's hardcore mode: .pinfo shows the hardcore status |
-| 2026-12-14 | `699f85def` | tortoise-wow (original) | TortoiseWoW: .guild leader |
-| 2026-12-14 | `fdb06fe8d` | tortoise-wow (original) | TortoiseWoW: characters of staff accounts start with the GM tool spells |
-| 2026-12-14 | `5a07c2812` | tortoise-wow (original) | TortoiseWoW: .removecorpses |
-| 2026-12-14 | `912027f33` | tortoise-wow (original) | TortoiseWoW: .cheat norandomdamage and .cheat videomode |
-| 2026-12-14 | `8dfc3e371` | tortoise-wow (original) | TortoiseWoW: April Fools mode |
-| 2026-12-14 | `0c0296ba5` | tortoise-wow (original) | TortoiseWoW: .npc near and .cast custom |
-| 2026-12-14 | `7989063a7` | tortoise-wow (original) | TortoiseWoW: .reload housing |
-| 2026-12-14 | `4f9025a80` | Thorsten42 (port/integration) | Battleground: queues change only on the world thread |
+| 2026-12-13 | `be483eac0` | Thorsten42 | Loot groups that TortoiseWoW's loot rebuild overwrote come back |
+| 2026-12-13 | `bcb5cf9e4` | Thorsten42 | Teleport: Alah'Thalas and its portal arrive in Alah'Thalas |
+| 2026-12-13 | `138ac227b` | Thorsten42 | Fishing in Balor, Northwind, the Grim Reaches, Gilneas and Moonwhisper Coast |
+| 2026-12-13 | `3381b2538` | Thorsten42 | Quest and exploration messages tell the experience that was given |
+| 2026-12-13 | `b73f81938` | Thorsten42 | Auction house: a bid needs the money it costs |
+| 2026-12-13 | `225f1f2fe` | Thorsten42 | Stable: a swap that cannot summon the pet is undone |
+| 2026-12-13 | `e8fd3a487` | Thorsten42 | Trade: both sides are saved in one transaction where that is safe |
+| 2026-12-13 | `38045ac1d` | Thorsten42 | Mail: a sent mail is saved in one transaction |
+| 2026-12-14 | `f75436b16` | Thorsten42 | Gnomeregan rework: fit Turtle's world around it |
+| 2026-12-14 | `abc1f805e` | Local | Modules: isolate legacy PlayerBots behind BUILD_PLAYERBOTS and add port verification |
+| 2026-12-14 | `67f381603` | Local | Support VMAP_6.0, .mmap transport fallback, and update port docs |
+| 2026-12-14 | `233643592` | Local | Auto-apply module SQL migrations when Database.AutoUpdate.Enabled is 1 |
+| 2026-12-14 | `dc8c9d9c6` | Local | Port core optimizations, PlayerBots OFF default, and changelog history |
+| 2026-12-14 | `d0b19874b` | Local | Harden multithreading safety, add MapUpdate.Continents.MaxThreads, and port Turtle continent bounds |
+| 2026-12-14 | `c009b405c` | Thorsten42 | Onu is meditating: one quest at a time |
+| 2026-12-14 | `cc9990040` | Thorsten42 | Quest chains: VMaNGOS's current chain data where TortoiseWoW kept 2019's |
+| 2026-12-14 | `443e05f69` | TortoiseWoW | Quests: TortoiseWoW's yearly reset flag |
+| 2026-12-14 | `8b82db31b` | TortoiseWoW | Core texts: TortoiseWoW's look where the message is the same |
+| 2026-12-14 | `63fb7aba1` | Thorsten42 | World dump: drop 16 script names Tortoise has no script for |
+| 2026-12-14 | `de0f2b910` | Thorsten42 | Quests: VMaNGOS's corrections since 2019 where TortoiseWoW kept the old data |
+| 2026-12-14 | `bbcece31e` | Thorsten42 | World dump: the converter merges VMaNGOS's quest corrections since 2019 |
+| 2026-12-14 | `b742dfb55` | TortoiseWoW | TortoiseWoW: illusion items |
+| 2026-12-14 | `cc2975693` | TortoiseWoW | TortoiseWoW: GM flight mode and the flying mount aura |
+| 2026-12-14 | `eb7b592c6` | TortoiseWoW | TortoiseWoW: skin change tokens |
+| 2026-12-14 | `1e6ee2568` | TortoiseWoW | TortoiseWoW: guild houses |
+| 2026-12-14 | `56e074255` | Thorsten42 | World dump: VMaNGOS's newer scripts instead of five 2019 copies |
+| 2026-12-14 | `d02d2494d` | TortoiseWoW | TortoiseWoW: item scripts |
+| 2026-12-14 | `583093e9b` | TortoiseWoW | TortoiseWoW: mounts in Crescent Grove and the Emerald Sanctum |
+| 2026-12-14 | `1b42d2178` | TortoiseWoW | TortoiseWoW: Kalimdor's clock runs twelve hours ahead |
+| 2026-12-14 | `a46966016` | TortoiseWoW | TortoiseWoW: straight paths on Tel'Abim's beaches |
+| 2026-12-14 | `51191f222` | TortoiseWoW | TortoiseWoW: players inside a raid that is reset are sent home |
+| 2026-12-14 | `373bfb5d7` | TortoiseWoW | Ruins of Ahn'Qiraj: General Andorov's spawn in TortoiseWoW's world |
+| 2026-12-14 | `ba0dc473b` | TortoiseWoW | TortoiseWoW: creatures out of combat heal friends out of combat |
+| 2026-12-14 | `e15a09a19` | TortoiseWoW | TortoiseWoW: creatures forget players who leave their sight |
+| 2026-12-14 | `ee407631f` | TortoiseWoW | TortoiseWoW: SCRIPT_COMMAND_ATTACK_START with a maximum distance |
+| 2026-12-14 | `d2fea6115` | Thorsten42 | Fix a crash when a new auction's bid is above its buyout |
+| 2026-12-14 | `91c1bb832` | TortoiseWoW | TortoiseWoW: water level lookups from just above the ground |
+| 2026-12-14 | `fd47ec2ae` | Thorsten42 | Guild leader: naming yourself no longer demotes you to officer |
+| 2026-12-14 | `3e90aa9a0` | Thorsten42 | Group loot: ignore a loot threshold outside the item qualities |
+| 2026-12-14 | `0c500a2bf` | TortoiseWoW | TortoiseWoW: /played shows deaths and completed quests |
+| 2026-12-14 | `d02f6fc29` | TortoiseWoW | TortoiseWoW: LocalDefense and WorldDefense speak the racial language |
+| 2026-12-14 | `8fe34c386` | TortoiseWoW | TortoiseWoW: falling out of the Black Morass |
+| 2026-12-14 | `8343e0ce1` | TortoiseWoW | TortoiseWoW: Mr. Freeze's goods without the vendor flag |
+| 2026-12-14 | `e572169d0` | TortoiseWoW | TortoiseWoW: no fatigue by default, no breath timer on transports |
+| 2026-12-14 | `51dddf572` | Thorsten42 | Spline: a segment ending before the previous one no longer crashes |
+| 2026-12-14 | `46f6f8a06` | Thorsten42 | Spell: cancelling a channel runs once |
+| 2026-12-14 | `46a933e3e` | TortoiseWoW | TortoiseWoW: glyph models for druid and shaman forms, Tree of Life Form |
+| 2026-12-14 | `3e49235f6` | TortoiseWoW | TortoiseWoW: Intervene and Shield Guard take hits for their target |
+| 2026-12-14 | `45ec1ea04` | Thorsten42 | Race change: the old race's racial skill lines go with its spells |
+| 2026-12-14 | `c6993a594` | Thorsten42 | Items: removing an item count skips a non-empty equipped bag |
+| 2026-12-14 | `b39738a25` | Thorsten42 | Character deletion: online players' friend and ignore lists drop it |
+| 2026-12-14 | `c2bad1423` | TortoiseWoW | TortoiseWoW: sold items stay in the buyback list after a logout |
+| 2026-12-14 | `50792a9bf` | TortoiseWoW | TortoiseWoW: full quest experience up to 25 levels above the quest |
+| 2026-12-14 | `f796346c8` | TortoiseWoW | TortoiseWoW: honor rank discount at the new races' capital vendors |
+| 2026-12-14 | `b758d173e` | TortoiseWoW | TortoiseWoW: an item's chance-on-hit spell does not proc while on cooldown |
+| 2026-12-14 | `88f87147b` | TortoiseWoW | TortoiseWoW: goblins who die in Venture Camp are released next to it |
+| 2026-12-14 | `9a201313d` | TortoiseWoW | TortoiseWoW: a raid member is told why a kill gave no quest credit |
+| 2026-12-14 | `af8ede60f` | TortoiseWoW | TortoiseWoW: items bound to an area or a map cannot be banked |
+| 2026-12-14 | `143c42c37` | TortoiseWoW | TortoiseWoW: the Petrified Scarab's shield stays when it is unequipped |
+| 2026-12-14 | `721273a9a` | TortoiseWoW | TortoiseWoW: hardcore characters are always deleted for good |
+| 2026-12-14 | `89fdf3e71` | Thorsten42 | Taxi: continuing a flight on a path without nodes no longer crashes |
+| 2026-12-14 | `8d3a81dd9` | TortoiseWoW | TortoiseWoW: spell hit at least one in three, holy never resisted, weapon spells take damage done mods |
+| 2026-12-14 | `9490bcf84` | TortoiseWoW | TortoiseWoW: power gains from spells cause threat |
+| 2026-12-14 | `fd71be89b` | TortoiseWoW | TortoiseWoW: damage shields take the attacker's damage taken modifiers |
+| 2026-12-14 | `00e55fad8` | TortoiseWoW | TortoiseWoW: damage from spells without threat starts no combat |
+| 2026-12-14 | `087f55678` | TortoiseWoW | TortoiseWoW: taking a player's insignia is not interrupted |
+| 2026-12-14 | `73a81b1ac` | TortoiseWoW | TortoiseWoW: main and off hand may swing together |
+| 2026-12-14 | `d3eac1e15` | TortoiseWoW | TortoiseWoW: swim speed auras stack |
+| 2026-12-14 | `6717886ae` | TortoiseWoW | TortoiseWoW: line of sight to a unit aims at its collision height |
+| 2026-12-14 | `44504370e` | TortoiseWoW | TortoiseWoW: a transformed creature has its new creature type |
+| 2026-12-14 | `6ecaeb305` | TortoiseWoW | TortoiseWoW: which shamans and druids creatures treat as casters |
+| 2026-12-14 | `5ac5fbbad` | TortoiseWoW | TortoiseWoW: melee leeway for auto attacks only between players |
+| 2026-12-14 | `e61f36640` | TortoiseWoW | TortoiseWoW: a wand shot starts the global cooldown |
+| 2026-12-14 | `169c31a10` | TortoiseWoW | TortoiseWoW: a charmed creature following its charmer takes its speed |
+| 2026-12-14 | `c29d283bd` | TortoiseWoW | TortoiseWoW: Rallying Cry of the Dragonslayer raises ranged attack power |
+| 2026-12-14 | `9efbde9c9` | TortoiseWoW | TortoiseWoW: Grace of Air stacks like Strength of Earth |
+| 2026-12-14 | `2d6059c15` | TortoiseWoW | TortoiseWoW: debuffs take free buff slots when the debuff slots are full |
+| 2026-12-14 | `f64389b64` | TortoiseWoW | TortoiseWoW: Thaumaturgy Channel casts once more as it ends |
+| 2026-12-14 | `0911144ea` | TortoiseWoW | TortoiseWoW: the Riding Turtle swims faster with the rider's level |
+| 2026-12-14 | `826681a89` | TortoiseWoW | TortoiseWoW: helping a flagged player flags you only on the continents |
+| 2026-12-14 | `a3545e3df` | TortoiseWoW | TortoiseWoW: Greater Blessings reach pets of the target's class |
+| 2026-12-14 | `4085b81d6` | TortoiseWoW | TortoiseWoW: a missed rage ability refunds its rage like a dodge or parry |
+| 2026-12-14 | `23cd88062` | TortoiseWoW | TortoiseWoW: Retaliation's strikes can trigger procs |
+| 2026-12-14 | `f863eb640` | TortoiseWoW | TortoiseWoW: no pets, demons, possessed units or critters summoned on transports |
+| 2026-12-14 | `8fc1ef470` | TortoiseWoW | TortoiseWoW: mounts are allowed in Booty Bay |
+| 2026-12-14 | `41ed5f66e` | TortoiseWoW | TortoiseWoW: Ritual of Summoning's effect may summon the caster |
+| 2026-12-14 | `af1bf239f` | TortoiseWoW | TortoiseWoW: a teleporting player keeps single target auras |
+| 2026-12-14 | `10fad756c` | TortoiseWoW | TortoiseWoW: in dungeons NPC damage does not cost the players the kill |
+| 2026-12-14 | `612718cf6` | TortoiseWoW | TortoiseWoW: passive spells keep the combo points |
+| 2026-12-14 | `919f30ce2` | Thorsten42 | Spell: a health cost never leaves a living unit at 0 health |
+| 2026-12-14 | `223c7ef03` | TortoiseWoW | TortoiseWoW: a possessed unit follows the rules for player controlled units |
+| 2026-12-14 | `f7ffa62d6` | TortoiseWoW | TortoiseWoW: members of one group never fight each other |
+| 2026-12-14 | `91a57f82b` | TortoiseWoW | TortoiseWoW: a pet loses the buffs not allowed on its map |
+| 2026-12-14 | `536ef7800` | TortoiseWoW | TortoiseWoW: a pet with more spent training points than possible is reset |
+| 2026-12-14 | `8d29feb96` | TortoiseWoW | TortoiseWoW: warlock demons summoned at level 50 learn Avoidance |
+| 2026-12-14 | `5088ee84e` | TortoiseWoW | TortoiseWoW: a pet does not save auras aimed at the caster's pet |
+| 2026-12-14 | `16d29d616` | TortoiseWoW | TortoiseWoW: a pet casts ground targeted spells at its unit target |
+| 2026-12-14 | `09ca40702` | TortoiseWoW | TortoiseWoW: members of the group looting a chest may open it too |
+| 2026-12-14 | `47412b168` | TortoiseWoW | TortoiseWoW: three boss chests open only for the players present at the kill |
+| 2026-12-14 | `c122e8673` | TortoiseWoW | TortoiseWoW: a chest spawned by a spell stays for the next looter |
+| 2026-12-14 | `361160ac2` | TortoiseWoW | TortoiseWoW: loot and experience from Darkmaster Gandling within 120 yards |
+| 2026-12-14 | `f98f8b4e3` | TortoiseWoW | TortoiseWoW: creatures and objects visible only after a quest |
+| 2026-12-14 | `47e59d8f3` | TortoiseWoW | TortoiseWoW: Turtle's dynamic respawn rule |
+| 2026-12-14 | `2b2b88b29` | TortoiseWoW | TortoiseWoW: no crash for an object or pet owner without a map |
+| 2026-12-14 | `196d1f779` | TortoiseWoW | TortoiseWoW: a pet loses no happiness while its owner flies |
+| 2026-12-14 | `bfa7fca5f` | TortoiseWoW | TortoiseWoW: guards notice players not flagged for PvP at half the range |
+| 2026-12-14 | `cecea256d` | TortoiseWoW | TortoiseWoW: a pet stops chasing a victim that turns invisible |
+| 2026-12-14 | `7cc1b5632` | TortoiseWoW | TortoiseWoW: pets also autocast buffs on the party members' pets |
+| 2026-12-14 | `b9ecd2367` | TortoiseWoW | TortoiseWoW: a charmed player is dismounted so that it can attack |
+| 2026-12-14 | `e90f594fc` | TortoiseWoW | TortoiseWoW: Karazhan's level 63 bosses are leashed 120 yards from home |
+| 2026-12-14 | `23d293032` | TortoiseWoW | TortoiseWoW: a creature finishes its cast before it flees |
+| 2026-12-14 | `d33797722` | TortoiseWoW | TortoiseWoW: a disconnected character leaves the world after 20 seconds |
+| 2026-12-14 | `8b010ea10` | TortoiseWoW | TortoiseWoW: returned mail arrives at once |
+| 2026-12-14 | `2235d4505` | TortoiseWoW | TortoiseWoW: a higher auction deposit for partial stacks |
+| 2026-12-14 | `66bee0f76` | TortoiseWoW | TortoiseWoW: dungeon experience rules |
+| 2026-12-14 | `bf5294b7a` | Thorsten42 | Names: a character name cannot start with ß |
+| 2026-12-14 | `7e8a1ffc2` | Thorsten42 | Dungeons: leaving one with several entrances uses the exit nearest its ghost entrance |
+| 2026-12-14 | `73f7219f3` | Thorsten42 | LFG: a queued group keeps its team and area when its members change |
+| 2026-12-14 | `d400aee7e` | TortoiseWoW | TortoiseWoW's hardcore mode: meeting stones, guards and PvP quests |
+| 2026-12-14 | `f5c78438d` | TortoiseWoW | TortoiseWoW: the team condition also checks a pet's or totem's owner |
+| 2026-12-14 | `cb4e8e8c3` | TortoiseWoW | TortoiseWoW: a group with both factions is told that open-world PvP is off |
+| 2026-12-14 | `4d84a221b` | TortoiseWoW | TortoiseWoW: the Darkmoon Faire changes sides every week |
+| 2026-12-14 | `3710b9799` | TortoiseWoW | TortoiseWoW: Westfall's day and night spawns |
+| 2026-12-14 | `effe479fc` | TortoiseWoW | TortoiseWoW: an elemental invasion boss's corpse stays 5 minutes |
+| 2026-12-14 | `00889fddb` | TortoiseWoW | TortoiseWoW: the Dragons of Nightmare stay longer after the last dies |
+| 2026-12-14 | `1e1e65d2e` | TortoiseWoW | TortoiseWoW: a pet does not pull idle creatures through walls in dungeons |
+| 2026-12-14 | `96e1d7e53` | TortoiseWoW | TortoiseWoW: an escort fails when its players died or dropped the quest |
+| 2026-12-14 | `a79145439` | TortoiseWoW | TortoiseWoW: Love is in the Air never breaks a heart at the first talk |
+| 2026-12-14 | `3b48b9f1b` | TortoiseWoW | TortoiseWoW: Chains of Kel'Thuzad remove Detonate Mana |
+| 2026-12-14 | `19447fd9f` | TortoiseWoW | TortoiseWoW: honor from NPCs shows a rank in the kill message |
+| 2026-12-14 | `96008f5dd` | TortoiseWoW | TortoiseWoW: Renataki swings his sword as a sword |
+| 2026-12-14 | `69fe2147d` | TortoiseWoW | TortoiseWoW: harvesting a crop removes its planter |
+| 2026-12-14 | `78216cbde` | Thorsten42 | Reputation: rising back to Neutral clears the at-war flag |
+| 2026-12-14 | `80dc5d218` | TortoiseWoW | TortoiseWoW: guild charter signatures and turn-in fixes |
+| 2026-12-14 | `71f3a5d48` | TortoiseWoW | TortoiseWoW: Gurubashi Arena PvP rules |
+| 2026-12-14 | `09ad6ed6a` | TortoiseWoW | TortoiseWoW: Blood Ring arena rules |
+| 2026-12-14 | `1e170889d` | TortoiseWoW | TortoiseWoW: a battleground that ends early goes to the leading side |
+| 2026-12-14 | `c9faa9d60` | TortoiseWoW | TortoiseWoW: the start of a battleground is announced at most every two minutes |
+| 2026-12-14 | `62a3265df` | TortoiseWoW | TortoiseWoW: Alterac Valley's world bosses hold their ground |
+| 2026-12-14 | `8a6fce71c` | TortoiseWoW | TortoiseWoW: Arathi Basin's call to arms doubles each reward |
+| 2026-12-14 | `39943cf4b` | TortoiseWoW | TortoiseWoW: Alterac Valley's Blitz and Inactive Tracker |
+| 2026-12-14 | `3de1a0603` | TortoiseWoW | TortoiseWoW: battleground queues wait for the whole group and keep the sides even |
+| 2026-12-14 | `51a14c3bd` | TortoiseWoW | TortoiseWoW: .reload bgplayers |
+| 2026-12-14 | `f4e8f0a61` | TortoiseWoW | TortoiseWoW: leaving a battleground returns players from a flight or a dungeon to a sensible place |
+| 2026-12-14 | `8bdce10b7` | TortoiseWoW | TortoiseWoW: any school immunity keeps a player from battleground objects |
+| 2026-12-14 | `3b2173628` | TortoiseWoW | TortoiseWoW: entering Dire Maul keeps the Gordok Inner Door Key |
+| 2026-12-14 | `ee5d839e5` | TortoiseWoW | TortoiseWoW: Cairne's hoofprint is cast as a triggered spell |
+| 2026-12-14 | `c98d3fc59` | TortoiseWoW | TortoiseWoW: other players see a player's scale between 0.5 and 2 |
+| 2026-12-14 | `62c4e3fde` | TortoiseWoW | TortoiseWoW's hardcore mode: .pinfo shows the hardcore status |
+| 2026-12-14 | `699f85def` | TortoiseWoW | TortoiseWoW: .guild leader |
+| 2026-12-14 | `fdb06fe8d` | TortoiseWoW | TortoiseWoW: characters of staff accounts start with the GM tool spells |
+| 2026-12-14 | `5a07c2812` | TortoiseWoW | TortoiseWoW: .removecorpses |
+| 2026-12-14 | `912027f33` | TortoiseWoW | TortoiseWoW: .cheat norandomdamage and .cheat videomode |
+| 2026-12-14 | `8dfc3e371` | TortoiseWoW | TortoiseWoW: April Fools mode |
+| 2026-12-14 | `0c0296ba5` | TortoiseWoW | TortoiseWoW: .npc near and .cast custom |
+| 2026-12-14 | `7989063a7` | TortoiseWoW | TortoiseWoW: .reload housing |
+| 2026-12-14 | `4f9025a80` | Thorsten42 | Battleground: queues change only on the world thread |
 | 2026-12-14 | `c359874a6` | Shyalya | TortoiseWoW: Player::BeginTradeWith for modules |
-| 2026-12-14 | `28b44628b` | Thorsten42 (port/integration) | World dump: VMaNGOS's version of the quest scripts TortoiseWoW left alone |
-| 2026-12-15 | `40f9fa24d` | Ildourol (local) | Sync folded tortoise-1181 fixes and core build/isolation guards |
-| 2026-12-15 | `e8898ea9d` | Ildourol (local) | Add thin ScriptMgr module hooks for mod-twow-eluna |
-| 2026-12-15 | `a0a9a423e` | Ildourol (local) | docs: enforce one-feature-per-commit rule in AGENTS.md |
-| 2026-12-15 | `eb6cd94c4` | Ildourol (local) | fix(core): guard null m_continentThreads, fix SpellMgr/npcs_special, and add 20261215110000 world migration |
-| 2026-12-15 | `5a4e0c8ab` | Ildourol (local) | fix(core): prevent MapContinent ThreadPool barrier deadlock when maps exceed thread count |
-| 2026-12-15 | `9ca2ed5f7` | Ildourol (local) | fix(anticheat): gate GM chat announcements behind Anticheat.ReportGMs (default 0) |
-| 2026-12-15 | `1f1e4a63b` | Ildourol (local) | docs: add unified PLANS.md tracker |
-| 2026-12-15 | `5cf07812e` | Ildourol (local) | fix(core): defer non-DB GameEventScript callbacks to world thread and guard Player cast |
-| 2026-12-15 | `3f56889a7` | Ildourol (local) | fix(modules): reject unsupported dynamic module linkage on Windows |
-| 2026-12-15 | `7bb6e5786` | Ildourol (local) | fix(scripts): wire 7 missing ScriptObjects lifecycle hooks |
-| 2026-12-15 | `2523e63c8` | Ildourol (local) | fix(net): synchronize WorldSocket::m_Session and sniff/movement logging |
-| 2026-12-15 | `3e7e48ce4` | Ildourol (local) | fix(scripts): guard map/distance and alive controller in alahthalas |
-| 2026-12-15 | `1f4732de9` | Ildourol (local) | fix(sql): add trainer spells for entries 6707 and 80856 (20261215120000_world.sql) |
-| 2026-12-15 | `ce0472984` | Ildourol (local) | docs: update PLANS.md with Stage B audit status |
-| 2026-12-15 | `ee50a69dd` | Ildourol (local) | fix(quest): saturate 6-bit quest slot counters and advance batch totals |
-| 2026-12-15 | `1d4be1bac` | Ildourol (local) | fix(cli): cancel synchronous pipe read on Windows redirected-stdin shutdown |
-| 2026-12-15 | `e76937221` | Ildourol (local) | docs: record Stage C quest counter and CLI shutdown fixes |
-| 2026-12-16 | `86fa00712` | Ildourol (local) | fix(core): Stage B H1-H13, crash boundaries, async query budget, and runtime fixes |
-| 2026-12-16 | `a59cdcf8c` | Ildourol (local) | fix(core): Stage B M1-M7, headless anticheat/Warden guards, spline/spell/inventory fixes, and Quest 6641 SQL |
-| 2026-12-16 | `778963b2e` | Ildourol (local) | fix(core): persist guild bank audits and report migration ledger failures |
-| 2026-12-16 | `9a00f6f16` | Ildourol (local) | fix(db): harden MySQL reconnects, transaction begin/commit, and worker drain |
-| 2026-12-16 | `95f0f2fb3` | Ildourol (local) | fix(player): use REPLACE INTO for character_spell, queststatus, and skills |
-| 2026-12-16 | `5ed965a4c` | Ildourol (local) | docs: record Stage 1 database reliability fixes in PLANS and CHANGELOG_HISTORY |
-| 2026-12-16 | `fda856476` | Ildourol (local) | fix(pet): serialize Pet::SavePetToDB and use REPLACE INTO character_pet |
-| 2026-12-16 | `52a03be6d` | Ildourol (local) | docs(readme): add fork intro and current continuation summary |
-| 2026-12-16 | `09032bdac` | Ildourol (local) | fix(spell): guard EffectLanguage with SkillRaceClassInfo and drop High Elf Hunter Darnassian |
-| 2026-12-16 | `b8e69b167` | Ildourol (local) | fix(db): resolve empty vendor lists, Dorius Stonetender movement, and orphaned quest 6641 scripts |
-| 2026-12-16 | `f4751ab42` | Ildourol (local) | fix(db): use EventAI provided target for healing scripts and drop invalid 478903 |
-| 2026-12-16 | `4cfaf0605` | Ildourol (local) | Port Turtle world data and continent behavior |
-| 2026-12-16 | `3ce01bae8` | Ildourol (local) | Fix world scripts and validate EventAI targets |
-| 2026-12-16 | `a4593a2ff` | Ildourol (local) | Guard character skills and defer headless bot logins |
-| 2026-12-16 | `fb228b8d7` | Ildourol (local) | Record slow world update phases and hooks |
+| 2026-12-14 | `28b44628b` | Thorsten42 | World dump: VMaNGOS's version of the quest scripts TortoiseWoW left alone |
+| 2026-12-15 | `40f9fa24d` | Local | Sync folded tortoise-1181 fixes and core build/isolation guards |
+| 2026-12-15 | `e8898ea9d` | Local | Add thin ScriptMgr module hooks for mod-twow-eluna |
+| 2026-12-15 | `a0a9a423e` | Local | docs: enforce one-feature-per-commit rule in AGENTS.md |
+| 2026-12-15 | `eb6cd94c4` | Local | fix(core): guard null m_continentThreads, fix SpellMgr/npcs_special, and add 20261215110000 world migration |
+| 2026-12-15 | `5a4e0c8ab` | Local | fix(core): prevent MapContinent ThreadPool barrier deadlock when maps exceed thread count |
+| 2026-12-15 | `9ca2ed5f7` | Local | fix(anticheat): gate GM chat announcements behind Anticheat.ReportGMs (default 0) |
+| 2026-12-15 | `1f1e4a63b` | Local | docs: add unified PLANS.md tracker |
+| 2026-12-15 | `5cf07812e` | Local | fix(core): defer non-DB GameEventScript callbacks to world thread and guard Player cast |
+| 2026-12-15 | `3f56889a7` | Local | fix(modules): reject unsupported dynamic module linkage on Windows |
+| 2026-12-15 | `7bb6e5786` | Local | fix(scripts): wire 7 missing ScriptObjects lifecycle hooks |
+| 2026-12-15 | `2523e63c8` | Local | fix(net): synchronize WorldSocket::m_Session and sniff/movement logging |
+| 2026-12-15 | `3e7e48ce4` | Local | fix(scripts): guard map/distance and alive controller in alahthalas |
+| 2026-12-15 | `1f4732de9` | Local | fix(sql): add trainer spells for entries 6707 and 80856 (20261215120000_world.sql) |
+| 2026-12-15 | `ce0472984` | Local | docs: update PLANS.md with Stage B audit status |
+| 2026-12-15 | `ee50a69dd` | Local | fix(quest): saturate 6-bit quest slot counters and advance batch totals |
+| 2026-12-15 | `1d4be1bac` | Local | fix(cli): cancel synchronous pipe read on Windows redirected-stdin shutdown |
+| 2026-12-15 | `e76937221` | Local | docs: record Stage C quest counter and CLI shutdown fixes |
+| 2026-12-16 | `86fa00712` | Local | fix(core): Stage B H1-H13, crash boundaries, async query budget, and runtime fixes |
+| 2026-12-16 | `a59cdcf8c` | Local | fix(core): Stage B M1-M7, headless anticheat/Warden guards, spline/spell/inventory fixes, and Quest 6641 SQL |
+| 2026-12-16 | `778963b2e` | Local | fix(core): persist guild bank audits and report migration ledger failures |
+| 2026-12-16 | `9a00f6f16` | Local | fix(db): harden MySQL reconnects, transaction begin/commit, and worker drain |
+| 2026-12-16 | `95f0f2fb3` | Local | fix(player): use REPLACE INTO for character_spell, queststatus, and skills |
+| 2026-12-16 | `5ed965a4c` | Local | docs: record Stage 1 database reliability fixes in PLANS and CHANGELOG_HISTORY |
+| 2026-12-16 | `fda856476` | Local | fix(pet): serialize Pet::SavePetToDB and use REPLACE INTO character_pet |
+| 2026-12-16 | `52a03be6d` | Local | docs(readme): add fork intro and current continuation summary |
+| 2026-12-16 | `09032bdac` | Local | fix(spell): guard EffectLanguage with SkillRaceClassInfo and drop High Elf Hunter Darnassian |
+| 2026-12-16 | `b8e69b167` | Local | fix(db): resolve empty vendor lists, Dorius Stonetender movement, and orphaned quest 6641 scripts |
+| 2026-12-16 | `f4751ab42` | Local | fix(db): use EventAI provided target for healing scripts and drop invalid 478903 |
+| 2026-12-16 | `4cfaf0605` | Local | Port Turtle world data and continent behavior |
+| 2026-12-16 | `3ce01bae8` | Local | Fix world scripts and validate EventAI targets |
+| 2026-12-16 | `a4593a2ff` | Local | Guard character skills and defer headless bot logins |
+| 2026-12-16 | `fb228b8d7` | Local | Record slow world update phases and hooks |
 | 2026-12-17 | `a6717aaa9` | herzeleid1337 | Reject vendor sales that would discard gold at the balance cap |
 | 2026-12-17 | `82b803fab` | herzeleid1337 | Handle an offline mail query that cannot be queued |
 | 2026-12-17 | `528b51619` | herzeleid1337 | Match Goblin starting area exploration XP to other starting areas |
@@ -594,32 +601,37 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `d3e9aa831` | herzeleid1337 | Clarify Touch of Zanzil, keep Rift Tear tradeable, and reopen the Reserve Gate |
 | 2026-12-17 | `dd31fb562` | herzeleid1337 | Restore Withered Cross, Zalsu the Wanderer, and Syndicate vendor stock |
 | 2026-12-17 | `a9d9584a6` | herzeleid1337 | Record the Herzeleid donor audit and port dispositions |
-| 2026-12-17 | `f2ea736c3` | Ildourol (local) | Port class trainer flags and original spell lists |
-| 2026-12-17 | `ce4d5ada1` | Ildourol (local) | Restore missing trainer and stable master services |
-| 2026-12-17 | `3055a5bd8` | Ildourol (local) | Correct trainer spell levels from the donor |
-| 2026-12-17 | `d717ca973` | Ildourol (local) | Correct trainer costs and Grizzie Plate Mail |
-| 2026-12-17 | `1f87afc8a` | Ildourol (local) | Add Horde barbershop chairs and mirrors |
-| 2026-12-17 | `03abbfa29` | Ildourol (local) | Restore the Tonk pet after control ends |
-| 2026-12-17 | `84b33ed9c` | Ildourol (local) | Fix vmap extractor archive failure reporting |
-| 2026-12-17 | `ceb454d75` | Ildourol (local) | Read .mdl gameobject displays in the vmap extractor |
-| 2026-12-17 | `6a845c60d` | Ildourol (local) | Emit drawn WMO doodad sets in the vmap extractor |
-| 2026-12-17 | `271986251` | Ildourol (local) | Publish transmog templates only after the insert succeeds |
-| 2026-12-17 | `a0a4af85e` | Ildourol (local) | Notify channel modules only for delivered messages |
-| 2026-12-17 | `d38fb459c` | Ildourol (local) | Build revision header in the configured build directory |
-| 2026-12-17 | `b8241bf3f` | Ildourol (local) | Handle character-screen idle timer rollover |
-| 2026-12-17 | `6d360be97` | Ildourol (local) | Report malformed module configuration lines |
-| 2026-12-17 | `1c36cb65a` | Ildourol (local) | Allow module map scripts to supply instance data |
-| 2026-12-17 | `22319297b` | Ildourol (local) | Add cancellable module chat hook with world-thread routing |
-| 2026-12-17 | `0d2b7e776` | Ildourol (local) | Route weather changes to map module scripts |
-| 2026-12-17 | `a729c82bc` | Ildourol (local) | Fire the gameobject spawn event once per spawn |
-| 2026-12-17 | `36cc881e0` | Ildourol (local) | Record pre-hardfork ports, extractor fixes, and module hooks in plans and changelog |
+| 2026-12-17 | `f2ea736c3` | Local | Port class trainer flags and original spell lists |
+| 2026-12-17 | `ce4d5ada1` | Local | Restore missing trainer and stable master services |
+| 2026-12-17 | `3055a5bd8` | Local | Correct trainer spell levels from the donor |
+| 2026-12-17 | `d717ca973` | Local | Correct trainer costs and Grizzie Plate Mail |
+| 2026-12-17 | `1f87afc8a` | Local | Add Horde barbershop chairs and mirrors |
+| 2026-12-17 | `03abbfa29` | Local | Restore the Tonk pet after control ends |
+| 2026-12-17 | `84b33ed9c` | Local | Fix vmap extractor archive failure reporting |
+| 2026-12-17 | `ceb454d75` | Local | Read .mdl gameobject displays in the vmap extractor |
+| 2026-12-17 | `6a845c60d` | Local | Emit drawn WMO doodad sets in the vmap extractor |
+| 2026-12-17 | `271986251` | Local | Publish transmog templates only after the insert succeeds |
+| 2026-12-17 | `a0a4af85e` | Local | Notify channel modules only for delivered messages |
+| 2026-12-17 | `d38fb459c` | Local | Build revision header in the configured build directory |
+| 2026-12-17 | `b8241bf3f` | Local | Handle character-screen idle timer rollover |
+| 2026-12-17 | `6d360be97` | Local | Report malformed module configuration lines |
+| 2026-12-17 | `1c36cb65a` | Local | Allow module map scripts to supply instance data |
+| 2026-12-17 | `22319297b` | Local | Add cancellable module chat hook with world-thread routing |
+| 2026-12-17 | `0d2b7e776` | Local | Route weather changes to map module scripts |
+| 2026-12-17 | `a729c82bc` | Local | Fire the gameobject spawn event once per spawn |
+| 2026-12-17 | `36cc881e0` | Local | Record pre-hardfork ports, extractor fixes, and module hooks in plans and changelog |
 | 2026-12-17 | `6ed03a1f6` | mserajnik | Restore Duln Ashtotem stable-master service |
 | 2026-12-17 | `397cfd339` | mserajnik | Dispatch first-login scripts after login scripts |
 | 2026-12-17 | `c828cabdd` | mserajnik | Fire battleground module hooks at match start and end |
-| 2026-12-17 | `f94991960` | Ildourol (local) | docs: record Duln stable service and Eluna hook timing |
+| 2026-12-17 | `f94991960` | Local | docs: record Duln stable service and Eluna hook timing |
+| 2026-12-17 | `ca10d22d5` | Local | docs: consolidate plans, audits, and history masters |
+| 2026-12-17 | `dc754304d` | herzeleid1337 | Fix Shaman raid and PvP set bonuses |
+| 2026-12-17 | `42c470be6` | herzeleid1337 | Apply Echoed Thunder damage in the same server tick |
+| 2026-12-17 | `055bcd9f5` | herzeleid1337 | Fix Warrior raid and AQ20 set bonuses |
 
 ## Verification summary (observed records only)
 
+- **2026-12-17 Herzeleid Shaman/Warrior/Echoed Thunder ports:** `dc754304d`, `42c470be6`, `055bcd9f5` landed; this docs tracking update records `git diff --check -- docs/` clean; compile/link and SQL runtime checks are recorded separately once observed.
 - **2026-12-17 docs revamp:** documentation-only change; verification is limited to document/link checks and `git diff --check` (run at completion). No code/SQL/config edits and no builds were run for this revamp.
 - **Pre-hardfork / Herzeleid batch records:** prior history records disposable MariaDB application/reapplication, Release builds, 11 port contract tests, and snapshot checker passing; in-game probes remain pending. Do not treat those as fresh verification of later commits.
 - **Stage 1 2026-12-16:** `git diff --check` and out-of-tree Release build succeeded per prior docs.
