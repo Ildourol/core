@@ -25,6 +25,7 @@
 #include "DBCfmt.h"
 #include "SpellMgr.h"
 #include "ObjectMgr.h"
+#include "Objects/ItemDefines.h"
 
 #include <map>
 #include <vector>
@@ -331,6 +332,10 @@ void LoadDBCStores(std::string const& dataPath)
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellDurationStore,       dbcPath, "SpellDuration.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellFocusObjectStore,    dbcPath, "SpellFocusObject.dbc");
     LoadDBC(availableDbcLocales, bar, badDbcFiles, sSpellItemEnchantmentStore, dbcPath, "SpellItemEnchantment.dbc");
+
+    // Rift Tear is tradeable even though the Turtle client marks its enchantment as binding.
+    if (SpellItemEnchantmentEntry const* riftTear = sSpellItemEnchantmentStore.LookupEntry(449))
+        const_cast<SpellItemEnchantmentEntry*>(riftTear)->flags &= ~ENCHANTMENT_CAN_SOULBOUND;
 
     // TortoiseWoW: "Fishing Lure +125" (Premium Fishing Lure) was copied from "+100" and names the next spell id,
     // which teaches Fire Nova Totem. The skill aura it means is 51388 (Fishing Skill +125).

@@ -1,5 +1,6 @@
 #include "scriptPCH.h"
 #include "dragonmaw_retreat.h"
+#include "Maps/MapPersistentStateMgr.h"
 #include <algorithm>
 
 struct instance_dragonmaw_retreat : public ScriptedInstance
@@ -41,8 +42,8 @@ struct instance_dragonmaw_retreat : public ScriptedInstance
         {
             m_uiReserveGateGUID = pGo->GetGUID();
 
-            // The gate can load after the dead boss. The map does not know it yet: open it directly.
-            if (m_bZuluhedDead)
+            // A saved instance can load the gate before Zuluhed's grid.
+            if (m_bZuluhedDead || instance->GetPersistentState()->GetCreatureRespawnTime(ZULUHED_SPAWN_GUID) > sWorld.GetGameTime())
                 pGo->SetGoState(GO_STATE_ACTIVE);
         }
     }

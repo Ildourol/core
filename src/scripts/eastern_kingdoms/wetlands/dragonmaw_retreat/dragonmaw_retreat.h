@@ -20,6 +20,7 @@ enum
     NPC_ELDER_HOLLOWBLOOD               = 62038,
     NPC_DRAGONMAW_ENCHANTER             = 62453,
 
+    ZULUHED_SPAWN_GUID                  = 2584835,
     GO_DRAGONMAW_RESERVE_GATE           = 2020251,
 
     SPELL_ENCHANTING_FLAMES             = 52249,
