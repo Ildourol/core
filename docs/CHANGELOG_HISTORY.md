@@ -9,9 +9,9 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `c87c99e51` (+ Archive/history docs), observed 2026-12-17 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `c87c99e51` = **509 commits** |
-| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **40 local-only commits** (2026-12-17, all `Ildourol`) |
+| Branch / HEAD | `main` at `b779de5ea` (+ history update), observed 2026-12-17 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
+| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
 | Last history update | 2026-12-17 — C++14 fix, local `verify_compat.py`/checklists, repack build verification, and removal of failing `ci-build.yaml` |
 
@@ -46,6 +46,12 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-17 — Add `Criticality` column to `AUDITS.md` and `verify_docs.py`
+- **Source:** local tracking alignment; authored by `Ildourol`.
+- **`bb898cc89`** — `docs: add Criticality column to AUDITS.md tables`.
+- **`b779de5ea`** — `tools: expect Criticality column in verify_docs.py` (`verify_docs.py`, `test_verify_docs.py`).
+- **Verification:** `python -B docs/turtle-port/verify_all.py` passed 5/5 stages (`git diff --check`, 47/47 unit tests, `check_world_snapshot.py`, `verify_docs.py`, `verify_compat.py`).
 
 ### 2026-12-17 — C++14 fix, local `verify_compat.py`/checklists, repack build, and CI cleanup
 - **Source:** local maintenance + Archive workflow refinement; authored by `Ildourol`.
@@ -642,6 +648,11 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `1b0283f0d` | Local | ci: remove upstream ci-build.yaml that fails on Turtle 1.18.1 pushes |
 | 2026-12-17 | `a7cada272` | Local | tools: add local verify_compat.py and audit-and-port-checklists.md |
 | 2026-12-17 | `c87c99e51` | Local | docs: enforce strict 1:1 commit-by-commit rule in AGENTS.md |
+| 2026-12-17 | `82f156ecb` | Local | docs: record Archive workflow audit and split compat/CI commits |
+| 2026-12-17 | `4d502233f` | Local | Fix Gizelton caravan: guard re-adding Cork to a creature group |
+| 2026-12-17 | `c2cb40f17` | Local | chore(config,docs): disable GM.CheatGod by default and queue DB cleanup plan |
+| 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
+| 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
 
 ## Verification summary (observed records only)
 
