@@ -717,6 +717,11 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         if (Group* pGroup = pCurrChar->GetGroup())
             pGroup->SendLootStartRollsForPlayer(pCurrChar);
 
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOGIN, [&](PlayerScript* script)
+    {
+        script->OnLogin(pCurrChar);
+    });
+
     if (!alreadyOnline && pCurrChar->m_playedTime[PLAYED_TIME_TOTAL] == 0)
     {
         ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_FIRST_LOGIN, [&](PlayerScript* script)
@@ -724,11 +729,6 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
             script->OnFirstLogin(pCurrChar);
         });
     }
-
-    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_LOGIN, [&](PlayerScript* script)
-    {
-        script->OnLogin(pCurrChar);
-    });
 }
 
 void WorldSession::HandleSetFactionAtWarOpcode(WorldPackets::Misc::SetFactionAtWar const& packet)
