@@ -12783,12 +12783,20 @@ uint32 ObjectMgr::CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displ
     {
         std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
         id = ++m_lastTransmogId;
-        copy->ItemId = id;
-        m_itemTransmogs[id] = std::move(copy);
     }
 
-    CharacterDatabase.PExecute("INSERT INTO `item_transmogs` (`ID`, `ItemID`, `DisplayID`, `SourceID`) VALUES ('%u', '%u', '%u', '%u')",
-        id, destItemId, displayId, sourceItemId);
+    // The caller charges the coin and replaces the old look after this succeeds.
+    if (!CharacterDatabase.DirectPExecute(
+        "INSERT INTO `item_transmogs` (`ID`, `ItemID`, `DisplayID`, `SourceID`) VALUES ('%u', '%u', '%u', '%u')",
+        id, destItemId, displayId, sourceItemId))
+        return 0;
+
+    copy->ItemId = id;
+    {
+        std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+        m_itemTransmogs.emplace(id, std::move(copy));
+    }
+
     return id;
 }
 
