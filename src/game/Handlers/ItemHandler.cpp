@@ -33,6 +33,8 @@
 #include "Anticheat.h"
 #include "Utilities/Random.h"
 
+#include <cmath>
+
 void WorldSession::HandleSplitItemOpcode(WorldPackets::Item::SplitItem const& packet)
 {
     uint16 src = ((packet.srcbag << 8) | packet.srcslot);
@@ -551,7 +553,7 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& pack
         return;
     }
 
-    uint32 money = pProto->SellPrice * actualCount;
+    double salePrice = double(pProto->SellPrice) * actualCount;
 
     for (auto i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
     {
@@ -562,9 +564,15 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& pack
         if (spell.SpellId != 0 && spell.SpellCharges < 0)
         {
             auto const multiplier = static_cast<float>(pItem->GetSpellCharges(i)) / spell.SpellCharges;
-            money *= multiplier;
+            salePrice = std::trunc(salePrice * multiplier);
             break;
         }
+    }
+
+    if (salePrice < 0.0)
+    {
+        _player->SendSellError(SELL_ERR_CANT_SELL_ITEM, pCreature, packet.itemGuid, 0);
+        return;
     }
 
     uint32 maxDurability = pItem->GetUInt32Value(ITEM_FIELD_MAXDURABILITY);
@@ -599,13 +607,21 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& pack
                 repaircost = 1;
 
             //starter items can cost more to repair than vendorprice
-            if (repaircost > money)
-                money = 1;
+            if (repaircost > salePrice)
+                salePrice = 1;
             else
-                money -= repaircost;
+                salePrice -= repaircost;
         }
     }
 
+    if (player->GetMoney() + salePrice > player->GetMaxMoney())
+    {
+        player->SendSellError(SELL_ERR_UNK, pCreature, packet.itemGuid, 0);
+        SendNotification("Selling this item would exceed the gold limit.");
+        return;
+    }
+
+    uint32 const money = uint32(salePrice);
     if (actualCount < pItem->GetCount())              // need split items
     {
         Item *pNewItem = pItem->CloneItem(actualCount, _player);
