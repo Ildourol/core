@@ -632,11 +632,6 @@ void Channel::Say(ObjectGuid guid, char const* text, uint32 lang, bool skipCheck
     if (!text)
         return;
 
-    // Module hook for everything said on a channel, by players and by senders
-    // without a client (TortoiseWoW's module system).
-    ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_CHANNEL_BROADCAST,
-        [&](WorldScript* s) { s->OnChannelBroadcast(guid.GetCounter(), GetName().c_str(), text); });
-
     PlayerPointer pPlayer = GetPlayer(guid);
     uint32 const sec = pPlayer ? pPlayer->GetSession()->GetSecurity() : 0;
     uint8  const honor_rank = pPlayer ? pPlayer->ToPlayer()->GetHonorMgr().GetCurrentHonorRank() : 0;
@@ -685,17 +680,22 @@ void Channel::Say(ObjectGuid guid, char const* text, uint32 lang, bool skipCheck
         pPlayer->GetSession()->GetAccountFlags() & ACCOUNT_FLAG_MUTED_FROM_PUBLIC_CHANNELS &&
         pPlayer->GetSession()->GetAccountMaxLevel() < sWorld.getConfig(CONFIG_UINT32_PUB_CHANS_MUTE_VANISH_LEVEL);
 
-    // Modules hear the messages the channel delivers, not those only echoed back
-    // to a sender muted from public channels.
-    if (!echoOnly && lang != LANG_ADDON && pPlayer)
+    if (echoOnly)
+    {
+        pPlayer->GetSession()->SendPacket(&data);
+        return;
+    }
+
+    // Notify modules after validation for both player and trusted server broadcasts.
+    ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_CHANNEL_BROADCAST,
+        [&](WorldScript* s) { s->OnChannelBroadcast(guid.GetCounter(), GetName().c_str(), text); });
+
+    if (lang != LANG_ADDON && pPlayer)
         if (Player* sender = pPlayer->ToPlayer())
             ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_CHAT_CHANNEL,
                 [&](PlayerScript* s) { s->OnChatChannel(sender, GetName().c_str(), text); });
 
-    if (echoOnly)
-        pPlayer->GetSession()->SendPacket(&data);
-    else
-        SendToAll(&data, (!skipCheck && !m_players[guid].IsModerator()) ? guid : ObjectGuid());
+    SendToAll(&data, (!skipCheck && !m_players[guid].IsModerator()) ? guid : ObjectGuid());
 }
 
 void Channel::Invite(ObjectGuid guid, char const* targetName)
