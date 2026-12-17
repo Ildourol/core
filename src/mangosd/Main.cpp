@@ -32,7 +32,7 @@
 #include "Master.h"
 #include "ScriptMgr.h"
 #include "SystemConfig.h"
-#include "revision.h"
+#include "generated/revision.h"
 #include "ArgparserForServer.h"
 
 #include "Crypto/InitializeCrypto.h"

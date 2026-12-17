@@ -34,7 +34,7 @@
 #include "AuthSocket.h"
 #include "LoginThrottle.h"
 #include "SystemConfig.h"
-#include "revision.h"
+#include "generated/revision.h"
 #include "Util.h"
 #include "migrations_list.h"
 #include "ArgparserForServer.h"

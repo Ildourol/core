@@ -28,7 +28,7 @@
 #include "GuildMgr.h"
 #include "SystemConfig.h"
 #include "Config/Config.h"
-#include "revision.h"
+#include "generated/revision.h"
 #include "Util.h"
 #include "Weather.h"
 #include "Anticheat.h"

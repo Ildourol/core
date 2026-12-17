@@ -64,7 +64,7 @@
 #include "IO/Networking/AsyncSocketAcceptor.h"
 #include "IO/Timer/AsyncSystemTimer.h"
 
-#include "revision.h"
+#include "generated/revision.h"
 #include "migrations_list.h"
 
 #ifndef WIN32

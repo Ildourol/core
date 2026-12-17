@@ -177,9 +177,8 @@ else()
     set(rev_date "1970-01-01 00:00:00 +0000")
     set(rev_hash "unknown")
   endif()
-
-  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/generators/revision.h.in ${CMAKE_CURRENT_SOURCE_DIR}/src/shared/revision.h)
 endif()
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/generators/revision.h.in" "${CMAKE_CURRENT_BINARY_DIR}/generated/revision.h" @ONLY)
 
 set(supported_build ${SUPPORTED_CLIENT_BUILD})
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/cmake/generators/Progression.h.in ${CMAKE_CURRENT_SOURCE_DIR}/src/shared/Progression.h)

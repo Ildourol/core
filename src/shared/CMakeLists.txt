@@ -29,7 +29,6 @@ set (shared_SRCS
     ProgressBar.h
     Progression.h
     RealmZone.h
-    revision.h
     ServiceWin32.h
     SystemConfig.h
     ThreadPool.h
@@ -174,7 +173,6 @@ if(WIN32) # For window build: Exclude Unix/MacOS files
   list(REMOVE_ITEM shared_SRCS
     PosixDaemon.h
     PosixDaemon.cpp
-    revision.h
     migrations_list.h
     IO/Utils_Unix.h
     IO/Context/IoContext_linux.cpp
@@ -190,7 +188,6 @@ else()
   list(REMOVE_ITEM shared_SRCS
     ServiceWin32.cpp
     ServiceWin32.h
-    revision.h
     migrations_list.h
     IO/Context/IoContext_windows.cpp
     IO/Networking/AsyncSocket_windows.cpp
