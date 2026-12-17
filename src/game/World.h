@@ -857,6 +857,12 @@ class World
         // Are we on a "Player versus Player" server?
         bool IsPvPRealm() const { return (getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_PVP || getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_RPPVP || getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_FFA_PVP); }
         bool IsFFAPvPRealm() const { return getConfig(CONFIG_UINT32_GAME_TYPE) == REALM_TYPE_FFA_PVP; }
+
+        // TortoiseWoW: modules with chat hooks that read world/map state can ask
+        // for all chat packets to be handled on the world thread.
+        void SetChatWorldThreadRequired(bool required) { m_chatWorldThreadRequired = required; }
+        bool IsChatWorldThreadRequired() const { return m_chatWorldThreadRequired; }
+
         // TortoiseWoW: April Fools mode (cats on /purr, dancing NPCs, goggles, mounts, Thunderfury on sale)
         bool IsAprilFools() const;
 
@@ -986,6 +992,7 @@ class World
 
         static volatile bool m_stopEvent;
         static uint8 m_ExitCode;
+        bool m_chatWorldThreadRequired = false;
         uint32 m_ShutdownTimer = 0;
         uint32 m_ShutdownMask = 0;
 

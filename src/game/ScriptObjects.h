@@ -177,6 +177,7 @@ enum PlayerHook
     PLAYERHOOK_ON_TRADE_ACCEPT,
     PLAYERHOOK_ON_BOT_LOGIN,
     PLAYERHOOK_ON_BOT_LOGOUT,
+    PLAYERHOOK_CAN_SEND_CHAT_MESSAGE,
     PLAYERHOOK_END
 };
 
@@ -209,6 +210,7 @@ class PlayerScript : public ScriptObject
         virtual void OnDuelStart(Player* /*player1*/, Player* /*player2*/) {}
         virtual void OnDuelEnd(Player* /*winner*/, Player* /*loser*/, uint32 /*type*/) {}
         virtual void OnBeforeSendChatMessage(Player* /*player*/, uint32& /*type*/, uint32& /*language*/, std::string& /*message*/) {}
+        virtual bool CanSendChatMessage(Player* /*player*/, uint32& /*type*/, uint32& /*language*/, std::string& /*message*/) { return true; }
         virtual void OnEmote(Player* /*player*/, uint32 /*emote*/) {}
         virtual void OnTextEmote(Player* /*player*/, uint32 /*textEmote*/, uint32 /*emoteNum*/, ObjectGuid /*guid*/) {}
         virtual void OnSpellCast(Player* /*player*/, Spell* /*spell*/, bool /*skipCheck*/) {}

@@ -395,7 +395,9 @@ void WorldSession::QueuePacket(std::unique_ptr<ClientPacket const> packet)
         // TortoiseWoW: addon messages are requests to the server (guild bank,
         // shop, transmog, ...) that change the player and look at the map,
         // which the async thread must not do.
-        if (chatMessage->lang == LANG_ADDON || IsChatHeardByModules(chatMessage->type))
+        if (chatMessage->lang == LANG_ADDON ||
+            sWorld.IsChatWorldThreadRequired() ||
+            IsChatHeardByModules(chatMessage->type))
             processingStrategy = PACKET_PROCESS_WORLD;
         else
             processingStrategy = GetChatPacketProcessingType(chatMessage->type);

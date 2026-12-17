@@ -90,7 +90,14 @@ bool WorldSession::SanitizeChatMessageAndProcessCommand(std::string& msg, uint32
     if (handler.ParseCommands(msg.c_str()) == ParseCommandResult::CommandDetectedAndHandled)
         return false; // was handled
 
-    return true;
+    bool const blockedByScript = ScriptRegistry<PlayerScript>::ForEachEnabledHookWithReturn(
+        PLAYERHOOK_CAN_SEND_CHAT_MESSAGE,
+        [&](PlayerScript* script)
+        {
+            return !script->CanSendChatMessage(GetPlayer(), msgType, lang, msg);
+        });
+
+    return !blockedByScript && !msg.empty();
 }
 
 bool WorldSession::IsLanguageAllowedForChatType(uint32 lang, uint32 msgType)
