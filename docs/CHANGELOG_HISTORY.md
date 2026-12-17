@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `055bcd9f5` (`055bcd9f530e6903e1623a677146b0c1210409a9`), observed 2026-12-17 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `055bcd9f5` = **505 commits** |
-| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **36 local-only commits** (2026-12-17, all `Ildourol`) |
+| Branch / HEAD | `main` at `c87c99e51` (+ Archive/history docs), observed 2026-12-17 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `c87c99e51` = **509 commits** |
+| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **40 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-17 — Herzeleid Shaman/Warrior set bonuses and Echoed Thunder tick fix |
+| Last history update | 2026-12-17 — C++14 fix, local `verify_compat.py`/checklists, repack build verification, and removal of failing `ci-build.yaml` |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -25,8 +25,8 @@
 | `Thorsten42` (local TortoiseWoW checkout) | 2 | `400e4c82d`, `f0d18a854` (not in TortoiseWoW upstream) |
 | `herzeleid1337` | 12 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
 | `Thorsten42` (port/integration series, no donor trailer) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
-| `Local` (Ildourol fork work, no donor trailer) | 59 | Stage A–D stabilization, module hooks, docs, DB fixes; 29 before `origin/main`, 30 local-only on 2026-12-17 (the other 3 of the 33 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
-| **Total** | **505** | Git authors: `Thorsten` 432, `Ildourol` 73 |
+| `Local` (Ildourol fork work, no donor trailer) | 63 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes; 29 before `origin/main`, 34 local-only on 2026-12-17 (the other 3 of the 37 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
+| **Total** | **509** | Git authors: `Thorsten` 432, `Ildourol` 77 |
 
 Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 497 range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
 
@@ -34,7 +34,7 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 | Category (author) | Local checkout alias | Remote / branch | Observed HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `055bcd9f5` (2026-12-17) | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `c87c99e51` (2026-12-17) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `TortoiseWoW` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
 | `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `803a79f` (2026-12-17; prior audit `fd7eec0`) | Donor fork |
@@ -46,6 +46,15 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-17 — C++14 fix, local `verify_compat.py`/checklists, repack build, and CI cleanup
+- **Source:** local maintenance + Archive workflow refinement; authored by `Ildourol`.
+- **`51763d79c`** — Use C++14 `std::min`/`std::max` in `GetEarthenBulwarkAbsorbPct` (`src/scripts/spells/spell_shaman.cpp`, replacing C++17 `std::clamp`).
+- **`fc721d46c`** — docs: add `verify_docs`/`verify_all` preflight and record Herzeleid audit & ports (`AGENTS.md`, `AUDITS.md`, `PLANS.md`, `CHANGELOG_HISTORY.md`, `docs/turtle-port/{verification.md, verify_docs.py, test_verify_docs.py, verify_all.py}`).
+- **`1b0283f0d`** — `ci: remove upstream ci-build.yaml that fails on Turtle 1.18.1 pushes`.
+- **`a7cada272`** — `tools: add local verify_compat.py and audit-and-port-checklists.md`.
+- **`c87c99e51`** — `docs: enforce strict 1:1 commit-by-commit rule in AGENTS.md`.
+- **Verification:** `build-eluna-excluded` Release `mangosd.exe` compiled and linked with 0 errors; `Turtle wow server vmangos\build-server.bat` (`build-tortoisebots`, `TortoiseBots` `d6a15c5dd` + 16 active `mod-*` static modules) compiled and deployed `mangosd.exe` and `realmd.exe` with 0 errors; `python -B docs/turtle-port/verify_all.py` passed 5/5 stages (`git diff --check`, 47/47 unit tests, `check_world_snapshot.py`, `verify_docs.py`, `verify_compat.py`). Live MariaDB migration execution and in-game probes remain pending.
 
 ### 2026-12-17 — Herzeleid Shaman/Warrior set bonuses & Echoed Thunder tick fix
 - **Source:** `herzeleid1337-twow-dev` at `803a79f` (donor commits `a7646cb`, `8219e2a`, `803a79f`); authored by `Ildourol`.
@@ -628,8 +637,15 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `dc754304d` | herzeleid1337 | Fix Shaman raid and PvP set bonuses |
 | 2026-12-17 | `42c470be6` | herzeleid1337 | Apply Echoed Thunder damage in the same server tick |
 | 2026-12-17 | `055bcd9f5` | herzeleid1337 | Fix Warrior raid and AQ20 set bonuses |
+| 2026-12-17 | `51763d79c` | Local | Use C++14 std::min/std::max in GetEarthenBulwarkAbsorbPct |
+| 2026-12-17 | `fc721d46c` | Local | docs: add verify_docs/verify_all preflight and record Herzeleid audit & ports |
+| 2026-12-17 | `1b0283f0d` | Local | ci: remove upstream ci-build.yaml that fails on Turtle 1.18.1 pushes |
+| 2026-12-17 | `a7cada272` | Local | tools: add local verify_compat.py and audit-and-port-checklists.md |
+| 2026-12-17 | `c87c99e51` | Local | docs: enforce strict 1:1 commit-by-commit rule in AGENTS.md |
 
 ## Verification summary (observed records only)
+
+- **2026-12-17 Repack build & preflight (`51763d79c`–`fc721d46c` + local compat/CI cleanup):** `build-eluna-excluded` Release `mangosd.exe` and `Turtle wow server vmangos\build-server.bat` (`build-tortoisebots` with `TortoiseBots` `d6a15c5dd` + 16 active `mod-*` static modules) both compiled and linked with 0 errors; `python -B docs/turtle-port/verify_all.py` passed all 5 stages (47/47 unit tests). Live MariaDB migration run and in-game probes remain pending.
 
 - **2026-12-17 Herzeleid Shaman/Warrior/Echoed Thunder ports:** `dc754304d`, `42c470be6`, `055bcd9f5` landed; this docs tracking update records `git diff --check -- docs/` clean; compile/link and SQL runtime checks are recorded separately once observed.
 - **2026-12-17 docs revamp:** documentation-only change; verification is limited to document/link checks and `git diff --check` (run at completion). No code/SQL/config edits and no builds were run for this revamp.

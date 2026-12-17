@@ -47,6 +47,7 @@ The 2026-12-17 full donor re-audit covered all donor repositories against `core`
 | Mserajnik pre-hardfork, Eluna & upstream audit | 2026-12-17 | In progress | 36% | mserajnik | Pre-hardfork/transmog/Eluna/upstream audit | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `6ed03a1f6`, `397cfd339`, `c828cabdd` | Unique delta 63 audited (22 landed/covered, 9 prepared, 11 extractor unclassified, 20 Navigation Grid deferred, 1 excluded); Eluna donor audit/blocks; pre-hardfork batch landed in core commits. Re-audit: 32/34 non-Nav-Grid covered (`3a4e67f` verified), 2 residuals (`c0b8ad8`, `f7bc230`), 1 unported VMaNGOS commit (`6ac8a74f1`; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered). |
 | Legacy ledger archive summary | 2026-12-17 | Complete | 100% | Multiple | Ledger statistics archive before deletion | `ca10d22d5` | Archived counts preserved; old ledgers deleted. |
 | Cross-core & playerbot donor audit | 2026-12-17 | Complete | 100% | Multiple | `comfycraft`, `T-imothy`, `Shyalya`, `ileboi` vs `core` | — | Re-audited 28 concrete portable core fix candidates against core at 055bcd9f5: 12 `Shyalya` concurrency/visibility/honor/pet-number/taximask/auction/GuildBank fixes, 7 `T-imothy` socketless speed/spline/addon-trade/Balor/Penqle/module-migration fixes, 7 `comfycraft` map-grid/chair/quest-counter/offhand-hit/companion-loot/playerbot fixes, and 2 `ileboi` warrior-charge/combat-distance and windfury-animation fixes; recorded as Candidate rows in Port Candidates. |
+| Archive non-code workflow & tooling audit | 2026-12-17 | Complete | 100% | Local | `Archive Projects\Turtle wow` `.agents/`, `docs/`, `state/`, `config/`, `tests/`, `tools/` vs `core` (read-only) | — | Identified adoptable non-code mechanisms for commit filtering, skills/checklists, CTest/SQLite/diff-compatibility gates, and donor audit/SQL-lint tooling while preserving core's 3-master Layout Lock; awaiting maintainer selection. |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
 
@@ -1074,6 +1075,10 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | ileboi | Core | b3a7b20b92b8feccb5bb04d60203d513a6104a3c | 2026-09-16 | Spell: Fix windfury proc animation | Candidate | audit: windfury proc animation handling (Spell.cpp) |
 
 ## Audit timeline (newest first)
+
+### 2026-12-17 — Archive Projects\Turtle wow non-code workflow, docs, and test audit (`Archive non-code workflow & tooling audit`)
+- Read-only 4-worker DeepSeek audit compared `Archive Projects\Turtle wow` (`.agents/`, `AGENTS.md`, `docs/`, `state/`, `config/`, `tests/`, `.github/`, `tools/`, `task.ps1`) against `core` (`fc721d46c`).
+- Catalogued adoptable non-code mechanisms (modular skill references, 9-step audit & SQL preimage/rollback checklists, proof/divergence verdicts, diff-compatibility & SQLite migration-idempotency tests, CTest static contracts, donor commit/dossier/migration-lint tools, and CI `verify_all.py` gating) vs items to exclude (coded `PORT-XXXX` IDs, per-commit `.md` dossiers, auto-push/autopilot, stale `tortoise-wow-extended` invariants). No files in `core` code/workflow were altered; awaiting maintainer selection.
 
 ### 2026-12-17 — Full donor re-audit and Herzeleid Shaman/Warrior/Echoed Thunder ports
 - Re-audited all donor checkouts (`herzeleid1337` at `803a79f`, `mserajnik`, `vmangos`, `comfycraft`, `T-imothy`, `Shyalya`, `ileboi`) against `core` at `055bcd9f5`.
