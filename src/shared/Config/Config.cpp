@@ -60,16 +60,29 @@ bool Config::Reload()
     return false;
 }
 
-bool Config::ReadFile(std::string const& filename)
+bool Config::ReadFile(std::string const& filename, bool reportMalformedLines)
 {
     FILE* pFile = fopen(filename.c_str(), "r");
     if (!pFile)
         return false;
 
     char buffer[1024];
+    uint32 lineNumber = 0;
     while (fgets(buffer, sizeof(buffer), pFile))
     {
-        ProcessLine(buffer);
+        ++lineNumber;
+        if (ProcessLine(buffer) || !reportMalformedLines)
+            continue;
+
+        // Comments, section headers, and blank or empty settings are accepted.
+        std::string const line(buffer);
+        auto const first = line.find_first_not_of(" \t\r\n");
+        if (first == std::string::npos || line[first] == '#' || line[first] == ';' || line[first] == '[')
+            continue;
+
+        auto const endOfName = line.find_first_of("=#", first);
+        if (endOfName == std::string::npos || endOfName == first || line[endOfName] != '=')
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Malformed module setting in %s at line %u.", filename.c_str(), lineNumber);
     }
 
     fclose(pFile);
@@ -114,7 +127,7 @@ bool Config::ReadModulesConfigs()
     for (std::string const& moduleConfigFile : GetModuleConfigFiles())
     {
         std::string const moduleConfigPath = moduleConfigDirectory + moduleConfigFile;
-        if (!ReadFile(moduleConfigPath))
+        if (!ReadFile(moduleConfigPath, true))
         {
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Could not load module configuration file %s.", moduleConfigPath.c_str());
             return false;

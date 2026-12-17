@@ -58,7 +58,7 @@ class Config
     friend class MaNGOS::Singleton<Config, Lock>;
 
     bool ProcessLine(char const* line);
-    bool ReadFile(std::string const& filename);
+    bool ReadFile(std::string const& filename, bool reportMalformedLines = false);
     bool ReadModulesConfigs();
     std::vector<std::string> GetModuleConfigFiles() const;
     std::string GetConfigDirectory() const;
