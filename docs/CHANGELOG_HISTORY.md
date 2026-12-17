@@ -1,5 +1,19 @@
 # Turtle WoW VMaNGOS Core (`core`) — Change & Import History
 
+## 2026-12-17 ? Second pre-hardfork batch
+
+- Confirm the transmog replica insert before exposing the new ID. A failed insert leaves the existing appearance and Fashion Coin intact.
+- Notify WorldScript channel listeners only when the message passes delivery checks, while retaining trusted server broadcasts and the existing sender-only echo.
+- Reconcile remaining Turtle class-trainer prices and levels from the donor's guarded rules, including the Reshift price. The Plate Mail row remains in the earlier migration.
+- Complete the remaining Eluna module gaps in mod-twow-eluna: OnFirstLogin/GameObjectSpawn hooks, cancellable pre-send chat dispatch with world-thread chat routing, map-leave timer release, weather dispatch, startup-only Eluna.Enabled, map thread-limit clamping, and removal of packet bridges. Generic core hooks: `PlayerScript::CanSendChatMessage`, `AllMapScript::OnWeatherChange`, world-thread chat requirement, and single GameObject spawn/respawn event semantics.
+- Adapt mserajnik vmap extractor doodad-set selection in `Doodad::ExtractSet` (set 0 plus placement set, set 0 fallback). The other reviewed extractor/mmap candidates are already present or superseded in core.
+
+## 2026-12-17 ? Focused pre-hardfork ports
+
+- Restore five class-trainer flags and their original spell lists, Elder Krasheen's mage training, Horsekeeper Geringt's riding service, four stable-master flags, five training-level corrections, Mayten Boomrifle's Mail, and Grizzie the Enforcer's Plate Mail. Preserve build ranges on copied trainer rows. Add four Horde barbershop chairs and four mirrors without replacing existing spawn GUIDs.
+- Restore a temporarily dismissed pet after Tonk control ends. Let the vmap extractor process `.mdl` displays and report unreadable listed archives as failures.
+- Generate the revision header in the configured build directory, handle character-screen idle timer rollover, and report malformed module settings with file and line.
+
 > **Read-Only Reference Flag:** `C:\Users\Admin\AntigravityProfiles\Projects Twow\Turtle wow core\tortoise-wow-original-dev` is strictly read-only and serves as the reference flag for Turtle WoW custom content (spells, talents, items, creatures, quests, encounters). No Turtle WoW custom content was altered.
 
 ---
