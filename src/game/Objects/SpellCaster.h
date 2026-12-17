@@ -262,8 +262,10 @@ struct ProcSystemArguments
     bool isSpellTriggeredByAuraOrItem;
     time_t procTime;
 
+    AfterHitActions* afterHitActions;
+
     explicit ProcSystemArguments(Unit* pVictim_, uint32 procFlagsAttacker_, uint32 procFlagsVictim_, uint32 procExtra_, uint32 amount_, uint32 originalAmount_, WeaponAttackType attType_ = BASE_ATTACK,
-        SpellEntry const* procSpell_ = nullptr, Spell const* spell = nullptr);
+        SpellEntry const* procSpell_ = nullptr, Spell const* spell = nullptr, AfterHitActions* afterHitActions_ = nullptr);
 };
 
 // Needed because of SPELL_ATTR_EX3_INSTANT_TARGET_PROCS

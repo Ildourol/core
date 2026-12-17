@@ -1492,6 +1492,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
             procVictim = PROC_FLAG_TAKE_MELEE_ABILITY | PROC_FLAG_TAKEN_ANY_DAMAGE;
         }
         // Do triggers for unit (reflect triggers passed on hit phase for correct drop charge)
+        AfterHitActions afterHit;
         if (m_canTrigger)
         {
             scriptBeforeProc();
@@ -1503,11 +1504,14 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
                 originalDamage,
                 m_attackType,
                 m_spellInfo,
-                this));
+                this,
+                &afterHit));
         }
 
         // Damage is done after procs so it can trigger auras on the victim that affect the caster in case of killing blow.
         pCaster->DealSpellDamage(&damageInfo, true);
+        for (auto const& action : afterHit)
+            action();
 
         // TortoiseWoW: Stormstrike (17364, 45521) has a 20% chance to proc Windfury Weapon
         if ((m_spellInfo->Id == 17364 || m_spellInfo->Id == 45521) && pCaster->IsPlayer())

@@ -278,9 +278,10 @@ SpellMissInfo SpellCaster::SpellHitResult(Unit* pVictim, SpellEntry const* pSpel
 }
 
 ProcSystemArguments::ProcSystemArguments(Unit* pVictim_, uint32 procFlagsAttacker_, uint32 procFlagsVictim_, uint32 procExtra_, uint32 amount_, uint32 originalAmount_, WeaponAttackType attType_,
-    SpellEntry const* procSpell_, Spell const* spell)
+    SpellEntry const* procSpell_, Spell const* spell, AfterHitActions* afterHitActions_)
     : pVictim(pVictim_), procFlagsAttacker(procFlagsAttacker_), procFlagsVictim(procFlagsVictim_), procExtra(procExtra_), amount(amount_), originalAmount(originalAmount_),
-    attType(attType_), procSpell(procSpell_), isSpellTriggeredByAuraOrItem(spell && (spell->IsTriggeredByAura() || spell->IsTriggered() && spell->IsCastByItem())), procTime(sWorld.GetGameTime())
+    attType(attType_), procSpell(procSpell_), isSpellTriggeredByAuraOrItem(spell && (spell->IsTriggeredByAura() || spell->IsTriggered() && spell->IsCastByItem())), procTime(sWorld.GetGameTime()),
+    afterHitActions(afterHitActions_)
 {
     if (spell)
         appliedSpellModifiers = spell->m_appliedMods;
@@ -330,6 +331,8 @@ void SpellCaster::ProcDamageAndSpell(ProcSystemArguments&& data)
     else
     {
         ProcDamageAndSpell_real(data, PROC_PROCESS_INSTANT);
+        // Delayed procs run after the caller's stack-local AfterHitActions is gone.
+        data.afterHitActions = nullptr;
         m_pendingProcChecks.emplace_back(std::move(data));
     }
 }
@@ -370,7 +373,7 @@ void SpellCaster::ProcDamageAndSpell_real(ProcSystemArguments& data, ProcessProc
     }
 
     if (Unit* pUnit = ToUnit())
-        pUnit->HandleTriggers(data.pVictim, data.procExtra, data.amount, data.originalAmount, data.procSpell, procTriggered);
+        pUnit->HandleTriggers(data.pVictim, data.procExtra, data.amount, data.originalAmount, data.procSpell, procTriggered, processAurasType == PROC_PROCESS_DELAYED ? nullptr : data.afterHitActions);
 }
 
 // Miss chance for both melee attacks and melee based spells.

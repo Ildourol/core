@@ -251,6 +251,11 @@ struct AuraScript
     virtual optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*pOwner*/, Unit* /*pVictim*/, SpellAuraHolder* /*holder*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool /*isVictim*/) { optional<SpellProcEventTriggerCheck> nothing; return nothing; }
     // called before proc handler, pOwner is the unit on which the aura is applied
     virtual optional<SpellAuraProcResult> OnProc(Unit* /*pOwner*/, Unit* /*pVictim*/, uint32 /*amount*/, int32 /*originalAmount*/, Aura* /*triggeredByAura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) { optional<SpellAuraProcResult> nothing; return nothing; }
+    // The optional list belongs to the current damage event and runs after its damage and combat log.
+    virtual optional<SpellAuraProcResult> OnProcWithAfterHit(Unit* pOwner, Unit* pVictim, uint32 amount, int32 originalAmount, Aura* triggeredByAura, SpellEntry const* procSpell, uint32 procFlag, uint32 procEx, uint32 cooldown, AfterHitActions* /*afterHit*/)
+    {
+        return OnProc(pOwner, pVictim, amount, originalAmount, triggeredByAura, procSpell, procFlag, procEx, cooldown);
+    }
     // called on absorb of this aura
     virtual void OnAbsorb(Aura* /*aura*/, int32& /*currentAbsorb*/, int32& /*remainingDamage*/, bool& /*dropCharge*/, DamageEffectType /*damageType*/) {}
     // called on mana shield absorb of this aura
