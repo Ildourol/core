@@ -47,6 +47,10 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 ## Timeline (newest first)
 
+### 2026-12-17 ? Backfill tracking criticality
+
+- Local documentation update. Backfilled provisional Criticality ratings in PLANS.md and AUDITS.md and documented rating maintenance in AGENTS.md. Verified ratings through the Master Changelog sync.
+
 ### 2026-12-17 — Add `Criticality` column to `AUDITS.md` and `verify_docs.py`
 - **Source:** local tracking alignment; authored by `Ildourol`.
 - **`bb898cc89`** — `docs: add Criticality column to AUDITS.md tables`.
