@@ -20,16 +20,16 @@ DOCUMENTED_FILES = (
 )
 
 PLAN_TRACKER_HEADER = (
-    "| Plan | Status | Progress | Port / Source | Scope | Linked commits | Next step |"
+    "| Plan | Status | Progress | Port / Source | Scope | Linked commits | Next step | Criticality |"
 )
 COMPLETED_PLANS_HEADER = (
-    "| Plan | Status | Progress | Port / Source | Scope | Linked commits | Outcome / evidence |"
+    "| Plan | Status | Progress | Port / Source | Scope | Linked commits | Outcome / evidence | Criticality |"
 )
 AUDIT_TRACKER_HEADER = (
-    "| Audit | Date | Status | Progress | Port / Source | Scope | Linked commits | Outcome |"
+    "| Audit | Date | Status | Progress | Port / Source | Scope | Linked commits | Outcome | Criticality |"
 )
 PORT_CANDIDATES_HEADER = (
-    "| Port / Source | Component | Donor SHA | Date | Title | Status | Target / Evidence |"
+    "| Port / Source | Component | Donor SHA | Date | Title | Status | Target / Evidence | Criticality |"
 )
 
 REQUIRED_TABLES = (

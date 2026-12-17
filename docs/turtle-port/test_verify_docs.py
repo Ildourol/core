@@ -22,23 +22,23 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAN_SECTIONS = (
     "## Plan tracker\n\n"
     f"{PLAN_TRACKER_HEADER}\n"
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
-    "| Test plan | Done | 100% | Local | Scope | — | Done. |\n\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+    "| Test plan | Done | 100% | Local | Scope | — | Done. | Low |\n\n"
     "## Completed plans\n\n"
     f"{COMPLETED_PLANS_HEADER}\n"
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
-    "| Finished plan | Done | 100% | Local | Scope | — | Evidence. |\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+    "| Finished plan | Done | 100% | Local | Scope | — | Evidence. | Low |\n"
 )
 
 AUDIT_SECTIONS = (
     "## Audit tracker\n\n"
     f"{AUDIT_TRACKER_HEADER}\n"
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
-    "| Sample audit | 2026-12-17 | Complete | 100% | Local | Scope | — | Outcome. |\n\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+    "| Sample audit | 2026-12-17 | Complete | 100% | Local | Scope | — | Outcome. | Low |\n\n"
     "## Port Candidates\n\n"
     f"{PORT_CANDIDATES_HEADER}\n"
-    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
-    "| Local | Core | abcdef0 | 2026-12-17 | Title | Candidate | Evidence |\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n"
+    "| Local | Core | abcdef0 | 2026-12-17 | Title | Candidate | Evidence | Unrated |\n"
 )
 
 
