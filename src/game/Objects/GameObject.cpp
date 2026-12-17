@@ -171,10 +171,13 @@ void GameObject::AddToWorld()
     if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
         m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));
 
-    ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+    if (!wasInWorld && IsInWorld())
     {
-        script->OnGameObjectSpawn(this);
-    });
+        ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+        {
+            script->OnGameObjectSpawn(this);
+        });
+    }
 }
 
 void GameObject::AIM_Initialize()
@@ -482,6 +485,7 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                             }
 
                             LockEntry const* lock = sLockStore.LookupEntry(GetGOInfo()->GetLockId());
+                            bool const wasInWorld = IsInWorld();
                             //workarounds for PvP banners
                             if (lock && lock->Index[1] == LOCKTYPE_SLOW_OPEN)
                             {
@@ -492,6 +496,16 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                             }
                             else
                                 GetMap()->Add(this);
+
+                            // Already in the world: AddToWorld() did not see a
+                            // transition, so fire the spawn event for the respawn.
+                            if (wasInWorld)
+                            {
+                                ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+                                {
+                                    script->OnGameObjectSpawn(this);
+                                });
+                            }
                     }
                 }
             }
