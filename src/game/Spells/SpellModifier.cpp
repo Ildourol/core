@@ -43,5 +43,10 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
         affect_spell->SpellIconID == 1708 && spell->School == SPELL_SCHOOL_ARCANE)
         return true;
 
+    // TortoiseWoW: Armor of the Dreadnought covers warrior abilities even without a family mask
+    if (op == SPELLMOD_CRIT_DAMAGE_BONUS && affect_spell->Id == 53207 &&
+        spell->SpellFamilyName == SPELLFAMILY_WARRIOR)
+        return true;
+
     return spell->IsFitToFamilyMask(mask);
 }
