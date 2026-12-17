@@ -270,6 +270,14 @@ void Weather::SetWeather(WeatherType type, float grade, Map const* _map, bool is
     {
         script->OnChange(this, uint32(GetWeatherState()), m_grade);
     });
+
+    if (_map)
+    {
+        ScriptRegistry<AllMapScript>::ForEach([&](AllMapScript* script)
+        {
+            script->OnWeatherChange(_map, this, m_zone, uint32(GetWeatherState()), m_grade);
+        });
+    }
 }
 
 // Get the sound number associated with the current weather
