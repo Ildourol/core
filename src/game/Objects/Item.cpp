@@ -537,7 +537,7 @@ void Item::DeleteAllFromDB()
     stmt.PExecute(GetGUIDLow());
 
     // TortoiseWoW: the transmog replica goes with the item.
-    sObjectMgr.DeleteItemTransmogrifyTemplate(m_transmogrifyId);
+    sObjectMgr.DeleteItemTransmogrifyTemplate(m_transmogrifyId, GetGUIDLow());
 
     if (HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_WRAPPED))
     {

@@ -727,7 +727,8 @@ class ObjectMgr
         // another item's look, numbered above every item entry (item_transmogs).
         void LoadItemTransmogrifyTemplates();
         uint32 CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displayId, uint32 sourceItemId);
-        void DeleteItemTransmogrifyTemplate(uint32 transmogrifyId);
+        // Deletes a replica unless another persisted item still uses it.
+        void DeleteItemTransmogrifyTemplate(uint32 transmogrifyId, uint32 ignoreItemGuid);
         ItemPrototype const* GetItemTransmogrifyTemplate(uint32 transmogrifyId) const;
         static bool IsItemTypeTransmoggable(uint32 invType);
         static bool IsItemSubClassTransmoggable(uint32 subClass);

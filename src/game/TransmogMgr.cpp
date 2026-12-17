@@ -169,7 +169,7 @@ uint8 TransmogMgr::ApplyTransmog(uint8 slot, uint32 sourceItemId)
 
     // The old replica goes, whether the item gets a new look or its own back.
     if (uint32 const oldTransmogId = destItem->GetTransmogrification())
-        sObjectMgr.DeleteItemTransmogrifyTemplate(oldTransmogId);
+        sObjectMgr.DeleteItemTransmogrifyTemplate(oldTransmogId, destItem->GetGUIDLow());
 
     destItem->SetTransmogrification(newTransmogId);
     if (!destItem->IsSoulBound())
@@ -198,7 +198,8 @@ std::string TransmogMgr::GetTransmogStatus() const
 
 void TransmogMgr::RemoveTransmog(Item* item)
 {
-    sObjectMgr.DeleteItemTransmogrifyTemplate(item->GetTransmogrification());
+    if (uint32 const oldTransmogId = item->GetTransmogrification())
+        sObjectMgr.DeleteItemTransmogrifyTemplate(oldTransmogId, item->GetGUIDLow());
     item->SetTransmogrification(0);
     item->SetState(ITEM_CHANGED, m_owner);
 }

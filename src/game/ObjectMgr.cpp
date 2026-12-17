@@ -12782,6 +12782,8 @@ uint32 ObjectMgr::CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displ
     uint32 id;
     {
         std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+        if (m_lastTransmogId == std::numeric_limits<uint32>::max())
+            return 0;
         id = ++m_lastTransmogId;
     }
 
@@ -12800,9 +12802,27 @@ uint32 ObjectMgr::CreateItemTransmogrifyTemplate(uint32 destItemId, uint32 displ
     return id;
 }
 
-void ObjectMgr::DeleteItemTransmogrifyTemplate(uint32 transmogrifyId)
+void ObjectMgr::DeleteItemTransmogrifyTemplate(uint32 transmogrifyId, uint32 ignoreItemGuid)
 {
     if (!transmogrifyId)
+        return;
+
+    {
+        std::lock_guard<std::mutex> lock(m_itemTransmogsMutex);
+        if (m_itemTransmogs.find(transmogrifyId) == m_itemTransmogs.end())
+            return;
+    }
+
+    // The item_instance row of the item being changed or deleted may still
+    // carry the old id until its own save runs; any other reference keeps the
+    // replica and its row alive.
+    std::unique_ptr<QueryResult> references = CharacterDatabase.PQuery(
+        "SELECT 1 FROM `item_instance` WHERE `transmogrify_id` = '%u' AND `guid` <> '%u' "
+        "UNION ALL SELECT 1 FROM `guild_bank` WHERE `transmogrifyId` = '%u' LIMIT 1",
+        transmogrifyId, ignoreItemGuid, transmogrifyId);
+    if (!references)
+        return;
+    if (references->GetRowCount())
         return;
 
     {
