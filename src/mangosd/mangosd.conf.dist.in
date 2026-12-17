@@ -2571,7 +2571,7 @@ GM.AllowPublicChannels = 0
 GMTickets.Enable = 1
 GMTickets.MinLevel = 0
 GMTickets.Admin.Security = 7
-GM.CheatGod = 1
+GM.CheatGod = 0
 
 ###################################################################################################################
 # VISIBILITY AND RADIUSES
