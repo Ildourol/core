@@ -121,10 +121,6 @@ bool ExtractGameobjectModels()
                 name = (char*)fixedName.c_str();
             }
         }
-        else if (!strcmp(ch_ext, ".mdl"))
-        {
-            continue;
-        }
         else
         {
             result = ExtractSingleModel(path, fixedName, failedPaths);
