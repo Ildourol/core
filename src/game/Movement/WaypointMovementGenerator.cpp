@@ -111,11 +111,14 @@ void WaypointMovementGenerator<Creature>::Reset(Creature &creature)
 
     if (m_isWandering)
     {
-        // prevent a crash at empty waypoint path.
-        if (!i_path || i_path->empty() || !m_lastReachedWaypoint)
+        if (!i_path || !m_lastReachedWaypoint)
             return;
 
-        const WaypointNode& node = i_path->at(m_lastReachedWaypoint);
+        auto const lastPoint = i_path->find(m_lastReachedWaypoint);
+        if (lastPoint == i_path->end())
+            return;
+
+        WaypointNode const& node = lastPoint->second;
         float const speed = creature.GetDistance(node.x, node.y, node.z) / (1000 * 0.001f);
         creature.MonsterMoveWithSpeed(node.x, node.y, node.z, node.orientation, speed, MOVE_FORCE_DESTINATION);
     }
@@ -294,11 +297,14 @@ bool WaypointMovementGenerator<Creature>::Update(Creature &creature, uint32 cons
 
 bool WaypointMovementGenerator<Creature>::GetResetPosition(Creature&, float& x, float& y, float& z)
 {
-    // prevent a crash at empty waypoint path.
-    if (!i_path || i_path->empty() || !m_lastReachedWaypoint)
+    if (!i_path || !m_lastReachedWaypoint)
         return false;
 
-    const WaypointNode& node = i_path->at(m_lastReachedWaypoint);
+    auto const lastPoint = i_path->find(m_lastReachedWaypoint);
+    if (lastPoint == i_path->end())
+        return false;
+
+    WaypointNode const& node = lastPoint->second;
     x = node.x;
     y = node.y;
     z = node.z;

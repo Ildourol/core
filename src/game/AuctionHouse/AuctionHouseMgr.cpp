@@ -476,8 +476,10 @@ void AuctionHouseMgr::LoadAuctions()
 
         if (!auction->auctionHouseEntry)
         {
-            // need for send mail, use goblin auctionhouse
-            auction->auctionHouseEntry = sAuctionHouseStore.LookupEntry(7);
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                "Auction %u has invalid auction house %u. Returning item %u to the owner.",
+                auction->Id, houseId, auction->itemGuidLow);
+            constexpr uint32 neutralAuctionHouseId = 7;
 
             // Attempt send item back to owner
             std::ostringstream msgAuctionCanceledOwner;
@@ -486,7 +488,8 @@ void AuctionHouseMgr::LoadAuctions()
             // item will deleted or added to received mail list
             MailDraft(msgAuctionCanceledOwner.str(), "")    // TODO: fix body
             .AddItem(pItem)
-            .SendMailTo(MailReceiver(ObjectGuid(HIGHGUID_PLAYER, auction->owner)), auction, MAIL_CHECK_MASK_COPIED);
+            .SendMailTo(MailReceiver(ObjectGuid(HIGHGUID_PLAYER, auction->owner)),
+                        MailSender(MAIL_AUCTION, neutralAuctionHouseId, MAIL_STATIONERY_AUCTION), MAIL_CHECK_MASK_COPIED);
 
             RemoveAItem(auction->itemGuidLow);
             auction->DeleteFromDB();
