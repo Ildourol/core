@@ -437,6 +437,9 @@ class AllMapScript : public ScriptObject
         virtual void OnPlayerEnterAll(Map* /*map*/, Player* /*player*/) {}
         virtual void OnPlayerLeaveAll(Map* /*map*/, Player* /*player*/) {}
         virtual void OnMapUpdate(Map* /*map*/, uint32 /*diff*/) {}
+        // Generic fallback for Map::CreateInstanceData when no native map
+        // script provides the InstanceData (native scripts take precedence).
+        virtual InstanceData* GetInstanceData(Map* /*map*/) const { return nullptr; }
 };
 
 class WorldMapScript : public ScriptObject, public MapScript<Map>

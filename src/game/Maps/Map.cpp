@@ -2004,12 +2004,25 @@ void Map::CreateInstanceData(bool load)
     if (m_data)
         return;
 
-    if (!m_mapEntry->scriptId)
-        return;
-
     m_scriptId = m_mapEntry->scriptId;
+    if (m_scriptId)
+        m_data = sScriptMgr.CreateInstanceData(this);
 
-    m_data = sScriptMgr.CreateInstanceData(this);
+    // Native script data takes precedence; only when no native instance data
+    // exists, let a non-DB-bound map script (e.g. an optional module) supply it.
+    if (!m_data)
+    {
+        ScriptRegistry<AllMapScript>::ForEachWithReturn([&](AllMapScript* script)
+        {
+            if (InstanceData* data = script->GetInstanceData(this))
+            {
+                m_data = data;
+                return true;
+            }
+            return false;
+        });
+    }
+
     if (!m_data)
         return;
 
