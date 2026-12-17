@@ -222,18 +222,26 @@ ModelInstance::ModelInstance(MPQFile& f, const char* ModelInstName, uint32 mapID
 
 void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, char const* wmoName, uint32 mapID, uint32 tileX, uint32 tileY, FILE* pDirfile)
 {
-    if (wmo.DoodadSet >= doodadData.Sets.size())
+    if (doodadData.Sets.empty())
         return;
+
+    // The client draws the doodads of set 0 as well as the placement's own set.
+    // An out-of-range placement set therefore falls back to set 0.
+    WMO::MODS const& set0 = doodadData.Sets[0];
+    WMO::MODS const* selectedSet = wmo.DoodadSet < doodadData.Sets.size() ? &doodadData.Sets[wmo.DoodadSet] : nullptr;
+    auto inSet = [](WMO::MODS const& set, uint32 index)
+    {
+        return index >= set.StartIndex && index < set.StartIndex + set.Count;
+    };
 
     G3D::Vector3 wmoPosition(wmo.Position.x, wmo.Position.y, wmo.Position.z);
     G3D::Matrix3 wmoRotation = G3D::Matrix3::fromEulerAnglesZYX(G3D::toRadians(wmo.Rotation.y), G3D::toRadians(wmo.Rotation.x), G3D::toRadians(wmo.Rotation.z));
 
     uint16 doodadId = 0;
-    WMO::MODS const& doodadSetData = doodadData.Sets[wmo.DoodadSet];
     for (uint16 doodadIndex : doodadData.References)
     {
-        if (doodadIndex < doodadSetData.StartIndex ||
-            doodadIndex >= doodadSetData.StartIndex + doodadSetData.Count)
+        if (!inSet(set0, doodadIndex) &&
+            (!selectedSet || !inSet(*selectedSet, doodadIndex)))
             continue;
 
         WMO::MODD const& doodad = doodadData.Spawns[doodadIndex];
