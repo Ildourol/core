@@ -573,6 +573,9 @@ uint32 Group::RemoveMember(ObjectGuid guid, uint8 removeMethod)
 
 void Group::ChangeLeader(ObjectGuid guid)
 {
+    if (guid == m_leaderGuid)
+        return;
+
     member_citerator slot = _getMemberCSlot(guid);
     if (slot == m_memberSlots.end())
         return;
@@ -1782,11 +1785,12 @@ void Group::_chooseLeader(bool offline /*= false*/)
 
 void Group::_setLeader(ObjectGuid guid)
 {
+    if (guid == m_leaderGuid)
+        return;
+
     member_citerator slot = _getMemberCSlot(guid);
     if (slot == m_memberSlots.end())
         return;
-
-    MANGOS_ASSERT(guid != m_leaderGuid);
 
     if (!isBGGroup())
     {
