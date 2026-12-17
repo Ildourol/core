@@ -438,7 +438,7 @@ int32 GetEarthenBulwarkAbsorbPct(Aura const* aura)
     int32 pct = aura->GetSpellProto()->CalculateSimpleValue(aura->GetEffIndex());
     if (Aura const* bonus = aura->GetTarget()->GetAura(SPELL_SHAMAN_EARTHMOTHERS_ATTUNEMENT, EFFECT_INDEX_1))
         pct += bonus->GetModifier()->m_amount;
-    return std::clamp(pct, 0, 100);
+    return std::min(100, std::max(0, pct));
 }
 
 void CastElementalWeaponsTrigger(Unit* owner, Aura* aura, uint32 amount = 0)
