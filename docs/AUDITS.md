@@ -48,6 +48,7 @@ The 2026-12-17 full donor re-audit covered all donor repositories against `core`
 | Legacy ledger archive summary | 2026-12-17 | Complete | 100% | Multiple | Ledger statistics archive before deletion | `ca10d22d5` | Archived counts preserved; old ledgers deleted. | Low |
 | Cross-core & playerbot donor audit | 2026-12-17 | Complete | 100% | Multiple | `comfycraft`, `T-imothy`, `Shyalya`, `ileboi` vs `core` | — | Re-audited 28 concrete portable core fix candidates against core at 055bcd9f5: 12 `Shyalya` concurrency/visibility/honor/pet-number/taximask/auction/GuildBank fixes, 7 `T-imothy` socketless speed/spline/addon-trade/Balor/Penqle/module-migration fixes, 7 `comfycraft` map-grid/chair/quest-counter/offhand-hit/companion-loot/playerbot fixes, and 2 `ileboi` warrior-charge/combat-distance and windfury-animation fixes; recorded as Candidate rows in Port Candidates. | Medium |
 | Archive non-code workflow & tooling audit | 2026-12-17 | Complete | 100% | Local | `Archive Projects\Turtle wow` `.agents/`, `docs/`, `state/`, `config/`, `tests/`, `tools/` vs `core` (read-only) | — | Identified adoptable non-code mechanisms for commit filtering, skills/checklists, CTest/SQLite/diff-compatibility gates, and donor audit/SQL-lint tooling while preserving core's 3-master Layout Lock; awaiting maintainer selection. | Medium |
+| Herzeleid dungeon and world-data delta | 2026-12-17 | In progress | 100% | herzeleid1337 | One donor commit, three dungeon files and eight world SQL files | `d1420a0c7`, `47a73d1e4`, `8f7814de0`, `4cbd931c1` | Scripts covered and compatible data ported. Disposable replay passed. In-game validation pending. | Medium |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
 
@@ -161,6 +162,24 @@ All 2026-12-17, authored by `Ildourol`, ahead of `origin/main`: 8 explicit herze
 | C15 | `d1ac7efab` | Optional module config error reasons/invalid INI/missing section; `Config.cpp/.h` | Covered by `6d360be97` |
 
 **Landed herzeleid fork-only ports recorded:** 6 fork-only `ported` (`fd6f229`, `90ab416`, `175e6e2`, `7bec3a3`, `c1890fb`, `ab1e407`), 4 `covered` (`72a5690`, `590ae2a`, `4e431d7`, `478f372`), 2 `partial` (`87b5aed`, `fd7eec0`), 1 excluded (`7643cc3` AGENTS.md), 1 pending (`0ad33b4`). Core landed 8 explicit commits on 2026-12-17 (`a6717aaa9`–`dd31fb562`) plus audit bookkeeping (`a9d9584a6`), then ported 3 new re-audit commits (`dc754304d` from donor `a7646cb`, `42c470be6` from donor `8219e2a`, `055bcd9f5` from donor `803a79f`). **Re-audited donor HEAD `803a79f` (2026-12-17):** 3 new commits ported; C6/C15 covered; 13 candidates remain.
+
+### Herzeleid dungeon and world-data delta
+
+Range `803a79f..a42a778` contains one commit, `a42a7784f98def94706ddd1668bf04dec391858f`, touching 11 files. Target `a514090f6`. Read-only reference heads were original TortoiseWoW `a4972d9` and stock VMaNGOS `5793125fc`.
+
+| Donor change | Core evidence and disposition |
+| :--- | :--- |
+| Black Morass, Pusillin, Ardaeus | Covered by the existing summon GUID guard (`d1420a0c7`), zeroed spell cooldown (`47a73d1e4`), and inclusive random bound correction (`8f7814de0`). DeepSeek confirmed that original Turtle has all three defects and stock VMaNGOS lacks these scripts. Core also despawns Ardaeus helpers on reset. |
+| `20261217120500` Loch Modan | Candidate. All 91 donor GUIDs are absent from the shipped Turtle dump's creature table, with no matching creature_movement rows there. Four donor rows request waypoint movement (9296, 8880, 8988, 9001); restore the 53 original Turtle waypoint rows alongside them (8880: 13, 8988: 12, 9001: 9, 9296: 19). Original Turtle's `1712b10` restored a different GUID set. Reconcile waypoint and equivalent-coordinate coverage against stock data and the migrated world before restoring spawns. |
+| `20261217120600` Moonfeather | Candidate. Creature template 61789 exists, and all five creature spawn entry columns lack a matching spawn in the shipped dump. Extend the existence check to core's fifth spawn entry column, and verify the template, position, movement and respawn against the migrated world. |
+| `20261217120700` Goblin warlock breadcrumb | Candidate with a race-eligibility check. Quest 41201 has both next-quest fields zero in the dump. Quest 1501 has race mask 434 (includes goblin bit 256) and `ExclusiveGroup=1473`. On the migrated disposable world, quest 1501 has no explicit previous quest or incoming NextQuestId link. NPC 5875 receives 41201 and starts 1501. Use a chain-only link so the Goblin-only quest does not become a prerequisite for all eligible warlocks. |
+| `20261217120800` Dual Wield and Twinkie | Core `20261217101600_world.sql` already corrects matching rogue rows to level 10 / 300 copper. Its warrior rule is conditional and differs from the donor level 20 / 4,000 copper. Compare direct and template pricing. Twinkie already receives Clover Spinpistol's list via `20261215120000_world.sql`. DeepSeek found 19 Ormak spells missing from Twinkie and 17 Shenthul spells missing from Leyti. Recheck effective lists and copy the missing build-specific rows. |
+| `20261217120900` class and riding trainers | Service flags, Elder Krasheen's lessons and Geringt's riding setup are covered by `20261217101000_world.sql` and `20261217101100_world.sql`. Compare effective lists for Leyti, Mayten and Ragnaz, and reconcile Reshift (core 34,000 vs donor 40,000 copper), Savage Bite pricing, Feral Faerie Fire (core 30 vs donor 28), Slam and Intervene (core 20 / 4,000 vs donor 32 / 14,000). Existing conditional changes are in `20261217101200`, `20261217101500` and `20261217101600`. |
+| `20261217121000` Mail and Plate Mail | Compare level 40 and 18,000 copper against the migrated regular hunters, shamans, warriors and paladins. Core intentionally distinguishes shaman Mail (12,000) from hunter Mail (18,000) in `20261217101600`. Grizzie already teaches Plate Mail at 40 for 22,000 via `20261217101300`; the donor requests 18,000. Treat these differences as balance decisions and retain valid build windows. Core keys trainer rows by entry, spell and build_max. |
+| `20261217121100` professions | Compare rank-level bands, Sylvan Gemcrafter and the Survival/base-price deltas across direct and template trainers. The dump has Apprentice Survival at level 1 and Expert Survival at 250 copper; the donor sets level 5 and 2,000 copper respectively. Keep book/quest acquisition and reputation discounts intact. |
+| `20261217121200` stable service | Covered for all four entries by `20261217101100_world.sql`. |
+
+Criticality is Medium for bounded gameplay and progression gaps. The adapted migration restores 91 spawns, 53 waypoints, Moonfeather, the chain-only breadcrumb, 61 missing trainer lessons and targeted profession corrections. Existing conflicting trainer prices and levels are retained, including Survival and armor training. DeepSeek verified fresh and upgraded disposable MariaDB worlds, forced body replay and collision guards. Startup and in-game validation are pending.
 
 ## Mserajnik pre-hardfork, Eluna & upstream audit summary
 
@@ -1073,8 +1092,14 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | comfycraft | Core | eebc6baee73450e3657445e276149333fd2069b5 | 2026-11-12 | Source as deployed from 749f54e0 | Candidate | audit: companion loot exclusion in Group/LootHandler/LootMgr, dynamic object/arrival-floor fixes, playerbot healer spot/flee updates | Medium |
 | ileboi | Core | 8e8b52092c92d5a5f18b8563655be784fd2ee161 | 2026-09-08 | Unit: Fix warrior charge and creature combat distance (original author deaththegamer6) | Candidate | audit: MotionMaster/Unit combat distance and charge fixes (MotionMaster.cpp, Unit.cpp) | Medium |
 | ileboi | Core | b3a7b20b92b8feccb5bb04d60203d513a6104a3c | 2026-09-16 | Spell: Fix windfury proc animation | Candidate | audit: windfury proc animation handling (Spell.cpp) | Medium |
+| herzeleid1337 | Core | a42a7784f98def94706ddd1668bf04dec391858f | 2026-12-17 | Fix dungeon scripts and restore world spawns and trainer services | Partial | Dungeon fixes and stable services covered; conflict-safe residual SQL implemented in `20261217121300_world.sql` by `4cbd931c1`. Donor balance overrides omitted; in-game verification pending. | Medium |
 
 ## Audit timeline (newest first)
+
+### 2026-12-17 — Herzeleid dungeon and world-data delta
+
+- Criticality: Medium. Bounded progression and world-content effects.
+- `4cbd931c1` implements the compatible world data. MariaDB replay passed. Donor balance overrides remain outside the port.
 
 ### 2026-12-17 — Archive Projects\Turtle wow non-code workflow, docs, and test audit (`Archive non-code workflow & tooling audit`)
 - Criticality: Medium

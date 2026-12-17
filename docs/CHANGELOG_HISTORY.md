@@ -47,6 +47,12 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 ## Timeline (newest first)
 
+### 2026-12-17 — Restore Herzeleid world spawns and missing trainer lessons
+
+- **Commit:** `4cbd931c1`, adapted from herzeleid1337 `a42a778`.
+- **Changed:** `sql/migrations/20261217121300_world.sql`.
+- **Verification:** Disposable fresh and upgraded MariaDB replay, repeat application, and spawn collision checks passed. Release repack compile/link passed. Startup and gameplay validation pending.
+
 ### 2026-12-17 ? Backfill tracking criticality
 
 - Local documentation update. Backfilled provisional Criticality ratings in PLANS.md and AUDITS.md and documented rating maintenance in AGENTS.md. Verified ratings through the Master Changelog sync.
@@ -657,6 +663,7 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `c2cb40f17` | Local | chore(config,docs): disable GM.CheatGod by default and queue DB cleanup plan |
 | 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
 | 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
+| 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
 
 ## Verification summary (observed records only)
 

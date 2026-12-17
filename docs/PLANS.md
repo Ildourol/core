@@ -51,6 +51,7 @@ Validate the landed pre-hardfork content on a disposable schema and in game. Fin
 | VMaNGOS upstream sync | Planned | 0% | vmangos | Upstream sync of unmerged VMaNGOS commit `6ac8a74f1` ahead of merge-base `5793125fc`; `0b25313bd`, `4caac33c7`, `89a0aefe4` already covered | `6ac8a74f1` | Choose rebase/cherry-pick for `6ac8a74f1`. | Medium |
 | Held-back world content & Navigation Grid | In progress | 20% | TortoiseWoW | Held-back world content, module SQL follow-up, Navigation Grid | `336c1c570`, `b8e69b167`, `f4751ab42`, `3ce01bae8`, `4cfaf0605` | Reconcile held-back SQL with runtime, validate 20261216231000 in game, keep Navigation Grid deferred. | Medium |
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
+| Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
 
 ## Completed plans
 
@@ -63,6 +64,16 @@ Validate the landed pre-hardfork content on a disposable schema and in game. Fin
 | Pre-hardfork focused ports | Done | 100% | mserajnik | Pre-hardfork focused ports (committed batch) | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `03abbfa29`, `84b33ed9c`, `ceb454d75`, `6a845c60d`, `271986251`, `a0a4af85e`, `d38fb459c`, `b8241bf3f`, `6d360be97`, `36cc881e0` | Committed batch in origin/main..HEAD; see CHANGELOG_HISTORY.md. Runtime validation remains under Pre-hardfork content batch & runtime validation. | Medium |
 
 ## Plan timeline (newest first)
+
+### 2026-12-17 — Herzeleid dungeon and world-data delta
+
+- **Scope and priority:** Medium. Adapt only the outstanding world data from `a42a778`. Existing dungeon and service coverage is listed in [AUDITS.md](AUDITS.md).
+- **Establish the baseline:** Restore the shipped Turtle archive and apply core migrations in name order on disposable MariaDB under the prescribed test workspace. Compare against original Turtle, the donor before and after the change, and stock VMaNGOS. Save a before-image for each changed row and related reference.
+- **Resolve spawn ownership:** Match all 91 Loch Modan records by GUID, entry, coordinates and movement. For any equivalent relocated spawn or occupied GUID, preserve current ownership. Restore the 53 original Turtle waypoint rows for the four patrols and validate movement, pooling and spawn conditions. Restore Moonfeather only after checking her template, map position, current presence and nearby rare respawn range.
+- **Resolve quest and trainer behavior:** Confirm quest 1501 can be offered to a goblin warlock after 41201, preserving alternate paths. Verify the effective prerequisite list and probe at least one non-goblin Horde warlock at level 10. Compare the direct and inherited trainer lists for named NPCs and affected spells, including build windows, class restrictions, rank gates and prices. Keep existing service corrections. Review any proposed change to stock-only rows with the maintainer.
+- **Stage the port:** Use new idempotent on-top world migration SQL for approved residuals, keeping the import attributable to the single donor SHA. Preserve applied migration files. Present the exact row diff and remaining decisions before any commit.
+- **Verify:** Compare fresh and upgraded disposable worlds. Apply the migration twice and compare row sets, counts, migration tracking and startup logs. Probe Loch Modan movement, Moonfeather, the goblin breadcrumb, and representative trainers in game at the affected level thresholds. Record observed results in the masters after implementation.
+- **Implementation and verification:** `4cbd931c1` adds `20261217121300_world.sql`. Disposable MariaDB replay and repack compile/link passed. In-game verification is pending.
 
 ### 2026-12-17 — Ported Herzeleid Shaman/Warrior set bonuses and Echoed Thunder tick fix
 - **Source:** `herzeleid1337-twow-dev` donor head `803a79f` (donor commits `a7646cb`, `8219e2a`, `803a79f`); landed in core commits `dc754304d`, `42c470be6`, `055bcd9f5`.
