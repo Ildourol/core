@@ -256,7 +256,12 @@ void WorldSession::HandleSendMailRequest(AsyncMailSendRequest* req)
     {
         req->rcTeam = sObjectMgr.GetPlayerTeamByGUID(req->receiver);
         // Unsafe query: can modify items, accesses online players ...
-        CharacterDatabase.AsyncPQueryUnsafe(req, &WorldSession::AsyncMailSendRequest::Callback, "SELECT COUNT(*) FROM `mail` WHERE `receiver_guid` = '%u'", req->receiver.GetCounter());
+        if (!CharacterDatabase.AsyncPQueryUnsafe(req, &WorldSession::AsyncMailSendRequest::Callback,
+                "SELECT COUNT(*) FROM `mail` WHERE `receiver_guid` = '%u'", req->receiver.GetCounter()))
+        {
+            delete req;
+            SendMailResult(0, MAIL_SEND, MAIL_ERR_INTERNAL_ERROR);
+        }
     }
 }
 
