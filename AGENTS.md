@@ -21,6 +21,11 @@ For plans, follow-ups, and verification choices, use the continuous master
 files: [master plans](docs/PLANS.md), [master audits](docs/AUDITS.md), and
 [the verification guide](docs/turtle-port/verification.md). Landed commits and
 donor imports are recorded in [master change history](docs/CHANGELOG_HISTORY.md).
+The [audit and port checklists](.claude/skills/port-tortoise/references/audit-and-port-checklists.md)
+hold the core audit/SQL/playerbots checklists and `AUDITS.md` verdict notation;
+`python -B docs/turtle-port/verify_all.py` includes the fast
+[`verify_compat.py`](docs/turtle-port/verify_compat.py) checker (C++14 and
+migration compatibility, driven by `docs/turtle-port/compatibility.json`).
 
 When a change reaches Turtle gameplay or data, compare `core` with the
 original TortoiseWoW and stock VMaNGOS references recorded in
@@ -45,7 +50,7 @@ development..tortoise-1181` is the list of what the port consists of.
 
 The series is rewritten, not appended to, so it stays that list:
 
-- **One feature / one upstream commit per commit (strict 1:1 rule):** Never squash multiple upstream or `tortoise-1181` commits into a single bulk commit. When importing from `tortoise-1181` or upstream, replay/cherry-pick each commit individually (1:1) with `core`-specific features, build/isolation guards, and module hooks kept as separate commits on top.
+- **IMPORTANT — One feature / one change / one upstream commit per commit (strict 1:1 rule for all `core`, `TortoiseBots-extended`, and module commits):** Never squash multiple upstream, donor, or `tortoise-1181` commits into a single bulk commit, and never bundle unrelated code, CI, tooling, or documentation changes into one commit. When importing from `tortoise-1181` or any donor/upstream, replay/cherry-pick each commit individually (1:1) with `core`-specific features, build/isolation guards, and module hooks kept as separate commits on top.
 - A new feature is a new commit.
 - A fix to something the branch added belongs in that feature's commit.
   Commit it with `git commit --fixup=<feature commit>` and fold it:
