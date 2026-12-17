@@ -714,9 +714,8 @@ struct npc_cork_gizeltonAI : npc_escortAI
     void SummonCaravan()
     {
         m_lCaravanGuid.push_back(m_creature->GetObjectGuid());
-        if (m_creature->GetCreatureGroup())
-            m_creature->LeaveCreatureGroup();
-        AddToFormation(m_creature, FORMATION_CORK);
+        if (!m_creature->GetCreatureGroup())
+            AddToFormation(m_creature, FORMATION_CORK);
 
         for (const auto& member : Caravan)
         {
