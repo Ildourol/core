@@ -16,9 +16,11 @@ to choose checks for a docs edit, focused correction, world migration, or
 rebase, and to record which compile, link, database, startup, and gameplay
 checks ran.
 
-The [reference audit](../../../docs/turtle-port/reference-audit.md) identifies
-the original TortoiseWoW and VMaNGOS checkouts, what each establishes, and
-the fast check for translated world-data IDs.
+The [master audit file](../../../docs/AUDITS.md) records the original
+TortoiseWoW/VMaNGOS reference checkouts, donor audits, and candidate
+dispositions. The continuous plan and history masters are
+[PLANS.md](../../../docs/PLANS.md) and
+[CHANGELOG_HISTORY.md](../../../docs/CHANGELOG_HISTORY.md).
 
 ## Ground rules
 
@@ -33,9 +35,9 @@ the fast check for translated world-data IDs.
 - "Turtle's behaviour wins" means its design, not its bugs. Code that does
   not do what its tooltip or its own rule says, loses a player's progress or
   items, or can crash is fixed in the feature's commit even though
-  TortoiseWoW has it too, and gets a row in
-  `docs/turtle-port/tortoise_fixes.md` for Tortoise's maintainers. Where the
-  intent is unclear, keep Tortoise's behaviour and ask the maintainer.
+  TortoiseWoW has it too, and is recorded for Tortoise's maintainers under
+  the relevant audit entry in `docs/AUDITS.md`. Where the intent is unclear,
+  keep Tortoise's behaviour and ask the maintainer.
 - Commit message: first what the change does and why, then
   `Ported from TortoiseWoW <sha> (<original authors>)`. Tortoise is AGPL-3.0,
   so the branch as a whole is AGPL-3.0, and attribution is required.
@@ -57,38 +59,34 @@ the fast check for translated world-data IDs.
 TortoiseWoW has three layers:
 
 1. **The initial upload** `818b386`, a single squashed commit on the
-   VMaNGOS split point `a5c746a5c` (2019-12-10). `turtle_hunks.tsv` lists
-   its hunks; most `open` game rows are code the port rewrote, so they
-   don't match line by line: set a `decision` when you settle one. A part
-   left for later ("comes later" in a commit message) goes into PLAN.md's
-   remaining work at once: Turtle's riding-skill mount speed waited from
-   phase 3 to the final review that way. It holds Turtle's changes and
-   the VMaNGOS changes up to mid-2024 that Turtle synced in by hand. To see
-   Turtle's own part of a file, diff `a5c746a5c..818b386` and leave out what
-   `development` already has. Hunks that are identical on both sides are
-   VMaNGOS code, not Turtle's. Per function, list Turtle's added lines that
-   the branch still lacks (base `a5c746a5c` → Tortoise `origin/main`,
-   compared without whitespace and `const`), and separately scan for 4-6
-   digit spell, item and creature ids in Tortoise's file that neither the
-   base nor the branch has: those are almost always Turtle's. Many other
-   per-function gaps are old VMaNGOS code that `development` has rewritten
-   since; check before porting. Also check `git log -S` on Tortoise main:
-   code that first appears in a later commit is ported with that commit.
+   VMaNGOS split point `a5c746a5c` (2019-12-10). Record its donor range,
+   reference cutoff, and candidate dispositions in `docs/AUDITS.md`; a part
+   left for later ("comes later" in a commit message) is added to
+   `docs/PLANS.md` remaining work at once (Turtle's riding-skill mount speed
+   waited from phase 3 to the final review that way). The upload holds
+   Turtle's changes and the VMaNGOS changes up to mid-2024 that Turtle synced
+   in by hand. To see Turtle's own part of a file, diff `a5c746a5c..818b386`
+   and leave out what `development` already has. Hunks that are identical on
+   both sides are VMaNGOS code, not Turtle's. Per function, list Turtle's
+   added lines that the branch still lacks (base `a5c746a5c` → Tortoise
+   `origin/main`, compared without whitespace and `const`), and separately
+   scan for 4-6 digit spell, item and creature ids in Tortoise's file that
+   neither the base nor the branch has: those are almost always Turtle's.
+   Many other per-function gaps are old VMaNGOS code that `development` has
+   rewritten since; check before porting. Also check `git log -S` on Tortoise
+   main: code that first appears in a later commit is ported with that commit.
 2. **The commits after the upload.** These are normal commits; port them one
-   at a time, in order. `docs/turtle-port/tortoise_commits.tsv` tracks each
-   one: `ported`/`partial` come from "Ported from TortoiseWoW <sha>" lines
-   (or by hand, with the fork commit in the `commit` column: kept while
-   that commit is on the branch, followed by subject through a rebase; a
-   note starting with `complete` turns a partial row into `ported`), `in-dump` is world SQL the converter
-   already carries; set `covered`,
-   `superseded`, `deferred` or `dropped` by hand with a note (kept across
-   regenerations). SQL-only commits under `sql/wip_updates` are already in
-   Tortoise's database, so in the dump, even when the ledger lists them as
-   open. Many "open" code commits turn out to be in the fork already (often
-   via the upload port): list the added lines still missing before porting.
-   Tortoise's development branch `1181dev` runs ahead of `main`. When the
-   maintainer asks for it, port from there the same way and regenerate the
-   ledger with `--until origin/1181dev`. Its world updates are not in the
+   at a time, in order. Track each donor commit/range and its disposition
+   (`candidate`, `prepared`, `landed`, `covered`, `pending`, `deferred`,
+   `excluded`, `in-dump`, `superseded`) in `docs/AUDITS.md` with the donor
+   SHA and evidence; landed imports are recorded in
+   `docs/CHANGELOG_HISTORY.md`. SQL-only commits under `sql/wip_updates` are
+   already in Tortoise's database, so in the dump. Many "open" code commits
+   turn out to be in the fork already (often via the upload port): list the
+   added lines still missing before porting. Tortoise's development branch
+   `1181dev` runs ahead of `main`. When the maintainer asks for it, port
+   from there the same way and record the donor `--until origin/1181dev`
+   range/head in `docs/AUDITS.md`. Its world updates are not in the
    maintainer's realm yet, so not in the source world either: move
    `tortoise_ahead` in `sql/turtle/tools/build_dump.sh` to the ported
    Tortoise commit and rebuild the dump, and the build applies them to its
@@ -102,16 +100,14 @@ TortoiseWoW has three layers:
    all: the port often solved it already, or VMaNGOS never had it. A port
    is a commit of its own after the `1181dev` ports and ends with `Ported
    from TortoiseWoW <sha> (<author>), pull request #N, not merged there
-   yet.`, so the ledger finds it once Tortoise merges the commit; when
-   Tortoise merges something else, redo the port from the merged commit.
+   yet.`, and is recorded in `docs/CHANGELOG_HISTORY.md` / `docs/AUDITS.md`;
+   when Tortoise merges something else, redo the port from the merged commit.
    Many of these fix code VMaNGOS has too: say so in the message and add
-   the commit to PLAN.md's upstream fixes. PLAN.md has the verdict on each
-   pull request reviewed so far (2026-12-11: #494 to #680). Read a pull
-   request's comments too: a reviewer may have a better fix (#679's
-   navmesh gap is fixed in the assembler, as a comment there proposed).
-   Its open issues are a fourth source, on the same terms (`gh issue list
-   -R tortoise-wow/tortoise-wow`; PLAN.md has the verdict on each of the 94
-   open on 2026-12-11). Reproduce a report on the test realm before and
+   the audit/candidate row to `docs/AUDITS.md`'s upstream-fix notes. Record
+   verdicts on reviewed pull requests/issues there as well (prior review:
+   2026-12-11: #494 to #680 and 94 open issues). Read a pull request's
+   comments too: a reviewer may have a better fix (#679's navmesh gap is
+   fixed in the assembler, as a comment there proposed). Reproduce a report on the test realm before and
    after the fix, and look for the cause in the port too: an issue led to
    the unread `spell_affect` table and to the seconds-as-milliseconds proc
    cooldowns. A fix is a commit of its own that names the issue, and the
@@ -121,20 +117,23 @@ TortoiseWoW has three layers:
 3. **TortoiseBots**, a module in its own repository. It needs the module
    loader (ported, see "Module system and hooks"), so it comes last.
 
-The porting plan (phases, ledger, decisions) is `PLAN.md` in the maintainer's
-wrapper (`1.18.1_Turtle/vmangos/`). Ask for it if you don't have it.
+The continuous porting plans, audit/candidate register, and landed history
+are `docs/PLANS.md`, `docs/AUDITS.md`, and `docs/CHANGELOG_HISTORY.md` in
+this repository. A wrapper-level `PLAN.md` in `1.18.1_Turtle/vmangos/` (if
+present in the maintainer's wrapper) is reference-only; keep the repository
+masters authoritative.
 
 ## Fixes TortoiseWoW can take back
 
-`docs/turtle-port/tortoise_fixes.md` lists, for TortoiseWoW's maintainers,
-every problem that Tortoise's own core, world or extractors still have and
-this branch fixes: a bug found while porting (say "Tortoise has the same
-bug" in the commit message), a Tortoise issue fixed here, an unmerged
-Tortoise pull request taken in, a fix taken from another Tortoise fork.
-Add the row (problem in Tortoise's terms, the commit's subject, issue/PR or
-source) as a fixup of the branch's first commit, together with the commit
-it describes. Not listed: VMaNGOS's own fixes, and differences that are
-only VMaNGOS's structure. Drop a row when Tortoise fixes it upstream.
+For TortoiseWoW's maintainers, record under the relevant audit/upstream-fix
+section in `docs/AUDITS.md` every problem that Tortoise's own core, world or
+extractors still have and this branch fixes: a bug found while porting (say
+"Tortoise has the same bug" in the commit message), a Tortoise issue fixed
+here, an unmerged Tortoise pull request taken in, a fix taken from another
+Tortoise fork. Include the problem in Tortoise's terms, the commit's subject,
+and issue/PR or source. Not listed: VMaNGOS's own fixes, and differences that
+are only VMaNGOS's structure. Remove the entry when Tortoise fixes it
+upstream. Record the landed commit in `docs/CHANGELOG_HISTORY.md`.
 
 ## Porting a change
 
@@ -476,7 +475,7 @@ has a navmesh polygon.
 - Tortoise keeps instance scripts in `src/scripts/dungeons/<name>`; the
   fork sorts them by zone like VMaNGOS. Find the zone from the entrance
   in `AreaTrigger.dbc` (`5875/dbc/` in the game volume) and
-  `AreaTable.dbc`; PLAN.md's phase 5 entry lists where each one went.
+  `AreaTable.dbc`; `docs/PLANS.md` and `docs/CHANGELOG_HISTORY.md` record where each one went.
 - A Turtle-only folder is copied, then added to `src/scripts/CMakeLists.txt`
   (block "TortoiseWoW instances and zones (phase 5)" at the end of
   `SCRIPTS_SRCS`) and to `ScriptLoader.cpp` (declarations and calls in
@@ -582,8 +581,8 @@ has a navmesh polygon.
   `ReputationMgr::SetSingleReputation`. Tortoise's `ScriptObjects.h`
   (`PlayerScript`, `AreaTriggerScript`, `AllGameObjectScript`) belongs to
   its Eluna layer and is not in the core: leave such hooks out with a
-  comment and a PLAN.md note. The core builds as C++14: no structured
-  bindings or `if (init; cond)`.
+  comment and a `docs/PLANS.md` / `docs/AUDITS.md` note. The core builds as
+  C++14: no structured bindings or `if (init; cond)`.
 - Removing scripts from a big Turtle file (already ported elsewhere, item
   scripts, names Turtle's DB never assigns): `dropreg.py FILE NAMES` for
   the registrations (it handles `RegisterSelf(false)`), then `dropdefs.py

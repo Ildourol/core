@@ -17,7 +17,7 @@ git branch --remotes --list '*/development'
 Inspect new files listed by `git status` and use `git diff --cached --check` if changes have been staged. In this `main` checkout, `origin/development` is the available VMaNGOS comparison ref. Verify its provenance before relying on it in another clone. Compare the same caller and reproduction on that baseline and in the Turtle port. Keep a general VMaNGOS correction separate from a Turtle feature fix, and identify commits in the port series by subject.
 
 For a Turtle-facing change, repeat the comparison against the original
-TortoiseWoW donor revision in the [reference audit](reference-audit.md).
+TortoiseWoW donor revision recorded in the [master audits](../AUDITS.md).
 When touching converted condition or script command IDs, or playable race
 IDs, run the focused contract checks. They use files in this checkout and
 run without a server or sibling repository.

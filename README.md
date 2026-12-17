@@ -27,16 +27,18 @@ Vanilla" is VMaNGOS's own README.
   the converter that builds it from TortoiseWoW's world, and the data that
   waits for features not ported yet. Later changes are migrations in
   `sql/migrations`, as in VMaNGOS.
-- **Every TortoiseWoW commit up to its development branch of 2026-11-09 has
-  a status** (ported, in the dump, covered, dropped, deferred) in
-  `docs/turtle-port/`. The ledgers also cover the hunks of Tortoise's initial
-  upload.
+- **Continuous tracking masters:** `docs/PLANS.md` holds active/completed
+  plans and the plan timeline; `docs/AUDITS.md` holds donor/provenance audits,
+  source-repository categories, import candidates, and audit timelines; and
+  `docs/CHANGELOG_HISTORY.md` holds the continuous commit/import history and
+  complete fork commit ledger. They replace the former `docs/turtle-port`
+  ledgers and per-event plan/history files.
 - **TortoiseWoW's open pull requests and issues were reviewed** (December
   2026). Fixes that apply here are ported, each naming its pull request or
-  issue.
-- **Fixes TortoiseWoW can take back**: `docs/turtle-port/tortoise_fixes.md`
-  lists the problems in Tortoise's own core, world and extractors that this
-  branch fixed, with the commit and the issue or pull request of each.
+  issue; dispositions are tracked in `docs/AUDITS.md`.
+- **Fixes TortoiseWoW can take back** are recorded with the relevant audit
+  entries in `docs/AUDITS.md`, with the commit and the issue or pull request
+  of each.
 - **The server starts with Tortoise's world without new errors**: only the
   known log lines that `.claude/skills/port-tortoise/SKILL.md` lists. Each
   feature was tested in game on a test realm.
@@ -62,9 +64,9 @@ services.
 
 `sql/turtle/README.md` explains the world dump, and `AGENTS.md` the rules
 of the commit series.
-See the [maintenance roadmap](docs/turtle-port/maintenance-roadmap.md) and
+See the [master plans](docs/PLANS.md), [master audits](docs/AUDITS.md), and
 [verification guide](docs/turtle-port/verification.md) for future VMaNGOS
-updates and Turtle fixes.
+updates, Turtle fixes, donor dispositions, and verification choices.
 
 ## License
 

@@ -17,15 +17,15 @@ world, or rebase on `development`, read
 differences between the two cores, and the zero-errors check. Claude Code loads
 it as the `port-tortoise` skill.
 
-For new VMaNGOS corrections and ideas from the archived Turtle project, use
-[the maintenance roadmap](docs/turtle-port/maintenance-roadmap.md) and
-[the verification guide](docs/turtle-port/verification.md) to choose checks
-for the files and behavior that change.
+For plans, follow-ups, and verification choices, use the continuous master
+files: [master plans](docs/PLANS.md), [master audits](docs/AUDITS.md), and
+[the verification guide](docs/turtle-port/verification.md). Landed commits and
+donor imports are recorded in [master change history](docs/CHANGELOG_HISTORY.md).
 
 When a change reaches Turtle gameplay or data, compare `core` with the
-original TortoiseWoW and stock VMaNGOS references described in
-[the reference audit](docs/turtle-port/reference-audit.md). Treat the sibling
-checkouts as read-only references.
+original TortoiseWoW and stock VMaNGOS references recorded in
+[the master audit file](docs/AUDITS.md). Treat the sibling checkouts as
+read-only references.
 
 Keep **all** local CMake/Ninja test build directories, test runs, and migration staging strictly inside `C:\Users\Admin\AntigravityProfiles\Projects Twow\vmangos-test-builds` (for example, `build-tortoisebots`, `build-core-only`, `build-all-modules`, and `staging-repack-sql`). **Never** place test build directories inside `core`, `TortoiseBots-extended`, `Turtle wow modules`, or any individual module folder (`modules/*`).
 
@@ -36,7 +36,7 @@ in this order: client and login, races, auras, spell scripts, spell and
 talent rules, quests and world rules, fixes VMaNGOS needs too, Turtle's
 systems (titles, challenges, hardcore, transmog, shop, guild bank, group
 finder, battlegrounds), instance and zone scripts, the module system. The
-first commit holds this file, the skill and the ledgers, the second Turtle's
+first commit holds this file, the skill and the `docs/` tracking masters, the second Turtle's
 world database (`sql/turtle`). The last commits, with subjects starting
 "Local only:", are features of the maintainer's own realm that are not
 Turtle's. They stay last, so that the series without them
@@ -63,8 +63,8 @@ The series is rewritten, not appended to, so it stays that list:
   instead: `git filter-branch --index-filter` with a replacement that does
   nothing where the old line does not exist yet, then check that the tree
   is the same as before.
-- Changes to this file, the skill or the ledgers are fixups of the first
-  commit.
+- Changes to this file, the skill or `docs/PLANS.md`, `docs/AUDITS.md`,
+  `docs/CHANGELOG_HISTORY.md` are fixups of the first commit.
 - A bug VMaNGOS has without Turtle is a commit of its own and an upstream
   candidate.
 - The world dump is built from the maintainer's Tortoise world, which also
@@ -81,7 +81,7 @@ The series is rewritten, not appended to, so it stays that list:
   migrations applied (Moon Priestess Amara's patrol around the Dolanaar inn).
 - Folding and rebasing change commit ids. Name a commit of this branch by
   its subject (`git log --grep`), never by its id, in messages, docs and
-  ledgers. TortoiseWoW's and VMaNGOS's ids are stable and fine.
+  tracking masters. TortoiseWoW's and VMaNGOS's ids are stable and fine.
 - The branch is published by force-push (`--force-with-lease`), and only
   when the maintainer asks, without its "Local only:" commits (they are of
   no use to anyone else): push the commit before the first of them,
@@ -118,7 +118,20 @@ The databases follow VMaNGOS: a full dump, then the files in
   Shared/stock VMaNGOS and Playerbot systems present in both may be altered,
   fixed, or improved.
 
-## Plans & Changelog Scope
+## Continuous Tracking Docs (Plans / Audits / History)
 
-- **Unified Master Plan File (`docs/PLANS.md`):** Track all `core` implementation, import, and remediation plans in the single unified master file [`docs/PLANS.md`](docs/PLANS.md). **Never** create separate `.md` files for individual plans.
-- **Changelog (`docs/CHANGELOG_HISTORY.md`):** Document `core` commits, fixes, and changes in [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md).
+Maintain three distinct, continuous master files in `docs/`. **Never** create separate `.md` files per plan, per audit, or per history entry.
+
+| Domain | Master file | What belongs there |
+| :--- | :--- | :--- |
+| **Plans** | [`docs/PLANS.md`](docs/PLANS.md) | Implementation, import, remediation, and verification plans: status register (`PLANNED`/`ACTIVE`/`PARTIAL`/`DONE`/`DEFERRED`/`EXCLUDED`), source category, next check, and a dated plan timeline. |
+| **Audits** | [`docs/AUDITS.md`](docs/AUDITS.md) | Donor/cross-core/provenance audits: audit register (`CORE-AUD-NNN`), normalized source author/checkout/HEAD/range, findings and import candidates with status/evidence, and a dated audit timeline. |
+| **History** | [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md) | Every committed change, fix, donor import, and tracking event chronologically: overview + timeline + complete fork commit ledger, with normalized source category, donor SHA, and observed verification evidence. |
+
+Rules:
+
+- **Categorize by normalized repository author/owner** (from remote owner + branch), not by folder name or shared repo slug. Folder suffixes such as `-dev`, `-updated`, `-main`, or snapshot copies are aliases of one author category; record both category and checkout alias (for example `herzeleid1337` ← `herzeleid1337-twow-dev`; `mserajnik` ← `mserajnik-twow-pre-hardfork`; `Thorsten42` ← `Thorsten42-updated` / `vmangos-Thorsten42-tortoise-1181`; `ileboi`/`ileboii` ← `vmangos-ileboi-playerbots`). Categorize by remote owner and branch because `tortoise-wow` and `vmangos` repo slugs are shared by multiple owners.
+- **Pull-based sync into `Twow-Master-Changelog`:** the `Twow-Master-Changelog` agent reads these three master files and Git histories to refresh `MASTER_OVERVIEW.md` and `index.html`. Core agents keep these masters current; they do **not** hand-edit `Twow-Master-Changelog` or maintain separate ledgers/plans.
+- **Audit workflow:** when the maintainer asks for an audit of a donor checkout or another location (for example `herzeleid1337-twow-dev`, `mserajnik-twow-pre-hardfork`, `Thorsten42-updated`, `comfycraft-source-main`, or the original TortoiseWoW checkout), update [`docs/AUDITS.md`](docs/AUDITS.md) with what can be imported/changed and from where, update [`docs/PLANS.md`](docs/PLANS.md) if an actionable plan/follow-up is created, and append an audit timeline entry. Only when commits are actually made, record them in [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md) and mark the candidate landed in `AUDITS.md`.
+- **Every commit updates history:** after any `core` commit (code, SQL, config, build, or docs), append a dated entry and ledger row to [`docs/CHANGELOG_HISTORY.md`](docs/CHANGELOG_HISTORY.md) with subject, source category/donor SHA when applicable, changed files, and observed verification. Keep verification levels distinct (source/doc vs compile/link vs SQL vs startup vs in-game); never invent results.
+- **Continuous and append-friendly:** preserve prior entries, keep the **Overview → Source Repository Index → Timeline (newest first)** structure readable and detailed, refresh observed HEAD/status drift during audits, and record date/scope of every scan. Docs-only tasks must not modify source, SQL, config, or build outputs; run the relevant document/link checks and `git diff --check`.
