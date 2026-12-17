@@ -7,6 +7,27 @@
 
 ---
 
+## Herzeleid donor audit and import
+
+The [commit inventory](turtle-port/herzeleid_commits.tsv) records all 530 donor commit IDs outside the audit baseline on `core/main` (subject `Record slow world update phases and hooks`). The source is `herzeleid1337-twow-dev/dev` at `fd7eec0`. It includes 511 original TortoiseWoW history entries through `48cb227`, five copies of original Tortoise patches, and 14 fork-specific commits after `594e271`. There are 399 non-merges and 131 merges in the full range. Twelve of the 14 fork-specific patches fail an unchanged index-only application against the audit baseline. The two text-clean patches add files under the donor migration layout and still require a schema and behavior check. The inventory uses [the original commit ledger](turtle-port/tortoise_commits.tsv) and [initial upload hunk ledger](turtle-port/turtle_hunks.tsv) for inherited work.
+
+| Donor commit | Disposition in core |
+| --- | --- |
+| `068e83f`, `6a50b9a`, `8f59218`, `e93c13f`, `594e271` | Covered. Onyxia, Axelus and Cindarion, pet training skill lines, taxi path overrides, Totem of Tides, and bot dungeon resurrection entrances are already implemented. |
+| `7643cc3` | Excluded. Core has its own repository policy. |
+| `fd6f229` | Ported offline mail enqueue failure handling. Core already caps mail and trade balances per account and keeps its own trade-cancel behavior. |
+| `90ab416`, `175e6e2`, `7bec3a3` | Ported Goblin start exploration XP parity, pre-sale balance checks and the moving-merchant inventory response. |
+| `72a5690`, `590ae2a`, `4e431d7`, `478f372` | Covered by the spell cast path, Timberling world row, chest guard reaction check, and aura ownership. |
+| `87b5aed` | Ported the repeated leader assignment guard. Core already handles duplicate roll votes, referenced quest loot and master-looter membership. Roll award ownership for full bags and deferred corpse cleanup remain pending. |
+| `c1890fb` | Ported checked waypoint resets and explicit recovery mail for invalid auctions. Existing dispel checks cover missing caster faction templates. |
+| `0ad33b4` | Pending. The Whitemane and Mograine loot lock must compose with core's corpse lifetime, roll completion and raid loot trading. |
+| `ab1e407` | Ported Doc Mixilpixil instructions, Rift Tear binding and Dragonmaw gate load order. Armor of Wrath uses core's spell and migration paths. |
+| `fd7eec0` | Ported the Withered Cross, Zalsu's spawn, path and greeting, and Anna's stock. Core already corrects the fishing lure and uses a 5,000 ms Adrift Strikes cooldown. Spell-specific proc edge cases need gameplay probes. |
+
+For the remaining loot work, first reproduce a full-bag Greed award and a roll completing during loot-window creation. Use the existing Need reservation and rare-item mail path for Greed. Defer exhausted corpse cleanup until roll iteration and loot-window setup end, preserving the raid-trade hook. Use the Cathedral's encounter state and the existing AI loot gate when evaluating the lock, including corpse expiry and all item and money collection paths. Test both kill orders, Mograine's scripted resurrection, recovery after bags fill, and opening loot with TortoiseBots. For proc parity, compare successful and failed trigger casts, Shadowguard rank changes, and both Ten Storms variants against core's millisecond cooldown API.
+
+Within original history, the ledger retains deliberate exclusions such as bundled Eluna, the donor auto-updater, donor-only build and extractor changes, and the removal of legacy PlayerBots. Two original partials retain VMaNGOS PlayerBots (`f62cd95`) and omit an unused cross-thread LFG accessor (`d2a6e3f`). Git found five manual merge resolutions in the original history. Their dispositions cover the donor README, the headless session boundary, battleground queue ownership, Brewmaster rewards and Rend/Deep Wounds stacking.
+
 ## Solo realm maintenance
 
 - **M2:** Queue persistence of the existing guild-bank unlock audit entry through the usual save path.

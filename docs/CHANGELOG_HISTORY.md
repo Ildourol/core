@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-17 ? Herzeleid donor audit and ports
+
+- Add a [commit-by-commit inventory](turtle-port/herzeleid_commits.tsv) and record donor coverage and remaining work in the [master plan](PLANS.md#herzeleid-donor-audit-and-import).
+- Reject vendor sales that would lose proceeds at the account's gold cap and suppress the generic merchant error when an otherwise valid merchant moves out of range.
+- Clean up rejected offline mail queries, skip repeated group-leader assignments, guard missing waypoints, and recover auction items when the originating auction house is invalid.
+- Restore Black Ash Coalpits exploration parity, Doc Mixilpixil's instructions, Rift Tear's tradeable enchantment, and the Dragonmaw Reserve Gate when it loads before the saved boss.
+- Restore the Withered Cross quest turn-in and grave props, Zalsu the Wanderer's route and greeting, and Anna Lacroix's Syndicate reputation stock.
+- Applied 49 pending world migrations to the shipped snapshot in disposable MariaDB. Reapplied the three new migrations and verified quest bindings, new rows, exploration level, vendor stock and the existing five-second cooldown. The isolated core-only and static TortoiseBots Release builds linked and both reached world initialization with empty database error logs. These startup probes used on-demand terrain loading. All 11 port contract tests passed, and the world snapshot checker accepted the migration registration.
+
 ## 2026-12-16 — World DB Fixes: EventAI Healing Targets & Fallenroot Rogue `SET_INST_DATA`
 
 - **`sql/migrations/20261216171500_world.sql`** (`-- turtle-dump: on top`):
