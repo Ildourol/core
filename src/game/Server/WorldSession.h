@@ -275,7 +275,7 @@ class WorldSession
         bool PlayerLogout() const { return m_playerLogout; }
         bool PlayerLogoutWithSave() const { return m_playerLogout && m_playerSave; }
 
-        bool CharacterScreenIdleKick(uint32 diff);
+        bool CharacterScreenIdleKick();
         uint32 m_idleTime;
 
         // Played time limit

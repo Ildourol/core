@@ -571,7 +571,7 @@ bool WorldSession::Update(PacketFilter& updater)
     if (IsHeadless() && updater.ProcessLogout())
         return _player || m_playerLoading || !m_headlessLoginRequested;
 
-    if (CharacterScreenIdleKick(sessionUpdateTime))
+    if (CharacterScreenIdleKick())
         return false;
 
     sessionUpdateTime = WorldTimer::getMSTimeDiffToNow(sessionUpdateTime);
@@ -1517,7 +1517,7 @@ bool WorldSession::AllowPacket(uint16 opcode)
     return true;
 }
 
-bool WorldSession::CharacterScreenIdleKick(uint32 currTime)
+bool WorldSession::CharacterScreenIdleKick()
 {
     if (GetPlayer() || m_inQueue || PlayerLoading()) // not on the character screen
         return false;
@@ -1527,7 +1527,8 @@ bool WorldSession::CharacterScreenIdleKick(uint32 currTime)
     if (!maxIdle) // disabled
         return false;
 
-    if (currTime > m_idleTime && (currTime - m_idleTime) >= (maxIdle * 1000))
+    uint32 const elapsed = WorldTimer::getMSTime() - m_idleTime;
+    if (elapsed / 1000 >= maxIdle)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "SESSION: Kicking session [%s] from character selection", GetRemoteAddress().c_str());
         return true;
