@@ -10,12 +10,12 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Working checkout | `core` — branch `main` at `055bcd9f5` (`055bcd9f5` = `Fix Warrior raid and AQ20 set bonuses`), 2026-12-17 |
+| Working checkout | `core` — branch `main` at `11af966af` (`SQL: mark resistance and emote migrations as turtle-dump on top`), 2026-12-18 |
 | Upstream base | `origin/development` merge-base `5793125fc` (= `vmangos-original-dev` `development`); fork range `origin/development..HEAD` = 505 commits |
 | Origin/main | `origin/main` at `fb228b8d7` (469 fork commits); `origin/main..HEAD` = 36 local commits on 2026-12-17 |
 | Upstream drift | fetched `origin/development` at `6ac8a74f1` is 4 commits ahead of base: `0b25313bd`, `4caac33c7`, `89a0aefe4` are covered; only `6ac8a74f1` remains unmerged |
-| Working tree note | Concurrent commits landed during the 2026-12-17 revamp: `6ed03a1f6` restored Duln Ashtotem's stable-master service (`sql/migrations/20261217101700_world.sql`, mserajnik `46aecdc`), `397cfd339` dispatched first-login scripts, `c828cabdd` fired battleground module start/end hooks, `f94991960` recorded them, `ca10d22d5` consolidated the initial tracking masters, and `dc754304d`, `42c470be6`, `055bcd9f5` ported the Herzeleid Shaman/Warrior set bonuses and Echoed Thunder tick fix. The current working tree carries uncommitted docs edits to AGENTS.md and docs/PLANS.md, docs/AUDITS.md, and docs/CHANGELOG_HISTORY.md with plain names, Progress/Linked commits tracking, Port Candidates, and the Authors dashboard. The docs revamp did not author code/SQL/config changes. |
-| Last planning update | 2026-12-18 — `#208` / C10 Naxxramas T3 disenchant templates 50/51/52 (`45ad80b90`) plus Phase 1 critical fixes and `#538` barbershop |
+| Working tree note | 2026-12-18: restored `Database.AutoUpdate.Migrations.Enabled` / `Database.AutoUpdate.MigrationsDir` (`087f8a483`), imported the Thorsten42 Hands fix (`65984f57b`), and marked `20261214185037_world.sql` / `20261216142401_world.sql` as `-- turtle-dump: on top` (`11af966af`). Per maintainer instruction no compile, link, SQL, or test run was performed; docs edits for this update are in the working tree pending commit. Earlier 2026-12-17 revamp and concurrent commits remain recorded in history. |
+| Last planning update | 2026-12-18 — restored core SQL migration auto-update, Thorsten42 Hands fix, and SQL markers; earlier `#208` / C10 (`45ad80b90`) plus Phase 1 critical fixes and `#538` barbershop |
 
 ### Source categorization rule
 
@@ -36,7 +36,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 ## Current plan
 
-Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. `#208` / C10 is now fixed by `45ad80b90` (`20261218101500_world.sql`, pending DB/in-game apply). Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues).
+Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. `#208` / C10 is now fixed by `45ad80b90` (`20261218101500_world.sql`, pending DB/in-game apply). Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues). Separately, the restored core SQL migration auto-update feature (`087f8a483`), the Thorsten42 Hands fix (`65984f57b`), and dump markers (`11af966af`) are committed with compile/link/startup verification pending per maintainer instruction.
 
 ## Plan tracker
 
@@ -53,6 +53,7 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
 | Open TortoiseWoW GitHub issue remediation | In progress | 47% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phase 0 verified + `#208`/C10 fixed (`45ad80b90`), 6/7 Phase 1 critical fixes committed (`core` + `TortoiseBots-extended`), `#538` module deduplicated (`c902ad9`), Phases 2–4 queued | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617`, `45ad80b90` | Start Phase 2 core/data blockers (`#82`, `#374`, `#529`, `#532`, `#534`, `#597`, `#675`, `#676`); apply/verify `20261218101500_world.sql` (`#208`), collect `#304` long-uptime profile, and rebuild `vmaps`/`mmaps` (`#609`). | High |
 | Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
+| Core SQL migration auto-update & Thorsten42 delta import | In progress | 100% | Multiple | Restore `Database.AutoUpdate.Migrations.Enabled`/`MigrationsDir`; port Thorsten42 Hands fix; mark resistance/emote migrations on top | `087f8a483`, `65984f57b`, `11af966af` | Run compile/link, SQL auto-apply, and startup verification when authorized; no compile/test run per instruction. | Medium |
 
 ## Completed plans
 
@@ -65,6 +66,13 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | Pre-hardfork focused ports | Done | 100% | mserajnik | Pre-hardfork focused ports (committed batch) | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `03abbfa29`, `84b33ed9c`, `ceb454d75`, `6a845c60d`, `271986251`, `a0a4af85e`, `d38fb459c`, `b8241bf3f`, `6d360be97`, `36cc881e0` | Committed batch in origin/main..HEAD; see CHANGELOG_HISTORY.md. Runtime validation remains under Pre-hardfork content batch & runtime validation. | Medium |
 
 ## Plan timeline (newest first)
+
+### 2026-12-18 — Core SQL migration auto-update restore and Thorsten42 delta import
+
+- **Scope and priority:** Medium. Restore the lost `Database.AutoUpdate.Migrations.Enabled` / `Database.AutoUpdate.MigrationsDir` feature and apply the audited Thorsten42 force-push delta without adding redundant SQL.
+- **Commits:** `087f8a483` restores automatic core migration application on startup (`Database.{h,cpp}`, `Master.cpp`, `mangosd.conf.dist.in`; defaults `0` and `""`, auto-detect `sql/migrations`, `../sql/migrations`, `../../sql/migrations`). `65984f57b` imports `TortoiseWoW: Hands do not replace the paladin's Blessing` from Thorsten42 `2ad87e152` (`SpellDefines.h`, `SpellEntry.cpp`, `SpellEntry.h`). `11af966af` marks `20261214185037_world.sql` and `20261216142401_world.sql` as `-- turtle-dump: on top`.
+- **Covered/skipped:** `20261214185037`, `20261216140552`, `20261216141831`, and `20261216142401` were already byte-identical in core via `4cfaf0605`; `20261218110000` is covered by `20261217101100_world.sql` (`ce4d5ada1`); in-place `20261204135142_world.sql` edit skipped in favour of `20261216142401`. README build 7272/5875 note added; details in [AUDITS.md](AUDITS.md).
+- **Verification:** no compile, link, SQL apply, or test run was performed per maintainer instruction; static diff/whitespace check only. Build/runtime verification is the next step when authorized.
 
 ### 2026-12-18 — Recover Naxxramas T3 disenchant templates 50/51/52 (`#208` / C10)
 

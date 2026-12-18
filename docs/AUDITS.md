@@ -11,8 +11,8 @@
 | :--- | :--- |
 | Last audit update | 2026-12-18 |
 | Baseline | `core` branch `main` at `055bcd9f5`; fork range `origin/development..HEAD` = 505 commits (432 Thorsten / 73 Ildourol); `origin/main..HEAD` = 36 local commits |
-| Working tree note | Uncommitted docs edits in AGENTS.md, docs/PLANS.md, docs/AUDITS.md, and docs/CHANGELOG_HISTORY.md (plain names, Progress/Linked commits tracking, Port Candidates, Authors dashboard); no code, SQL, or config edits in the working tree. |
-| Registered audits | 10 |
+| Working tree note | 2026-12-18 docs tracking edits for the Thorsten42 force-push delta audit, Hands import and core migration auto-update; source commits `087f8a483`, `65984f57b`, `11af966af` landed. |
+| Registered audits | 11 |
 | Landed herzeleid-attributed commits | 12 (11 explicit ports `a6717aaa9`–`055bcd9f5` + `a9d9584a6` audit bookkeeping); re-audited donor head `803a79f` (2026-12-17) |
 | Landed mserajnik-adapted commits | 19 explicit in fork history; local 2026-12-17 batch includes `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `6ed03a1f6`, `397cfd339`, `c828cabdd` plus prior ports |
 | Open/deferred candidates | 14 Herzeleid candidates (including the partial `a42a778`); 2 Mserajnik residuals (`c0b8ad8`, `f7bc230`); 1 unmerged VMaNGOS upstream commit (`6ac8a74f1`); cross-core/playerbot candidates from `Shyalya`, `T-imothy`, `comfycraft`, and `ileboi`; `mserajnik` Navigation Grid deferred; held-back SQL content and branch drift tracked in PLANS; 95 open TortoiseWoW GitHub issues triaged for remediation in PLANS (36 verify candidates, 7 Phase 1 critical items) |
@@ -35,7 +35,7 @@
 
 ## Current audit
 
-The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 closed, 508 comments) into per-issue evidence dossiers with local DB/forum/core evidence and triaged all 95 open issues into the remediation phases and fixability routes in PLANS.md; five read-only DeepSeek workers cross-checked the queue and fixed candidates. Phase 0 verification (2026-12-18) checked all 36 candidates against current source, migrations, the shipped dump and a disposable MariaDB: 32 need no new source change; `d896ff7c2` adds the transmog replica reference guard and ID exhaustion guard (#605), `d72361bbf` restores Blackjack Rank 2 proc event 14094 (#604), and `40542f919` completes quest 2608 translations (#686). #208 remains partial pending C10 loot rows 50/51/52 for 27 Desecrated class-4 items; #609's source fix needs vmaps/mmaps rebuilt; #538's core fix is present but a duplicate `mod-twow-barbershop` addon hook remains in the static-module deployment. Repack compile/link and disposable SQL replay passed; Phase 1 critical defects are next. The incremental Herzeleid `a42a778` review remains recorded below.
+Open TortoiseWoW issue remediation remains in progress: Phase 0 verified 36 candidates (fixing `d896ff7c2` #605, `d72361bbf` #604, `40542f919` #686), Phase 1 critical fixes landed, #208/C10 is fixed by `45ad80b90` (`20261218101500_world.sql`, DB/in-game apply pending), and #304, #609, and Phases 2–4 remain. The 2026-12-18 Thorsten42 force-push delta audit (`0aa4fc07c`; 11 changed files) found four new SQL migrations already byte-identical in core via `4cfaf0605`, `20261218110000` covered by `20261217101100_world.sql` (`ce4d5ada1`), and the in-place `20261204135142_world.sql` edit correctly superseded by `20261216142401_world.sql`. The only missing functional code was the Hands fix (`2ad87e152`): restored `Database.AutoUpdate.Migrations.Enabled` in `087f8a483`, imported Hands in `65984f57b`, and added `-- turtle-dump: on top` markers in `11af966af`. Per maintainer instruction no compile, link, SQL, or test run was performed; verification is pending. The incremental Herzeleid `a42a778` review remains recorded below.
 
 ## Audit tracker
 
@@ -52,6 +52,7 @@ The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 c
 | Open TortoiseWoW issue Phase 0 verification | 2026-12-18 | Complete | 100% | TortoiseWoW | 36 Phase 0 verify/close candidates across core and world SQL | `d896ff7c2`, `d72361bbf`, `40542f919` | Verified all 36 candidates against HEAD, shipped dump/migrations and disposable MariaDB; fixed transmog replica deletion (#605), Blackjack Rank 2 proc event (#604) and quest 2608 translations (#686); #208 remains partial (C10 loot ids 50/51/52), #609 needs vmaps/mmaps rebuild, #538 fixed in `mod-twow-barbershop` `c902ad9`; repack compile/link and SQL replay passed. | High |
 | Phase 1 post-implementation & TortoiseBots audit | 2026-12-18 | Complete | 100% | Multiple | Phase 1 commits (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`), `#538` barbershop module, and `TortoiseBots-extended` compatibility | `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617` | All 4 DeepSeek audits returned PASS; 0 VMaNGOS/Turtle conflicts; 2x MariaDB InnoDB replay + full repack build + 13.5m 1,058-bot server run passed cleanly; minor non-blocking note at `Player.cpp:17141` (`GetAItem`). | High |
 | Herzeleid dungeon and world-data delta | 2026-12-17 | In progress | 100% | herzeleid1337 | One donor commit, three dungeon files and eight world SQL files | `d1420a0c7`, `47a73d1e4`, `8f7814de0`, `4cbd931c1` | Scripts covered and compatible data ported. Disposable replay passed. In-game validation pending. | Medium |
+| Thorsten42 force-push delta audit | 2026-12-18 | Complete | 100% | Thorsten42 | `0aa4fc07c` 11-file delta vs core, SQL migrations vs core fixes, Hands spell change, history rewrite | `65984f57b`, `11af966af` | 13 new/rewritten commits audited; 4 migrations byte-identical in core (`4cfaf0605`), `20261218110000` covered by `20261217101100` (`ce4d5ada1`), in-place `20261204135142` skipped; Hands fix imported (`65984f57b`); markers added (`11af966af`); no compile/test run. | Medium |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
 
@@ -198,6 +199,24 @@ Criticality is Medium for bounded gameplay and progression gaps. The adapted mig
 - **`T-imothy` (7 candidates):** socketless speed updates without stale client acknowledgments, ground spline continuation origins/corners/packet timing, Turtle trade restrictions and isolated addon command parsing, native gossip/quest credit for Balor explosives, verified Penqle gameplay reports (paladin spells/SQL), native headless reclaim and independent module database migration paths, and teleport-ack memory ownership fixes.
 - **`comfycraft` (7 candidates):** `Map::LoadMapAndVMap` `[gx][gy]` grid-index fix and `PathInfo` floor guard, pet/critter AI selection and paladin Redemption bot spells, quest-item counter/rest-cap/offhand-hit fixes, chair-slot occupancy and transport placement, house/portal movement hooks, companion loot exclusion from rolls/coin split, and playerbot healer/flee changes; the separate deployment snapshots mix in Turtle-world content and tools.
 - **`ileboi` (2 candidates):** warrior-charge/creature combat-distance fix (original author deaththegamer6) and windfury proc animation fix.
+
+## Thorsten42 force-push delta audit (2026-12-18)
+
+- **Scope and sources:** read-only comparison of `Thorsten42-tortoise-1181` (`github.com/Thorsten42/vmangos` — `tortoise-1181`) at `0aa4fc07c` against `core` `main` after the 145-commit 1:1 replay and local follow-ups; cross-checked upstream VMaNGOS `development` (`6ac8a74f1`), `core` migrations, and the read-only `tortoise-wow-original-dev` reference. Three read-only DeepSeek workers audited the SQL migrations, the Hands spell change, and the force-push history rewrite; no code or SQL was changed by the audit itself.
+- **History rewrite:** all commit hashes and committer timestamps changed in the force-push, but the content delta from the previously imported tip (`0a21cf37e`) to `0aa4fc07c` is exactly 11 files. Of the 13 new/rewritten commits, 6 are content-neutral rewrites of commits already represented in core, 3 are upstream VMaNGOS commits (`0b25313bd`, `4caac33c7`, `89a0aefe4`), and 4 contain new content.
+- **SQL findings:**
+
+| Donor item | What it does | Core status | Disposition |
+| :--- | :--- | :--- | :--- |
+| `0b25313bd` / `89a0aefe4` (`20261214185037_world.sql`) | VMaNGOS creature resistance corrections: 265 guarded updates on 111 `creature_template` entries | Byte-identical in core via `4cfaf0605` | Covered; `-- turtle-dump: on top` marker added by `11af966af` |
+| `4c874af1c` (`20261216140552_world.sql`, `20261216141831_world.sql`) | Fishing skill levels for zones 25/408/409/5121/214/5027, Great Sea/North Sea loot, Moonwhisper Coast (5650) sea loot and 5642 switch to Azshara 16 | Byte-identical in core via `4cfaf0605`; `20261216141831` intentionally overrides earlier `20261213150850` in name order | Covered; markers present |
+| `f92c75dd5` (`20261216142401_world.sql`) | Clears `broadcast_text` 4137 `emote_id1` as compensation for the applied Gnomeregan migration | Byte-identical in core via `4cfaf0605` | Covered; marker added by `11af966af` |
+| `0aa4fc07c` (`20261218110000_world.sql`) | Sets stable-master flag 8192 on entries 62161/62401/62909/63058 | Effect already in core `20261217101100_world.sql:37-39` (`ce4d5ada1`) | Covered; skipped as redundant duplicate |
+| In-place edit to `20261204135142_world.sql` | Adds the same 4137 emote clear to an already-applied migration | Core keeps original file; effect in `20261216142401_world.sql` | Skipped; editing applied migrations violates `AGENTS.md` and is unnecessary |
+
+- **Code finding:** only missing functional change was `2ad87e152` (*TortoiseWoW: Hands do not replace the paladin's Blessing*) touching `SpellDefines.h`, `SpellEntry.cpp`, and `SpellEntry.h`. Static review confirmed a clean apply, C++14/MSVC safety, correct spell IDs (1022/5599/10278, 1044, 6940/20729), no TortoiseBots buff-tracking impact, and `SPELL_HAND = 18` restored. Imported as `65984f57b` (authored by Thorsten).
+- **Docs delta:** README client build note (7272 to login server, 5875 to world server / `5875` data folder) added; `docs/turtle-port/tortoise_fixes.md` does not exist after core's docs consolidation, so the fix is recorded in these masters.
+- **Follow-up (outside audit):** restored `Database.AutoUpdate.Migrations.Enabled` / `Database.AutoUpdate.MigrationsDir` in `087f8a483` (`Database.h/.cpp`, `Master.cpp`, `mangosd.conf.dist.in`) after the previously uncommitted implementation was lost in a concurrent reset; defaults remain `0` and `""`. No compile, link, SQL, or test run was performed per maintainer instruction; verification pending.
 
 ## Legacy ledger archive summary
 
@@ -1233,8 +1252,19 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | ileboi | Core | 8e8b52092c92d5a5f18b8563655be784fd2ee161 | 2026-09-08 | Unit: Fix warrior charge and creature combat distance (original author deaththegamer6) | Candidate | audit: MotionMaster/Unit combat distance and charge fixes (MotionMaster.cpp, Unit.cpp) | Medium |
 | ileboi | Core | b3a7b20b92b8feccb5bb04d60203d513a6104a3c | 2026-09-16 | Spell: Fix windfury proc animation | Candidate | audit: windfury proc animation handling (Spell.cpp) | Medium |
 | herzeleid1337 | Core | a42a7784f98def94706ddd1668bf04dec391858f | 2026-12-17 | Fix dungeon scripts and restore world spawns and trainer services | Partial | Dungeon fixes and stable services covered; conflict-safe residual SQL implemented in `20261217121300_world.sql` by `4cbd931c1`. Donor balance overrides omitted; in-game verification pending. | Medium |
+| Thorsten42 | Core | 0b25313bd9764e0547259f29f99d64c71814a634 | 2026-12-14 | Correct resistances of some creatures | Covered | `20261214185037_world.sql` byte-identical via `4cfaf0605`; follow-up `89a0aefe4` included; on-top marker added `11af966af` | Medium |
+| Thorsten42 | Core | 4c874af1c1351c081f80849418376a730d2ae210 | 2026-12-16 | Fishing levels for Tel'Abim and five more zones, sea fish on Moonwhisper Coast | Covered | `20261216140552_world.sql` and `20261216141831_world.sql` byte-identical via `4cfaf0605`; on-top markers present | Medium |
+| Thorsten42 | Core | f92c75dd585137bb39c077827028d2643b2fb046 | 2026-12-15 | World dump: the line VMaNGOS added to an applied Gnomeregan migration | Covered | `20261216142401_world.sql` byte-identical via `4cfaf0605`; on-top marker added `11af966af` | Medium |
+| Thorsten42 | Core | 0aa4fc07c45894d2c610fbb6a06c0f11d32e9e02 | 2026-12-18 | Stable masters in Northwind, the Grim Reaches and Moonwhisper Coast open their stables | Covered | Effect already in `20261217101100_world.sql:37-39` (`ce4d5ada1`); `20261218110000_world.sql` skipped as duplicate | Medium |
+| Thorsten42 | Core | 2ad87e152f4cd03a0548f7714f5ed150081532a1 | 2026-12-18 | TortoiseWoW: Hands do not replace the paladin's Blessing | Ported | `65984f57b` (`SpellDefines.h`, `SpellEntry.cpp`, `SpellEntry.h`); static audit passed; compile/runtime verification pending per instruction | Medium |
 
 ## Audit timeline (newest first)
+
+### 2026-12-18 — Thorsten42 force-push delta audit (`Thorsten42 force-push delta audit`)
+
+- Criticality: Medium
+- **Scope:** `Thorsten42-tortoise-1181` `0aa4fc07c` vs `core` `main` after the 145-commit replay; three read-only DeepSeek workers audited SQL migrations, the Hands spell change, and history rewrite.
+- **Outcome:** 11-file content delta and 13 new/rewritten commits accounted for; 4 migrations already byte-identical via `4cfaf0605`, `20261218110000` covered by `20261217101100` (`ce4d5ada1`), in-place `20261204135142` edit skipped; only missing functional code was `2ad87e152` Hands fix, imported as `65984f57b`; on-top markers added as `11af966af`. No compile/link/SQL/test run per instruction; verification pending.
 
 ### 2026-12-18 — `#208` / C10 disenchant migration audit (`45ad80b90`)
 

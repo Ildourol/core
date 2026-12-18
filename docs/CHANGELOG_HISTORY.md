@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `45ad80b90` (+ `#208`/C10 tracking update), observed 2026-12-18 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
-| Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
+| Branch / HEAD | `main` at `11af966af` (+ restored migration auto-update, Hands fix and SQL markers), observed 2026-12-18 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `11af966af` = **543 commits** |
+| Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = **7 local-only commits** (2026-12-18, all `Ildourol`/`Thorsten`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — `#208`/C10 Naxxramas T3 disenchant templates (`45ad80b90`); Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) and `#538` barbershop (`c902ad9`) |
+| Last history update | 2026-12-18 — restored `Database.AutoUpdate.Migrations.Enabled` (`087f8a483`), ported Thorsten42 Hands fix (`65984f57b`) and marked resistance/emote migrations `turtle-dump: on top` (`11af966af`); earlier `#208`/C10 (`45ad80b90`) and Phase 1 fixes recorded below |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — Restore core SQL migration auto-update and import Thorsten42 delta
+
+- **Commits:** `087f8a483` — restore `Database.AutoUpdate.Migrations.Enabled` and `Database.AutoUpdate.MigrationsDir` in `Database.{h,cpp}`, `Master.cpp` and `mangosd.conf.dist.in` (defaults `0` and `""`); `65984f57b` — port `TortoiseWoW: Hands do not replace the paladin's Blessing` from Thorsten42 `2ad87e152` (`SpellDefines.h`, `SpellEntry.cpp`, `SpellEntry.h`, authored by Thorsten); `11af966af` — add `-- turtle-dump: on top` markers to `20261214185037_world.sql` and `20261216142401_world.sql`.
+- **Thorsten42 force-push audit:** `0aa4fc07c` vs the previously imported tip changes 11 files. Four new SQL migrations (`20261214185037`, `20261216140552`, `20261216141831`, `20261216142401`) were already byte-identical in core via `4cfaf0605`; `20261218110000` is covered by `20261217101100_world.sql` (`ce4d5ada1`); the in-place `20261204135142_world.sql` edit was skipped in favour of `20261216142401`. The Hands fix (`2ad87e152`) was the only missing functional code; README build 7272/5875 note added.
+- **Docs:** recorded in `README.md`, `docs/AUDITS.md`, `docs/PLANS.md`, and `docs/CHANGELOG_HISTORY.md`; detailed findings in [AUDITS.md](AUDITS.md).
+- **Verification:** per maintainer instruction, no compile, link, SQL execution, or test run was performed; static diff/whitespace check only. Build and runtime verification pending.
 
 ### 2026-12-18 — Recover Naxxramas T3 disenchant templates 50/51/52 (`#208` / C10)
 
@@ -704,8 +711,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `d72361bbf` | TortoiseWoW | Rogue: restore Blackjack Rank 2 proc event (14094) |
 | 2026-12-18 | `d896ff7c2` | Local | Transmog: keep a replica another item still references |
 | 2026-12-18 | `0486122c6` | Local | docs: add TortoiseWoW open-issue remediation plan |
+| 2026-12-18 | `087f8a483` | Local | Database: auto-apply core SQL migrations on startup |
+| 2026-12-18 | `65984f57b` | Thorsten42 | TortoiseWoW: Hands do not replace the paladin's Blessing |
+| 2026-12-18 | `11af966af` | Local | SQL: mark resistance and emote migrations as turtle-dump on top |
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 migration auto-update restore, Thorsten42 Hands import & SQL markers (`087f8a483`, `65984f57b`, `11af966af`):** maintainer instructed no compile, link, SQL execution, or test run; source/doc edits only, static `git diff --check` passed. Build, SQL apply, and runtime verification pending.
 
 - **2026-12-18 Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) & `#538` barbershop (`c902ad9`):** `20261218090000_characters.sql` ran 2x cleanly on MariaDB (121 InnoDB tables); repack `build-server.bat` compiled/deployed cleanly; server ran ~13.5m with 1,058 live TortoiseBots (`coreMs=21–38 ms`, zero crashes); 4 DeepSeek audits passed; `verify_all.py` run at completion.
 

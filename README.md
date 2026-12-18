@@ -59,8 +59,11 @@ services.
 4. Create the databases from `sql/logon.sql`, `sql/characters.sql` and
    `sql/logs.sql`. Load the world from `sql/turtle/world_full_*.7z`, then
    apply `sql/migrations` in name order.
-5. The client logs in with build 7272; mangosd adds it to the realm's
-   builds on start.
+5. The client reports build 7272 to the login server and 5875 to the world
+   server, because it is still a 1.12.1 client underneath. So the core is
+   built for 5875 (the default), names 5875 in its logs and reads the
+   extracted data from a `5875` folder, and mangosd adds 7272 to the
+   realm's builds on start.
 
 `sql/turtle/README.md` explains the world dump, and `AGENTS.md` the rules
 of the commit series.
