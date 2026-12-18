@@ -102,6 +102,7 @@ class CharacterDatabaseCache
         void CharacterPetSetOthersNotInSlot(CharacterPetCache* pCache);
         void InsertCharacterPet(CharacterPetCache* cache);
         void DeleteCharacterPetById(uint32 id);
+        void DeleteCharacterPetsByOwner(uint32 ownerGuidLow);
         CharPetMap const& GetCharPetsMap() const { return m_petsByCharacter; }
         uint32 GetNextAvailablePetNumber(uint32 minimumValue) const;
 

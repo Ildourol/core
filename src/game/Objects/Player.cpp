@@ -5501,7 +5501,9 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
             }
 
             // NOW we can finally clear other DB data related to character
-            CharacterDatabase.BeginTransaction();
+            // Use the character's serial queue so any queued logout pet/player save
+            // runs before this deletion (#339).
+            CharacterDatabase.BeginTransaction(lowGuid);
             if (resultPets)
             {
                 do
@@ -5513,6 +5515,13 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
                 }
                 while (resultPets->NextRow());
             }
+            sCharacterDatabaseCache.DeleteCharacterPetsByOwner(lowGuid);
+
+            // Delete pet side-table rows for every pet still attached to this
+            // character, including pets saved by a queued transaction (#339).
+            CharacterDatabase.PExecute("DELETE FROM `pet_aura` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `pet_spell` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
+            CharacterDatabase.PExecute("DELETE FROM `pet_spell_cooldown` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
 
             CharacterDatabase.PExecute("DELETE FROM `characters` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_account_data` WHERE `guid` = '%u'", lowGuid);
@@ -17846,7 +17855,14 @@ bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string co
         return false;
     }
 
+    // #339: a reused GUID must never inherit stale pet rows from a deleted character.
+    sCharacterDatabaseCache.DeleteCharacterPetsByOwner(guidlow);
     CharacterDatabase.BeginTransaction(guidlow);
+
+    CharacterDatabase.PExecute("DELETE FROM `pet_aura` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", guidlow);
+    CharacterDatabase.PExecute("DELETE FROM `pet_spell` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", guidlow);
+    CharacterDatabase.PExecute("DELETE FROM `pet_spell_cooldown` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", guidlow);
+    CharacterDatabase.PExecute("DELETE FROM `character_pet` WHERE `owner_guid` = '%u'", guidlow);
 
     static SqlStatementID insChar;
 

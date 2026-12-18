@@ -36,6 +36,21 @@ void CharacterDatabaseCache::LoadCharacterPet(uint32 singlePetId)
     }
     else if (!singlePetId)
     {
+        // #339: never keep pets whose owner no longer exists, or side-table rows
+        // whose pet row is gone.
+        CharacterDatabase.DirectExecute(
+                     "DELETE p FROM `character_pet` p LEFT JOIN `characters` c ON p.`owner_guid` = c.`guid` WHERE c.`guid` IS NULL"
+                 );
+        CharacterDatabase.DirectExecute(
+                     "DELETE a FROM `pet_aura` a LEFT JOIN `character_pet` p ON a.`guid` = p.`id` WHERE p.`id` IS NULL"
+                 );
+        CharacterDatabase.DirectExecute(
+                     "DELETE s FROM `pet_spell` s LEFT JOIN `character_pet` p ON s.`guid` = p.`id` WHERE p.`id` IS NULL"
+                 );
+        CharacterDatabase.DirectExecute(
+                     "DELETE sc FROM `pet_spell_cooldown` sc LEFT JOIN `character_pet` p ON sc.`guid` = p.`id` WHERE p.`id` IS NULL"
+                 );
+
         m_petsByCharacter.clear();
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "* Loading table `character_pet`");
         result = CharacterDatabase.Query(
@@ -359,6 +374,21 @@ void CharacterDatabaseCache::DeleteCharacterPetById(uint32 id)
 
     delete petStruct->second;
     m_petsByGuid.erase(petStruct);
+}
+
+void CharacterDatabaseCache::DeleteCharacterPetsByOwner(uint32 ownerGuidLow)
+{
+    CharPetMap::iterator ownerPets = m_petsByCharacter.find(ownerGuidLow);
+    if (ownerPets == m_petsByCharacter.end())
+        return;
+
+    CharPetVector pets = ownerPets->second;
+    m_petsByCharacter.erase(ownerPets);
+    for (CharPetVector::iterator it = pets.begin(); it != pets.end(); ++it)
+    {
+        m_petsByGuid.erase((*it)->id);
+        delete *it;
+    }
 }
 
 uint32 CharacterDatabaseCache::GetNextAvailablePetNumber(uint32 minimumValue) const
