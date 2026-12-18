@@ -118,6 +118,22 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
             if (spellInfo->IsSealSpell())
                 return SPELL_SEAL;
 
+            // TortoiseWoW: the Blessings of Protection, Freedom and Sacrifice became Hands (1.17),
+            // which no longer replace the paladin's Blessing on the target. They keep the
+            // blessing family flag, so they are picked out by id before the blessing check.
+            switch (spellInfo->Id)
+            {
+                case 1022:  // Hand of Protection, ranks 1 to 3
+                case 5599:
+                case 10278:
+                case 1044:  // Hand of Freedom
+                case 6940:  // Hand of Sacrifice, ranks 1 and 2
+                case 20729:
+                    return SPELL_HAND;
+                default:
+                    break;
+            }
+
             if (spellInfo->IsFitToFamilyMask(uint64(0x0000000010000100)))
                 return SPELL_BLESSING;
 

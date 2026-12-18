@@ -111,6 +111,7 @@ namespace Spells
         switch (spellSpec1)
         {
             case SPELL_BLESSING:
+            case SPELL_HAND:        // TortoiseWoW: one Hand per paladin, apart from the Blessing
             case SPELL_AURA:
             case SPELL_STING:
             case SPELL_CURSE:
@@ -129,6 +130,7 @@ namespace Spells
         switch (spellSpec1)
         {
             case SPELL_BLESSING:
+            case SPELL_HAND:
             case SPELL_AURA:
             case SPELL_CURSE:
             case SPELL_ASPECT:
