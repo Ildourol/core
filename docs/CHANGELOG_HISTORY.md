@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `40542f919` (+ Phase 0 tracking update), observed 2026-12-18 |
+| Branch / HEAD | `main` at `cc67b5617` (+ Phase 1 tracking update), observed 2026-12-18 |
 | Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
 | Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — Phase 0 open-issue verification and fixes (`d896ff7c2`, `d72361bbf`, `40542f919`, planning docs `0486122c6`); prior C++14/preflight/repack build records retained |
+| Last history update | 2026-12-18 — Phase 1 critical fixes (`063eddb2a`..`cc67b5617`), `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`), and `mod-twow-barbershop` (`c902ad9`) |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,12 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — Phase 1 critical fixes (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`) & `#538` barbershop
+
+- **Core commits:** `063eddb2a` (`#485`), `9b86e074a` (`#541`), `0b884e127` & `71f46b98e` (`#339`), `4990ce953` (`#497`), `5c5ad4775` & `94ea71b25` & `56cfe1140` (`#646`), `cc67b5617` (`#373`).
+- **Companion commits:** `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9`).
+- **Verification:** `20261218090000_characters.sql` applied twice cleanly on MariaDB (121 InnoDB tables); repack `build-server.bat` compiled/deployed `mangosd.exe`/`realmd.exe` cleanly; server booted (`2m35s`) and ran ~13.5m with 1,058 active TortoiseBots (`coreMs=21–38 ms`, zero crashes, `DBErrors.log` clean); 4 DeepSeek post-implementation audits passed.
 
 ### 2026-12-18 — Phase 0 open-issue verification and fixes
 
@@ -678,12 +684,23 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
 | 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
 | 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
+| 2026-12-18 | `cc67b5617` | Local | MoveMap: add reentrant navmesh read/write guards and decouple terrain locks (#373) |
+| 2026-12-18 | `56cfe1140` | Local | Trade: guarantee atomic pair commit before completion and order bot logout (#646) |
+| 2026-12-18 | `94ea71b25` | Local | Database: fence character persistence on failed or ambiguous transactions (#646) |
+| 2026-12-18 | `5c5ad4775` | Local | SQL: convert active character persistence tables to InnoDB (#646) |
+| 2026-12-18 | `4990ce953` | Local | AuctionHouse: guard auction and item maps against concurrent query/mutation (#497) |
+| 2026-12-18 | `71f46b98e` | Local | Player: serialize pet deletion in DeleteFromDB and clean orphan pet rows (#339) |
+| 2026-12-18 | `0b884e127` | Local | Pet: validate owner class in Pet::LoadPetFromDB (#339) |
+| 2026-12-18 | `9b86e074a` | Local | Combat: preserve pet owner tap across pet death/resummon (#541) |
+| 2026-12-18 | `063eddb2a` | Local | CMake: fix Windows OPENSSL_INCLUDE_DIR and include order (#485) |
 | 2026-12-18 | `40542f919` | Local | Touch of Zanzil: complete remaining quest translations |
 | 2026-12-18 | `d72361bbf` | TortoiseWoW | Rogue: restore Blackjack Rank 2 proc event (14094) |
 | 2026-12-18 | `d896ff7c2` | Local | Transmog: keep a replica another item still references |
 | 2026-12-18 | `0486122c6` | Local | docs: add TortoiseWoW open-issue remediation plan |
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) & `#538` barbershop (`c902ad9`):** `20261218090000_characters.sql` ran 2x cleanly on MariaDB (121 InnoDB tables); repack `build-server.bat` compiled/deployed cleanly; server ran ~13.5m with 1,058 live TortoiseBots (`coreMs=21–38 ms`, zero crashes); 4 DeepSeek audits passed; `verify_all.py` run at completion.
 
 - **2026-12-18 Phase 0 open-issue verification (`d896ff7c2`, `d72361bbf`, `40542f919`):** repack `build-server.bat` compiled/linked `mangosd.exe`/`realmd.exe` with 0 errors (log `vmangos-test-builds\phase0-repack-build.log`); disposable MariaDB port 33471 applied both new world migrations twice and verified rows/translations; `verify_compat.py` passed; `verify_all.py` run at completion. In-game probes for Phase 0 candidates remain pending; #208 remains partial C10, #609 needs vmaps/mmaps rebuild, #538 has duplicate module hook.
 

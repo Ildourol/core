@@ -9,10 +9,10 @@
 
 | Field | Observed state |
 | :--- | :--- |
-| Last audit update | 2026-12-17 |
+| Last audit update | 2026-12-18 |
 | Baseline | `core` branch `main` at `055bcd9f5`; fork range `origin/development..HEAD` = 505 commits (432 Thorsten / 73 Ildourol); `origin/main..HEAD` = 36 local commits |
 | Working tree note | Uncommitted docs edits in AGENTS.md, docs/PLANS.md, docs/AUDITS.md, and docs/CHANGELOG_HISTORY.md (plain names, Progress/Linked commits tracking, Port Candidates, Authors dashboard); no code, SQL, or config edits in the working tree. |
-| Registered audits | 9 |
+| Registered audits | 10 |
 | Landed herzeleid-attributed commits | 12 (11 explicit ports `a6717aaa9`–`055bcd9f5` + `a9d9584a6` audit bookkeeping); re-audited donor head `803a79f` (2026-12-17) |
 | Landed mserajnik-adapted commits | 19 explicit in fork history; local 2026-12-17 batch includes `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `6ed03a1f6`, `397cfd339`, `c828cabdd` plus prior ports |
 | Open/deferred candidates | 14 Herzeleid candidates (including the partial `a42a778`); 2 Mserajnik residuals (`c0b8ad8`, `f7bc230`); 1 unmerged VMaNGOS upstream commit (`6ac8a74f1`); cross-core/playerbot candidates from `Shyalya`, `T-imothy`, `comfycraft`, and `ileboi`; `mserajnik` Navigation Grid deferred; held-back SQL content and branch drift tracked in PLANS; 95 open TortoiseWoW GitHub issues triaged for remediation in PLANS (36 verify candidates, 7 Phase 1 critical items) |
@@ -49,7 +49,8 @@ The TortoiseWoW GitHub issue audit captured 471 upstream issues (95 open / 376 c
 | Cross-core & playerbot donor audit | 2026-12-17 | Complete | 100% | Multiple | `comfycraft`, `T-imothy`, `Shyalya`, `ileboi` vs `core` | — | Re-audited 28 concrete portable core fix candidates against core at 055bcd9f5: 12 `Shyalya` concurrency/visibility/honor/pet-number/taximask/auction/GuildBank fixes, 7 `T-imothy` socketless speed/spline/addon-trade/Balor/Penqle/module-migration fixes, 7 `comfycraft` map-grid/chair/quest-counter/offhand-hit/companion-loot/playerbot fixes, and 2 `ileboi` warrior-charge/combat-distance and windfury-animation fixes; recorded as Candidate rows in Port Candidates. | Medium |
 | Archive non-code workflow & tooling audit | 2026-12-17 | Complete | 100% | Local | `Archive Projects\Turtle wow` `.agents/`, `docs/`, `state/`, `config/`, `tests/`, `tools/` vs `core` (read-only) | — | Identified adoptable non-code mechanisms for commit filtering, skills/checklists, CTest/SQLite/diff-compatibility gates, and donor audit/SQL-lint tooling while preserving core's 3-master Layout Lock; awaiting maintainer selection. | Medium |
 | TortoiseWoW GitHub issue evidence dossier & open-issue triage audit | 2026-12-17 | Complete | 100% | TortoiseWoW | 471 `tortoise-wow/tortoise-wow` issues (95 open / 376 closed, 508 comments), local `mangos` DB + forum archive + `core` source/migration evidence, all 95 open issues triaged | — | Built 471 per-issue dossiers in `tortoise-wow-original-dev/issues` (38,840 read-only DB queries, 458 forum hit issues, 448 core-hit issues, external viewer links, verification checklist); classified all 95 open issues by priority/phase/route/verification and created the prioritized remediation plan in PLANS.md; no code/SQL changed. | High |
-| Open TortoiseWoW issue Phase 0 verification | 2026-12-18 | Complete | 100% | TortoiseWoW | 36 Phase 0 verify/close candidates across core and world SQL | `d896ff7c2`, `d72361bbf`, `40542f919` | Verified all 36 candidates against HEAD, shipped dump/migrations and disposable MariaDB; fixed transmog replica deletion (#605), Blackjack Rank 2 proc event (#604) and quest 2608 translations (#686); #208 remains partial (C10 loot ids 50/51/52), #609 needs vmaps/mmaps rebuild, #538 notes duplicate module hook; repack compile/link and SQL replay passed. | High |
+| Open TortoiseWoW issue Phase 0 verification | 2026-12-18 | Complete | 100% | TortoiseWoW | 36 Phase 0 verify/close candidates across core and world SQL | `d896ff7c2`, `d72361bbf`, `40542f919` | Verified all 36 candidates against HEAD, shipped dump/migrations and disposable MariaDB; fixed transmog replica deletion (#605), Blackjack Rank 2 proc event (#604) and quest 2608 translations (#686); #208 remains partial (C10 loot ids 50/51/52), #609 needs vmaps/mmaps rebuild, #538 fixed in `mod-twow-barbershop` `c902ad9`; repack compile/link and SQL replay passed. | High |
+| Phase 1 post-implementation & TortoiseBots audit | 2026-12-18 | Complete | 100% | Multiple | Phase 1 commits (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`), `#538` barbershop module, and `TortoiseBots-extended` compatibility | `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617` | All 4 DeepSeek audits returned PASS; 0 VMaNGOS/Turtle conflicts; 2x MariaDB InnoDB replay + full repack build + 13.5m 1,058-bot server run passed cleanly; minor non-blocking note at `Player.cpp:17141` (`GetAItem`). | High |
 | Herzeleid dungeon and world-data delta | 2026-12-17 | In progress | 100% | herzeleid1337 | One donor commit, three dungeon files and eight world SQL files | `d1420a0c7`, `47a73d1e4`, `8f7814de0`, `4cbd931c1` | Scripts covered and compatible data ported. Disposable replay passed. In-game validation pending. | Medium |
 
 ## Core Git history & donor checkout inventory (2026-12-17)
@@ -1234,6 +1235,12 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | herzeleid1337 | Core | a42a7784f98def94706ddd1668bf04dec391858f | 2026-12-17 | Fix dungeon scripts and restore world spawns and trainer services | Partial | Dungeon fixes and stable services covered; conflict-safe residual SQL implemented in `20261217121300_world.sql` by `4cbd931c1`. Donor balance overrides omitted; in-game verification pending. | Medium |
 
 ## Audit timeline (newest first)
+
+### 2026-12-18 — Phase 1 post-implementation & TortoiseBots audit (`Phase 1 post-implementation & TortoiseBots audit`)
+
+- Criticality: High
+- **Commits audited:** `063eddb2a` (`#485`), `9b86e074a` (`#541`), `0b884e127` & `71f46b98e` (`#339`), `4990ce953` (`#497`), `5c5ad4775` & `94ea71b25` & `56cfe1140` (`#646`), `cc67b5617` (`#373`), `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`), and `mod-twow-barbershop` (`c902ad9` for `#538`).
+- **Outcome:** PASS across all 4 parallel DeepSeek review workers. Verified zero VMaNGOS/Turtle conflicts, preserved solo pet-only-kill no-loot invariant (`#541`), reentrant `NavMeshReadGuard` + decoupled `TerrainInfo` locks (`#373`), auction-before-item lock order (`#497`), 121 InnoDB character tables (`#646`), and clean 1,058-bot server startup/run (`coreMs=21–38 ms`). Non-blocking follow-up: `Player::_LoadInventory` (`Player.cpp:17141`) still calls `GetAItem` without `ItemGuard`.
 
 ### 2026-12-18 — Open TortoiseWoW issue Phase 0 verification (`Open TortoiseWoW issue Phase 0 verification`)
 
