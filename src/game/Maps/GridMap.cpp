@@ -31,6 +31,8 @@
 #include "Policies/SingletonImp.h"
 #include "Util.h"
 #include "SQLStorages.h"
+#include <utility>
+#include <vector>
 
 char const* MAP_MAGIC         = "MAPS";
 char const* MAP_VERSION_MAGIC = "z1.4";
@@ -762,33 +764,58 @@ void TerrainInfo::CleanUpGrids(uint32 const diff)
     if (!i_timer.Passed())
         return;
 
-    LOCK_GUARD lock(m_mutex);
-    LOCK_GUARD refLock(m_refMutex);
-    for (int y = 0; y < MAX_NUMBER_OF_GRIDS; ++y)
+    std::vector<std::pair<uint32, uint32>> unloadTiles;
     {
-        for (int x = 0; x < MAX_NUMBER_OF_GRIDS; ++x)
+        LOCK_GUARD lock(m_mutex);
+        LOCK_GUARD refLock(m_refMutex);
+        for (int y = 0; y < MAX_NUMBER_OF_GRIDS; ++y)
         {
-            int16 const& iRef = m_GridRef[x][y];
-            GridMap* pMap = m_GridMaps[x][y];
-
-            // delete those GridMap objects which have refcount = 0
-            if (pMap && iRef == 0)
+            for (int x = 0; x < MAX_NUMBER_OF_GRIDS; ++x)
             {
-                m_GridMaps[x][y] = nullptr;
-                // delete grid data if reference count == 0
-                pMap->unloadData();
-                delete pMap;
+                int16 const& iRef = m_GridRef[x][y];
+                GridMap* pMap = m_GridMaps[x][y];
 
-                // unload VMAPS...
-                VMAP::VMapFactory::createOrGetVMapManager()->unloadMap(m_mapId, x, y);
+                // delete those GridMap objects which have refcount = 0
+                if (pMap && iRef == 0)
+                {
+                    m_GridMaps[x][y] = nullptr;
+                    // delete grid data if reference count == 0
+                    pMap->unloadData();
+                    delete pMap;
 
-                // unload mmap...
-                MMAP::MMapFactory::createOrGetMMapManager()->unloadMap(m_mapId, x, y);
+                    // unload VMAPS...
+                    VMAP::VMapFactory::createOrGetVMapManager()->unloadMap(m_mapId, x, y);
+
+                    unloadTiles.push_back(std::make_pair(uint32(x), uint32(y)));
+                }
             }
         }
+
+        i_timer.Reset();
     }
 
-    i_timer.Reset();
+    // Navmesh tile removal waits for active readers, so it must not run while
+    // holding m_mutex/m_refMutex (readers call GetGrid/GetHeight under their guard).
+    if (!unloadTiles.empty())
+    {
+        MMAP::MMapManager* mmapManager = MMAP::MMapFactory::createOrGetMMapManager();
+        for (auto const& tile : unloadTiles)
+        {
+            uint32 const x = tile.first;
+            uint32 const y = tile.second;
+            mmapManager->unloadMap(m_mapId, x, y);
+
+            // If the grid was reloaded while the tile was being unloaded, the
+            // reload may have seen the old tile and skipped loading; restore it.
+            bool reloaded = false;
+            {
+                LOCK_GUARD lock(m_mutex);
+                reloaded = (m_GridMaps[x][y] != nullptr);
+            }
+            if (reloaded)
+                mmapManager->loadMap(m_mapId, x, y);
+        }
+    }
 }
 
 int TerrainInfo::RefGrid(uint32 const& x, uint32 const& y)
@@ -1149,14 +1176,15 @@ GridMap* TerrainInfo::GetGrid(float const x, float const y)
 
 GridMap* TerrainInfo::LoadMapAndVMap(uint32 const x, uint32 const y)
 {
+    GridMap* map = nullptr;
+    bool loadMmap = false;
     // double checked lock pattern
-    if (!m_GridMaps[x][y])
     {
         LOCK_GUARD lock(m_mutex);
 
         if (!m_GridMaps[x][y])
         {
-            GridMap* map = new GridMap();
+            map = new GridMap();
 
             // map file name
             int len = sWorld.GetDataPath().length() + strlen("maps/%03u%02u%02u.map") + 1;
@@ -1188,13 +1216,41 @@ GridMap* TerrainInfo::LoadMapAndVMap(uint32 const x, uint32 const y)
                     break;
             }
 
-            // load navmesh
-            MMAP::MMapFactory::createOrGetMMapManager()->loadMap(m_mapId, x, y);
             m_GridMaps[x][y] = map;
+            loadMmap = true;
+        }
+        else
+            map = m_GridMaps[x][y];
+    }
+
+    // Navmesh tile loading waits for active readers, so run it outside m_mutex.
+    if (loadMmap && map)
+    {
+        MMAP::MMapManager* mmapManager = MMAP::MMapFactory::createOrGetMMapManager();
+        mmapManager->loadMap(m_mapId, x, y);
+
+        // If the grid was cleaned up while the tile was loading, drop the orphan
+        // tile; if a new grid took its place, make sure its tile is restored.
+        bool stillLoaded = false;
+        {
+            LOCK_GUARD lock(m_mutex);
+            stillLoaded = (m_GridMaps[x][y] == map);
+        }
+        if (!stillLoaded)
+        {
+            mmapManager->unloadMap(m_mapId, x, y);
+            bool reloaded = false;
+            {
+                LOCK_GUARD lock(m_mutex);
+                reloaded = (m_GridMaps[x][y] != nullptr);
+            }
+            if (reloaded)
+                mmapManager->loadMap(m_mapId, x, y);
         }
     }
 
-    return  m_GridMaps[x][y];
+    LOCK_GUARD lock(m_mutex);
+    return m_GridMaps[x][y];
 }
 
 float TerrainInfo::GetWaterLevel(float x, float y, float z, float* pGround /*= nullptr*/) const

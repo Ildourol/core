@@ -23,6 +23,7 @@
 #include "MoveMapSharedDefines.h"
 #include "Errors.h"
 #include "Util.h"
+#include <utility>
 
 namespace MMAP
 {
@@ -33,6 +34,18 @@ static constexpr int NAVMESH_QUERY_MAX_NODES = 8192;
 
 // our global singelton copy
 MMapManager *g_MMapManager = nullptr;
+
+// Per-thread recursion depth for NavMeshReadGuard, keyed by MMapData pointer.
+static thread_local std::unordered_map<MMapData const*, uint32> g_navMeshReadDepth;
+
+static bool IsCurrentThreadHoldingNavMeshRead(MMapData const* data = nullptr)
+{
+    if (!data)
+        return !g_navMeshReadDepth.empty();
+
+    std::unordered_map<MMapData const*, uint32>::const_iterator it = g_navMeshReadDepth.find(data);
+    return it != g_navMeshReadDepth.end() && it->second > 0;
+}
 
 MMapManager* MMapFactory::createOrGetMMapManager()
 {
@@ -51,11 +64,139 @@ void MMapFactory::clear()
     }
 }
 
+// ######################## MMapData ########################
+dtNavMeshQuery const* MMapData::GetQuery(uint32 id, bool isModel)
+{
+    std::thread::id tid = std::this_thread::get_id();
+    {
+        std::shared_lock<nonstd::shared_mutex> lock(navMeshQueries_lock);
+        NavMeshQuerySet::const_iterator it = navMeshQueries.find(tid);
+        if (it != navMeshQueries.end())
+            return it->second;
+    }
+
+    std::unique_lock<nonstd::shared_mutex> ulock(navMeshQueries_lock);
+    NavMeshQuerySet::iterator it = navMeshQueries.find(tid);
+    if (it != navMeshQueries.end())
+        return it->second;
+
+    // allocate mesh query
+    dtNavMeshQuery* navMeshQuery = dtAllocNavMeshQuery();
+    MANGOS_ASSERT(navMeshQuery);
+    dtStatus dtResult = navMeshQuery->init(navMesh, NAVMESH_QUERY_MAX_NODES);
+    if (dtStatusFailed(dtResult))
+    {
+        ulock.unlock();
+        dtFreeNavMeshQuery(navMeshQuery);
+        if (isModel)
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:GetModelNavMeshQuery: Failed to initialize dtNavMeshQuery for displayid %03u tid %u", id, tid);
+        else
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:GetNavMeshQuery: Failed to initialize dtNavMeshQuery for mapId %03u thread %u", id, tid);
+        return nullptr;
+    }
+
+    if (isModel)
+        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:GetModelNavMeshQuery: created dtNavMeshQuery for displayid %03u tid %u", id, tid);
+    else
+        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:GetNavMeshQuery: created dtNavMeshQuery for mapId %03u thread %u", id, tid);
+
+    navMeshQueries.insert(std::pair<std::thread::id, dtNavMeshQuery*>(tid, navMeshQuery));
+    return navMeshQuery;
+}
+
+// ######################## NavMeshReadGuard / NavMeshWriteGuard ########################
+NavMeshReadGuard::NavMeshReadGuard()
+    : m_reentered(false), m_id(0), m_isModel(false)
+{
+}
+
+NavMeshReadGuard::NavMeshReadGuard(std::shared_ptr<MMapData> data, uint32 id, bool isModel)
+    : m_data(std::move(data)), m_reentered(false), m_id(id), m_isModel(isModel)
+{
+    if (!m_data)
+        return;
+
+    std::unordered_map<MMapData const*, uint32>::iterator it = g_navMeshReadDepth.find(m_data.get());
+    if (it != g_navMeshReadDepth.end() && it->second > 0)
+    {
+        ++it->second;
+        m_reentered = true;
+    }
+    else
+    {
+        m_data->navMesh_lock.lock_shared();
+        g_navMeshReadDepth[m_data.get()] = 1;
+    }
+}
+
+NavMeshReadGuard::~NavMeshReadGuard()
+{
+    Reset();
+}
+
+NavMeshReadGuard::NavMeshReadGuard(NavMeshReadGuard&& other) noexcept
+    : m_data(std::move(other.m_data)), m_reentered(other.m_reentered), m_id(other.m_id), m_isModel(other.m_isModel)
+{
+    other.m_reentered = false;
+}
+
+NavMeshReadGuard& NavMeshReadGuard::operator=(NavMeshReadGuard&& other) noexcept
+{
+    if (this != &other)
+    {
+        Reset();
+        m_data = std::move(other.m_data);
+        m_reentered = other.m_reentered;
+        m_id = other.m_id;
+        m_isModel = other.m_isModel;
+        other.m_reentered = false;
+    }
+    return *this;
+}
+
+dtNavMeshQuery const* NavMeshReadGuard::GetQuery() const
+{
+    if (!m_data)
+        return nullptr;
+    return m_data->GetQuery(m_id, m_isModel);
+}
+
+void NavMeshReadGuard::Reset()
+{
+    if (!m_data)
+        return;
+
+    std::unordered_map<MMapData const*, uint32>::iterator it = g_navMeshReadDepth.find(m_data.get());
+    if (it != g_navMeshReadDepth.end())
+    {
+        if (--it->second == 0)
+            g_navMeshReadDepth.erase(it);
+    }
+
+    if (!m_reentered)
+        m_data->navMesh_lock.unlock_shared();
+
+    m_data.reset();
+    m_reentered = false;
+}
+
+NavMeshWriteGuard::NavMeshWriteGuard(std::shared_ptr<MMapData> const& data) : m_data(data)
+{
+    if (m_data)
+        m_data->navMesh_lock.lock();
+}
+
+NavMeshWriteGuard::~NavMeshWriteGuard()
+{
+    if (m_data)
+        m_data->navMesh_lock.unlock();
+}
+
 // ######################## MMapManager ########################
 MMapManager::~MMapManager()
 {
-    for (const auto& loadedMMap : loadedMMaps)
-        delete loadedMMap.second;
+    loadedMMaps.clear();
+    loadedModels.clear();
 
     // by now we should not have maps loaded
     // if we had, tiles in MMapData->mmapLoadedTiles, their actual data is lost!
@@ -107,14 +248,12 @@ bool MMapManager::loadMapData(uint32 mapId)
     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:loadMapData: Loaded %03i.mmap", mapId);
 
     // store inside our map list
-    MMapData* mmap_data = new MMapData(mesh);
+    std::shared_ptr<MMapData> mmap_data = std::make_shared<MMapData>(mesh);
     mmap_data->mmapLoadedTiles.clear();
 
     std::unique_lock<nonstd::shared_mutex> wlock(loadedMMaps_lock);
     if (loadedMMaps.find(mapId) == loadedMMaps.end())
-        loadedMMaps.insert(std::pair<uint32, MMapData*>(mapId, mmap_data));
-    else
-        delete mmap_data;
+        loadedMMaps.emplace(mapId, mmap_data);
 
     return true;
 }
@@ -131,10 +270,23 @@ bool MMapManager::loadMap(uint32 mapId, int32 x, int32 y)
         return false;
 
     // get this mmap data
-    std::shared_lock<nonstd::shared_mutex> rlock(loadedMMaps_lock);
-    MMapData* mmap = loadedMMaps[mapId];
-    rlock.unlock();
+    std::shared_ptr<MMapData> mmap;
+    {
+        std::shared_lock<nonstd::shared_mutex> rlock(loadedMMaps_lock);
+        MMapDataSet::const_iterator it = loadedMMaps.find(mapId);
+        if (it == loadedMMaps.end())
+            return false;
+        mmap = it->second;
+    }
     MANGOS_ASSERT(mmap->navMesh);
+
+    // A lazy terrain load can run inside an active query on this thread; do not
+    // try to take the navmesh write lock while this thread holds a read guard.
+    if (IsCurrentThreadHoldingNavMeshRead())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:loadMap: Skipping %03u%02i%02i tile load while navmesh read lock is held", mapId, y, x);
+        return false;
+    }
 
     // check if we already have this tile loaded
     uint32 packedGridPos = packTileID(x, y);
@@ -201,7 +353,11 @@ bool MMapManager::loadMap(uint32 mapId, int32 x, int32 y)
     dtTileRef tileRef = 0;
 
     // memory allocated for data is now managed by detour, and will be deallocated when the tile is removed
-    dtStatus dResult = mmap->navMesh->addTile(data, fileHeader.size, DT_TILE_FREE_DATA, 0, &tileRef);
+    dtStatus dResult;
+    {
+        NavMeshWriteGuard writeGuard(mmap);
+        dResult = mmap->navMesh->addTile(data, fileHeader.size, DT_TILE_FREE_DATA, 0, &tileRef);
+    }
     if (dtStatusSucceed(dResult))
     {
         mmap->mmapLoadedTiles.insert(std::pair<uint32, dtTileRef>(packedGridPos, tileRef));
@@ -220,7 +376,7 @@ bool MMapManager::loadMap(uint32 mapId, int32 x, int32 y)
 
 bool MMapManager::unloadMap(uint32 mapId, int32 x, int32 y)
 {
-    MMapData* mmap = nullptr;
+    std::shared_ptr<MMapData> mmap;
     {
         std::shared_lock<nonstd::shared_mutex> lock(loadedMMaps_lock);
         MMapDataSet::const_iterator it = loadedMMaps.find(mapId);
@@ -231,6 +387,12 @@ bool MMapManager::unloadMap(uint32 mapId, int32 x, int32 y)
             return false;
         }
         mmap = it->second;
+    }
+
+    if (IsCurrentThreadHoldingNavMeshRead())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:unloadMap: Skipping %03u%02i%02i tile unload while navmesh read lock is held", mapId, y, x);
+        return false;
     }
 
     std::lock_guard<std::mutex> tileLock(mmap->tilesLoading_lock);
@@ -248,7 +410,11 @@ bool MMapManager::unloadMap(uint32 mapId, int32 x, int32 y)
     dtTileRef tileRef = tileIt->second;
 
     // unload, and mark as non loaded
-    dtStatus dtResult = mmap->navMesh->removeTile(tileRef, nullptr, nullptr);
+    dtStatus dtResult;
+    {
+        NavMeshWriteGuard writeGuard(mmap);
+        dtResult = mmap->navMesh->removeTile(tileRef, nullptr, nullptr);
+    }
     if (dtStatusFailed(dtResult))
     {
         // this is technically a memory leak
@@ -269,19 +435,31 @@ bool MMapManager::unloadMap(uint32 mapId, int32 x, int32 y)
 
 bool MMapManager::unloadMap(uint32 mapId)
 {
-    std::unique_lock<nonstd::shared_mutex> lock(loadedMMaps_lock);
-    MMapDataSet::iterator mapIt = loadedMMaps.find(mapId);
-    if (mapIt == loadedMMaps.end())
+    std::shared_ptr<MMapData> mmap;
     {
-        // file may not exist, therefore not loaded
-        sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:unloadMap: Asked to unload not loaded navmesh map %03u", mapId);
-        return false;
+        std::unique_lock<nonstd::shared_mutex> lock(loadedMMaps_lock);
+        MMapDataSet::iterator mapIt = loadedMMaps.find(mapId);
+        if (mapIt == loadedMMaps.end())
+        {
+            // file may not exist, therefore not loaded
+            sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:unloadMap: Asked to unload not loaded navmesh map %03u", mapId);
+            return false;
+        }
+
+        if (IsCurrentThreadHoldingNavMeshRead())
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:unloadMap: Skipping unload %03u while navmesh read lock is held", mapId);
+            return false;
+        }
+
+        mmap = mapIt->second;
+        loadedMMaps.erase(mapIt);
     }
 
     // unload all tiles from given map
-    MMapData* mmap = mapIt->second;
     {
         std::lock_guard<std::mutex> tileLock(mmap->tilesLoading_lock);
+        NavMeshWriteGuard writeGuard(mmap);
         for (MMapTileSet::iterator i = mmap->mmapLoadedTiles.begin(); i != mmap->mmapLoadedTiles.end(); ++i)
         {
             uint32 x = (i->first >> 16);
@@ -294,8 +472,8 @@ bool MMapManager::unloadMap(uint32 mapId)
         }
     }
 
-    delete mmap;
-    loadedMMaps.erase(mapIt);
+    // Release the last reference only after all locks above are gone.
+    mmap.reset();
     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:unloadMap: Unloaded %03i.mmap", mapId);
 
     return true;
@@ -303,13 +481,13 @@ bool MMapManager::unloadMap(uint32 mapId)
 
 bool MMapManager::unloadMapInstance(uint32 mapId, std::thread::id instanceId)
 {
-    MMapData* mmap = nullptr;
+    std::shared_ptr<MMapData> mmap;
     {
         std::shared_lock<nonstd::shared_mutex> lock(loadedMMaps_lock);
         MMapDataSet::const_iterator it = loadedMMaps.find(mapId);
         if (it == loadedMMaps.end())
         {
-            // file may not exist, therefore not loaded
+            // may not exist, therefore not loaded
             sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MMAP:unloadMapInstance: Asked to unload not loaded navmesh map %03u", mapId);
             return false;
         }
@@ -353,9 +531,29 @@ dtNavMesh const* MMapManager::GetGONavMesh(uint32 mapId)
     return it->second->navMesh;
 }
 
+NavMeshReadGuard MMapManager::AcquireNavMeshRead(uint32 mapId)
+{
+    std::shared_lock<nonstd::shared_mutex> lock(loadedMMaps_lock);
+    MMapDataSet::const_iterator it = loadedMMaps.find(mapId);
+    if (it == loadedMMaps.end())
+        return NavMeshReadGuard();
+
+    return NavMeshReadGuard(it->second, mapId, false);
+}
+
+NavMeshReadGuard MMapManager::AcquireModelNavMeshRead(uint32 displayId)
+{
+    std::lock_guard<std::mutex> lock(lockForModels);
+    MMapDataSet::const_iterator it = loadedModels.find(displayId);
+    if (it == loadedModels.end())
+        return NavMeshReadGuard();
+
+    return NavMeshReadGuard(it->second, displayId, true);
+}
+
 dtNavMeshQuery const* MMapManager::GetNavMeshQuery(uint32 mapId)
 {
-    MMapData* mmap = nullptr;
+    std::shared_ptr<MMapData> mmap;
     {
         std::shared_lock<nonstd::shared_mutex> mapLock(loadedMMaps_lock);
         MMapDataSet::const_iterator mapIt = loadedMMaps.find(mapId);
@@ -364,38 +562,7 @@ dtNavMeshQuery const* MMapManager::GetNavMeshQuery(uint32 mapId)
         mmap = mapIt->second;
     }
 
-    std::thread::id tid= std::this_thread::get_id();
-    std::shared_lock<nonstd::shared_mutex> lock(mmap->navMeshQueries_lock);
-
-    NavMeshQuerySet::iterator it = mmap->navMeshQueries.find(tid);
-    dtNavMeshQuery* navMeshQuery = nullptr;
-    if (it == mmap->navMeshQueries.end())
-    {
-        lock.unlock();
-        std::unique_lock<nonstd::shared_mutex> ulock(mmap->navMeshQueries_lock);
-        it = mmap->navMeshQueries.find(tid);
-        if (it != mmap->navMeshQueries.end())
-            return it->second;
-
-        // allocate mesh query
-        navMeshQuery = dtAllocNavMeshQuery();
-        MANGOS_ASSERT(navMeshQuery);
-        dtStatus dtResult = navMeshQuery->init(mmap->navMesh, NAVMESH_QUERY_MAX_NODES);
-        if (dtStatusFailed(dtResult))
-        {
-            ulock.unlock();
-            dtFreeNavMeshQuery(navMeshQuery);
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:GetNavMeshQuery: Failed to initialize dtNavMeshQuery for mapId %03u thread %u", mapId, tid);
-            return nullptr;
-        }
-
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:GetNavMeshQuery: created dtNavMeshQuery for mapId %03u thread %u", mapId, tid);
-        mmap->navMeshQueries.insert(std::pair<std::thread::id, dtNavMeshQuery*>(tid, navMeshQuery));
-    }
-    else
-        navMeshQuery = it->second;
-
-    return navMeshQuery;
+    return mmap->GetQuery(mapId, false);
 }
 
 void MMapManager::loadAllGameObjectModels(std::set<uint32> const& displayIds)
@@ -474,41 +641,25 @@ bool MMapManager::loadGameObject(uint32 displayId)
     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:loadGameObject: Loaded file %s [size=%u]", fileName, fileHeader.size);
     delete [] fileName;
 
-    MMapData* mmap_data = new MMapData(mesh);
+    std::shared_ptr<MMapData> mmap_data = std::make_shared<MMapData>(mesh);
     {
         std::lock_guard<std::mutex> g(lockForModels);
-        if (!loadedModels.emplace(displayId, mmap_data).second)
-            delete mmap_data;
+        loadedModels.emplace(displayId, mmap_data);
     }
     return true;
 }
 
 dtNavMeshQuery const* MMapManager::GetModelNavMeshQuery(uint32 displayId)
 {
-    std::lock_guard<std::mutex> g(lockForModels);
-    MMapDataSet::const_iterator modelIt = loadedModels.find(displayId);
-    if (modelIt == loadedModels.end())
-        return nullptr;
-
-    std::thread::id tid = std::this_thread::get_id();
-    MMapData* mmap = modelIt->second;
-    NavMeshQuerySet::const_iterator qIt = mmap->navMeshQueries.find(tid);
-    if (qIt == mmap->navMeshQueries.end())
+    std::shared_ptr<MMapData> mmap;
     {
-        // allocate mesh query
-        dtNavMeshQuery* query = dtAllocNavMeshQuery();
-        MANGOS_ASSERT(query);
-        if (dtStatusFailed(query->init(mmap->navMesh, NAVMESH_QUERY_MAX_NODES)))
-        {
-            dtFreeNavMeshQuery(query);
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:GetModelNavMeshQuery: Failed to initialize dtNavMeshQuery for displayid %03u tid %u", displayId, tid);
+        std::lock_guard<std::mutex> g(lockForModels);
+        MMapDataSet::const_iterator modelIt = loadedModels.find(displayId);
+        if (modelIt == loadedModels.end())
             return nullptr;
-        }
-
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MMAP:GetModelNavMeshQuery: created dtNavMeshQuery for displayid %03u tid %u", displayId, tid);
-        qIt = mmap->navMeshQueries.emplace(tid, query).first;
+        mmap = modelIt->second;
     }
 
-    return qIt->second;
+    return mmap->GetQuery(displayId, true);
 }
 }

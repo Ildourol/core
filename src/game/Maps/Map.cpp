@@ -3237,7 +3237,8 @@ bool Map::GetWalkHitPosition(GenericTransport* transport, float srcX, float srcY
     }
 
     MMAP::MMapManager* mmap = MMAP::MMapFactory::createOrGetMMapManager();
-    dtNavMeshQuery const* navMeshQuery = transport ? mmap->GetModelNavMeshQuery(transport->GetDisplayId()) : mmap->GetNavMeshQuery(GetId());
+    MMAP::NavMeshReadGuard navMeshGuard = transport ? mmap->AcquireModelNavMeshRead(transport->GetDisplayId()) : mmap->AcquireNavMeshRead(GetId());
+    dtNavMeshQuery const* navMeshQuery = navMeshGuard.GetQuery();
     if (!navMeshQuery)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "WalkHitPos: No nav mesh loaded !");
@@ -3380,7 +3381,8 @@ bool Map::GetWalkRandomPosition(GenericTransport* transport, float &x, float &y,
 
     // Find the navMeshQuery.
     MMAP::MMapManager* mmap = MMAP::MMapFactory::createOrGetMMapManager();
-    dtNavMeshQuery const* navMeshQuery = transport ? mmap->GetModelNavMeshQuery(transport->GetDisplayId()) : mmap->GetNavMeshQuery(GetId());
+    MMAP::NavMeshReadGuard navMeshGuard = transport ? mmap->AcquireModelNavMeshRead(transport->GetDisplayId()) : mmap->AcquireNavMeshRead(GetId());
+    dtNavMeshQuery const* navMeshQuery = navMeshGuard.GetQuery();
     float radius = maxRadius * rand_norm_f();
 
     // Find a valid position nearby.

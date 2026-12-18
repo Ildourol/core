@@ -2724,12 +2724,14 @@ bool ChatHandler::HandleMmapLocCommand(char* /*args*/)
     float x, y, z;
     unit->GetPosition(x, y, z);
     float location[VERTEX_SIZE] = {y, z, x};
+    MMAP::NavMeshReadGuard navMeshGuard;
 
     if (GenericTransport* transport = unit->GetTransport())
     {
         transport->CalculatePassengerOffset(location[2], location[0], location[1]);
         PSendSysMessage("* On transport navmesh 'go%03u.mmap' offsets [%f %f %f]", transport->GetDisplayId(), location[2], location[0], location[1]);
-        dtNavMeshQuery const* navmeshquery = MMAP::MMapFactory::createOrGetMMapManager()->GetModelNavMeshQuery(transport->GetDisplayId());
+        navMeshGuard = MMAP::MMapFactory::createOrGetMMapManager()->AcquireModelNavMeshRead(transport->GetDisplayId());
+        dtNavMeshQuery const* navmeshquery = navMeshGuard.GetQuery();
         if (!navmeshquery)
         {
             SendSysMessage("No navmeshloaded");
@@ -2759,8 +2761,9 @@ bool ChatHandler::HandleMmapLocCommand(char* /*args*/)
     PSendSysMessage("tile [%i,%i]", gy, gx); // Recast coords are swapped.
 
     // calculate navmesh tile location
-    dtNavMesh const* navmesh = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(unit->GetMapId());
-    dtNavMeshQuery const* navmeshquery = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMeshQuery(unit->GetMapId());
+    navMeshGuard = MMAP::MMapFactory::createOrGetMMapManager()->AcquireNavMeshRead(unit->GetMapId());
+    dtNavMesh const* navmesh = navMeshGuard.GetNavMesh();
+    dtNavMeshQuery const* navmeshquery = navMeshGuard.GetQuery();
     if (!navmesh || !navmeshquery)
     {
         PSendSysMessage("NavMesh not loaded for current map.");
@@ -2803,8 +2806,9 @@ bool ChatHandler::HandleMmapLoadedTilesCommand(char* /*args*/)
 {
     uint32 mapid = m_session->GetPlayer()->GetMapId();
 
-    dtNavMesh const* navmesh = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMesh(mapid);
-    dtNavMeshQuery const* navmeshquery = MMAP::MMapFactory::createOrGetMMapManager()->GetNavMeshQuery(mapid);
+    MMAP::NavMeshReadGuard navMeshGuard = MMAP::MMapFactory::createOrGetMMapManager()->AcquireNavMeshRead(mapid);
+    dtNavMesh const* navmesh = navMeshGuard.GetNavMesh();
+    dtNavMeshQuery const* navmeshquery = navMeshGuard.GetQuery();
     if (!navmesh || !navmeshquery)
     {
         PSendSysMessage("NavMesh not loaded for current map.");
@@ -2833,10 +2837,12 @@ bool ChatHandler::HandleMmapStatsCommand(char* /*args*/)
     MMAP::MMapManager *manager = MMAP::MMapFactory::createOrGetMMapManager();
     PSendSysMessage(" %u maps loaded with %u tiles overall", manager->getLoadedMapsCount(), manager->getLoadedTilesCount());
 
-    dtNavMesh const* navmesh = manager->GetNavMesh(m_session->GetPlayer()->GetMapId());
-    if (GenericTransport* transport = m_session->GetPlayer()->GetTransport())
+    GenericTransport* transport = m_session->GetPlayer()->GetTransport();
+    MMAP::NavMeshReadGuard navMeshGuard = transport ? manager->AcquireModelNavMeshRead(transport->GetDisplayId()) : manager->AcquireNavMeshRead(m_session->GetPlayer()->GetMapId());
+    dtNavMesh const* navmesh = navMeshGuard.GetNavMesh();
+    if (transport)
     {
-        dtNavMeshQuery const* navmeshquery = MMAP::MMapFactory::createOrGetMMapManager()->GetModelNavMeshQuery(transport->GetDisplayId());
+        dtNavMeshQuery const* navmeshquery = navMeshGuard.GetQuery();
         navmesh = navmeshquery ? navmeshquery->getAttachedNavMesh() : nullptr;
     }
 

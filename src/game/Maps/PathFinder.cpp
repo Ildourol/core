@@ -74,6 +74,9 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
     // A m_navMeshQuery object is not thread safe, but a same PathInfo can be shared between threads.
     // So need to get a new one.
     MMAP::MMapManager* mmap = MMAP::MMapFactory::createOrGetMMapManager();
+    MMAP::NavMeshReadGuard navMeshGuard;
+    m_navMesh = nullptr;
+    m_navMeshQuery = nullptr;
     if (m_transport)
     {
         if (!offsets)
@@ -81,12 +84,20 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
             m_transport->CalculatePassengerOffset(dest.x, dest.y, dest.z);
             setEndPosition(dest);
         }
-        m_navMeshQuery = mmap->GetModelNavMeshQuery(m_transport->GetDisplayId());
+        navMeshGuard = mmap->AcquireModelNavMeshRead(m_transport->GetDisplayId());
+        if (navMeshGuard)
+            m_navMeshQuery = navMeshGuard.GetQuery();
     }
-    else if (!(m_navMeshQuery = mmap->GetNavMeshQuery(m_sourceUnit->GetMapId())))
+    else
     {
-        BuildPathWithoutMMaps(start, dest);
-        return true;
+        navMeshGuard = mmap->AcquireNavMeshRead(m_sourceUnit->GetMapId());
+        if (navMeshGuard)
+            m_navMeshQuery = navMeshGuard.GetQuery();
+        if (!m_navMeshQuery)
+        {
+            BuildPathWithoutMMaps(start, dest);
+            return true;
+        }
     }
 
     if (m_navMeshQuery)
@@ -1186,6 +1197,6 @@ float PathInfo::dist3DSqr(Vector3 const& p1, Vector3 const& p2)
 bool WorldObject::HasMMapsForCurrentMap() const
 {
     MMAP::MMapManager* mmap = MMAP::MMapFactory::createOrGetMMapManager();
-    dtNavMeshQuery const* m_navMeshQuery = GetTransport() ? mmap->GetModelNavMeshQuery(GetTransport()->GetDisplayId()) : mmap->GetNavMeshQuery(GetMapId());
-    return m_navMeshQuery != nullptr;
+    MMAP::NavMeshReadGuard navMeshGuard = GetTransport() ? mmap->AcquireModelNavMeshRead(GetTransport()->GetDisplayId()) : mmap->AcquireNavMeshRead(GetMapId());
+    return navMeshGuard.GetQuery() != nullptr;
 }
