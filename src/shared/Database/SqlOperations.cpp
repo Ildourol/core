@@ -39,6 +39,9 @@ bool SqlPlainRequest::Execute(SqlConnection* conn)
 
 SqlTransaction::~SqlTransaction()
 {
+    if (m_completion)
+        m_completion->Complete(false);
+
     while(!m_queue.empty())
     {
         delete m_queue.back();

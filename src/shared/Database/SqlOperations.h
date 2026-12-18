@@ -25,6 +25,8 @@
 #include "Common.h"
 
 #include "LockedQueue.h"
+#include <condition_variable>
+#include <mutex>
 #include <queue>
 #include "DatabaseCallback.h"
 #include <memory>
@@ -44,6 +46,7 @@ class SqlOperation
         uint32 GetSerialId() const { return serialId; }
         virtual void OnRemove() { delete this; }
         virtual bool Execute(SqlConnection* conn) = 0;
+        virtual void OnExecuted(bool /*result*/) {}
         virtual ~SqlOperation() {}
 
     protected:
@@ -62,16 +65,44 @@ class SqlPlainRequest : public SqlOperation
         bool Execute(SqlConnection* conn);
 };
 
+struct SqlTransactionCompletion
+{
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool done = false;
+    bool success = false;
+
+    void Complete(bool result)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (done)
+            return;
+        done = true;
+        success = result;
+        cv.notify_all();
+    }
+
+    bool Wait()
+    {
+        std::unique_lock<std::mutex> lock(mutex);
+        cv.wait(lock, [this]() { return done; });
+        return success;
+    }
+};
+
 class SqlTransaction : public SqlOperation
 {
     private:
         std::vector<SqlOperation*> m_queue;
+        std::shared_ptr<SqlTransactionCompletion> m_completion;
 
     public:
         SqlTransaction(uint32 serialId) : SqlOperation(serialId) {}
         ~SqlTransaction();
 
         void DelayExecute(SqlOperation* sql)   {   m_queue.push_back(sql); }
+        void SetCompletion(std::shared_ptr<SqlTransactionCompletion> completion) { m_completion = completion; }
+        void OnExecuted(bool result) override { if (m_completion) m_completion->Complete(result); }
 
         bool Execute(SqlConnection* conn);
 };

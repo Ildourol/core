@@ -118,6 +118,7 @@ size_t SqlDelayThread::ProcessRequests()
         if (!ok)
             m_dbEngine->FenceWrites("database worker transaction or write failed");
 
+        op->OnExecuted(ok);
         delete op;
     };
 

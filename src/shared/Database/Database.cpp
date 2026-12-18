@@ -569,8 +569,8 @@ bool Database::HasSameSerialQueue(uint32 firstSerialId, uint32 secondSerialId) c
     if (!m_bAllowAsyncTransactions)
         return true;
 
-    // see AddToSerialDelayQueue
-    return m_numAsyncWorkers && (firstSerialId % m_numAsyncWorkers == secondSerialId % m_numAsyncWorkers);
+    // see AddToSerialDelayQueue: all nonzero serial transactions use one lane
+    return m_numAsyncWorkers != 0;
 }
 
 bool Database::CommitTransaction()
@@ -597,6 +597,32 @@ bool Database::CommitTransaction()
     else
         AddToDelayQueue(trans);
     return true;
+}
+
+bool Database::CommitTransactionAndWait()
+{
+    if (!m_pAsyncConn || !m_currentTransaction.get())
+        return false;
+
+    if (IsWriteFenced())
+    {
+        m_currentTransaction.reset();
+        return false;
+    }
+
+    if (!m_bAllowAsyncTransactions || m_numAsyncWorkers == 0)
+        return CommitTransactionDirect();
+
+    SqlTransaction* trans = m_currentTransaction.release();
+    std::shared_ptr<SqlTransactionCompletion> completion(new SqlTransactionCompletion());
+    trans->SetCompletion(completion);
+
+    if (trans->GetSerialId() > 0)
+        AddToSerialDelayQueue(trans);
+    else
+        AddToDelayQueue(trans);
+
+    return completion->Wait();
 }
 
 bool Database::CommitTransactionDirect()
@@ -647,11 +673,10 @@ void Database::AddToSerialDelayQueue(SqlOperation* op)
         return;
     }
 
-    // This is a very naive way of doing this. No load balancing.
-    // TODO: Load balance, must maintain mapping of serial ID so queries are
-    // executed sequentially, however
-    int worker = op->GetSerialId() % m_numAsyncWorkers;
-    m_threadsBodies[worker]->addSerialOperation(op);
+    // All serial transactions share one ordered lane. This lets a
+    // transaction spanning multiple character serial ids (a trade) run in
+    // order with every participant's own saves.
+    m_threadsBodies[0]->addSerialOperation(op);
 }
 
 bool Database::HasAsyncQuery()

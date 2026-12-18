@@ -544,17 +544,27 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPackets::Trade::AcceptTrade cons
         delete trader->m_trade;
         trader->m_trade = nullptr;
 
-        // Both sides are saved in one transaction where one worker orders the
-        // saves of both characters (always, with a single worker thread): a
-        // failure then cannot save one side of the trade without the other.
-        // Otherwise each side keeps its own serialized transaction.
-        bool const jointSave = CharacterDatabase.HasSameSerialQueue(_player->GetGUIDLow(), trader->GetGUIDLow());
-        if (jointSave)
-            CharacterDatabase.BeginTransaction(_player->GetGUIDLow());
+        // Both sides are saved in one transaction on the single ordered
+        // character transaction lane, and the trade only completes after the
+        // database acknowledges the COMMIT.
+        if (!CharacterDatabase.BeginTransaction(_player->GetGUIDLow()))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                "Trade between %s (%u) and %s (%u) could not begin a database transaction; refusing completion.",
+                _player->GetName(), _player->GetGUIDLow(), trader->GetName(), trader->GetGUIDLow());
+            return;
+        }
+
         _player->SaveInventoryAndGoldToDB();
         trader->SaveInventoryAndGoldToDB();
-        if (jointSave)
-            CharacterDatabase.CommitTransaction();
+
+        if (!CharacterDatabase.CommitTransactionAndWait())
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                "Trade between %s (%u) and %s (%u) failed to commit; refusing completion.",
+                _player->GetName(), _player->GetGUIDLow(), trader->GetName(), trader->GetGUIDLow());
+            return;
+        }
 
         trader->GetSession()->SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);
         SendTradeStatus(TRADE_STATUS_TRADE_COMPLETE);

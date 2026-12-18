@@ -250,6 +250,7 @@ class Database
         // they were committed in, so that one transaction may hold both.
         bool HasSameSerialQueue(uint32 firstSerialId, uint32 secondSerialId) const;
         bool CommitTransaction();
+        bool CommitTransactionAndWait();
         bool RollbackTransaction();
         //for sync transaction execution
         bool CommitTransactionDirect();

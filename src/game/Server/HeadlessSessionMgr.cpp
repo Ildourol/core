@@ -138,8 +138,20 @@ void HeadlessSessionMgr::DestroySession(SessionEntry& entry, bool save, bool cle
         session->LogoutPlayer(save);
 
     if (clearCharacterOnline)
-        CharacterDatabase.PExecute("UPDATE characters SET online = 0 WHERE guid = '%u'",
-            entry.characterGuid.GetCounter());
+    {
+        if (CharacterDatabase.BeginTransaction(entry.characterGuid.GetCounter()))
+        {
+            CharacterDatabase.PExecute("UPDATE characters SET online = 0 WHERE guid = '%u'",
+                entry.characterGuid.GetCounter());
+            CharacterDatabase.CommitTransaction();
+        }
+        else
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                "Headless logout for character %u could not queue online=0 transaction",
+                entry.characterGuid.GetCounter());
+        }
+    }
 
     delete session;
 }
