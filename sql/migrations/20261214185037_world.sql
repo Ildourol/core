@@ -9,6 +9,9 @@ INSERT INTO `migrations` VALUES ('20261214185037');
 -- Add your query below.
 
 
+-- turtle-dump: on top
+-- (The dump keeps VMaNGOS's old resistance values; a realm applies this migration after it.)
+--
 UPDATE `creature_template` SET `fire_res`=0 WHERE `entry`=264 && `fire_res`=100; -- Commander Althea Ebonlocke
 UPDATE `creature_template` SET `arcane_res`=0 WHERE `entry`=264 && `arcane_res`=100; -- Commander Althea Ebonlocke
 UPDATE `creature_template` SET `fire_res`=0 WHERE `entry`=327 && `fire_res`=24; -- Goldtooth
