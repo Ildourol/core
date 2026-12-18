@@ -11,7 +11,6 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 
 -- Dumping structure for table logs.instance_creature_kills
-DROP TABLE IF EXISTS `instance_creature_kills`;
 CREATE TABLE IF NOT EXISTS `instance_creature_kills` (
   `mapId` int(10) unsigned NOT NULL COMMENT 'MapId to where creature exist',
   `creatureEntry` int(10) unsigned NOT NULL COMMENT 'entry of the creature who performed the kill',
@@ -24,7 +23,6 @@ CREATE TABLE IF NOT EXISTS `instance_creature_kills` (
 
 
 -- Dumping structure for table logs.instance_custom_counters
-DROP TABLE IF EXISTS `instance_custom_counters`;
 CREATE TABLE IF NOT EXISTS `instance_custom_counters` (
   `index` int(10) unsigned NOT NULL COMMENT 'index as defined in InstanceStatistics.h',
   `count` int(10) unsigned NOT NULL COMMENT 'counter',
@@ -35,7 +33,6 @@ CREATE TABLE IF NOT EXISTS `instance_custom_counters` (
 
 
 -- Dumping structure for table logs.instance_wipes
-DROP TABLE IF EXISTS `instance_wipes`;
 CREATE TABLE IF NOT EXISTS `instance_wipes` (
   `mapId` int(10) unsigned NOT NULL COMMENT 'MapId to where creature exist',
   `creatureEntry` int(10) unsigned NOT NULL COMMENT 'creature which the wipe occured against',
@@ -47,7 +44,6 @@ CREATE TABLE IF NOT EXISTS `instance_wipes` (
 
 
 -- Dumping structure for table logs.logs_battleground
-DROP TABLE IF EXISTS `logs_battleground`;
 CREATE TABLE IF NOT EXISTS `logs_battleground` (
   `time` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `bgid` int(11) DEFAULT NULL,
@@ -65,7 +61,6 @@ CREATE TABLE IF NOT EXISTS `logs_battleground` (
 
 
 -- Dumping structure for table logs.logs_behavior
-DROP TABLE IF EXISTS `logs_behavior`;
 CREATE TABLE IF NOT EXISTS `logs_behavior` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `account` int(10) unsigned NOT NULL,
@@ -78,7 +73,6 @@ CREATE TABLE IF NOT EXISTS `logs_behavior` (
 
 
 -- Dumping structure for table logs.logs_characters
-DROP TABLE IF EXISTS `logs_characters`;
 CREATE TABLE IF NOT EXISTS `logs_characters` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `type` enum('LostSocket','Create','Delete','Login','Logout','') NOT NULL DEFAULT '',
@@ -96,7 +90,6 @@ CREATE TABLE IF NOT EXISTS `logs_characters` (
 
 
 -- Dumping structure for table logs.logs_chat
-DROP TABLE IF EXISTS `logs_chat`;
 CREATE TABLE IF NOT EXISTS `logs_chat` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `type` enum('Say','Whisp','Group','Guild','Officer','Raid','BG','Chan','') NOT NULL DEFAULT '',
@@ -113,7 +106,6 @@ CREATE TABLE IF NOT EXISTS `logs_chat` (
 
 
 -- Dumping structure for table logs.logs_movement
-DROP TABLE IF EXISTS `logs_movement`;
 CREATE TABLE IF NOT EXISTS `logs_movement` (
   `account` int(10) unsigned NOT NULL,
   `guid` int(10) unsigned NOT NULL,
@@ -130,7 +122,6 @@ CREATE TABLE IF NOT EXISTS `logs_movement` (
 
 
 -- Dumping structure for table logs.logs_spamdetect
-DROP TABLE IF EXISTS `logs_spamdetect`;
 CREATE TABLE IF NOT EXISTS `logs_spamdetect` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `accountId` int(11) DEFAULT '0',
@@ -144,7 +135,6 @@ CREATE TABLE IF NOT EXISTS `logs_spamdetect` (
 
 
 -- Dumping structure for table logs.logs_trade
-DROP TABLE IF EXISTS `logs_trade`;
 CREATE TABLE IF NOT EXISTS `logs_trade` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `type` enum('AuctionBid','AuctionBuyout','SellItem','GM','Mail','QuestMaxLevel','Quest','Loot','Trade','') NOT NULL DEFAULT '',
@@ -162,7 +152,6 @@ CREATE TABLE IF NOT EXISTS `logs_trade` (
 
 
 -- Dumping structure for table logs.logs_transactions
-DROP TABLE IF EXISTS `logs_transactions`;
 CREATE TABLE IF NOT EXISTS `logs_transactions` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `type` enum('Bid','Buyout','PlaceAuction','Trade','Mail','MailCOD') DEFAULT NULL,
@@ -182,7 +171,6 @@ CREATE TABLE IF NOT EXISTS `logs_transactions` (
 
 
 -- Dumping structure for table logs.logs_trashcharacters
-DROP TABLE IF EXISTS `logs_trashcharacters`;
 CREATE TABLE IF NOT EXISTS `logs_trashcharacters` (
   `guid` int(10) unsigned NOT NULL,
   `data` varchar(255) NOT NULL,
@@ -194,7 +182,6 @@ CREATE TABLE IF NOT EXISTS `logs_trashcharacters` (
 
 
 -- Dumping structure for table logs.logs_warden
-DROP TABLE IF EXISTS `logs_warden`;
 CREATE TABLE IF NOT EXISTS `logs_warden` (
   `entry` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Log entry ID',
   `check` smallint(5) unsigned NOT NULL COMMENT 'Failed Warden check ID',
@@ -213,7 +200,6 @@ CREATE TABLE IF NOT EXISTS `logs_warden` (
 
 
 -- Dumping structure for table logs.migrations
-DROP TABLE IF EXISTS `migrations`;
 CREATE TABLE IF NOT EXISTS `migrations` (
   `id` varchar(255) NOT NULL,
   PRIMARY KEY (`id`)
@@ -223,7 +209,6 @@ CREATE TABLE IF NOT EXISTS `migrations` (
 
 
 -- Dumping structure for table logs.smartlog_creature
-DROP TABLE IF EXISTS `smartlog_creature`;
 CREATE TABLE IF NOT EXISTS `smartlog_creature` (
   `time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `type` enum('Death','LongCombat','ScriptInfo','') NOT NULL DEFAULT '',
