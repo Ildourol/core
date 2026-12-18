@@ -238,7 +238,30 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
         return false;
     }
 
+    petNumber = m_pTmpCache->id;
+
     PetType pet_type = PetType(m_pTmpCache->petType);
+
+    // #339: a persisted pet must belong to a class that can own it. Otherwise a
+    // new character reusing a deleted hunter's GUID inherits the old hunter pet.
+    bool invalidPetForOwner = false;
+    if (pet_type == HUNTER_PET)
+        invalidPetForOwner = owner->GetClass() != CLASS_HUNTER;
+    else if (pet_type == SUMMON_PET && !is_temporary_summoned)
+        invalidPetForOwner = owner->GetClass() != CLASS_WARLOCK || creatureInfo->type != CREATURE_TYPE_DEMON;
+
+    if (invalidPetForOwner)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+            "Pet::LoadPetFromDB: Pet #%u (entry %u, type %u) owned by %s is invalid for owner class %u; deleting stale pet row.",
+            petNumber, petEntry, uint32(pet_type), owner->GetGuidStr().c_str(), uint32(owner->GetClass()));
+
+        m_pTmpCache = nullptr;
+        Pet::DeleteFromDB(petNumber, !CharacterDatabase.InTransaction());
+        m_loading = false;
+        return false;
+    }
+
     if (pet_type == HUNTER_PET)
     {
         if (!creatureInfo->IsTameable())
@@ -248,8 +271,6 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
             return false;
         }
     }
-
-    petNumber = m_pTmpCache->id;
 
     if (current && owner->IsPetNeedBeTemporaryUnsummoned())
     {
