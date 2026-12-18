@@ -15,7 +15,7 @@
 | Origin/main | `origin/main` at `fb228b8d7` (469 fork commits); `origin/main..HEAD` = 36 local commits on 2026-12-17 |
 | Upstream drift | fetched `origin/development` at `6ac8a74f1` is 4 commits ahead of base: `0b25313bd`, `4caac33c7`, `89a0aefe4` are covered; only `6ac8a74f1` remains unmerged |
 | Working tree note | Concurrent commits landed during the 2026-12-17 revamp: `6ed03a1f6` restored Duln Ashtotem's stable-master service (`sql/migrations/20261217101700_world.sql`, mserajnik `46aecdc`), `397cfd339` dispatched first-login scripts, `c828cabdd` fired battleground module start/end hooks, `f94991960` recorded them, `ca10d22d5` consolidated the initial tracking masters, and `dc754304d`, `42c470be6`, `055bcd9f5` ported the Herzeleid Shaman/Warrior set bonuses and Echoed Thunder tick fix. The current working tree carries uncommitted docs edits to AGENTS.md and docs/PLANS.md, docs/AUDITS.md, and docs/CHANGELOG_HISTORY.md with plain names, Progress/Linked commits tracking, Port Candidates, and the Authors dashboard. The docs revamp did not author code/SQL/config changes. |
-| Last planning update | 2026-12-18 — Phase 1 critical fixes (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`), `#304` profiling baseline, and `#538` `mod-twow-barbershop` deduplication |
+| Last planning update | 2026-12-18 — `#208` / C10 Naxxramas T3 disenchant templates 50/51/52 (`45ad80b90`) plus Phase 1 critical fixes and `#538` barbershop |
 
 ### Source categorization rule
 
@@ -36,7 +36,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 ## Current plan
 
-Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#208` (partial C10 disenchant loot IDs 50/51/52), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues).
+Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. `#208` / C10 is now fixed by `45ad80b90` (`20261218101500_world.sql`, pending DB/in-game apply). Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues).
 
 ## Plan tracker
 
@@ -51,7 +51,7 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | VMaNGOS upstream sync | Planned | 0% | vmangos | Upstream sync of unmerged VMaNGOS commit `6ac8a74f1` ahead of merge-base `5793125fc`; `0b25313bd`, `4caac33c7`, `89a0aefe4` already covered | `6ac8a74f1` | Choose rebase/cherry-pick for `6ac8a74f1`. | Medium |
 | Held-back world content & Navigation Grid | In progress | 20% | TortoiseWoW | Held-back world content, module SQL follow-up, Navigation Grid | `336c1c570`, `b8e69b167`, `f4751ab42`, `3ce01bae8`, `4cfaf0605` | Reconcile held-back SQL with runtime, validate 20261216231000 in game, keep Navigation Grid deferred. | Medium |
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
-| Open TortoiseWoW GitHub issue remediation | In progress | 45% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phase 0 verified, 6/7 Phase 1 critical fixes committed (`core` + `TortoiseBots-extended`), `#538` module deduplicated (`c902ad9`), Phases 2–4 queued | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617` | Start Phase 2 core/data blockers (`#82`, `#374`, `#529`, `#532`, `#534`, `#597`, `#675`, `#676`); collect `#304` long-uptime profile; rebuild `vmaps`/`mmaps` (`#609`) and recover C10 disenchant loot (`#208`). | High |
+| Open TortoiseWoW GitHub issue remediation | In progress | 47% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phase 0 verified + `#208`/C10 fixed (`45ad80b90`), 6/7 Phase 1 critical fixes committed (`core` + `TortoiseBots-extended`), `#538` module deduplicated (`c902ad9`), Phases 2–4 queued | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617`, `45ad80b90` | Start Phase 2 core/data blockers (`#82`, `#374`, `#529`, `#532`, `#534`, `#597`, `#675`, `#676`); apply/verify `20261218101500_world.sql` (`#208`), collect `#304` long-uptime profile, and rebuild `vmaps`/`mmaps` (`#609`). | High |
 | Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
 
 ## Completed plans
@@ -65,6 +65,12 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | Pre-hardfork focused ports | Done | 100% | mserajnik | Pre-hardfork focused ports (committed batch) | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `03abbfa29`, `84b33ed9c`, `ceb454d75`, `6a845c60d`, `271986251`, `a0a4af85e`, `d38fb459c`, `b8241bf3f`, `6d360be97`, `36cc881e0` | Committed batch in origin/main..HEAD; see CHANGELOG_HISTORY.md. Runtime validation remains under Pre-hardfork content batch & runtime validation. | Medium |
 
 ## Plan timeline (newest first)
+
+### 2026-12-18 — Recover Naxxramas T3 disenchant templates 50/51/52 (`#208` / C10)
+
+- **Commit:** `45ad80b90` (`World: recover Naxxramas T3 disenchant templates 50/51/52 (#208)`).
+- **Changed:** `sql/migrations/20261218101500_world.sql` (`-- turtle-dump: on top`).
+- **Details:** Inserts `disenchant_loot_template` entries `50` (`22376` Wartorn Cloth Scrap 7–15), `51` (`22373` Wartorn Leather Scrap 5–10 + `22375` Wartorn Plate Scrap 5–10), and `52` (`22374` Wartorn Chain Scrap 7–15 + `22373` 1–5 + `22375` 1–5) per the 1.17.2 Final Itemization Changelog, and restores `disenchant_id` on all 27 Desecrated class-4 tokens from `herzeleid1337` `5fb00e637`. DeepSeek audit passed; runtime DB apply/in-game probe pending.
 
 ### 2026-12-18 — Phase 1 critical fixes (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`) & `#538` barbershop
 
@@ -133,7 +139,7 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | 4 | #650 | [CRASH]  .npc delete on a Lua-scripted creature crashes the server | P1 | `core-code` | Retest .npc delete on Lua-scripted creature (14428) with Eluna enabled; confirm null guard prevents crash. | Current mod-twow-eluna ElunaCreatureAI.h null-checks GetEluna() in UpdateAI; runtime retest advisable with Eluna enabled. |
 | 5 | #60 | Missing SpellModOp enums | P2 | `core-code` | Verify SpellModOp 26/29-33 enum definitions and data semantics; close if wired. | SpellDefines.h defines SPELLMOD_PROC_CHANCE(26), PROC_COOLDOWN(29), POWER_GAIN(30), CUSTOM_VALUE_1/2(31/32), CHANCE_TO_NOT_CONSUME(33); only runtime semantic audit remains. |
 | 6 | #89 | Client expects shop data in a new format | P2 | `core-code` | Verify TW_SHOP addon protocol and ShopMgr shop_categories/shop_items handling with target client data; close if compatible. | ShopMgr.cpp/h implement TW_SHOP and new shop table loading; verify the client-side new format expectation and supplied shop data. |
-| 7 | #208 | World | P2 | `world-SQL` | Check shipped item_template.disenchant_id rows; add restore migration only if donor REPLACE zeroed them. | Comment links donor 20260505222630 partial-column REPLACE that zeroed disenchant_id (#246); current Dec world dump is likely post-fix; verify before changing data. |
+| 7 | #208 | World | P2 | `world-SQL` | Apply `20261218101500_world.sql` (`45ad80b90`) on realm DB and verify zero `DBErrors.log` warnings + Wartorn Scrap disenchants in-game. | Fixed in `45ad80b90`: recovers `disenchant_loot_template` 50/51/52 (Wartorn Scraps per 1.17.2 changelog) and restores `disenchant_id` on all 27 Desecrated class-4 items (C10); DeepSeek audit passed. |
 | 8 | #484 | [NPC] Rares always drop from some normal mobs | P2 | `world-SQL` | Verify migration 20261211160000_world.sql applied (loot reference chances restored) and test affected drop tables. | Migration 20261211160000_world.sql explicitly fixes TortoiseWoW issue #484 nested reference loot chances; confirm on realm/disposable DB. |
 | 9 | #538 | Barbershop chair opens no window | P2 | `core-code` | Verify Barbershop chair window/addon flow and Horde chairs; close if window opens. | 2d83d2278 barbershop implementation (BarbershopMgr, GameObject.cpp) and 1f87afc8a Horde chairs migration exist; verify live client behavior. |
 | 10 | #559 | [SPELL] Arcane Rupture not correctly modifying arcane missiles | P2 | `core-code` | Verify Arcane Rupture modifies Arcane Missiles correctly; close if fixed. | Core commit 5db464ca9 addresses Arcane Rupture/Arcane Missiles; verify in-game. |

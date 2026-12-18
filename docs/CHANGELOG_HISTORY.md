@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `cc67b5617` (+ Phase 1 tracking update), observed 2026-12-18 |
+| Branch / HEAD | `main` at `45ad80b90` (+ `#208`/C10 tracking update), observed 2026-12-18 |
 | Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `b779de5ea` = **513 commits** |
 | Origin/main | `origin/main` at `fb228b8d7`; `origin/main..HEAD` = **44 local-only commits** (2026-12-17, all `Ildourol`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — Phase 1 critical fixes (`063eddb2a`..`cc67b5617`), `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`), and `mod-twow-barbershop` (`c902ad9`) |
+| Last history update | 2026-12-18 — `#208`/C10 Naxxramas T3 disenchant templates (`45ad80b90`); Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) and `#538` barbershop (`c902ad9`) |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,12 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — Recover Naxxramas T3 disenchant templates 50/51/52 (`#208` / C10)
+
+- **Commit:** `45ad80b90`, adapted from `herzeleid1337` `5fb00e637` + Turtle WoW 1.17.2 Final Itemization Changelog.
+- **Changed:** `sql/migrations/20261218101500_world.sql` (`-- turtle-dump: on top`).
+- **Verification:** DeepSeek static audit passed (`ObjectMgr.cpp`, `LootMgr.cpp`, `cleanup.py`, `5fb00e637` 27-item match); no tests/builds run per instruction; DB apply/in-game probe pending.
 
 ### 2026-12-18 — Phase 1 critical fixes (`#485`, `#541`, `#339`, `#497`, `#646`, `#373`) & `#538` barbershop
 
@@ -684,6 +690,7 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
 | 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
 | 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
+| 2026-12-18 | `45ad80b90` | herzeleid1337 | World: recover Naxxramas T3 disenchant templates 50/51/52 (#208) |
 | 2026-12-18 | `cc67b5617` | Local | MoveMap: add reentrant navmesh read/write guards and decouple terrain locks (#373) |
 | 2026-12-18 | `56cfe1140` | Local | Trade: guarantee atomic pair commit before completion and order bot logout (#646) |
 | 2026-12-18 | `94ea71b25` | Local | Database: fence character persistence on failed or ambiguous transactions (#646) |

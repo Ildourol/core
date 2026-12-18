@@ -157,7 +157,7 @@ All 2026-12-17, authored by `Ildourol`, ahead of `origin/main`: 8 explicit herze
 | C7 | `a5e2b4cba` | Trainers 61277 (Todd Bolder) and 61438 (Cassie Copperlight) still `trainer_type=0/npc_flags=19`; add trainer_type=2 on-top migration | Candidate; likely covered by landed trainer batch — verify |
 | C8 | `f0358da29` | 13 `npc_vendor` rows still `maxcount=2` vs intended 1 (958/954; 1316/1711,2290; 1669/4788; 2805/954,1711,2290; 3682/4766; 4878/1711; 9551/11304; 14847/4421,4424,13443; exclude absent 14846/13456) | Candidate; low risk |
 | C9 | `45939710f` | 34 quest-chain fields across 26 quests due to `quest_merge.py` preferring VMaNGOS values (exclude 5 TAKE_REVIEWED quests 1442,2851,2852,2858,2859 and superseded 60007); on-top migration after `20261214111511/15543` or policy change | Candidate; decision required |
-| C10 | `5fb00e637` | 27 class-4 items have `disenchant_id=0` because disenchant_loot_template 50/51/52 absent; recover loot rows then restore IDs; 7 class-15 items intentionally stripped/excluded | Candidate; data source needed |
+| C10 | `5fb00e637` | 27 Desecrated class-4 items (`22349`–`22372`, `55581`–`55583`) restored to 50/51/52 with Wartorn Scrap `disenchant_loot_template` rows (1.17.2 changelog) in `45ad80b90`; 7 class-15 items intentionally excluded | Landed (`45ad80b90`) |
 | C11 | `f2f3ee75e` | Quest `OfferRewardText/RequestItemsText` divergence: 1,644 raw fields/1,209 quests (1,959 effective/1,486 after pending migrations; 834 whitespace-equivalent) from `quest_merge.py` taking VMaNGOS text | Candidate; high effort/policy decision |
 | C12 | `c90a3c03e` | SOAP rank reads startup cache; query account_access fresh (`gmlevel RealmID IN (-1, realm)`; `AccountMgr.*`, `MaNGOSsoap.cpp`) | Candidate; low priority (`SOAP.Enabled=0`) |
 | C13 | `08abac0ff` | SOAP live account_banned check, auth before body read, request size cap via soap.fparse/recv_maxlength/transfer_timeout; same files | Candidate; low priority |
@@ -353,7 +353,7 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | Port / Source | Component | Donor SHA | Date | Title | Status | Target / Evidence | Criticality |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | --- |
 | herzeleid1337 | Core | f0358da297a3da413b98afedff0c1e148494a7a1 | 2026-08-13 | 13 npc_vendor rows maxcount=2 vs intended 1 | Candidate | remaining audit candidate (f0358da29); prior ledger disposition=original-ledger-in-dump | Medium |
-| herzeleid1337 | Core | 5fb00e6379e752eb652064729e5e88ef34bc8a29 | 2026-11-04 | 27 class-4 items with disenchant_id=0 due to missing disenchant loot rows | Candidate | remaining audit candidate (5fb00e637); prior ledger disposition=original-ledger-in-dump; world SQL Tortoise's database has applied (wip files were later moved into migrations) | Medium |
+| herzeleid1337 | Core | 5fb00e6379e752eb652064729e5e88ef34bc8a29 | 2026-11-04 | 27 class-4 items with disenchant_id=0 due to missing disenchant loot rows | Ported | `45ad80b90` (`20261218101500_world.sql`, Wartorn Scraps 50/51/52 + 27 Desecrated items); DeepSeek audit passed | Medium |
 | herzeleid1337 | Core | 45939710fb9b1087da7ecee854b5c61c5c5e369a | 2026-05-16 | 34 quest-chain fields diverged by quest_merge.py (26 quests) | Candidate | remaining audit candidate (45939710f); prior ledger disposition=original-ledger-in-dump | Medium |
 | herzeleid1337 | Core | b0b210b2399d7fd1034890052d5ce4499572a6fd | 2026-07-18 | A few quest fixes | In dump | original-ledger-in-dump; provenance=original-history | Medium |
 | herzeleid1337 | Core | 48a19b0c0dc68c16a6025391727d19f0b50ea92a | 2026-05-14 | add .go graveyard command to help graveyard debug | Covered | original-ledger-covered; provenance=original-history; VMaNGOS has .go graveyard | Medium |
@@ -1235,6 +1235,12 @@ Deleted during the 2026-12-17 tracking revamp (replaced by this master file and 
 | herzeleid1337 | Core | a42a7784f98def94706ddd1668bf04dec391858f | 2026-12-17 | Fix dungeon scripts and restore world spawns and trainer services | Partial | Dungeon fixes and stable services covered; conflict-safe residual SQL implemented in `20261217121300_world.sql` by `4cbd931c1`. Donor balance overrides omitted; in-game verification pending. | Medium |
 
 ## Audit timeline (newest first)
+
+### 2026-12-18 — `#208` / C10 disenchant migration audit (`45ad80b90`)
+
+- Criticality: Medium
+- **Audited:** `sql/migrations/20261218101500_world.sql` against `herzeleid1337` `5fb00e637`, `1.17.2 Final Itemization Changelog`, `ObjectMgr.cpp:4212-4224`, `LootMgr.cpp`, and `cleanup.py`.
+- **Outcome:** PASS — all 27 Desecrated class-4 items (`class=4, quality=4`), Wartorn Scrap IDs (`22373`–`22376`), simultaneous `groupid=0` rolls, and `-- turtle-dump: on top` idempotency verified; no tests/builds run.
 
 ### 2026-12-18 — Phase 1 post-implementation & TortoiseBots audit (`Phase 1 post-implementation & TortoiseBots audit`)
 
