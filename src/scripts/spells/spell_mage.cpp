@@ -65,6 +65,8 @@ enum MageSpells
     SPELL_MAGE_ERUPTING_SHIELD_DAMAGE        = 52583,
     SPELL_MAGE_NETHER_OVERCHARGE             = 52594,
     SPELL_MAGE_NETHER_OVERCHARGE_BUFF        = 52595,
+    SPELL_MAGE_ACCELERATED_ARCANA            = 51981,
+    SPELL_MAGE_ACCELERATED_ARCANA_COOLDOWN   = 51979,
 };
 
 enum MageMisc
@@ -929,6 +931,87 @@ struct spell_mage_amplify_dampen_magic_aura : public AuraScript
     }
 };
 
+struct spell_mage_accelerated_arcana : public AuraScript
+{
+    static constexpr float ACCELERATED_ARCANA_BASE_VALUE = 5.0f;
+
+    int32 OnAuraValueCalculate(Aura* /*aura*/, Unit* caster, Unit* target, SpellEntry const* spellInfo, SpellEffectIndex effIdx, Item* /*castItem*/, int32 value) override
+    {
+        if (!spellInfo)
+            return value;
+
+        if (spellInfo->Id == SPELL_MAGE_ACCELERATED_ARCANA_COOLDOWN)
+        {
+            if (effIdx != EFFECT_INDEX_0)
+                return value;
+        }
+        else if (spellInfo->Id == SPELL_MAGE_ACCELERATED_ARCANA)
+        {
+            if (effIdx > EFFECT_INDEX_2)
+                return value;
+        }
+        else
+            return value;
+
+        Unit* owner = caster ? caster : target;
+        float const positiveHastePct = GetPositiveHastePercent(owner);
+        return -int32(std::ceil(ACCELERATED_ARCANA_BASE_VALUE + positiveHastePct));
+    }
+
+    void OnCastSpeedChanged(Aura* aura) override
+    {
+        if (!aura)
+            return;
+
+        SpellAuraHolder* holder = aura->GetHolder();
+        if (!holder || !IsAcceleratedArcana(holder->GetId()))
+            return;
+
+        Unit* target = aura->GetTarget();
+        Unit* caster = holder->GetCaster();
+        if (!target)
+            return;
+        if (!caster)
+            caster = target;
+
+        SpellEffectIndex const maxEffIdx = holder->GetId() == SPELL_MAGE_ACCELERATED_ARCANA ? EFFECT_INDEX_2 : EFFECT_INDEX_0;
+        for (uint32 i = 0; i <= uint32(maxEffIdx); ++i)
+        {
+            Aura* modAura = holder->GetAuraByEffectIndex(SpellEffectIndex(i));
+            if (!modAura)
+                continue;
+
+            int32 bp = modAura->GetBasePoints();
+            int32 amount = holder->GetStackAmount() * caster->CalculateSpellEffectValue(target, holder->GetSpellProto(), SpellEffectIndex(i), &bp);
+            amount = OnAuraValueCalculate(modAura, caster, target, holder->GetSpellProto(), SpellEffectIndex(i), nullptr, amount);
+
+            if (amount == modAura->GetModifier()->m_amount)
+                continue;
+
+            modAura->ApplyModifier(false, true);
+            modAura->GetModifier()->m_amount = amount;
+            modAura->ApplyModifier(true, true);
+        }
+    }
+
+    static float GetPositiveHastePercent(Unit const* unit)
+    {
+        if (!unit)
+            return 0.0f;
+
+        float const castSpeedMod = unit->GetFloatValue(UNIT_MOD_CAST_SPEED);
+        if (castSpeedMod <= 0.0f)
+            return 0.0f;
+
+        return std::max(0.0f, 100.0f / castSpeedMod - 100.0f);
+    }
+
+    static bool IsAcceleratedArcana(uint32 spellId)
+    {
+        return spellId == SPELL_MAGE_ACCELERATED_ARCANA_COOLDOWN || spellId == SPELL_MAGE_ACCELERATED_ARCANA;
+    }
+};
+
 struct spell_mage_magic_attunement : public AuraScript
 {
     void OnAfterApply(Aura* aura, bool apply) override
@@ -999,6 +1082,7 @@ void AddSC_mage_spell_scripts()
     RegisterSpellScript("spell_mage_amplify_dampen_magic", &GetSpellScript<spell_mage_amplify_dampen_magic>);
     RegisterAuraScript("spell_mage_amplify_dampen_magic_aura", &GetAuraScript<spell_mage_amplify_dampen_magic_aura>);
     RegisterAuraScript("spell_mage_magic_attunement", &GetAuraScript<spell_mage_magic_attunement>);
+    RegisterAuraScript("spell_mage_accelerated_arcana", &GetAuraScript<spell_mage_accelerated_arcana>);
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
     RegisterAuraScript("spell_mage_combustion_buff", &GetScript_MageCombustionBuff);
 #endif
