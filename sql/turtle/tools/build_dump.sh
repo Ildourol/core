@@ -15,10 +15,12 @@
 # folder is changed.
 #
 # Settings (environment): VMANGOS_DUMP, V19_DUMP (default: the maintainer's
-# wrapper around this checkout), TORTOISE_DB_CONTAINER, TORTOISE_WORLD_DB,
-# TORTOISE_CHECKOUT, TORTOISE_AHEAD (a commit of the checkout; "none" for the
-# realm's world as it is), CONTAINED_UNTIL, DUMP_NAME, BUILD_CONTAINER,
-# KEEP_CONTAINER=1.
+# wrapper around this checkout), VMANGOS_DUMP_SHA256, V19_DUMP_SHA256 (expected
+# input SHA-256, or "none" to skip), ALLOWED_BRANCHES (default: "main
+# tortoise-1181") or CORE_BRANCH (one branch), TORTOISE_DB_CONTAINER,
+# TORTOISE_WORLD_DB, TORTOISE_CHECKOUT, TORTOISE_AHEAD (a commit of the
+# checkout; "none" for the realm's world as it is), CONTAINED_UNTIL, DUMP_NAME,
+# BUILD_CONTAINER, KEEP_CONTAINER=1.
 set -Eeuo pipefail
 export PYTHONDONTWRITEBYTECODE=1   # no __pycache__ in the checkout
 
@@ -28,6 +30,8 @@ core=$(cd "$repo/../.." && pwd)     # this checkout: the dump is built for its m
 wrapper=$(cd "$core/../.." && pwd)
 vm_dump=${VMANGOS_DUMP:-$wrapper/data/db/world_full_14_june_2021.7z}
 v19_dump=${V19_DUMP:-$wrapper/../../1.12.1_1.14.2_Classic/vmangos/data/git_vmangos_db/world_full_05_october_2019.7z}
+vm_dump_sha256=${VMANGOS_DUMP_SHA256:-56040a3edecd9a9dabe328ba368f609933a2501a3ecabe68080892266f8c4212}
+v19_dump_sha256=${V19_DUMP_SHA256:-596d1d6e66d436c04376b82e701e2588c85f16781daf85fd00d832f3e31c3f47}
 tortoise_container=${TORTOISE_DB_CONTAINER:-twow-1181-database-1}
 tortoise_db=${TORTOISE_WORLD_DB:-tw_world}
 tortoise_checkout=${TORTOISE_CHECKOUT:-$wrapper/../tortoise-wow/data/tortoise-wow}
@@ -43,8 +47,28 @@ password=build   # throwaway container on a private network namespace, not a sec
 for f in "$vm_dump" "$v19_dump" "$core/sql/migrations" "$core/sql/old_migrations" "$core/src"; do
     [[ -e $f ]] || { echo "Missing $f (see the settings at the top of $0)." >&2; exit 1; }
 done
-if [[ $(git -C "$core" branch --show-current) != tortoise-1181 ]]; then
-    echo "$core is not on tortoise-1181." >&2
+
+check_sha256() {   # label, path, expected (or "none")
+    local label=$1 path=$2 expected=$3 actual
+    [[ $expected == none ]] && return 0
+    actual=$(sha256sum "$path" | cut -d' ' -f1)
+    if [[ $actual != "$expected" ]]; then
+        echo "$label SHA-256 mismatch for $path: expected $expected, got $actual (set ${label}_SHA256=none to skip)." >&2
+        exit 1
+    fi
+}
+check_sha256 VMANGOS_DUMP "$vm_dump" "$vm_dump_sha256"
+check_sha256 V19_DUMP "$v19_dump" "$v19_dump_sha256"
+
+branch=$(git -C "$core" branch --show-current)
+allowed_branches=${ALLOWED_BRANCHES:-"main tortoise-1181"}
+[[ -n ${CORE_BRANCH:-} ]] && allowed_branches=$CORE_BRANCH
+branch_allowed=0
+for allowed in $allowed_branches; do
+    [[ $branch == "$allowed" ]] && branch_allowed=1
+done
+if [[ $branch_allowed != 1 ]]; then
+    echo "$core is on ${branch:-detached HEAD}, not $allowed_branches (allow it with ALLOWED_BRANCHES or CORE_BRANCH)." >&2
     exit 1
 fi
 contained_until=${CONTAINED_UNTIL:-$(cd "$core/sql/migrations" && ls | grep -E '^[0-9]{14}_world\.sql$' | tail -1 | cut -c1-14)}
@@ -139,4 +163,6 @@ rm -f -- "$repo/$name.7z"
 (cd "$scratch" && 7z a -bd -mx=9 "$repo/$name.7z" "$name.sql" >/dev/null)
 echo "Built $repo/$name.7z"
 echo "  sha256 $(sha256sum "$repo/$name.7z" | cut -d' ' -f1)"
-echo "  core $(git -C "$core" rev-parse --short HEAD), migrations contained until $contained_until"
+echo "  branch $branch"
+echo "  core $(git -C "$core" rev-parse HEAD)"
+echo "  migrations contained until $contained_until"

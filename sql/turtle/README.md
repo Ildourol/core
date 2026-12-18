@@ -55,9 +55,10 @@ skill lists. The rules and their reasons are comments in `tools/cleanup.py`.
 tools/build_dump.sh
 ```
 
-The script needs Docker, `7z`, Python 3, this checkout on `tortoise-1181`
-(it reads `sql/migrations`, `sql/old_migrations` and the script names in
-`src` and `modules`), and three sources:
+The script needs Docker, `7z`, Python 3, this checkout on `main` or
+`tortoise-1181` (`ALLOWED_BRANCHES`, or `CORE_BRANCH` for one; it reads
+`sql/migrations`, `sql/old_migrations` and the script names in `src` and
+`modules`), and three sources:
 
 - **Tortoise's world:** `tw_world`, dumped read-only from Tortoise's running
   database container (`TORTOISE_DB_CONTAINER`, default `twow-1181-database-1`).
@@ -77,7 +78,12 @@ The script needs Docker, `7z`, Python 3, this checkout on `tortoise-1181`
   plus the branch's world migrations up to the newest one (`CONTAINED_UNTIL`).
 
 The defaults for the two VMaNGOS dumps are the paths of the maintainer's
-wrapper around this checkout. The build runs in a throwaway MariaDB container
+wrapper around this checkout. Both inputs are checked against pinned SHA-256
+hashes before the container starts (`VMANGOS_DUMP_SHA256`, default
+`56040a3edecd9a9dabe328ba368f609933a2501a3ecabe68080892266f8c4212`;
+`V19_DUMP_SHA256`, default
+`596d1d6e66d436c04376b82e701e2588c85f16781daf85fd00d832f3e31c3f47`; set
+either to `none` to skip). The build runs in a throwaway MariaDB container
 with its data in tmpfs, and it changes nothing outside this folder. It writes
 the `.7z`, rewrites `heldback/` and `build_report.txt`, and prints the dump's
 sha256 for `world_dump_sha256` in the wrapper's `control.sh`. Remove the old
