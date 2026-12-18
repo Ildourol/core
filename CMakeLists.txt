@@ -18,6 +18,15 @@
 # CMake policies
 cmake_minimum_required(VERSION 3.1...3.20)
 
+# Legacy -DPREFIX collides with CMake's own PREFIX placeholder used by
+# CMakeCompilerIdDetection.cmake before project() runs. Save it, then remove
+# it from both cache and scope so compiler detection is not corrupted (#529, #534).
+if(DEFINED PREFIX)
+  set(_MANGOS_LEGACY_PREFIX "${PREFIX}")
+  unset(PREFIX CACHE)
+  unset(PREFIX)
+endif()
+
 project(MaNGOS)
 
 set(CMAKE_CXX_STANDARD 14)
@@ -64,12 +73,14 @@ if(CMAKE_INSTALL_PREFIX STREQUAL "/usr/local")
   set(CMAKE_INSTALL_PREFIX ${PREFIX_ABSOLUTE} CACHE PATH "Install path prefix." FORCE)
 endif()
 
-if(PREFIX)
-  if(!WIN32)
-    string(REGEX REPLACE "^~" "$ENV{HOME}" PREFIX ${PREFIX})
+if(_MANGOS_LEGACY_PREFIX)
+  message(DEPRECATION "The -DPREFIX option is deprecated; use -DCMAKE_INSTALL_PREFIX=${_MANGOS_LEGACY_PREFIX} instead.")
+  set(_MANGOS_INSTALL_PREFIX "${_MANGOS_LEGACY_PREFIX}")
+  if(NOT WIN32)
+    string(REGEX REPLACE "^~" "$ENV{HOME}" _MANGOS_INSTALL_PREFIX "${_MANGOS_INSTALL_PREFIX}")
   endif()
-  get_filename_component(PREFIX_ABSOLUTE ${PREFIX} ABSOLUTE)
-  set(CMAKE_INSTALL_PREFIX ${PREFIX} CACHE PATH "Install path prefix." FORCE)
+  get_filename_component(_MANGOS_INSTALL_PREFIX "${_MANGOS_INSTALL_PREFIX}" ABSOLUTE)
+  set(CMAKE_INSTALL_PREFIX "${_MANGOS_INSTALL_PREFIX}" CACHE PATH "Install path prefix." FORCE)
 else()
   set(CMAKE_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX} CACHE PATH "Install path prefix.")
 endif()

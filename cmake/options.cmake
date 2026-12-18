@@ -63,7 +63,6 @@ message("")
 message(STATUS
   "This script builds the vMaNGOS server.
   Options that can be used in order to configure the process:
-    PREFIX                    Path where the server should be installed to
     CMAKE_INSTALL_PREFIX      Path where the server should be installed to
     USE_PCH                   Use precompiled headers
     USE_PCH_OLD               Use precompiled headers
