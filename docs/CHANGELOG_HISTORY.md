@@ -47,6 +47,20 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 ## Timeline (newest first)
 
+### 2026-12-18 - Herzeleid trainer, gossip, and Stormwind patrol SQL ports
+
+- **Donor:** `herzeleid1337-twow-dev` `ac0eb1147c101c134ed5c79b23bda93344ae0ece` (parent `a42a778`), nine world SQL files. Five DeepSeek workers audited conflicts, current-core presence, values, and online evidence; accepted changes were split into eight new on-top migrations and commits:
+  - `91041f80c` - correct Pyroblast rank 6 (`13015` 14000 -> 1400, including `1459 Naela Trance`) and Mortal Strike rank 2 (`21555` 200 -> 2000) trainer costs (`sql/migrations/20261218130300_world.sql`).
+  - `aa27d266f` - restore 52 trainer rows for Grizzie (`80104`), Mayten (`80105`), Amri (`80107`), Wizette (`80108`) (`20261218130400_world.sql`).
+  - `579331349` - restore 23 trainer rows for Raemoran (`80243`), Andalideth (`80244`), Merisa (`80246`), Loriel (`80248`) (`20261218130500_world.sql`).
+  - `796d8f419` - restore 474 class-trainer rows across 41 trainers, plus 7 audited gap rows (Searing Shot `52641`/`52643`/`52645` on `377`/`1226`; Shackle Undead `10956` on `63099`); exclude anomalous warrior `47340` (`20261218130600_world.sql`).
+  - `1726c6cca` - restore Maris Granger default gossip `(9020,1208)` (`20261218130700_world.sql`).
+  - `48459e6f8` - restore Shylamiir/Borgus broadcast and npc text (`550201`/`723201`), conditions `19201`-`19204`, and six gossip rows for Lawrence Schneider, Arnold Leland, Shylamiir, and Borgus Steelhand (`20261218130800_world.sql`).
+  - `19dd4ceb0` - replace Stormwind City Guard `79857` 12-point patrol with 4-point out-and-back route (`20261218130900_world.sql`).
+  - `abc7aafea` - replace Stormwind City Guard `79859` 12-point patrol with 4-point out-and-back route (`20261218131000_world.sql`).
+- **Skipped/decisions:** donor `20261217121300` collided with applied core migration ID `20261217121300` and conflicted on 2,120 rogue-price rows against core `20261217101600` (raw Turtle SQL has 90% values; core intentionally uses full prices; online evidence supports core for Stealth/Parry/Dual Wield) - deferred. Donor `20261217121400` Gennia Faerie Fire (`3064/47329` 6000/30 -> 5000/28) skipped to retain core `20261217101200` consistent across all 16 providers. Kept new text IDs `550201`/`723201` wording verified by Wowpedia.
+- **Verification:** `python -B docs/turtle-port/verify_all.py` passed all 5 stages (47/47 tests); eight migrations applied twice cleanly on an isolated copy of the live world DB with stable counts (ledger 1237 -> 1245, trainer +556, gossip_menu 30 -> 37, conditions 0 -> 4, movement 24 -> 8). Backup saved to `vmangos-test-builds/herzeleid-world-before-20261218-15.sql` before applying the same migrations to the live world DB. `build-server.bat` Release x64 build/deploy exited 0; live test reached `World initialized.` in 1m43s with 1,141 bots; `monitor-world-logs.ps1 -TailLines 500 -SampleResources` exited 0 with only two known non-fatal Server.log errors (`RNDBOT541050` unmanaged account, orphan `item_loot` GUID `20197`; DBErrors had pre-existing Spell 14094/Creature 2596321 notes); console shutdown exited 0 with no new crash. Docs-only commits are excluded from this test record.
+
 ### 2026-12-18 — Phase 2 fixes (`#529`/`#534`, `#597`, `#82`, `#374`)
 
 - **Core commits:** `4a9bc84be` (`CMake: sanitize legacy -DPREFIX before project() to fix compiler detection (#529, #534)`), `78008db61` (`Scripts: support map-wide SCRIPT_COMMAND_TALK via DoOrSimulateScriptTextForMap (#597)`), `c02756c1c` (`World: restore OfferRewardText and RequestItemsText from TurtleWoW f2f3ee75e (#82)`), `e9a5c2a25` (`Mage: scale Accelerated Arcana cooldowns with cast-speed modifiers (#374)`).
@@ -733,6 +747,14 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `11af966af` | Local | SQL: mark resistance and emote migrations as turtle-dump on top |
 | 2026-12-18 | `56849286f` | Local | SQL: make logs.sql schema idempotent without DROP TABLE |
 | 2026-12-18 | `21c86eaeb` | Local | World dump: allow main branch and pin input SHA-256s in build_dump.sh |
+2026-12-18 | `91041f80c` | herzeleid1337 | World: correct Pyroblast and Mortal Strike trainer costs
+2026-12-18 | `aa27d266f` | herzeleid1337 | World: restore Grizzie, Mayten, Amri, and Wizette trainer lessons
+2026-12-18 | `579331349` | herzeleid1337 | World: restore Alah'Thalas trainer lessons
+2026-12-18 | `796d8f419` | herzeleid1337 | World: restore missing class trainer lessons across the world
+2026-12-18 | `1726c6cca` | herzeleid1337 | World: restore Maris Granger's default greeting
+2026-12-18 | `48459e6f8` | herzeleid1337 | World: restore Stormwind trainer gossip and holiday conditions
+2026-12-18 | `19dd4ceb0` | herzeleid1337 | World: shorten Stormwind City Guard 79857 patrol
+2026-12-18 | `abc7aafea` | herzeleid1337 | World: shorten Stormwind City Guard 79859 patrol
 
 ## Verification summary (observed records only)
 
