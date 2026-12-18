@@ -27,7 +27,9 @@
 #include "Policies/ThreadingModel.h"
 #include "SqlPreparedStatement.h"
 #include "ThreadSpecificPtr.h"
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <atomic>
 
@@ -67,6 +69,8 @@ class SqlConnection
         virtual bool CommitTransaction() { return true; }
         // can't rollback without transaction support
         virtual bool RollbackTransaction() { return true; }
+        virtual bool IsDeadlockError() const { return false; }
+        virtual bool IsTransactionOutcomeUnknown() const { return false; }
 
         //methods to work with prepared statements
         bool ExecuteStmt(int nIndex, SqlStmtParameters const& id);
@@ -153,12 +157,16 @@ class Database
 
         inline bool DirectExecute(std::string const& sql)
         {
-            if(!m_pAsyncConn)
+            if(!m_pAsyncConn || IsWriteFenced())
                 return false;
 
             SqlConnection::Lock guard(m_pAsyncConn);
             return guard->Execute(sql);
         }
+
+        bool IsWriteFenced() const { return m_writeFenced.load(std::memory_order_acquire); }
+        void FenceWrites(char const* reason);
+        void SetWriteFenceHandler(std::function<void()> handler);
 
         bool DirectPExecute(char const* format,...) ATTR_PRINTF(2,3);
 
@@ -293,7 +301,7 @@ class Database
     protected:
         Database() : m_nQueryConnPoolSize(1), m_delayQueue(new SqlQueue()), m_pAsyncConn(nullptr),
                      m_pResultQueue(nullptr), m_numAsyncWorkers(0),
-                     m_bAllowAsyncTransactions(false), m_iStmtIndex(-1), m_logSQL(false), m_pingIntervalMs(0),
+                     m_bAllowAsyncTransactions(false), m_writeFenced(false), m_iStmtIndex(-1), m_logSQL(false), m_pingIntervalMs(0),
                      m_connectTimeoutSecs(5), m_queryTimeoutSecs(30)
         {
             m_nQueryCounter = -1;
@@ -336,6 +344,10 @@ class Database
         std::vector<std::thread> m_delayThreads;                            // Pointer to executer thread
 
         bool m_bAllowAsyncTransactions;                                     // Flag which specifies if async transactions are enabled
+
+        std::atomic<bool> m_writeFenced;                                    // Fatal write fence set by a failed transaction/execution
+        std::mutex m_writeFenceHandlerMutex;
+        std::function<void()> m_writeFenceHandler;
 
         //PREPARED STATEMENT REGISTRY
         using LOCK_TYPE = std::mutex;

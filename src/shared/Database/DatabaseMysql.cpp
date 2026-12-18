@@ -31,6 +31,25 @@
 
 size_t DatabaseMysql::db_count = 0;
 
+namespace
+{
+bool IsConnectionLostError(uint32 errNo)
+{
+    switch (errNo)
+    {
+        case CR_SERVER_GONE_ERROR:
+        case CR_SERVER_LOST:
+#if !(MARIADB_VERSION_ID >= 100200)
+        case CR_INVALID_CONN_HANDLE:
+#endif
+        case CR_SERVER_LOST_EXTENDED:
+            return true;
+        default:
+            return false;
+    }
+}
+}
+
 void DatabaseMysql::ThreadStart()
 {
     mysql_thread_init();
@@ -134,6 +153,10 @@ bool MySQLConnection::OpenConnection(bool reconnect)
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "AUTOCOMMIT NOT SET TO 1");
         /*-------------------------------------*/
 
+        m_inTransaction = false;
+        m_transactionOutcomeUnknown = false;
+        m_lastErrorCode = 0;
+
         // set connection properties to UTF8 to properly handle locales for different
         // server configs - core sends data in UTF8, so MySQL must expect UTF8 too
         Execute("SET NAMES `utf8`");
@@ -168,27 +191,34 @@ bool MySQLConnection::Reconnect()
 
 bool MySQLConnection::HandleMySQLError(uint32 errNo)
 {
-    switch (errNo)
+    m_lastErrorCode = errNo;
+
+    if (IsConnectionLostError(errNo))
     {
-        case CR_SERVER_GONE_ERROR:
-        case CR_SERVER_LOST:
-            #if !(MARIADB_VERSION_ID >= 100200)
-        case CR_INVALID_CONN_HANDLE:
-            #endif
-        case CR_SERVER_LOST_EXTENDED:
+        // Free prepared statements before closing: mysql_stmt_close() requires the
+        // connection to still be open. If we close first, stale MYSQL_STMT* objects
+        // in m_holder have dangling m_pMySQLConn pointers, crashing on cleanup.
+        FreePreparedStatements();
+        if (mMysql)
         {
-            // Free prepared statements before closing: mysql_stmt_close() requires the
-            // connection to still be open. If we close first, stale MYSQL_STMT* objects
-            // in m_holder have dangling m_pMySQLConn pointers, crashing on cleanup.
-            FreePreparedStatements();
-            if (mMysql)
-            {
-                mysql_close(mMysql);
-                mMysql = nullptr; // prevent dangling pointer
-            }
-            return Reconnect();
+            mysql_close(mMysql);
+            mMysql = nullptr; // prevent dangling pointer
         }
 
+        // Never reconnect inside a transaction: the server rolled back the lost
+        // session and replaying isolated statements on a fresh session is unsafe.
+        if (m_inTransaction)
+        {
+            m_transactionOutcomeUnknown = true;
+            m_inTransaction = false;
+            return false;
+        }
+
+        return Reconnect();
+    }
+
+    switch (errNo)
+    {
         case ER_LOCK_DEADLOCK:
             return false;
         // Server is shutting down - gracefully skip query
@@ -221,7 +251,7 @@ bool MySQLConnection::_Query(std::string const& sql, MYSQL_RES** pResult, MYSQL_
 {
     for (int attempt = 0; attempt < 2; ++attempt)
     {
-        if (!mMysql && !Reconnect())
+        if (!mMysql && (m_inTransaction || !Reconnect()))
             return false;
 
         uint32 _s = WorldTimer::getMSTime();
@@ -300,7 +330,7 @@ bool MySQLConnection::Execute(std::string const& sql)
 {
     for (int attempt = 0; attempt < 2; ++attempt)
     {
-        if (!mMysql && !Reconnect())
+        if (!mMysql && (m_inTransaction || !Reconnect()))
             return false;
 
         uint32 _s = WorldTimer::getMSTime();
@@ -330,11 +360,29 @@ bool MySQLConnection::_TransactionCmd(std::string const& sql)
     if (!mMysql)
         return false;
 
+    m_lastErrorCode = 0;
+
     if (mysql_query(mMysql, sql.c_str()))
     {
         uint32 lErrno = mysql_errno(mMysql);
+        m_lastErrorCode = lErrno;
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL: %s", sql.c_str());
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SQL ERROR: [%u] %s", lErrno, mysql_error(mMysql));
+
+        if (IsConnectionLostError(lErrno))
+        {
+            FreePreparedStatements();
+            if (mMysql)
+            {
+                mysql_close(mMysql);
+                mMysql = nullptr;
+            }
+            if (m_inTransaction)
+                m_transactionOutcomeUnknown = true;
+            m_inTransaction = false;
+            return false;
+        }
+
         HandleMySQLError(lErrno);
         return false;
     }
@@ -345,19 +393,59 @@ bool MySQLConnection::_TransactionCmd(std::string const& sql)
     return true;
 }
 
+bool MySQLConnection::IsDeadlockError() const
+{
+    return m_lastErrorCode == ER_LOCK_DEADLOCK;
+}
+
 bool MySQLConnection::BeginTransaction()
 {
-    return _TransactionCmd("START TRANSACTION");
+    if (m_inTransaction)
+        return false;
+
+    m_transactionOutcomeUnknown = false;
+    if (!_TransactionCmd("START TRANSACTION"))
+        return false;
+
+    m_inTransaction = true;
+    return true;
 }
 
 bool MySQLConnection::CommitTransaction()
 {
-    return _TransactionCmd("COMMIT");
+    if (!m_inTransaction)
+        return false;
+
+    if (!_TransactionCmd("COMMIT"))
+    {
+        if (IsConnectionLostError(m_lastErrorCode))
+        {
+            // COMMIT may or may not have reached the server: never retry or
+            // rollback on a fresh session.
+            m_transactionOutcomeUnknown = true;
+            m_inTransaction = false;
+        }
+        return false;
+    }
+
+    m_inTransaction = false;
+    m_transactionOutcomeUnknown = false;
+    return true;
 }
 
 bool MySQLConnection::RollbackTransaction()
 {
-    return _TransactionCmd("ROLLBACK");
+    if (!mMysql)
+    {
+        m_inTransaction = false;
+        return false;
+    }
+
+    bool const ok = _TransactionCmd("ROLLBACK");
+    m_inTransaction = false;
+    if (ok)
+        m_transactionOutcomeUnknown = false;
+    return ok;
 }
 
 unsigned long MySQLConnection::escape_string(char* to, char const* from, unsigned long length)

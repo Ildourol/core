@@ -76,12 +76,15 @@ private:
 class MySQLConnection : public SqlConnection
 {
     public:
-        MySQLConnection(Database& db) : SqlConnection(db), mMysql(nullptr) {}
+        MySQLConnection(Database& db) : SqlConnection(db), mMysql(nullptr), m_inTransaction(false),
+            m_transactionOutcomeUnknown(false), m_lastErrorCode(0) {}
         ~MySQLConnection() override;
 
         bool OpenConnection(bool reconnect) override;
         bool Reconnect();
         bool HandleMySQLError(uint32 errNo);
+        bool IsDeadlockError() const override;
+        bool IsTransactionOutcomeUnknown() const override { return m_transactionOutcomeUnknown; }
 
         std::unique_ptr<QueryResult> Query(std::string const& sql) override;
         std::unique_ptr<QueryNamedResult> QueryNamed(std::string const& sql) override;
@@ -101,6 +104,9 @@ class MySQLConnection : public SqlConnection
         bool _Query(std::string const& sql, MYSQL_RES** pResult, MYSQL_FIELD** pFields, uint64* pRowCount, uint32* pFieldCount);
 
         MYSQL* mMysql;
+        bool m_inTransaction;
+        bool m_transactionOutcomeUnknown;
+        uint32 m_lastErrorCode;
 };
 
 class DatabaseMysql : public Database

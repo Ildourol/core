@@ -32,6 +32,7 @@
 #include <iostream>
 #include <fstream>
 #include <memory>
+#include <utility>
 
 #define MIN_CONNECTION_POOL_SIZE 1
 #define MAX_CONNECTION_POOL_SIZE 16
@@ -145,8 +146,35 @@ Database::~Database()
     StopServer();
 }
 
+void Database::SetWriteFenceHandler(std::function<void()> handler)
+{
+    std::lock_guard<std::mutex> lock(m_writeFenceHandlerMutex);
+    m_writeFenceHandler = std::move(handler);
+}
+
+void Database::FenceWrites(char const* reason)
+{
+    bool expected = false;
+    if (!m_writeFenced.compare_exchange_strong(expected, true, std::memory_order_acq_rel))
+        return;
+
+    sLog.Out(LOG_DBERROR, LOG_LVL_ERROR,
+        "CRITICAL DATABASE ERROR: %s. Refusing further writes and stopping the realm.",
+        reason ? reason : "unknown failure");
+
+    std::function<void()> handler;
+    {
+        std::lock_guard<std::mutex> lock(m_writeFenceHandlerMutex);
+        handler = m_writeFenceHandler;
+    }
+    if (handler)
+        handler();
+}
+
 bool Database::Initialize(char const* infoString, int nConns /*= 1*/, int nWorkers)
 {
+    m_writeFenced.store(false, std::memory_order_release);
+
     // Enable logging of SQL commands (usually only GM commands)
     // (See method: PExecuteLog)
     m_logSQL = sConfig.GetBoolDefault("LogSQL", false);
@@ -422,7 +450,7 @@ bool Database::Execute(char const* sql)
 
 bool Database::Execute(DbExecMode mode, char const* sql)
 {
-    if (!m_pAsyncConn)
+    if (!m_pAsyncConn || IsWriteFenced())
         return false;
 
     SqlTransaction* pTrans = m_currentTransaction.get();
@@ -506,7 +534,7 @@ bool Database::DirectPExecute(char const* format,...)
 
 bool Database::BeginTransaction(uint32 serialId)
 {
-    if (!m_pAsyncConn)
+    if (!m_pAsyncConn || IsWriteFenced())
         return false;
 
     MANGOS_ASSERT(!m_currentTransaction.get()); // if we will get a nested transaction request - we MUST fix code!!!
@@ -551,6 +579,12 @@ bool Database::CommitTransaction()
     if (!m_pAsyncConn || !m_currentTransaction.get())
         return false;
 
+    if (IsWriteFenced())
+    {
+        m_currentTransaction.reset();
+        return false;
+    }
+
     // if async execution is not available
     if (!m_bAllowAsyncTransactions)
         return CommitTransactionDirect();
@@ -574,10 +608,19 @@ bool Database::CommitTransactionDirect()
     if (!m_currentTransaction.get())
         return false;
 
+    if (IsWriteFenced())
+    {
+        m_currentTransaction.reset();
+        return false;
+    }
+
     // directly execute SqlTransaction
     SqlTransaction* pTrans = m_currentTransaction.release();
     bool res = pTrans->Execute(m_pAsyncConn);
     delete pTrans;
+
+    if (!res)
+        FenceWrites("direct transaction execution failed");
 
     return res;
 }
@@ -679,8 +722,11 @@ bool Database::CheckRequiredMigrations(char const** migrations)
 
 bool Database::ExecuteStmt(SqlStatementID const& id, SqlStmtParameters* params)
 {
-    if (!m_pAsyncConn)
+    if (!m_pAsyncConn || IsWriteFenced())
+    {
+        delete params;
         return false;
+    }
 
     SqlTransaction* pTrans = m_currentTransaction.get();
     if (pTrans)
@@ -705,6 +751,8 @@ bool Database::DirectExecuteStmt(SqlStatementID const& id, SqlStmtParameters* pa
 {
     MANGOS_ASSERT(params);
     std::unique_ptr<SqlStmtParameters> p(params);
+    if (IsWriteFenced())
+        return false;
     //execute statement
     SqlConnection::Lock _guard(getAsyncConnection());
     return _guard->ExecuteStmt(id.ID(), *params);

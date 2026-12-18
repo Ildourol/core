@@ -24,6 +24,8 @@
 #include "Database/SqlOperations.h"
 #include "DatabaseEnv.h"
 
+#include <exception>
+
 SqlDelayThread::SqlDelayThread(Database* db, SqlConnection* conn)
     : m_dbEngine(db), m_dbConnection(conn), m_running(true)
 {
@@ -91,20 +93,40 @@ size_t SqlDelayThread::ProcessRequests()
     SqlOperation* s = nullptr;
     size_t processed = 0;
 
-    while (m_dbEngine->NextDelayedOperation(s))
+    auto executeOperation = [&](SqlOperation* op)
     {
         ++processed;
-        s->Execute(m_dbConnection);
-        delete s;
-    }
+        bool ok = false;
+        if (!m_dbEngine->IsWriteFenced())
+        {
+            try
+            {
+                ok = op->Execute(m_dbConnection);
+            }
+            catch (std::exception const& e)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Database worker exception: %s", e.what());
+                ok = false;
+            }
+            catch (...)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Database worker unknown exception");
+                ok = false;
+            }
+        }
+
+        if (!ok)
+            m_dbEngine->FenceWrites("database worker transaction or write failed");
+
+        delete op;
+    };
+
+    while (m_dbEngine->NextDelayedOperation(s))
+        executeOperation(s);
 
     // Process any serial operations for this worker
     while (m_serialDelayQueue.next(s))
-    {
-        ++processed;
-        s->Execute(m_dbConnection);
-        delete s;
-    }
+        executeOperation(s);
 
     return processed;
 }

@@ -17855,9 +17855,11 @@ bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string co
         return false;
     }
 
+    if (!CharacterDatabase.BeginTransaction(guidlow))
+        return false;
+
     // #339: a reused GUID must never inherit stale pet rows from a deleted character.
     sCharacterDatabaseCache.DeleteCharacterPetsByOwner(guidlow);
-    CharacterDatabase.BeginTransaction(guidlow);
 
     CharacterDatabase.PExecute("DELETE FROM `pet_aura` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", guidlow);
     CharacterDatabase.PExecute("DELETE FROM `pet_spell` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", guidlow);
@@ -17981,15 +17983,19 @@ bool Player::SaveNewPlayer(WorldSession* session, uint32 guidlow, std::string co
     uberInsert.addUInt64(uint64(time(nullptr))); // logout time (for rested xp)
     uberInsert.Execute();
 
-    sObjectMgr.SetPlayerWorldMask(guidlow, WORLD_DEFAULT_CHAR);
     session->SaveTutorialsData(); // changed only while character in game
 
     // direct: the row must exist when the call returns (CharacterCreation,
     // a module may start a headless login right after).
     if (direct)
-        CharacterDatabase.CommitTransactionDirect();
-    else
-        CharacterDatabase.CommitTransaction();
+    {
+        if (!CharacterDatabase.CommitTransactionDirect())
+            return false;
+    }
+    else if (!CharacterDatabase.CommitTransaction())
+        return false;
+
+    sObjectMgr.SetPlayerWorldMask(guidlow, WORLD_DEFAULT_CHAR);
 
     uint32 zoneId = 0;
     uint32 areaId = 0;

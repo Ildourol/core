@@ -53,28 +53,47 @@ bool SqlTransaction::Execute(SqlConnection* conn)
 
     LOCK_DB_CONN(conn);
 
-    if (!conn->BeginTransaction())
-        return false;
-
-    int const nItems = m_queue.size();
-    for (int i = 0; i < nItems; ++i)
+    constexpr int MAX_DEADLOCK_RETRIES = 2;
+    for (int attempt = 0; ; ++attempt)
     {
-        SqlOperation* pStmt = m_queue[i];
+        if (!conn->BeginTransaction())
+            return false;
 
-        if(!pStmt->Execute(conn))
+        int const nItems = m_queue.size();
+        bool ok = true;
+        for (int i = 0; i < nItems; ++i)
         {
-            conn->RollbackTransaction();
+            SqlOperation* pStmt = m_queue[i];
+            if (!pStmt->Execute(conn))
+            {
+                ok = false;
+                break;
+            }
+        }
+
+        if (ok)
+        {
+            if (conn->CommitTransaction())
+                return true;
+
+            if (conn->IsTransactionOutcomeUnknown())
+                return false;
+
+            bool const deadlock = conn->IsDeadlockError();
+            bool const rolledBack = conn->RollbackTransaction();
+            if (deadlock && rolledBack && attempt < MAX_DEADLOCK_RETRIES)
+                continue;
+
             return false;
         }
-    }
 
-    if (!conn->CommitTransaction())
-    {
-        conn->RollbackTransaction();
+        bool const deadlock = conn->IsDeadlockError();
+        bool const rolledBack = conn->RollbackTransaction();
+        if (deadlock && rolledBack && !conn->IsTransactionOutcomeUnknown() && attempt < MAX_DEADLOCK_RETRIES)
+            continue;
+
         return false;
     }
-
-    return true;
 }
 
 SqlPreparedRequest::SqlPreparedRequest(int nIndex, SqlStmtParameters* arg) : m_nIndex(nIndex), m_param(arg)

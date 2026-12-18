@@ -1414,6 +1414,14 @@ char const* World::GetPatchName() const
 // Initialize the World
 void World::SetInitialWorldSettings()
 {
+    // A failed or ambiguous database transaction permanently fences writes
+    // and stops the realm cleanly so the old committed state survives restart.
+    auto stopWorldOnDbFence = []() { World::StopNow(ERROR_EXIT_CODE); };
+    CharacterDatabase.SetWriteFenceHandler(stopWorldOnDbFence);
+    WorldDatabase.SetWriteFenceHandler(stopWorldOnDbFence);
+    LoginDatabase.SetWriteFenceHandler(stopWorldOnDbFence);
+    LogsDatabase.SetWriteFenceHandler(stopWorldOnDbFence);
+
     // Initialize the random number generator
     srand((unsigned int)time(nullptr));
 
