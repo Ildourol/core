@@ -1638,6 +1638,7 @@ void Creature::SetLootRecipient(Unit* unit)
     if (!unit)
     {
         m_lootRecipientGuid.Clear();
+        m_lootRecipientPetOwnerGuid.Clear();
         m_lootGroupRecipientId = 0;
         RemoveFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_TAPPED | UNIT_DYNFLAG_LOOTABLE);
         return;
@@ -1649,9 +1650,15 @@ void Creature::SetLootRecipient(Unit* unit)
 
     // set player for non group case or if group will disbanded
     if (unit->IsPet() && player->GetPetGuid() == unit->GetObjectGuid())
+    {
         m_lootRecipientGuid = unit->GetObjectGuid();
+        m_lootRecipientPetOwnerGuid = player->GetObjectGuid();
+    }
     else
+    {
         m_lootRecipientGuid = player->GetObjectGuid();
+        m_lootRecipientPetOwnerGuid.Clear();
+    }
 
     // set group for group existing case including if player will leave group at loot time
     if (Group* group = player->GetGroup())
@@ -1666,6 +1673,9 @@ bool Creature::IsTappedBy(Player const* player) const
     ASSERT(player);
 
     if (player->GetObjectGuid() == m_lootRecipientGuid)
+        return true;
+
+    if (player->GetObjectGuid() == m_lootRecipientPetOwnerGuid)
         return true;
 
     if (m_lootRecipientGuid && player->GetPetGuid() == m_lootRecipientGuid)

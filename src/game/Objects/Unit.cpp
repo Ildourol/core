@@ -861,7 +861,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
                 // Replace loot recipient if current recipient is pet and attacker is owner or grouped with owner
                 if (recipient.IsPet() && IsPlayer())
                 {
-                    if (GetPetGuid() == recipient)
+                    if (GetPetGuid() == recipient || creaVictim->GetLootRecipientPetOwnerGuid() == GetObjectGuid())
                         creaVictim->SetLootRecipient(this);
                     else if (Group* group = creaVictim->GetGroupLootRecipient())
                     {

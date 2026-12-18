@@ -299,6 +299,7 @@ class Creature : public Unit
         void GenerateLootForBody(Player* looter, Group const* pGroupTap);
         void GeneratePlayerDependentLoot(Player* looter, Group const* pGroupTap);
         ObjectGuid GetLootRecipientGuid() const { return m_lootRecipientGuid; }
+        ObjectGuid GetLootRecipientPetOwnerGuid() const { return m_lootRecipientPetOwnerGuid; }
         uint32 GetLootGroupRecipientId() const { return m_lootGroupRecipientId; }
         Player* GetLootRecipient() const;                   // use group cases as prefered
         Group* GetGroupLootRecipient() const;
@@ -638,6 +639,7 @@ class Creature : public Unit
 
         uint32 m_lootMoney;
         ObjectGuid m_lootRecipientGuid;                     // player who will have rights for looting if m_lootGroupRecipient==0 or group disbanded
+        ObjectGuid m_lootRecipientPetOwnerGuid;             // owner of the pet that tapped the creature, preserved across pet death/resummon
         uint32 m_lootGroupRecipientId;                      // group who will have rights for looting if set and exist
         ObjectGuidSet m_playersPresentAtDeath;              // players in the raid map at the time of death
 
