@@ -37,6 +37,8 @@ enum eScriptCommand
     SCRIPT_COMMAND_TALK                     = 0,            // source = WorldObject
                                                             // target = Unit/None
                                                             // datalong = chat_type (see enum ChatType)
+                                                            // datalong2 = optional speaker creature entry (0 = use script source)
+                                                            // datalong3 = (bool) map-wide delivery via DoOrSimulateScriptTextForMap
                                                             // dataint = broadcast_text id. dataint2-4 optional for random selected text.
     SCRIPT_COMMAND_EMOTE                    = 1,            // source = Unit
                                                             // datalong1-4 = emote_id
@@ -544,8 +546,8 @@ struct ScriptInfo
         struct                                              // SCRIPT_COMMAND_TALK (0)
         {
             uint32 chatType;                                // datalong
-            uint32 unused1;                                 // datalong2
-            uint32 unused2;                                 // datalong3
+            uint32 speakerEntry;                            // datalong2
+            uint32 mapWide;                                 // datalong3
             uint32 unused3;                                 // datalong4
             uint32 unused4;                                 // data_flags
             int32  textId[MAX_TEXT_ID];                     // dataint to dataint4

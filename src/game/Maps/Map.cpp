@@ -2596,13 +2596,16 @@ bool Map::ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source
     if ((script.command != SCRIPT_COMMAND_DISABLED) &&
         FindScriptFinalTargets(source, target, script) &&
         (!script.condition || IsConditionSatisfied(script.condition, target, this, source, CONDITION_FROM_DBSCRIPTS)))
-        return CallScriptCommand(script, source, target);
+        return CallScriptCommand(script, source, target, source ? source->GetObjectGuid() : ObjectGuid());
 
     return (script.raw.data[4] & SF_GENERAL_ABORT_ON_FAILURE) != 0;
 }
 
-bool Map::CallScriptCommand(ScriptInfo const& script, WorldObject* source, WorldObject* target)
+bool Map::CallScriptCommand(ScriptInfo const& script, WorldObject* source, WorldObject* target, ObjectGuid sourceGuid)
 {
+    if (script.command == SCRIPT_COMMAND_TALK)
+        return ScriptCommand_TalkWithGuid(script, source, target, sourceGuid);
+
     if (script.command < SCRIPT_COMMAND_MAX)
         return (this->*(m_ScriptCommands[script.command]))(script, source, target);
 
@@ -2707,7 +2710,7 @@ void Map::ScriptsProcess()
                               (!step.script->condition || IsConditionSatisfied(step.script->condition, target, this, source, CONDITION_FROM_DBSCRIPTS));
 
         if (scriptResultOk)
-            scriptResultOk = CallScriptCommand(*step.script, source, target);
+            scriptResultOk = CallScriptCommand(*step.script, source, target, step.sourceGuid);
         else
             scriptResultOk = (step.script->raw.data[4] & SF_GENERAL_ABORT_ON_FAILURE) != 0;
 

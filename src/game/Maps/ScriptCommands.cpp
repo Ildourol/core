@@ -40,11 +40,14 @@ inline bool ShouldAbortScript(ScriptInfo const& script)
 // SCRIPT_COMMAND_TALK (0)
 bool Map::ScriptCommand_Talk(ScriptInfo const& script, WorldObject* source, WorldObject* target)
 {
-    WorldObject* pSource = source;
+    return ScriptCommand_TalkWithGuid(script, source, target, source ? source->GetObjectGuid() : ObjectGuid());
+}
 
-    if (!pSource)
+bool Map::ScriptCommand_TalkWithGuid(ScriptInfo const& script, WorldObject* source, WorldObject* target, ObjectGuid sourceGuid)
+{
+    if (!script.talk.mapWide && !source)
     {
-        sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "SCRIPT_COMMAND_TALK (script id %u) call for a nullptr or non-worldobject source (TypeId: %u), skipping.", script.id, source ? source->GetTypeId() : 0);
+        sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "SCRIPT_COMMAND_TALK (script id %u) call for a nullptr or non-worldobject source (TypeId: %u), skipping.", script.id, 0);
         return ShouldAbortScript(script);
     }
 
@@ -65,7 +68,25 @@ bool Map::ScriptCommand_Talk(ScriptInfo const& script, WorldObject* source, Worl
         textId = script.talk.textId[rand() % i];
     }
 
-    DoScriptText(textId, pSource, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1);
+    if (!script.talk.mapWide)
+    {
+        DoScriptText(textId, source, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1);
+        return false;
+    }
+
+    Creature* loadedCreature = source ? source->ToCreature() : nullptr;
+    uint32 speakerEntry = script.talk.speakerEntry;
+
+    if (!speakerEntry && loadedCreature)
+        speakerEntry = loadedCreature->GetEntry();
+
+    if (!speakerEntry && sourceGuid.IsCreature())
+    {
+        if (CreatureData const* creatureData = sObjectMgr.GetCreatureData(sourceGuid.GetCounter()))
+            speakerEntry = creatureData->creature_id[0];
+    }
+
+    DoOrSimulateScriptTextForMap(textId, speakerEntry, this, loadedCreature, unitTarget);
 
     return false;
 }

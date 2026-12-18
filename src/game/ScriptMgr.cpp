@@ -226,6 +226,18 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
                         continue;
                     }
                 }
+
+                if (tmp.talk.speakerEntry && !sObjectMgr.GetCreatureTemplate(tmp.talk.speakerEntry))
+                {
+                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid speaker creature entry (datalong2 = %u) in SCRIPT_COMMAND_TALK for script id %u", tablename, tmp.talk.speakerEntry, tmp.id);
+                    continue;
+                }
+
+                if (tmp.talk.mapWide && (tmp.talk.chatType == CHAT_TYPE_WHISPER || tmp.talk.chatType == CHAT_TYPE_BOSS_WHISPER))
+                {
+                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid map-wide chat type (datalong = %u) in SCRIPT_COMMAND_TALK for script id %u", tablename, tmp.talk.chatType, tmp.id);
+                    continue;
+                }
                 break;
             }
             case SCRIPT_COMMAND_EMOTE:

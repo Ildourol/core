@@ -780,6 +780,7 @@ class Map : public GridRefManager<NGridType>
 
         // Functions to handle all db script commands.
         bool ScriptCommand_Talk(ScriptInfo const& script, WorldObject* source, WorldObject* target);
+        bool ScriptCommand_TalkWithGuid(ScriptInfo const& script, WorldObject* source, WorldObject* target, ObjectGuid sourceGuid);
         bool ScriptCommand_Emote(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_FieldSet(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_MoveTo(ScriptInfo const& script, WorldObject* source, WorldObject* target);
@@ -874,7 +875,7 @@ class Map : public GridRefManager<NGridType>
         bool ScriptCommand_StartScriptOnZone(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_FollowEscort(ScriptInfo const& script, WorldObject* source, WorldObject* target);
         bool ScriptCommand_TakeMoney(ScriptInfo const& script, WorldObject* source, WorldObject* target);
-        bool CallScriptCommand(ScriptInfo const& script, WorldObject* source, WorldObject* target);
+        bool CallScriptCommand(ScriptInfo const& script, WorldObject* source, WorldObject* target, ObjectGuid sourceGuid = ObjectGuid());
 
         // Add any new script command functions to the array.
         ScriptCommandFunction const m_ScriptCommands[SCRIPT_COMMAND_MAX] =
