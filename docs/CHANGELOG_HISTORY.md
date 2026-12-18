@@ -47,6 +47,11 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 ## Timeline (newest first)
 
+### 2026-12-18 - Phase 3 content fixes and Hinterlands shutdown crash
+
+- **Commits:** `fbf7acf18` restores the separate `Script` allocation for `go_lards_picnic_basket` in `hinterlands.cpp`, fixing the duplicate owning pointer that caused heap corruption (`0xc0000374`) in `ScriptMgr::~ScriptMgr` on shutdown. `479ddca9f` adds `20261218130000_world.sql` (#681, The Final Cut casts Artisan Gemologist 57550 while keeping Gemology 57551 displayed); `3dac0028b` adds `20261218130100_world.sql` (#620, Cho'Rush priest/shaman/mage equipment templates 12070-12072); `072b6dde1` adds `20261218130200_world.sql` (#554/#579, Ironband spawn rows 8876/8990). `25ec4e90a` limits `darkshore.cpp` beached-sea item creation to the three original quests (#547); `475da9f53` adds Shadowforge Cage cast/credit in `random_scripts_1.cpp` (#556).
+- **Verification:** Release rebuild passed; fixed run reached `World initialized.` in 1m36s with 1,128 bots and exited 0 after console shutdown with no new heap-corruption dump (`vmangos-test-builds/shutdown-fix-build.log`, `shutdown-fixed-world.log`). All three migrations applied twice with expected rows. `python -B docs/turtle-port/verify_all.py` passed 5/5 stages (47/47 tests) before commit. In-game content probes (#547/#554/#556/#579/#620/#681) and a matched bot performance baseline remain pending.
+
 ### 2026-12-18 - Herzeleid trainer, gossip, and Stormwind patrol SQL ports
 
 - **Donor:** `herzeleid1337-twow-dev` `ac0eb1147c101c134ed5c79b23bda93344ae0ece` (parent `a42a778`), nine world SQL files. Five DeepSeek workers audited conflicts, current-core presence, values, and online evidence; accepted changes were split into eight new on-top migrations and commits:
@@ -755,8 +760,16 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 2026-12-18 | `48459e6f8` | herzeleid1337 | World: restore Stormwind trainer gossip and holiday conditions
 2026-12-18 | `19dd4ceb0` | herzeleid1337 | World: shorten Stormwind City Guard 79857 patrol
 2026-12-18 | `abc7aafea` | herzeleid1337 | World: shorten Stormwind City Guard 79859 patrol
+2026-12-18 | `fbf7acf18` | TortoiseWoW | Scripts: restore separate allocation for Lard's Picnic Basket script
+2026-12-18 | `479ddca9f` | TortoiseWoW | World: teach Gemology from The Final Cut reward (#681)
+2026-12-18 | `3dac0028b` | TortoiseWoW | World: restore Cho'Rush equipment templates (#620)
+2026-12-18 | `072b6dde1` | TortoiseWoW | World: restore Ironband excavation spawns (#554, #579)
+2026-12-18 | `25ec4e90a` | TortoiseWoW | Scripts: limit beached sea remains grants to original quests (#547)
+2026-12-18 | `475da9f53` | TortoiseWoW | Scripts: credit Shadowforge Cage interaction for quest credit (#556)
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 Phase 3 content fixes and Hinterlands shutdown crash (`fbf7acf18`, `479ddca9f`, `3dac0028b`, `072b6dde1`, `25ec4e90a`, `475da9f53`):** Release rebuild passed; fixed run reached `World initialized.` in 1m36s with 1,128 bots and exited 0 after console shutdown with no new heap-corruption dump. All three migrations applied twice with expected rows; `verify_all.py` passed 5/5 stages (47/47 tests) before commit. In-game content probes and matched bot performance baseline remain pending.
 
 - **2026-12-18 repack build, SQL state, and startup verification (`21c86eaeb` / binary `11af966af14bff234020`):** Repack `build-server.bat` compiled/linked/deployed Release x64 `mangosd.exe` and `realmd.exe` with 0 errors (`phase2-repack-build2.log`, 287 warnings); core migrations 0 missing (world 1234, characters 22, logon 11, logs 7); module SQL `mod-twow-item-level-scaling` `001`–`003` auto-applied; server reached `World initialized.` (2m26s) and stayed alive >5 minutes with bots active, no crashes/Windows Application Error events. Non-fatal: unmanaged `RNDBOT541050`, known `DBErrors` spell 14094 note, two runtime script/item log lines.
 - **2026-12-18 migration auto-update restore, Thorsten42 Hands import & SQL markers (`087f8a483`, `65984f57b`, `11af966af`):** initially source/doc edits only per maintainer instruction; build and startup verification completed afterward (see entry above).
