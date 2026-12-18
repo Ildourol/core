@@ -287,6 +287,10 @@ void WorldSession::HandleAuctionSellItem(WorldPackets::AuctionHouse::AuctionSell
     // always return pointer
     AuctionHouseObject* auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);
 
+    // Lock order: auction house before item map.
+    AuctionHouseObject::Guard auctionsGuard(auctionHouse->GetLock());
+    AuctionHouseMgr::ItemGuard itemsGuard(sAuctionMgr.GetItemsLock());
+
     uint32 limit = sWorld.getConfig(CONFIG_UINT32_ACCOUNT_CONCURRENT_AUCTION_LIMIT);
     if (!!limit && auctionHouse->GetAccountAuctionCount(GetAccountId()) >= limit)
     {
@@ -457,6 +461,10 @@ void WorldSession::HandleAuctionPlaceBid(WorldPackets::AuctionHouse::AuctionPlac
     // always return pointer
     AuctionHouseObject* auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);
 
+    // Lock order: auction house before item map.
+    AuctionHouseObject::Guard auctionsGuard(auctionHouse->GetLock());
+    AuctionHouseMgr::ItemGuard itemsGuard(sAuctionMgr.GetItemsLock());
+
     // remove fake death
     if (GetPlayer()->HasUnitState(UNIT_STATE_FEIGN_DEATH))
         GetPlayer()->RemoveSpellsCausingAura(SPELL_AURA_FEIGN_DEATH);
@@ -612,6 +620,11 @@ void WorldSession::HandleAuctionRemoveItem(WorldPackets::AuctionHouse::AuctionRe
 
     // always return pointer
     AuctionHouseObject* auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);
+
+    // Lock order: auction house before item map.
+    AuctionHouseObject::Guard auctionsGuard(auctionHouse->GetLock());
+    AuctionHouseMgr::ItemGuard itemsGuard(sAuctionMgr.GetItemsLock());
+
     AuctionEntry* auction = auctionHouse->GetAuction(packet.auctionId);
     Player* pl = GetPlayer();
 
@@ -681,6 +694,12 @@ public:
             Player* player = sess->GetPlayer();
             if (!player || !player->IsInWorld())
                 return;
+
+            // Hold both guards across the packet build: a lookup-only item
+            // lock cannot protect raw Item pointers after GetAItem returns.
+            // Lock order: auction house before item map.
+            AuctionHouseObject::Guard auctionsGuard(auctionHouse->GetLock());
+            AuctionHouseMgr::ItemGuard itemsGuard(sAuctionMgr.GetItemsLock());
 
             WorldPacket data(0, 12);
             uint32 count = 0;

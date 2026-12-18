@@ -42,6 +42,7 @@ INSTANTIATE_SINGLETON_1(AuctionHouseMgr);
 
 bool AuctionHouseObject::RemoveAuction(AuctionEntry* entry)
 {
+    Guard guard(m_auctionsLock);
     // Clean up multimaps before final erasure
     auto bounds = OrderedAuctionMap.equal_range(entry->buyout);
     for (AuctionMultiMap::iterator itr = bounds.first; itr != bounds.second; ++itr)
@@ -75,6 +76,7 @@ bool AuctionHouseObject::RemoveAuction(AuctionEntry* entry)
 
 void AuctionHouseObject::AddAuction(AuctionEntry* ah)
 {
+    Guard guard(m_auctionsLock);
     MANGOS_ASSERT(ah);
     AuctionsMap[ah->Id] = ah;
     OrderedAuctionMap.insert(std::pair<uint32, AuctionEntry*>(ah->buyout, ah));
@@ -92,6 +94,7 @@ AuctionHouseMgr::AuctionHouseMgr()
 
 AuctionHouseMgr::~AuctionHouseMgr()
 {
+    ItemGuard guard(m_itemsLock);
     for (const auto itr : mAitems)
         delete itr.second;
 }
@@ -136,6 +139,7 @@ bool AuctionHouseMgr::IsHardcoreCharacter(ObjectGuid guid)
 // does not clear ram
 void AuctionHouseMgr::SendAuctionWonMail(AuctionEntry* auction)
 {
+    ItemGuard guard(m_itemsLock);
     Item *pItem = GetAItem(auction->itemGuidLow);
     if (!pItem)
         return;
@@ -267,6 +271,7 @@ void AuctionHouseMgr::SendAuctionSuccessfulMail(AuctionEntry* auction)
 // does not clear ram
 void AuctionHouseMgr::SendAuctionExpiredMail(AuctionEntry* auction)
 {
+    ItemGuard guard(m_itemsLock);
     // return an item in auction to its owner by mail
     Item *pItem = GetAItem(auction->itemGuidLow);
     if (!pItem)
@@ -509,6 +514,7 @@ void AuctionHouseMgr::LoadAuctions()
 
 void AuctionHouseMgr::AddAItem(Item* it)
 {
+    ItemGuard guard(m_itemsLock);
     MANGOS_ASSERT(it);
     MANGOS_ASSERT(mAitems.find(it->GetGUIDLow()) == mAitems.end());
     mAitems[it->GetGUIDLow()] = it;
@@ -516,6 +522,7 @@ void AuctionHouseMgr::AddAItem(Item* it)
 
 bool AuctionHouseMgr::RemoveAItem(uint32 id)
 {
+    ItemGuard guard(m_itemsLock);
     ItemMap::iterator i = mAitems.find(id);
     if (i == mAitems.end())
         return false;
@@ -653,6 +660,7 @@ AuctionHouseEntry const* AuctionHouseMgr::GetAuctionHouseEntry(uint32 factionTem
 
 void AuctionHouseObject::Update()
 {
+    Guard guard(m_auctionsLock);
     time_t curTime = sWorld.GetGameTime();
     // Handle expired auctions
     AuctionEntryMap::iterator next;
@@ -719,6 +727,7 @@ void AuctionHouseObject::Update()
 
 void AuctionHouseObject::BuildListBidderItems(WorldPacket& data, Player* player, uint32 listfrom, uint32& count, uint32& totalcount)
 {
+    Guard guard(m_auctionsLock);
     for (const auto& itr : AuctionsMap)
     {
         AuctionEntry* auctionEntry = itr.second;
@@ -735,6 +744,7 @@ void AuctionHouseObject::BuildListBidderItems(WorldPacket& data, Player* player,
 
 void AuctionHouseObject::BuildListOwnerItems(WorldPacket& data, Player* player, uint32 listfrom, uint32& count, uint32& totalcount)
 {
+    Guard guard(m_auctionsLock);
     auto bounds = AccountAuctionMap.equal_range(player->GetSession()->GetAccountId());
     for (auto itr = bounds.first; itr != bounds.second; ++itr)
     {
@@ -753,6 +763,7 @@ void AuctionHouseObject::BuildListAuctionItems(WorldPacket& data, Player* player
         AuctionHouseClientQuery const& query,
         uint32& count, uint32& totalcount)
 {
+    Guard guard(m_auctionsLock);
     // Happening often, and easy to deal with
     if (query.auctionMainCategory == 0xffffffff && query.auctionSubCategory == 0xffffffff && query.auctionSlotID == 0xffffffff &&
         query.quality == 0xffffffff && query.levelmin == 0x00 && query.levelmax == 0x00 && query.usable == 0x00 && query.wsearchedname.empty())
@@ -791,6 +802,11 @@ void AuctionHouseObject::BuildListAuctionItems(WorldPacket& data, Player* player
 
         {
             ItemPrototype const* proto = item->GetProto();
+            if (!proto)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "AuctionHouseObject::BuildListAuctionItems: auction %u item GUID %u has no prototype, skipped.", auctionEntry->Id, auctionEntry->itemGuidLow);
+                continue;
+            }
 
             if (query.auctionMainCategory != 0xffffffff && proto->Class != query.auctionMainCategory)
                 continue;

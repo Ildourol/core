@@ -24,6 +24,7 @@
 
 #include <vector>
 #include <memory>
+#include <mutex>
 
 #include "Common.h"
 #include "SharedDefines.h"
@@ -107,9 +108,12 @@ struct AuctionHouseClientQuery
 class AuctionHouseObject
 {
     public:
+        using Guard = std::lock_guard<std::recursive_mutex>;
+
         AuctionHouseObject() {}
         ~AuctionHouseObject()
         {
+            Guard guard(m_auctionsLock);
             for (const auto& itr : AuctionsMap)
                 delete itr.second;
         }
@@ -117,7 +121,13 @@ class AuctionHouseObject
         typedef std::map<uint32, AuctionEntry*> AuctionEntryMap;
         typedef std::multimap<uint32, AuctionEntry*> AuctionMultiMap;
 
-        uint32 GetCount() { return AuctionsMap.size(); }
+        std::recursive_mutex& GetLock() const { return m_auctionsLock; }
+
+        uint32 GetCount()
+        {
+            Guard guard(m_auctionsLock);
+            return AuctionsMap.size();
+        }
 
         AuctionEntryMap *GetAuctions() { return &AuctionsMap; }
 
@@ -125,6 +135,7 @@ class AuctionHouseObject
 
         AuctionEntry* GetAuction(uint32 id) const
         {
+            Guard guard(m_auctionsLock);
             AuctionEntryMap::const_iterator itr = AuctionsMap.find(id);
             return itr != AuctionsMap.end() ? itr->second : nullptr;
         }
@@ -138,8 +149,15 @@ class AuctionHouseObject
         void BuildListAuctionItems(WorldPacket& data, Player* player,
                 AuctionHouseClientQuery const& query,
             uint32& count, uint32& totalcount);
-        uint32 GetAccountAuctionCount(uint32 accountId) { return AccountAuctionMap.count(accountId); }
+        uint32 GetAccountAuctionCount(uint32 accountId)
+        {
+            Guard guard(m_auctionsLock);
+            return AccountAuctionMap.count(accountId);
+        }
     private:
+        // Lock order: acquire m_auctionsLock before AuctionHouseMgr's item lock,
+        // never the reverse. Auction queries hold both across packet building.
+        mutable std::recursive_mutex m_auctionsLock;
         // Map BUYOUT prices to entry for pre-sorted results. We maintain it in
         // a map rather than build the list on query for performance reasons.
         // Similarly, maintain a map of account ID -> auction entry
@@ -151,6 +169,8 @@ class AuctionHouseObject
 class AuctionHouseMgr
 {
     public:
+        using ItemGuard = std::lock_guard<std::recursive_mutex>;
+
         AuctionHouseMgr();
         ~AuctionHouseMgr();
 
@@ -158,8 +178,11 @@ class AuctionHouseMgr
 
         AuctionHouseObject* GetAuctionsMap(AuctionHouseEntry const* house);
 
+        std::recursive_mutex& GetItemsLock() const { return m_itemsLock; }
+
         Item* GetAItem(uint32 id)
         {
+            ItemGuard guard(m_itemsLock);
             ItemMap::const_iterator itr = mAitems.find(id);
             if (itr != mAitems.end())
             {
@@ -198,6 +221,11 @@ class AuctionHouseMgr
         std::unordered_map<uint32, AuctionHouseObject*> m_mAuctionHouses;
         std::vector<std::unique_ptr<AuctionHouseObject>> m_vRealAuctionHouses;
 
+        // Auction searches hold this guard while consuming Item pointers. A
+        // lookup-only lock cannot protect a raw Item after GetAItem returns.
+        // Lock order when both auction and item state are needed remains
+        // AuctionHouseObject::m_auctionsLock, then this mutex.
+        mutable std::recursive_mutex m_itemsLock;
         ItemMap             mAitems;
 };
 
