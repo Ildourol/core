@@ -10,12 +10,12 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Working checkout | `core` — branch `main` at `a84fffbaf` (+ Phase 3 remaining fixes tracking update), 2026-12-18 |
-| Upstream base | `origin/development` merge-base `5793125fc` (= `vmangos-original-dev` `development`); fork range `origin/development..HEAD` = 567 commits |
-| Origin/main | `origin/main` = `83dc5e599`; `origin/main..HEAD` = 3 local commits (2026-12-18) |
+| Working checkout | `core` — branch `main` at `cc84046b6` (+ Phase 4 GitHub-issue batch documentation update), 2026-12-18 |
+| Upstream base | `origin/development` merge-base `5793125fc` (= `vmangos-original-dev` `development`); fork range `origin/development..HEAD` = 570 commits |
+| Origin/main | `origin/main` = `6598419b5`; `origin/main..HEAD` = 3 local commits before push (2026-12-18: `1bc3cbba4`, `cc84046b6`, and this Phase 4 documentation update) |
 | Upstream drift | fetched `origin/development` at `6ac8a74f1` is 4 commits ahead of base: `0b25313bd`, `4caac33c7`, `89a0aefe4` are covered; only `6ac8a74f1` remains unmerged |
-| Working tree note | 2026-12-18: Phase 3 remaining fixes committed as `caf2adebf`, `14bb76fac`, and `a84fffbaf`; repack build, 1,108-bot runtime, and clean shutdown verified; docs tracking update in progress. |
-| Last planning update | 2026-12-18 — Phase 3 fixes, Hinterlands shutdown fix, Herzeleid `ac0eb11` ports, migration auto-update + repack verification |
+| Working tree note | 2026-12-18: Phase 4 GitHub-issue batch landed: `20261218170500_world.sql` (#662 double-encoded text repair) committed; #460/#508/#511 verified already fixed/resolved in source and the 11 December 2026 dump with no code change; 16 end-stage decision-required and 20 tracker/meta or out-of-scope issues recorded below; repack build and monitored runtime verified before push. |
+| Last planning update | 2026-12-18 — Phase 4 GitHub-issue batch (#662; #460/#508/#511 already resolved) and end-stage decision queue |
 
 ### Source categorization rule
 
@@ -23,7 +23,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 | Normalized author / category | Local checkout aliases | Remote / branch | Observed HEAD (2026-12-17) | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `83dc5e599` (2026-12-18) | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `cc84046b6` (2026-12-18) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `tortoise-wow` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` (2026-11-09) | Read-only Turtle custom-content reference |
 | `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` - `dev` | `ac0eb11` (2026-12-18; previous reviewed heads `a42a778`, `803a79f`) | Donor fork |
@@ -36,7 +36,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 ## Current plan
 
-Phase 3 world migrations, runtime verification, and the remaining conflict-free fixes are in place. The shutdown dump identified a duplicate legacy script pointer in the Hinterlands registration; the separate allocation is committed (`fbf7acf18`) and the fixed build exited cleanly. The remaining conflict-free fixes are committed as `caf2adebf` (#688: Frosty in five verified capital cities with event-2 links), `14bb76fac` (#572: the missing Farstride Moonfeather marker) and `a84fffbaf` (stray Totemic Recall `47340` lessons removed from non-shaman trainers). The repack compiled with 0 errors; the monitored 1,108-bot run reached `World initialized.` in 123.1s, median/avg turn lateness 480/541 ms, median `coreMs` 31 ms, and exited 0 with no crash. Held for decisions: #688 Darnassus/Undercity floors, #556 refugee release, #423/#555 paired client DBC rows, Loch Modan residual drift, and Phase 4 needs-info/meta items.
+Phase 3 and the conflict-free Phase 4 GitHub-issue batch are in place. The new on-top migration `20261218170500_world.sql` (#662) runs 837 UPDATE statements over 11 tables / 22 columns (19 text columns + 3 comment columns) repairing 791 double-encoded rows (785 text rows in 8 tables + 6 comment rows in 3 tables) and hand-writes `mangos_string` 1177; `locales_broadcast_text` is intentionally excluded. #460 (spell-category warning) is already disabled in `ObjectMgr.cpp` (`79c1e87b3`); #508 (pool 43525 and dead movement rows) and #511 (19 stray `loot_id` values) are already resolved in the 11 December 2026 dump, with restored Loch Modan guids 8880/8988/9001/9296 preserved. Final open-issue classification (95 total): 59 resolved, 16 in the end-stage decision-required / needs-special-attention bucket, and 20 tracker/meta or out-of-scope (not to be solved). Repack compiled with 0 errors and the monitored 1,180-bot run started cleanly (ready 102.1s; only the pre-existing unmanaged-bot ERROR, no crash), sampled median turn lateness 845 ms, `coreMs` 34 ms and 789 us/turn, and exited 0. Performance is flagged: vs the immediate prior 1,108-bot baseline (480 ms / 31 ms / 588 us) this run had 72 more bots and higher due-turn load, while staying inside earlier 1,000+ bot recorded ranges except coreMs 34 vs prior 31-32 (earlier phase range 21-53); the change is text-only SQL with no bot-loop, lock or memory change, so the difference is attributed to larger-pool load/variance.
 
 ## Plan tracker
 
@@ -51,7 +51,7 @@ Phase 3 world migrations, runtime verification, and the remaining conflict-free 
 | VMaNGOS upstream sync | Planned | 0% | vmangos | Upstream sync of unmerged VMaNGOS commit `6ac8a74f1` ahead of merge-base `5793125fc`; `0b25313bd`, `4caac33c7`, `89a0aefe4` already covered | `6ac8a74f1` | Choose rebase/cherry-pick for `6ac8a74f1`. | Medium |
 | Held-back world content & Navigation Grid | In progress | 20% | TortoiseWoW | Held-back world content, module SQL follow-up, Navigation Grid | `336c1c570`, `b8e69b167`, `f4751ab42`, `3ce01bae8`, `4cfaf0605` | Reconcile held-back SQL with runtime, validate 20261216231000 in game, keep Navigation Grid deferred. | Medium |
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
-| Open TortoiseWoW GitHub issue remediation | In progress | 63% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phases 0-2 implemented/verified; Phase 3 fixes for #547/#554/#556/#579/#620/#681, five #688 spawns, #572 second spawn, and stray 47340 trainer cleanup committed | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617`, `45ad80b90`, `4a9bc84be`, `78008db61`, `c02756c1c`, `e9a5c2a25`, `fbf7acf18`, `479ddca9f`, `3dac0028b`, `072b6dde1`, `25ec4e90a`, `475da9f53`, `caf2adebf`, `14bb76fac`, `a84fffbaf` | Verify landed Phase 3 fixes in game; hold #688 Darnassus/Undercity floors, #556 refugee release, #423/#555 client DBC, and Loch Modan residual drift for decisions; Phase 4 remains queued; `#609`/`#675`/`#676` await `vmaps`/`mmaps` rebuild, `#304` awaits long-uptime profile, and the unmanaged bot account remains open. | High |
+| Open TortoiseWoW GitHub issue remediation | In progress | 62% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phases 0-3 implemented/verified (55 resolved, 2 partial #688/#556 in end-stage queue); Phase 4 #662 double-encoded text repair committed; #460/#508/#511 verified already resolved; 59 resolved, 16 end-stage decision-required, 20 tracker/meta or out-of-scope | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617`, `45ad80b90`, `4a9bc84be`, `78008db61`, `c02756c1c`, `e9a5c2a25`, `fbf7acf18`, `479ddca9f`, `3dac0028b`, `072b6dde1`, `25ec4e90a`, `475da9f53`, `caf2adebf`, `14bb76fac`, `a84fffbaf`, `cc84046b6` | Decide the 16 end-stage items (Darnassus/Undercity floors #688, #556 refugee release, #423/#555 client DBC, #609/#675/#676 vmaps/mmaps rebuild, #304 long-uptime profile, and 8 needs-info/RFC issues); close the 20 tracker/meta or out-of-scope items as housekeeping; in-game probes for landed fixes remain optional; the unmanaged bot account remains open. | High |
 | Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
 | Core SQL migration auto-update & Thorsten42 delta import | Done | 100% | Multiple | Restore `Database.AutoUpdate.Migrations.Enabled`/`MigrationsDir`; port Thorsten42 Hands fix; mark resistance/emote migrations on top | `087f8a483`, `65984f57b`, `11af966af`, `7577a132f` | Verified 2026-12-18: repack build/link 0 errors; core migrations 0 missing; module SQL `001`–`003` auto-applied; `World initialized.` in 2m26s; >5 min alive with bots, no crash. | Medium |
 | Repack logs schema & dump build guards | Done | 100% | Local | Idempotent `sql/logs.sql` import without `DROP TABLE`; `build_dump.sh` main-branch allowance and pinned input SHA-256 checks | `56849286f`, `21c86eaeb` | Repack build/startup passed 2026-12-18; no separate SQL re-import or world dump rebuild was run. | Low |
@@ -69,6 +69,12 @@ Phase 3 world migrations, runtime verification, and the remaining conflict-free 
 | Hinterlands script shutdown heap corruption | Done | 100% | TortoiseWoW | Restore separate `Script` allocation for `go_lards_picnic_basket` | `fbf7acf18` | Confirmed duplicate owning pointer in `ScriptMgr::~ScriptMgr`; Release rebuild, startup (1m36s, 1,128 bots), and clean shutdown passed with no new corruption dump. | High |
 
 ## Plan timeline (newest first)
+
+### 2026-12-18 - Phase 4 GitHub-issue batch and end-stage decision queue
+- **Landed:** `cc84046b6` adds `sql/migrations/20261218170500_world.sql` (`-- turtle-dump: on top`): 837 UPDATE statements over 11 tables / 22 columns repair 791 double-encoded rows (785 text rows in 8 tables + 6 comment rows in 3 tables) and hand-fix `mangos_string` 1177; `locales_broadcast_text` is intentionally untouched.
+- **Verified already resolved (no code/SQL change):** #460 spell-category warning already disabled in `ObjectMgr.cpp` (`79c1e87b3`); #508 dead pool 43525 / movement rows absent from the 11 December dump and restored guids kept; #511 all 19 `loot_id` values already 0.
+- **Counts (mutually exclusive, 95 total):** 59 resolved (35 Phase 0, 6 Phase 1, 6 Phase 2, 8 Phase 3, 4 Phase 4); 16 end-stage decision-required / needs-special-attention (including partials #688 and #556); 20 tracker/meta or out-of-scope (19 meta + #684).
+- **Verification:** `verify_compat.py` passed; `20261218170500_world.sql` applied twice on local `mangos` MariaDB with stable rows; repack `build-server.bat` compiled/linked/deployed with 0 errors (34 warnings); monitored 1,180-bot run reached `World initialized.` in 102.1s, median turn lateness 845 ms, median `coreMs` 34 ms, median 789 us/turn vs immediate prior 1,108-bot baseline 480/31/588 (flagged as larger-pool load/variance; inside earlier 1,000+ bot ranges for turn lateness and us/turn), exited 0 cleanly with no crash. Due-turn load was higher than the prior run (670-843 vs 306-680 due turns); the text-only SQL change adds no bot loop, lock, polling, or memory overhead.
 
 ### 2026-12-18 - Phase 3 remaining fixes (Frosty, Moonfeather, Totemic Recall cleanup)
 
@@ -265,7 +271,7 @@ Phase 3 world migrations, runtime verification, and the remaining conflict-free 
 | 64 | #146 | Raid: Timbermaw Hold | P2 | `needs-info-or-design` | `needs-info` | Check world dump/maps/scripts for Turtle Timbermaw Hold raid data; request the missing raid data from reporter. |
 | 65 | #231 | Raid: Upper Karazhan | P2 | `needs-info-or-design` | `needs-info` | Locate Tortoise Upper Karazhan raid data/maps/scripts and define missing content scope. |
 | 66 | #288 | Sub Raid: Ezzel Darkbrewer | P2 | `needs-info-or-design` | `needs-info` | Locate Ezzel Darkbrewer BWL script/spawn data (check closed #518/Tortoise reference); request concrete details. |
-| 67 | #662 | [SQL] Many non-English texts are UTF-8 encoded twice | P2 | `world-SQL` | `open` | Generate idempotent repair migration for double-UTF-8 base rows (~1,100 script_texts/mangos_string/locales) and verify non-English clients. |
+| 67 | #662 | [SQL] Many non-English texts are UTF-8 encoded twice | P2 | `world-SQL` | `fixed-verified-db` | Fixed in `cc84046b6` (`20261218170500_world.sql`, `-- turtle-dump: on top`): 837 UPDATEs over 11 tables / 22 columns repair 791 double-encoded rows (785 text rows + 6 comment rows; `mangos_string` 1177 hand-fixed); `locales_broadcast_text` excluded (5 false positives). Applied twice on local MariaDB with stable rows; 0 remaining hits outside the excluded table. Non-English client render probe note only. |
 | 68 | #73 | Roadmap | P3 | `tracker-or-meta` | `meta` | Split remaining roadmap deltas into concrete tracked issues. |
 | 69 | #77 | NPC Issue Tracker | P3 | `tracker-or-meta` | `meta` | Use as issue template; triage concrete NPC reports individually. |
 | 70 | #147 | Spawn NPCs | P3 | `tracker-or-meta` | `meta` | Hold with parent #146 until raid data is provided. |
@@ -285,15 +291,46 @@ Phase 3 world migrations, runtime verification, and the remaining conflict-free 
 | 84 | #241 | Refine NPC Placement and Movement | P3 | `tracker-or-meta` | `meta` | Defer with parent #231. |
 | 85 | #327 | Raid Update: Molten Core | P3 | `tracker-or-meta` | `meta` | Ask reporter for concrete MC changes/diffs against Tortoise reference. |
 | 86 | #328 | Raid Update: Blackwing Lair | P3 | `tracker-or-meta` | `meta` | Ask reporter for concrete BWL changes/diffs; note Ezzel gap #288. |
-| 87 | #460 | [ITEM] Item spell category warning fires on valid, in-use categories | P3 | `core-code` | `open` | Stop/soften warning in ObjectMgr::LoadItemPrototypes for valid in-use spell categories; keep item behavior unchanged. |
+| 87 | #460 | [ITEM] Item spell category warning fires on valid, in-use categories | P3 | `core-code` | `covered-source` | Already fixed: `ObjectMgr::LoadItemPrototypes` spell-category warning check is commented out (`79c1e87b3`, `src/game/ObjectMgr.cpp:4145-4153`); latest full startup log has 0 such warnings. No item behavior change needed. |
 | 88 | #477 | [NPC] Flame of Dagnoth - Needs updated stats and scale | P3 | `needs-info-or-design` | `needs-info` | Pull intended Flame of Dagnoth stats/scale from Turtle/capy references and update creature_template 62585. |
-| 89 | #508 | creature_movement/pool_creature carry 304 boot warnings for 15 dead creature guids | P3 | `world-SQL` | `open` | Batch world migration: remove dead pool 43525 and creature_movement/addon rows for the 15 dead guids. |
-| 90 | #511 | 19 creature_template entries have a stray non-zero loot_id but are not combat targets | P3 | `world-SQL` | `open` | Zero stray loot_id for 18 non-combat NPCs and Highlord Mograine in next batched world migration. |
+| 89 | #508 | creature_movement/pool_creature carry 304 boot warnings for 15 dead creature guids | P3 | `world-SQL` | `covered-in-dump` | Already resolved in shipped 11 December 2026 dump: pool 43525 and dead movement/addon rows are absent; restored guids 8880/8988/9001/9296 are legitimate spawns kept with valid rows; latest full startup log has 0 `does not exist. Skipping` warnings. |
+| 90 | #511 | 19 creature_template entries have a stray non-zero loot_id but are not combat targets | P3 | `world-SQL` | `covered-in-dump` | Already resolved in shipped 11 December 2026 dump: all 19 listed `creature_template` entries already have `loot_id = 0`; latest full startup log has 0 unused-loot-id warnings. |
 | 91 | #522 | [GAMEOBJECT] Naxxramas. Incorrect height above the ground | P3 | `world-SQL` | `needs-info` | Compare Naxxramas gameobject spawn guid 45843 Z with reference DB and correct position_z. |
 | 92 | #599 | RFC: Make custom classes addable via modules | P3 | `needs-info-or-design` | `needs-info` | Review custom-class RFC/fork commits and decide module API design; request maintainer feedback. |
 | 93 | #669 | [QUEST] Cant summon Dagun the Ravenous | P3 | `needs-info-or-design` | `needs-info` | Ask reporter to retry with 30s+ wait while existing Dagun spawn script runs; close if no repro. |
 | 94 | #682 | [QUEST] Regarding the issue of non-Chinese translation of NPC names and item names | P3 | `needs-info-or-design` | `needs-info` | Decide Chinese locale source/process for new custom content; not a core defect alone. |
 | 95 | #684 | [CRASH] Server crashes when more than 1 AoE spell active | P3 | `tracker-or-meta` | `meta` | Redirect/close as T-imothy/ManTech fork issue; not this core project. |
+
+
+#### End stage — decision-required / needs-special-attention bucket (16)
+
+Held for the maintainer's decision or external input at the end stage; none of these were changed in this pass. Two are partial fixes whose remaining behavior is undecided (#688, #556). #554/#579 have a residual Loch Modan drift (~62-68 rows plus unspawned 61640) that is noted but not double-counted here.
+
+| Issue | Title | Why held / status | Decision or input needed |
+| :--- | :--- | :--- | :--- |
+| #688 | Winter Veil Vale | Partial: 5 of 7 Frosty city spawns fixed (`caf2adebf`); Darnassus Z and Undercity/Tirisfal floor height unconfirmed | Confirm Darnassus Z and Undercity surface/underground Z for the last two Frosty spawns |
+| #556 | [QUEST] No Mercy For The Wicked (41906) | Partial: Shadowforge Cage credit fixed (`475da9f53`); refugee spawn/release template identity unproven | Confirm refugee NPC/template and release/despawn behavior |
+| #423 | Plans: Shinning Copper Cuffs (70117) | Server recipe row needs a paired client `SkillLineAbility.dbc` row (server id 7211) | Authorize client DBC edit and delivery |
+| #555 | Gloomweed Bindings | Skill-up threshold fix needs a paired client `SkillLineAbility.dbc` row | Authorize client DBC edit and delivery |
+| #609 | vmap extractor merges models sharing a file name | Source fixed (`fdeb6d04b`); deployed `Server/data/vmaps`/`mmaps` dated 2026-09-13 predate the fix | Authorize vmap/mmaps extraction and deployment |
+| #675 | NPC pathing issues in the Slag Pit | Source fixed (`556f3b9c7`, `f01223c88`, `3dbfb58e0`, `67f381603`); same stale vmaps/mmaps | Authorize vmap/mmaps extraction and deployment |
+| #676 | Evading mobs in Windhorn Canyon/Caverns | Source fixed (`3dbfb58e0`, `556f3b9c7`, `f01223c88`); same stale vmaps/mmaps | Authorize vmap/mmaps extraction and deployment |
+| #304 | Latency spikes after 1-2 days uptime | Anecdotal Windows-only report; short smoke runs show normal `coreMs`; needs long-uptime capture | Approve 24-72h `Perf.log` + `BOTPERF` profiling run |
+| #146 | Raid: Timbermaw Hold | No concrete raid data or reproduction from reporter | Await reporter data or mark won't-fix |
+| #231 | Raid: Upper Karazhan | Missing raid scope/data | Await reporter data or define scope |
+| #288 | Sub Raid: Ezzel Darkbrewer | Missing script/spawn details | Await reporter data |
+| #477 | Flame of Dagnoth | No authoritative stats/scale source | Confirm intended stats/scale for `creature_template` 62585 |
+| #599 | RFC: Make custom classes addable via modules | Module API design decision | Maintainer RFC decision |
+| #669 | Cant summon Dagun the Ravenous | Maintainer cannot reproduce; needs retry with 30s+ wait while spawn script runs | Reporter reproduction |
+| #682 | Non-Chinese translation of NPC/item names | Locale source/process decision | Choose locale source/process |
+| #522 | Naxxramas gameobject height | Needs reference ground Z for spawn guid 45843 | Confirm reference position |
+
+#### Not-to-be-solved / tracker-meta and out-of-scope (20)
+
+These are tracker/meta umbrella threads or belong to another fork; no code change is planned in this remediation.
+
+- **Tracker/meta umbrella threads (19):** #73 Roadmap, #77 NPC Issue Tracker, #147 Spawn NPCs, #148 Validate NPC Size and melee range, #149 Validate NPC spell behavior, #150 Validate NPC Attack Power Stat, #151 Refine NPC Placement and Movemewnt, #153 Class: Hunter, #154 Class: Mage, #155 Class: Paladin, #157 Class: Rogue, #170 Verify Class Quests, #190 Verify Class Quests, #238 Validate NPC Size and melee range, #239 Validate NPC spell behavior, #240 Validate NPC Attack Power Stat, #241 Refine NPC Placement and Movement, #327 Raid Update: Molten Core, #328 Raid Update: Blackwing Lair.
+- **Out of scope (1):** #684 [CRASH] Server crashes when more than 1 AoE spell active — T-imothy/ManTech fork report, not this core project.
 
 #### Working rules and tracking
 

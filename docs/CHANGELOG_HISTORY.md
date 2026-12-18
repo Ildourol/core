@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `a84fffbaf` (+ Phase 3 remaining fixes tracking update), observed 2026-12-18 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `a84fffbaf` = **567 commits** |
-| Origin/main | `origin/main` = `83dc5e599`; `origin/main..HEAD` = **3** local-only commits (2026-12-18) |
+| Branch / HEAD | `main` at `cc84046b6` (+ Phase 4 GitHub-issue batch documentation update), observed 2026-12-18 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `cc84046b6` = **570 commits** |
+| Origin/main | `origin/main` = `6598419b5`; `origin/main..HEAD` = **3** local commits before push (2026-12-18: `1bc3cbba4`, `cc84046b6`, and this Phase 4 documentation update) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — Phase 3 content fixes, Hinterlands shutdown fix, Herzeleid `ac0eb11` ports, and remaining fixes (`caf2adebf`, `14bb76fac`, `a84fffbaf`) with repack/build and 1,108-bot runtime verification |
+| Last history update | 2026-12-18 — Phase 4 GitHub-issue batch (#662 double-encoded text repair; #460/#508/#511 already resolved) with repack build and monitored runtime verification |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -24,8 +24,8 @@
 | `Shyalya` | 6 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
 | `herzeleid1337` | 23 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
 | `Thorsten42` (port/integration series, no donor trailer; includes the 2 local TortoiseWoW checkout commits) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
-| `Local` (Ildourol fork work + all documentation/bookkeeping commits, no donor trailer) | 101 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes; 29 before `origin/main`, 34 local-only on 2026-12-17 (the other 3 of the 37 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
-| **Total** | **567** | Git authors: `Thorsten` 433, `Ildourol` 134 |
+| `Local` (Ildourol fork work + all documentation/bookkeeping commits, no donor trailer) | 104 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes, Phase 4 #662 repair, and 2026-12-18 tracking updates |
+| **Total** | **570** | Git authors: `Thorsten` 433, `Ildourol` 137 |
 
 Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 564-commit range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
 
@@ -33,7 +33,7 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 | Category (author) | Local checkout alias | Remote / branch | Observed HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `83dc5e599` (2026-12-18) | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `cc84046b6` (2026-12-18) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `TortoiseWoW` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
 | `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `ac0eb11` (2026-12-18; prior audits `fd7eec0`, `803a79f`, `a42a778`) | Donor fork |
@@ -45,6 +45,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 - Phase 4 GitHub-issue batch (#662 double-encoded text repair)
+
+- **Commit:** `cc84046b6` - `World: repair double-encoded non-English texts (#662)` (`sql/migrations/20261218170500_world.sql`, `-- turtle-dump: on top`): 837 UPDATE statements across 11 tables / 22 columns repairing 791 double-encoded rows (785 text rows across 8 tables + 6 comment rows across 3 tables); `mangos_string` 1177 hand-written to `Aucun modèle de créature trouvé!`; `locales_broadcast_text` untouched (5 E-acute+NBSP false positives).
+- **Already resolved before this batch (no commit):** #460 warning check disabled in `ObjectMgr.cpp` (`79c1e87b3`, lines 4145-4153); #508 pool 43525/dead movement rows absent from the 11 December 2026 dump with restored guids 8880/8988/9001/9296 kept; #511 all 19 `creature_template` `loot_id` values already 0.
+- **Verification:** `verify_compat.py` passed; local MariaDB applied the migration twice with stable rows; `phase5-verify-utf8.py` confirms 0 remaining double-encoded hits outside excluded `locales_broadcast_text`; repack `build-server.bat` exit 0 with 0 errors (34 warnings); monitored 1,180-bot run ready in 102.1s, medians turn lateness 845 ms / `coreMs` 34 ms / 789 us per turn, exit 0, no crash; `DBErrors.log` only pre-existing runtime lines (spell 14094 rank note, vendor entry 91292 empty item list, EventAI CONDITION 57011 type 9 with pet target). Due-turn load was higher than the prior run (670-843 vs 306-680 due turns); the text-only SQL change adds no bot loop, lock, polling, or memory overhead.
+- **Issue counts:** 59 resolved / 16 end-stage decision-required / 20 tracker/meta or out-of-scope (95 total).
 
 ### 2026-12-18 - Phase 3 remaining fixes (Frosty, Moonfeather, Totemic Recall cleanup)
 
@@ -775,6 +782,9 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `caf2adebf` | Local | World: spawn Frosty in five capital cities for Winter Veil (#688) |
 | 2026-12-18 | `14bb76fac` | Local | World: add Moonfeather's missing Farstride spawn (#572) |
 | 2026-12-18 | `a84fffbaf` | Local | World: remove stray Totemic Recall lessons from non-shaman trainers |
+| 2026-12-18 | `6598419b5` | `Local` | docs: record Phase 3 remaining fixes and runtime performance |
+| 2026-12-18 | `1bc3cbba4` | `Local` | docs: correct module SQL auto-updater status in port docs |
+| 2026-12-18 | `cc84046b6` | `Local` | World: repair double-encoded non-English texts (#662) |
 
 | 2026-12-17 | `47a68e51e` | `Local` | docs: record Criticality column alignment in CHANGELOG_HISTORY.md |
 | 2026-12-17 | `a514090f6` | `Local` | fixup! docs: add Criticality column to AUDITS.md tables |
@@ -789,6 +799,8 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `83dc5e599` | `Local` | docs: record Phase 3 content fixes and Hinterlands shutdown crash |
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 Phase 4 GitHub-issue batch (`cc84046b6`):** `verify_compat.py` passed; `20261218170500_world.sql` applied twice on local `mangos` MariaDB (including re-run after deleting the ledger row) with stable rows; 0 double-encoded hits remain outside excluded `locales_broadcast_text` (5 false positives untouched); repack build/link/deploy exit 0 with 0 errors (34 warnings); monitored 1,180-bot run ready in 102.1s with medians turn late 845 ms / core 34 ms / 789 us per turn vs immediate prior 1,108-bot baseline 480/31/588 (flagged as larger-pool load/variance; turn-late and us/turn inside earlier 1,000+ ranges 480-1,099 ms / 588-1,015 us, coreMs 34 inside earlier 21-53 ms observations), exit 0, no crash; `DBErrors.log` only pre-existing runtime lines (spell 14094 rank note, vendor entry 91292 empty item list, EventAI CONDITION 57011 type 9 with pet target). Due-turn load was higher than the prior run (670-843 vs 306-680 due turns); the text-only SQL change adds no bot loop, lock, polling, or memory overhead.
 
 - **2026-12-18 Phase 3 remaining fixes (`caf2adebf`, `14bb76fac`, `a84fffbaf`):** three migrations applied twice on local `mangos` MariaDB (5 Frosty + 5 event links; 2 Moonfeather; 0 non-shaman / 12 shaman 47340); repack build/link/deploy 0 errors; monitored 1,108-bot run ready in 123.1s with median turn-late 480 ms / core 31 ms / 588 us per turn, clean exit 0, no crash; `DBErrors.log` known spell 14094 note only; held items remain documented in PLANS/AUDITS.
 
