@@ -625,8 +625,7 @@ has a navmesh polygon.
   `CanPacketSend` is in both `SendPacket` overloads. The damage and heal
   modifiers work on whole numbers and replace the core's float result only
   when a module changed it. `TransportScript` takes a `GenericTransport`.
-- Not ported: Eluna, item script dispatch (no item script hook in the
-  core), the module SQL auto-updater. `module_string` comes with the dump.
+- Not ported: Eluna (kept opt-in and isolated, `Eluna.Enabled = 0`). The module SQL auto-updater is implemented (`[ModuleSQL]` in `Master.cpp` applies and registers module migrations in `module_migrations`); item scripts dispatch through the item's use spell. `module_string` comes with the dump.
 - Headless sessions (`Server/SessionTransport.h`,
   `Server/HeadlessSessionMgr.*`, `Handlers/PlayerLoginQueryHolder.*`): a
   module's character session without a socket, owned by the manager in

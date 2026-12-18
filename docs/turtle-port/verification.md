@@ -64,7 +64,7 @@ After changing the snapshot checker itself, run its focused tests with
 
 For a collision case, use the [Gnomeregan before migration](../../sql/migrations/20261204135141_world.sql) and [after migration](../../sql/migrations/20261204135143_world.sql) as patterns. Verify the displaced Turtle IDs, their references, and the intended VMaNGOS rows. A world dump rebuild is relevant when the source world or converter changes. `sql/turtle/tools/build_dump.sh` requires a checkout on `main` or `tortoise-1181` (override with `ALLOWED_BRANCHES` or `CORE_BRANCH`), checks its input dumps against `VMANGOS_DUMP_SHA256` and `V19_DUMP_SHA256` (`none` skips), and uses the wrapper's configured sources. For ordinary checks from `main`, use the committed archive and pending migrations. For a rebuild, use the wrapper's expected checkout and inputs.
 
-The module guide describes an SQL auto-updater from the donor. The [current port skill](../../.claude/skills/port-tortoise/SKILL.md#module-system-and-hooks-phase-6) records that the feature was left out of this core. Check new module SQL against the actual schema and prepare the test database through the current wrapper or explicit SQL application.
+The core now auto-applies module SQL on startup via `[ModuleSQL]` in `src/mangosd/Master.cpp` and records each file in `mangos.module_migrations` (for example `mod-twow-item-level-scaling` world SQL `001`-`003` auto-applied and registered during the 2026-12-18 repack startup). Check new module SQL against the actual schema and confirm registration after startup; a disposable MariaDB import remains the verification path for row contents.
 
 ## Capture startup and gameplay evidence
 
