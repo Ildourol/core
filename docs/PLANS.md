@@ -10,12 +10,12 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Working checkout | `core` — branch `main` at `11af966af` (`SQL: mark resistance and emote migrations as turtle-dump on top`), 2026-12-18 |
-| Upstream base | `origin/development` merge-base `5793125fc` (= `vmangos-original-dev` `development`); fork range `origin/development..HEAD` = 505 commits |
-| Origin/main | `origin/main` at `fb228b8d7` (469 fork commits); `origin/main..HEAD` = 36 local commits on 2026-12-17 |
+| Working checkout | `core` — branch `main` at `21c86eaeb` (`World dump: allow main branch and pin input SHA-256s in build_dump.sh`), 2026-12-18 |
+| Upstream base | `origin/development` merge-base `5793125fc` (= `vmangos-original-dev` `development`); fork range `origin/development..HEAD` = 546 commits |
+| Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = 10 local commits on 2026-12-18 before this docs commit |
 | Upstream drift | fetched `origin/development` at `6ac8a74f1` is 4 commits ahead of base: `0b25313bd`, `4caac33c7`, `89a0aefe4` are covered; only `6ac8a74f1` remains unmerged |
-| Working tree note | 2026-12-18: restored `Database.AutoUpdate.Migrations.Enabled` / `Database.AutoUpdate.MigrationsDir` (`087f8a483`), imported the Thorsten42 Hands fix (`65984f57b`), and marked `20261214185037_world.sql` / `20261216142401_world.sql` as `-- turtle-dump: on top` (`11af966af`). Per maintainer instruction no compile, link, SQL, or test run was performed; docs edits for this update are in the working tree pending commit. Earlier 2026-12-17 revamp and concurrent commits remain recorded in history. |
-| Last planning update | 2026-12-18 — restored core SQL migration auto-update, Thorsten42 Hands fix, and SQL markers; earlier `#208` / C10 (`45ad80b90`) plus Phase 1 critical fixes and `#538` barbershop |
+| Working tree note | 2026-12-18: repack build, core SQL state, startup and runtime monitoring verified; working tree clean after `56849286f` (idempotent `logs.sql`) and `21c86eaeb` (`build_dump.sh` guards). Earlier commits `087f8a483`, `65984f57b`, `11af966af`, `7577a132f` restored migration auto-update, Hands fix, markers, and audit records. |
+| Last planning update | 2026-12-18 — repack build/startup verification passed; SQL logs idempotency (`56849286f`), dump build guards (`21c86eaeb`), restored migration auto-update and Thorsten42 delta import; earlier `#208` / C10 (`45ad80b90`) plus Phase 1 critical fixes and `#538` barbershop |
 
 ### Source categorization rule
 
@@ -36,7 +36,7 @@ Categorize donor work by the **normalized repository author/owner** from the rem
 
 ## Current plan
 
-Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. `#208` / C10 is now fixed by `45ad80b90` (`20261218101500_world.sql`, pending DB/in-game apply). Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues). Separately, the restored core SQL migration auto-update feature (`087f8a483`), the Thorsten42 Hands fix (`65984f57b`), and dump markers (`11af966af`) are committed with compile/link/startup verification pending per maintainer instruction.
+Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify candidates) and 6 of 7 Phase 1 critical fixes (`#485` `063eddb2a`, `#541` `9b86e074a`, `#339` `0b884e127`/`71f46b98e`, `#497` `4990ce953`, `#646` `5c5ad4775`/`94ea71b25`/`56cfe1140`, `#373` `cc67b5617`) plus `TortoiseBots-extended` (`00d99af2b`, `f98fa47da`, `61e6256ba`) and `mod-twow-barbershop` (`c902ad9` for `#538`) are implemented, repack-compiled, and server-booted cleanly with 1,058 live bots. `#208` / C10 is now fixed by `45ad80b90` (`20261218101500_world.sql`, pending DB/in-game apply). Remaining unresolved/pending items: `#304` (profiling baseline captured, long-uptime trace pending), `#609` (rebuilt `vmaps`/`mmaps` on disk), and Phases 2–4 (52 issues). Separately, the restored core SQL migration auto-update feature (`087f8a483`), the Thorsten42 Hands fix (`65984f57b`), and dump markers (`11af966af`) are committed and verified: repack build/link succeeded with 0 errors (`phase2-repack-build2.log`), all core migrations are current (0 missing), module SQL `001`–`003` auto-applied on startup, and `mangosd.exe` reached `World initialized.` (2m26s) and stayed alive >5 minutes without crashing. `56849286f` and `21c86eaeb` record the idempotent `logs.sql` and dump build guards.
 
 ## Plan tracker
 
@@ -53,7 +53,8 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | Tracking docs revamp | Done | 100% | Local | Continuous PLANS/AUDITS/CHANGELOG_HISTORY masters, Port Candidates, and plain-name progress tracking | `ca10d22d5` | — | Medium |
 | Open TortoiseWoW GitHub issue remediation | In progress | 47% | TortoiseWoW | All 95 open `tortoise-wow/tortoise-wow` issues: Phase 0 verified + `#208`/C10 fixed (`45ad80b90`), 6/7 Phase 1 critical fixes committed (`core` + `TortoiseBots-extended`), `#538` module deduplicated (`c902ad9`), Phases 2–4 queued | `d896ff7c2`, `d72361bbf`, `40542f919`, `063eddb2a`, `9b86e074a`, `0b884e127`, `71f46b98e`, `4990ce953`, `5c5ad4775`, `94ea71b25`, `56cfe1140`, `cc67b5617`, `45ad80b90` | Start Phase 2 core/data blockers (`#82`, `#374`, `#529`, `#532`, `#534`, `#597`, `#675`, `#676`); apply/verify `20261218101500_world.sql` (`#208`), collect `#304` long-uptime profile, and rebuild `vmaps`/`mmaps` (`#609`). | High |
 | Herzeleid dungeon and world-data delta | In progress | 100% | herzeleid1337 | Adapted world SQL from `a42a778` | `4cbd931c1` | MariaDB replay and repack compile/link passed. Verify the four patrols, Moonfeather, quest handoff and trainer UI in game. | Medium |
-| Core SQL migration auto-update & Thorsten42 delta import | In progress | 100% | Multiple | Restore `Database.AutoUpdate.Migrations.Enabled`/`MigrationsDir`; port Thorsten42 Hands fix; mark resistance/emote migrations on top | `087f8a483`, `65984f57b`, `11af966af` | Run compile/link, SQL auto-apply, and startup verification when authorized; no compile/test run per instruction. | Medium |
+| Core SQL migration auto-update & Thorsten42 delta import | Done | 100% | Multiple | Restore `Database.AutoUpdate.Migrations.Enabled`/`MigrationsDir`; port Thorsten42 Hands fix; mark resistance/emote migrations on top | `087f8a483`, `65984f57b`, `11af966af`, `7577a132f` | Verified 2026-12-18: repack build/link 0 errors; core migrations 0 missing; module SQL `001`–`003` auto-applied; `World initialized.` in 2m26s; >5 min alive with bots, no crash. | Medium |
+| Repack logs schema & dump build guards | Done | 100% | Local | Idempotent `sql/logs.sql` import without `DROP TABLE`; `build_dump.sh` main-branch allowance and pinned input SHA-256 checks | `56849286f`, `21c86eaeb` | Repack build/startup passed 2026-12-18; no separate SQL re-import or world dump rebuild was run. | Low |
 
 ## Completed plans
 
@@ -66,6 +67,13 @@ Open TortoiseWoW GitHub issue remediation is the lead plan: Phase 0 (36 verify c
 | Pre-hardfork focused ports | Done | 100% | mserajnik | Pre-hardfork focused ports (committed batch) | `f2ea736c3`, `ce4d5ada1`, `3055a5bd8`, `d717ca973`, `1f87afc8a`, `03abbfa29`, `84b33ed9c`, `ceb454d75`, `6a845c60d`, `271986251`, `a0a4af85e`, `d38fb459c`, `b8241bf3f`, `6d360be97`, `36cc881e0` | Committed batch in origin/main..HEAD; see CHANGELOG_HISTORY.md. Runtime validation remains under Pre-hardfork content batch & runtime validation. | Medium |
 
 ## Plan timeline (newest first)
+
+### 2026-12-18 — Repack build, startup verification, logs schema and dump build guards
+
+- **Scope and priority:** Medium. Verify the restored migration auto-update/Hands/marker work through a full repack build and live startup, and record the concurrent `sql/logs.sql` and `build_dump.sh` changes.
+- **Commits:** `56849286f` makes `sql/logs.sql` idempotent by removing `DROP TABLE` statements; `21c86eaeb` lets `build_dump.sh` run from `main` or `tortoise-1181` and validates VMaNGOS/v1.9 dump SHA-256 pins (`sql/turtle/README.md`, `docs/turtle-port/verification.md` updated).
+- **Build/deploy:** `build-server.bat` Release x64 compiled/linked/deployed `mangosd.exe` and `realmd.exe` with 0 errors (`vmangos-test-builds/phase2-repack-build2.log`, `[SUCCESS]`, 287 warnings); embedded revision `11af966af14bff234020`.
+- **Database/startup:** core migrations 0 missing across `mangos` (1234), `characters` (22), `realmd` (11), `logs` (7); startup applied `mod-twow-item-level-scaling` world SQL `001`–`003`; `World initialized. SERVER STARTUP TIME: 2 minutes 26 seconds`; alive >5 minutes with bots active, no crash/Windows Application Error events. Non-fatal observed items: unmanaged `RNDBOT541050`, known DBErrors spell 14094 note, runtime `EscortAI attempt to Start while in combat.` and `Player Hanaa ... attempted to regenerate Item ...`.
 
 ### 2026-12-18 — Core SQL migration auto-update restore and Thorsten42 delta import
 

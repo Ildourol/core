@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `11af966af` (+ restored migration auto-update, Hands fix and SQL markers), observed 2026-12-18 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `11af966af` = **543 commits** |
-| Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = **7 local-only commits** (2026-12-18, all `Ildourol`/`Thorsten`) |
+| Branch / HEAD | `main` at `21c86eaeb` (+ SQL logs idempotency and dump build guards), observed 2026-12-18 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `21c86eaeb` = **546 commits** |
+| Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = **10 local-only commits** (2026-12-18, `Ildourol`/`Thorsten`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — restored `Database.AutoUpdate.Migrations.Enabled` (`087f8a483`), ported Thorsten42 Hands fix (`65984f57b`) and marked resistance/emote migrations `turtle-dump: on top` (`11af966af`); earlier `#208`/C10 (`45ad80b90`) and Phase 1 fixes recorded below |
+| Last history update | 2026-12-18 — SQL logs idempotency (`56849286f`) and dump build guards (`21c86eaeb`); earlier restored `Database.AutoUpdate.Migrations.Enabled` (`087f8a483`), Thorsten42 Hands fix (`65984f57b`), SQL markers (`11af966af`), and repack compile/startup verification |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — SQL logs idempotency, dump build guards, and repack verification
+
+- **Commits:** `56849286f` — `SQL: make logs.sql schema idempotent without DROP TABLE` (`sql/logs.sql`); `21c86eaeb` — `World dump: allow main branch and pin input SHA-256s in build_dump.sh` (`sql/turtle/tools/build_dump.sh`, `sql/turtle/README.md`, `docs/turtle-port/verification.md`).
+- **Repack build:** `build-server.bat` Release x64 configure/build/deploy succeeded (`vmangos-test-builds/phase2-repack-build2.log`, `[SUCCESS]`, 0 compile/link errors; 287 warnings); deployed `mangosd.exe` (`34,347,008` bytes, 12:50:49) and `realmd.exe` (`397,824` bytes, 12:50:53) to `Server\bin`; embedded revision `11af966af14bff234020 / 2026-12-18 12:38:12` (later two commits are SQL/docs/tooling only).
+- **SQL import/state:** all core migrations current — world `mangos` 1234, characters 22, realmd/logon 11, logs 7, 0 missing. Startup applied `mod-twow-item-level-scaling` world SQL `001`–`003` via `[ModuleSQL]`, recorded in world `module_migrations`.
+- **Startup/runtime monitoring:** `mangosd.exe` reached `World initialized. SERVER STARTUP TIME: 2 minutes 26 seconds` at 12:53:42 and stayed alive past 5 minutes with bots active; no crash dump or Windows Application Error event (old ISS-001 not reproduced). Observed non-fatal items: known TortoiseBots unmanaged account `RNDBOT541050`; `DBErrors.log` `Spell 14094 ... not first rank (14076)` note; runtime `EscortAI attempt to Start while in combat.` and `Player Hanaa ... attempted to regenerate Item ...` lines.
 
 ### 2026-12-18 — Restore core SQL migration auto-update and import Thorsten42 delta
 
@@ -714,10 +721,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `087f8a483` | Local | Database: auto-apply core SQL migrations on startup |
 | 2026-12-18 | `65984f57b` | Thorsten42 | TortoiseWoW: Hands do not replace the paladin's Blessing |
 | 2026-12-18 | `11af966af` | Local | SQL: mark resistance and emote migrations as turtle-dump on top |
+| 2026-12-18 | `56849286f` | Local | SQL: make logs.sql schema idempotent without DROP TABLE |
+| 2026-12-18 | `21c86eaeb` | Local | World dump: allow main branch and pin input SHA-256s in build_dump.sh |
 
 ## Verification summary (observed records only)
 
-- **2026-12-18 migration auto-update restore, Thorsten42 Hands import & SQL markers (`087f8a483`, `65984f57b`, `11af966af`):** maintainer instructed no compile, link, SQL execution, or test run; source/doc edits only, static `git diff --check` passed. Build, SQL apply, and runtime verification pending.
+- **2026-12-18 repack build, SQL state, and startup verification (`21c86eaeb` / binary `11af966af14bff234020`):** Repack `build-server.bat` compiled/linked/deployed Release x64 `mangosd.exe` and `realmd.exe` with 0 errors (`phase2-repack-build2.log`, 287 warnings); core migrations 0 missing (world 1234, characters 22, logon 11, logs 7); module SQL `mod-twow-item-level-scaling` `001`–`003` auto-applied; server reached `World initialized.` (2m26s) and stayed alive >5 minutes with bots active, no crashes/Windows Application Error events. Non-fatal: unmanaged `RNDBOT541050`, known `DBErrors` spell 14094 note, two runtime script/item log lines.
+- **2026-12-18 migration auto-update restore, Thorsten42 Hands import & SQL markers (`087f8a483`, `65984f57b`, `11af966af`):** initially source/doc edits only per maintainer instruction; build and startup verification completed afterward (see entry above).
 
 - **2026-12-18 Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) & `#538` barbershop (`c902ad9`):** `20261218090000_characters.sql` ran 2x cleanly on MariaDB (121 InnoDB tables); repack `build-server.bat` compiled/deployed cleanly; server ran ~13.5m with 1,058 live TortoiseBots (`coreMs=21–38 ms`, zero crashes); 4 DeepSeek audits passed; `verify_all.py` run at completion.
 
