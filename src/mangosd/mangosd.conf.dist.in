@@ -3480,5 +3480,18 @@ AutoRestart.HourMax = 6
 #        Leave empty to auto-detect `modules`, `../modules`, or `../../modules`.
 #        Default: ""
 #
+#    Database.AutoUpdate.Migrations.Enabled
+#        Automatically apply missing core SQL migrations from
+#        <MigrationsDir>/<id>_<world|characters|logon|logs>.sql on startup before
+#        the required-migration check. Applied IDs are recorded in `migrations`.
+#        Default: 0 (disabled)
+#
+#    Database.AutoUpdate.MigrationsDir
+#        Path to the core sql/migrations directory.
+#        Leave empty to auto-detect `sql/migrations`, `../sql/migrations`, or `../../sql/migrations`.
+#        Default: ""
+#
 Database.AutoUpdate.Enabled = 0
 Database.AutoUpdate.ModulesDir = ""
+Database.AutoUpdate.Migrations.Enabled = 0
+Database.AutoUpdate.MigrationsDir = ""

@@ -477,6 +477,253 @@ int Master::Run()
     return World::GetExitCode();
 }
 
+namespace
+{
+bool IsDirectory(std::string const& path)
+{
+#ifdef _WIN32
+    DWORD attrs = GetFileAttributesA(path.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+#else
+    struct stat st {};
+    return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+#endif
+}
+
+std::string TrimSqlWhitespace(std::string const& s)
+{
+    size_t start = 0;
+    while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start])))
+        ++start;
+    size_t end = s.size();
+    while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1])))
+        --end;
+    return s.substr(start, end - start);
+}
+
+bool StartsWithCaseInsensitive(std::string const& value, size_t pos, char const* prefix)
+{
+    size_t len = std::strlen(prefix);
+    if (pos + len > value.size())
+        return false;
+    for (size_t i = 0; i < len; ++i)
+    {
+        if (std::tolower(static_cast<unsigned char>(value[pos + i])) !=
+            std::tolower(static_cast<unsigned char>(prefix[i])))
+            return false;
+    }
+    return true;
+}
+
+std::vector<std::string> SplitSqlStatements(std::string const& content)
+{
+    std::vector<std::string> statements;
+    std::string current;
+    std::string delimiter = ";";
+    size_t i = 0;
+
+    if (content.size() >= 3 &&
+        static_cast<unsigned char>(content[0]) == 0xEF &&
+        static_cast<unsigned char>(content[1]) == 0xBB &&
+        static_cast<unsigned char>(content[2]) == 0xBF)
+    {
+        i = 3;
+    }
+
+    bool inLineComment = false;
+    bool inBlockComment = false;
+    bool inConditionalComment = false;
+    char quote = '\0';
+
+    while (i < content.size())
+    {
+        char c = content[i];
+        char next = (i + 1 < content.size()) ? content[i + 1] : '\0';
+
+        if (inLineComment)
+        {
+            if (c == '\n')
+            {
+                inLineComment = false;
+                current.push_back(c);
+            }
+            ++i;
+            continue;
+        }
+
+        if (inBlockComment || inConditionalComment)
+        {
+            if (inConditionalComment)
+                current.push_back(c);
+            if (inBlockComment && c == '*' && next == '/')
+            {
+                inBlockComment = false;
+                i += 2;
+            }
+            else if (inConditionalComment && c == '*' && next == '/')
+            {
+                current.push_back(next);
+                inConditionalComment = false;
+                i += 2;
+            }
+            else
+                ++i;
+            continue;
+        }
+
+        if (quote != '\0')
+        {
+            current.push_back(c);
+            if (c == '\\' && quote != '`' && i + 1 < content.size())
+            {
+                current.push_back(next);
+                i += 2;
+                continue;
+            }
+            if (c == quote)
+            {
+                if (next == quote)
+                {
+                    current.push_back(next);
+                    i += 2;
+                    continue;
+                }
+                quote = '\0';
+            }
+            ++i;
+            continue;
+        }
+
+        // DELIMITER directives are recognized at the start of a line, when no
+        // partial statement is pending (the same rule as the mysql client).
+        if ((c == 'd' || c == 'D') && TrimSqlWhitespace(current).empty() &&
+            StartsWithCaseInsensitive(content, i, "delimiter"))
+        {
+            size_t lineStart = (i == 0) ? 0 : content.rfind('\n', i - 1);
+            lineStart = (lineStart == std::string::npos) ? 0 : lineStart + 1;
+            bool whitespaceOnlyPrefix = true;
+            for (size_t j = lineStart; j < i; ++j)
+            {
+                if (!std::isspace(static_cast<unsigned char>(content[j])))
+                {
+                    whitespaceOnlyPrefix = false;
+                    break;
+                }
+            }
+
+            size_t afterKeyword = i + 9;
+            if (whitespaceOnlyPrefix && afterKeyword < content.size() &&
+                (content[afterKeyword] == ' ' || content[afterKeyword] == '\t'))
+            {
+                size_t lineEnd = content.find_first_of("\r\n", afterKeyword);
+                if (lineEnd == std::string::npos)
+                    lineEnd = content.size();
+                std::string directive = TrimSqlWhitespace(content.substr(afterKeyword, lineEnd - afterKeyword));
+                size_t tokenEnd = directive.find_first_of(" \t");
+                if (tokenEnd != std::string::npos)
+                    directive = directive.substr(0, tokenEnd);
+                if (!directive.empty())
+                    delimiter = directive;
+                current.clear();
+                i = lineEnd;
+                if (i < content.size() && content[i] == '\r')
+                    ++i;
+                if (i < content.size() && content[i] == '\n')
+                    ++i;
+                continue;
+            }
+        }
+
+        if (c == '-' && next == '-' &&
+            (i + 2 >= content.size() || content[i + 2] == ' ' || content[i + 2] == '\t' ||
+             content[i + 2] == '\r' || content[i + 2] == '\n'))
+        {
+            inLineComment = true;
+            i += 2;
+            continue;
+        }
+
+        if (c == '#')
+        {
+            inLineComment = true;
+            ++i;
+            continue;
+        }
+
+        if (c == '/' && next == '*')
+        {
+            if (i + 2 < content.size() && content[i + 2] == '!')
+            {
+                inConditionalComment = true;
+                current.push_back(c);
+                current.push_back(next);
+            }
+            else
+            {
+                inBlockComment = true;
+                current.push_back(' ');
+            }
+            i += 2;
+            continue;
+        }
+
+        if (c == '\'' || c == '"' || c == '`')
+        {
+            quote = c;
+            current.push_back(c);
+            ++i;
+            continue;
+        }
+
+        if (!delimiter.empty() && content.compare(i, delimiter.size(), delimiter) == 0)
+        {
+            std::string stmt = TrimSqlWhitespace(current);
+            if (!stmt.empty())
+                statements.push_back(std::move(stmt));
+            current.clear();
+            i += delimiter.size();
+            continue;
+        }
+
+        current.push_back(c);
+        ++i;
+    }
+
+    std::string tail = TrimSqlWhitespace(current);
+    if (!tail.empty())
+        statements.push_back(std::move(tail));
+
+    return statements;
+}
+
+std::string ResolveMigrationsDir()
+{
+    std::string configured = sConfig.GetStringDefault("Database.AutoUpdate.MigrationsDir", "");
+    if (!configured.empty())
+        return IsDirectory(configured) ? configured : std::string();
+
+    for (char const* candidate : { "sql/migrations", "../sql/migrations", "../../sql/migrations" })
+    {
+        if (IsDirectory(candidate))
+            return candidate;
+    }
+    return {};
+}
+
+std::string MigrationSuffixForDatabase(std::string const& name)
+{
+    if (name == "World")
+        return "world";
+    if (name == "Character")
+        return "characters";
+    if (name == "Login")
+        return "logon";
+    if (name == "Logs")
+        return "logs";
+    return {};
+}
+}
+
 bool StartDB(const std::string& name, DatabaseType& database, char const** migrations)
 {
     // Get database info from configuration file
@@ -529,6 +776,69 @@ bool StartDB(const std::string& name, DatabaseType& database, char const** migra
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Cannot connect to world database %s", name.c_str());
         return false;
+    }
+
+    if (sConfig.GetBoolDefault("Database.AutoUpdate.Migrations.Enabled", false))
+    {
+        std::vector<std::string> missingMigrations;
+        if (!database.GetMissingRequiredMigrations(migrations, missingMigrations))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[MigrationSQL] Could not inspect migration state for %s database.", name.c_str());
+            return false;
+        }
+
+        if (!missingMigrations.empty())
+        {
+            std::string const migrationsDir = ResolveMigrationsDir();
+            std::string const suffix = MigrationSuffixForDatabase(name);
+            if (migrationsDir.empty() || suffix.empty())
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                    "[MigrationSQL] Database.AutoUpdate.Migrations.Enabled is set, but no core migrations directory was found for %s database.",
+                    name.c_str());
+                return false;
+            }
+
+            for (std::string const& migrationId : missingMigrations)
+            {
+                std::string const filePath = migrationsDir + "/" + migrationId + "_" + suffix + ".sql";
+                std::ifstream in(filePath, std::ios::in | std::ios::binary);
+                if (!in)
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[MigrationSQL] Could not open %s", filePath.c_str());
+                    return false;
+                }
+
+                std::ostringstream buffer;
+                buffer << in.rdbuf();
+                std::vector<std::string> statements = SplitSqlStatements(buffer.str());
+
+                uint32 executedCount = 0;
+                for (std::string const& stmt : statements)
+                {
+                    if (!database.DirectExecute(stmt))
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[MigrationSQL] Failed applying %s (%s): %s",
+                            filePath.c_str(), name.c_str(), stmt.substr(0, std::min<size_t>(stmt.size(), 160)).c_str());
+                        return false;
+                    }
+                    ++executedCount;
+                }
+
+                std::string escapedId = migrationId;
+                database.escape_string(escapedId);
+                if (!database.DirectPExecute("INSERT IGNORE INTO `migrations` (`id`) VALUES ('%s')", escapedId.c_str()))
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                        "[MigrationSQL] Could not record %s (%s). SQL ran but registration failed.",
+                        migrationId.c_str(), name.c_str());
+                    return false;
+                }
+
+                sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> [MigrationSQL] Applied %s_%s.sql (%s, %u statements)",
+                    migrationId.c_str(), suffix.c_str(), name.c_str(), executedCount);
+            }
+        }
     }
 
     return database.CheckRequiredMigrations(migrations);

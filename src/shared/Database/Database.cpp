@@ -689,21 +689,23 @@ bool Database::HasAsyncQuery()
     return hasQuery;
 }
 
-bool Database::CheckRequiredMigrations(char const** migrations)
+namespace
+{
+bool CollectMigrationDiff(Database* database, char const** migrations,
+    std::set<std::string>& missingMigrations, std::set<std::string>& extraMigrations,
+    std::string& dbName)
 {
     std::set<std::string> appliedMigrations;
 
-    std::unique_ptr<QueryResult> result = Query("SELECT * FROM `migrations`");
+    std::unique_ptr<QueryResult> result = database->Query("SELECT * FROM `migrations`");
 
-    if (result)
+    if (!result)
+        return false;
+
+    do
     {
-        do
-        {
-            appliedMigrations.insert(result->Fetch()[0].GetString());
-        } while (result->NextRow());
-    }
-
-    std::set<std::string> missingMigrations;
+        appliedMigrations.insert(result->Fetch()[0].GetString());
+    } while (result->NextRow());
 
     while (migrations && *migrations)
     {
@@ -717,12 +719,41 @@ bool Database::CheckRequiredMigrations(char const** migrations)
         migrations++;
     }
 
-    result = Query("SELECT DATABASE()");
+    extraMigrations.swap(appliedMigrations);
+
+    result = database->Query("SELECT DATABASE()");
 
     if (!result)
         return false;
 
-    std::string dbName = result->Fetch()[0].GetString();
+    dbName = result->Fetch()[0].GetString();
+    return true;
+}
+}
+
+bool Database::GetMissingRequiredMigrations(char const** migrations, std::vector<std::string>& missingMigrations)
+{
+    missingMigrations.clear();
+
+    std::set<std::string> missingSet;
+    std::set<std::string> extraMigrations;
+    std::string dbName;
+
+    if (!CollectMigrationDiff(this, migrations, missingSet, extraMigrations, dbName))
+        return false;
+
+    missingMigrations.assign(missingSet.begin(), missingSet.end());
+    return true;
+}
+
+bool Database::CheckRequiredMigrations(char const** migrations)
+{
+    std::set<std::string> missingMigrations;
+    std::set<std::string> extraMigrations;
+    std::string dbName;
+
+    if (!CollectMigrationDiff(this, migrations, missingMigrations, extraMigrations, dbName))
+        return false;
 
     if (!missingMigrations.empty())
     {
@@ -734,11 +765,11 @@ bool Database::CheckRequiredMigrations(char const** migrations)
         return false;
     }
 
-    if (!appliedMigrations.empty())
+    if (!extraMigrations.empty())
     {
         sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "WARNING! Database `%s` has the following extra migrations:", dbName.c_str());
 
-        for (std::set<std::string>::const_iterator it = appliedMigrations.begin(); it != appliedMigrations.end(); it++)
+        for (std::set<std::string>::const_iterator it = extraMigrations.begin(); it != extraMigrations.end(); it++)
             sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "\t%s", (*it).c_str());
     }
 

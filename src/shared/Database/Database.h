@@ -30,8 +30,10 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <atomic>
+#include <vector>
 
 class SqlTransaction;
 class SqlResultQueue;
@@ -276,6 +278,7 @@ class Database
         void ProcessResultQueue(uint32 maxTime = 0);
 
         bool CheckRequiredMigrations(char const** migrations);
+        bool GetMissingRequiredMigrations(char const** migrations, std::vector<std::string>& missingMigrations);
         uint32 GetPingIntervalMs() { return m_pingIntervalMs; }
         uint32 GetConnectTimeoutSecs() const { return m_connectTimeoutSecs; }
         uint32 GetQueryTimeoutSecs() const { return m_queryTimeoutSecs; }
