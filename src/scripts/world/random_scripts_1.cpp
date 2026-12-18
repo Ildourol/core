@@ -2457,6 +2457,8 @@ bool GOHello_go_shadowforge_cage(Player* pPlayer, GameObject* pGo)
         if (cInfo != nullptr)
             pPlayer->KilledMonster(cInfo, ObjectGuid());
 
+        pPlayer->CastedCreatureOrGO(pGo->GetEntry(), pGo->GetObjectGuid(), 0);
+
         Creature* Alisha = pPlayer->FindNearestCreature(NPC_ALISHA_SUNBLADE, 5.0F);
 
         if (Alisha)
