@@ -25,6 +25,7 @@ set(MODULES_INSTALL_RUNTIME_DIR "${LIBS_DIR}/modules")
 
 # The include directories of the game library (VMaNGOS layout).
 set(MODULES_COMMON_INCLUDES
+  ${OPENSSL_INCLUDE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_SOURCE_DIR}/src/scripts
   ${CMAKE_SOURCE_DIR}/src/scripts/PrecompiledHeaders
@@ -66,7 +67,6 @@ set(MODULES_COMMON_INCLUDES
   ${CMAKE_SOURCE_DIR}/dep/recastnavigation/Detour/Include
   ${CMAKE_BINARY_DIR}
   ${CMAKE_BINARY_DIR}/src/shared
-  ${OPENSSL_INCLUDE_DIR}
   ${MYSQL_INCLUDE_DIR}
   ${ZLIB_INCLUDE_DIRS}
 )
