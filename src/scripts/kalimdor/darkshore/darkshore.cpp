@@ -1111,14 +1111,15 @@ bool QuestAcceptGO_beached_sea(Player* player, GameObject* pGo, Quest const* pQu
     uint32 id = 0;
     uint32 count = 1;
     // Beached Sea turtle (12289)
-    if (pQuest->GetQuestId() == 4722 ||  pQuest->GetQuestId() == 4727 ||  pQuest->GetQuestId() == 4732)
+    if (pQuest->GetQuestId() == 4722)
         id = 12289;
     //Beached Sea turtle, different item. (12292)
-    else if (pQuest->GetQuestId() == 4725 || pQuest->GetQuestId() == 4731)
+    else if (pQuest->GetQuestId() == 4725)
         id = 12292;
     //Beached Sea Creature (12242)
-    else if (pQuest->GetQuestId() == 4723 || pQuest->GetQuestId() == 4728 || pQuest->GetQuestId() == 4730 || pQuest->GetQuestId() == 4733)
+    else if (pQuest->GetQuestId() == 4723)
         id = 12242;
+    // The later quests get their unique remains from the normal source-item grant.
     if (!id)
         return true;
     //uint32 curItemCount = player->GetItemCount(id, true); //the whole point is to NOT check.
