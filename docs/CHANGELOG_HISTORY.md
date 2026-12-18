@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `21c86eaeb` (+ SQL logs idempotency and dump build guards), observed 2026-12-18 |
+| Branch / HEAD | `main` at `21c86eaeb` (+ Phase 2 tracking update), observed 2026-12-18 |
 | Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `21c86eaeb` = **546 commits** |
 | Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = **10 local-only commits** (2026-12-18, `Ildourol`/`Thorsten`) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — SQL logs idempotency (`56849286f`) and dump build guards (`21c86eaeb`); earlier restored `Database.AutoUpdate.Migrations.Enabled` (`087f8a483`), Thorsten42 Hands fix (`65984f57b`), SQL markers (`11af966af`), and repack compile/startup verification |
+| Last history update | 2026-12-18 — Phase 2 fixes (`4a9bc84be`, `78008db61`, `c02756c1c`, `e9a5c2a25`), repack build (`build_exit=0`), and 1,164-bot runtime verification |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -46,6 +46,12 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 — Phase 2 fixes (`#529`/`#534`, `#597`, `#82`, `#374`)
+
+- **Core commits:** `4a9bc84be` (`CMake: sanitize legacy -DPREFIX before project() to fix compiler detection (#529, #534)`), `78008db61` (`Scripts: support map-wide SCRIPT_COMMAND_TALK via DoOrSimulateScriptTextForMap (#597)`), `c02756c1c` (`World: restore OfferRewardText and RequestItemsText from TurtleWoW f2f3ee75e (#82)`), `e9a5c2a25` (`Mage: scale Accelerated Arcana cooldowns with cast-speed modifiers (#374)`).
+- **Also verified in Phase 2:** `#532` already fixed (`edc76518e`); `#675`/`#676` already source-fixed (`3dbfb58e0`/`556f3b9c7`/`f01223c88`, awaiting `vmaps`/`mmaps` rebuild).
+- **Verification:** `20261218122000_world.sql` & `20261218122100_world.sql` applied 2x cleanly on MariaDB; repack `build-server.bat` compiled/deployed cleanly (`build_exit=0`); server ran ~10m with **1,164 live TortoiseBots** (`coreMs=36–53 ms`, zero crashes, `DBErrors.log` clean); all DeepSeek audits passed.
 
 ### 2026-12-18 — SQL logs idempotency, dump build guards, and repack verification
 
@@ -704,6 +710,10 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-17 | `bb898cc89` | Local | docs: add Criticality column to AUDITS.md tables |
 | 2026-12-17 | `b779de5ea` | Local | tools: expect Criticality column in verify_docs.py |
 | 2026-12-17 | `4cbd931c1` | herzeleid1337 | Restore Herzeleid world spawns and missing trainer lessons |
+| 2026-12-18 | `e9a5c2a25` | Local | Mage: scale Accelerated Arcana cooldowns with cast-speed modifiers (#374) |
+| 2026-12-18 | `c02756c1c` | TortoiseWoW | World: restore OfferRewardText and RequestItemsText from TurtleWoW f2f3ee75e (#82) |
+| 2026-12-18 | `78008db61` | Local | Scripts: support map-wide SCRIPT_COMMAND_TALK via DoOrSimulateScriptTextForMap (#597) |
+| 2026-12-18 | `4a9bc84be` | Local | CMake: sanitize legacy -DPREFIX before project() to fix compiler detection (#529, #534) |
 | 2026-12-18 | `45ad80b90` | herzeleid1337 | World: recover Naxxramas T3 disenchant templates 50/51/52 (#208) |
 | 2026-12-18 | `cc67b5617` | Local | MoveMap: add reentrant navmesh read/write guards and decouple terrain locks (#373) |
 | 2026-12-18 | `56cfe1140` | Local | Trade: guarantee atomic pair commit before completion and order bot logout (#646) |
@@ -728,6 +738,8 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 - **2026-12-18 repack build, SQL state, and startup verification (`21c86eaeb` / binary `11af966af14bff234020`):** Repack `build-server.bat` compiled/linked/deployed Release x64 `mangosd.exe` and `realmd.exe` with 0 errors (`phase2-repack-build2.log`, 287 warnings); core migrations 0 missing (world 1234, characters 22, logon 11, logs 7); module SQL `mod-twow-item-level-scaling` `001`–`003` auto-applied; server reached `World initialized.` (2m26s) and stayed alive >5 minutes with bots active, no crashes/Windows Application Error events. Non-fatal: unmanaged `RNDBOT541050`, known `DBErrors` spell 14094 note, two runtime script/item log lines.
 - **2026-12-18 migration auto-update restore, Thorsten42 Hands import & SQL markers (`087f8a483`, `65984f57b`, `11af966af`):** initially source/doc edits only per maintainer instruction; build and startup verification completed afterward (see entry above).
+
+- **2026-12-18 Phase 2 fixes (`4a9bc84be`, `78008db61`, `c02756c1c`, `e9a5c2a25`):** `20261218122000_world.sql` & `20261218122100_world.sql` applied 2x cleanly on MariaDB; repack `build-server.bat` passed (`build_exit=0`); server ran ~10m with 1,164 live TortoiseBots (`coreMs=36–53 ms`, zero crashes); all DeepSeek audits passed; `verify_all.py` run at completion.
 
 - **2026-12-18 Phase 1 critical fixes (`063eddb2a`..`cc67b5617`) & `#538` barbershop (`c902ad9`):** `20261218090000_characters.sql` ran 2x cleanly on MariaDB (121 InnoDB tables); repack `build-server.bat` compiled/deployed cleanly; server ran ~13.5m with 1,058 live TortoiseBots (`coreMs=21–38 ms`, zero crashes); 4 DeepSeek audits passed; `verify_all.py` run at completion.
 
