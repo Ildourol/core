@@ -9,35 +9,34 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `21c86eaeb` (+ Phase 2 tracking update), observed 2026-12-18 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `21c86eaeb` = **546 commits** |
-| Origin/main | `origin/main` at `a43bf8dfd`; `origin/main..HEAD` = **10 local-only commits** (2026-12-18, `Ildourol`/`Thorsten`) |
+| Branch / HEAD | `main` at `a84fffbaf` (+ Phase 3 remaining fixes tracking update), observed 2026-12-18 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `a84fffbaf` = **567 commits** |
+| Origin/main | `origin/main` = `83dc5e599`; `origin/main..HEAD` = **3** local-only commits (2026-12-18) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — Phase 2 fixes (`4a9bc84be`, `78008db61`, `c02756c1c`, `e9a5c2a25`), repack build (`build_exit=0`), and 1,164-bot runtime verification |
+| Last history update | 2026-12-18 — Phase 3 content fixes, Hinterlands shutdown fix, Herzeleid `ac0eb11` ports, and remaining fixes (`caf2adebf`, `14bb76fac`, `a84fffbaf`) with repack/build and 1,108-bot runtime verification |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
 | Source category | Commits | Notes |
 | :--- | ---: | :--- |
-| `TortoiseWoW` (original `1181dev`) | 301 | Explicit `Ported from TortoiseWoW ...` lines in Thorsten-authored port commits |
-| `mserajnik` (`pre-hardfork`) | 19 | Explicit donor references in Thorsten-authored port commits (trains/professions, extractors, recurring events, missing spawns, etc.) + local 2026-12-17 adaptations (`6ed03a1f6`, `397cfd339`, `c828cabdd`) |
-| `Shyalya` | 4 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
-| `Thorsten42` (local TortoiseWoW checkout) | 2 | `400e4c82d`, `f0d18a854` (not in TortoiseWoW upstream) |
-| `herzeleid1337` | 12 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
-| `Thorsten42` (port/integration series, no donor trailer) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
-| `Local` (Ildourol fork work, no donor trailer) | 63 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes; 29 before `origin/main`, 34 local-only on 2026-12-17 (the other 3 of the 37 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
-| **Total** | **509** | Git authors: `Thorsten` 432, `Ildourol` 77 |
+| `TortoiseWoW` (original `1181dev`) | 307 | Explicit `Ported from TortoiseWoW ...` lines in Thorsten-authored port commits |
+| `mserajnik` (`pre-hardfork`) | 22 | Explicit donor references in Thorsten-authored port commits (trains/professions, extractors, recurring events, missing spawns, etc.) + local 2026-12-17 adaptations (`6ed03a1f6`, `397cfd339`, `c828cabdd`) |
+| `Shyalya` | 6 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
+| `herzeleid1337` | 23 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
+| `Thorsten42` (port/integration series, no donor trailer; includes the 2 local TortoiseWoW checkout commits) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
+| `Local` (Ildourol fork work + all documentation/bookkeeping commits, no donor trailer) | 101 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes; 29 before `origin/main`, 34 local-only on 2026-12-17 (the other 3 of the 37 local-only commits are mserajnik adaptations; 3 new herzeleid ports are counted under herzeleid1337) |
+| **Total** | **567** | Git authors: `Thorsten` 433, `Ildourol` 134 |
 
-Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 497 range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
+Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 564-commit range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
 
 ### Source repository index (observed 2026-12-17)
 
 | Category (author) | Local checkout alias | Remote / branch | Observed HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `c87c99e51` (2026-12-17) | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `83dc5e599` (2026-12-18) | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `TortoiseWoW` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
-| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `803a79f` (2026-12-17; prior audit `fd7eec0`) | Donor fork |
+| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `ac0eb11` (2026-12-18; prior audits `fd7eec0`, `803a79f`, `a42a778`) | Donor fork |
 | `mserajnik` | `mserajnik-twow-pre-hardfork` | `github.com/mserajnik/tortoise-wow` — `pre-hardfork` | `7b70b45` | Donor fork |
 | `Thorsten42` | `Thorsten42-updated`, `vmangos-Thorsten42-tortoise-1181` | `github.com/Thorsten42/vmangos` — `tortoise-1181` | `c2b2359b2` (newer) / `0a21cf37e` | Donor series source |
 | `comfycraft` | `comfycraft-source-main` | `github.com/aloofbit/comfycraft-source` — `main` | `a0889b3` | Cross-core audit donor |
@@ -46,6 +45,13 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-18 - Phase 3 remaining fixes (Frosty, Moonfeather, Totemic Recall cleanup)
+
+- **Commits:** `caf2adebf` - `World: spawn Frosty in five capital cities for Winter Veil (#688)` (`sql/migrations/20261218170200_world.sql`: five verified city spawns and event-2 links; Darnassus/Undercity held); `14bb76fac` - `World: add Moonfeather's missing Farstride spawn (#572)` (`sql/migrations/20261218170300_world.sql`: published marker `(3747.144,-1821.710,7.251)`; donor spawn kept); `a84fffbaf` - `World: remove stray Totemic Recall lessons from non-shaman trainers` (`sql/migrations/20261218170400_world.sql`: removes 26 non-shaman `47340` rows, keeps 12 shaman rows).
+- **Verification:** `verify_compat.py` passed; three migrations applied twice on local `mangos` MariaDB with stable rows and pre-image dumped to `vmangos-test-builds/phase4-preimage-tables.sql`; repack `build-server.bat` compiled/linked/deployed Release x64 with 0 errors (`phase4-repack-build.log`); monitored server ready in 123.1s, 1,108 bots, 5 high-population BOTPERF samples (medians turn-late 480 ms, `coreMs` 31 ms, `usPerTurn` 588 us - no slowdown vs prior 1,000+ baselines), graceful exit 0, no crash dump or Application Error event. `DBErrors.log` only known spell 14094 rank-chain note; non-fatal runtime lines were existing categories. In-game visual probes pending; held decisions documented in AUDITS/PLANS.
+
+
 
 ### 2026-12-18 - Phase 3 content fixes and Hinterlands shutdown crash
 
@@ -118,7 +124,7 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 - **Plan summary:** 95 open issues classified into Phase 0 verify/close candidates, Phase 1 crash/data-loss/startup-build blockers, Phase 2 core/data blockers + high-impact gameplay, Phase 3 bounded content, and Phase 4 tooling/polish/client/meta/needs-info; route buckets and focus order recorded in PLANS.md and `issues/OPEN_ISSUES.md`.
 - **Verification:** documentation-only validation (`python -B docs/turtle-port/verify_docs.py`, `git diff --check`); no compile/link/SQL/startup/in-game claims are made for the triage/plan itself.
 
-### 2026-12-17 ? Backfill tracking criticality
+### 2026-12-17 — Backfill tracking criticality
 
 - Local documentation update. Backfilled provisional Criticality ratings in PLANS.md and AUDITS.md and documented rating maintenance in AGENTS.md. Verified ratings through the Master Changelog sync.
 
@@ -752,22 +758,40 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `11af966af` | Local | SQL: mark resistance and emote migrations as turtle-dump on top |
 | 2026-12-18 | `56849286f` | Local | SQL: make logs.sql schema idempotent without DROP TABLE |
 | 2026-12-18 | `21c86eaeb` | Local | World dump: allow main branch and pin input SHA-256s in build_dump.sh |
-2026-12-18 | `91041f80c` | herzeleid1337 | World: correct Pyroblast and Mortal Strike trainer costs
-2026-12-18 | `aa27d266f` | herzeleid1337 | World: restore Grizzie, Mayten, Amri, and Wizette trainer lessons
-2026-12-18 | `579331349` | herzeleid1337 | World: restore Alah'Thalas trainer lessons
-2026-12-18 | `796d8f419` | herzeleid1337 | World: restore missing class trainer lessons across the world
-2026-12-18 | `1726c6cca` | herzeleid1337 | World: restore Maris Granger's default greeting
-2026-12-18 | `48459e6f8` | herzeleid1337 | World: restore Stormwind trainer gossip and holiday conditions
-2026-12-18 | `19dd4ceb0` | herzeleid1337 | World: shorten Stormwind City Guard 79857 patrol
-2026-12-18 | `abc7aafea` | herzeleid1337 | World: shorten Stormwind City Guard 79859 patrol
-2026-12-18 | `fbf7acf18` | TortoiseWoW | Scripts: restore separate allocation for Lard's Picnic Basket script
-2026-12-18 | `479ddca9f` | TortoiseWoW | World: teach Gemology from The Final Cut reward (#681)
-2026-12-18 | `3dac0028b` | TortoiseWoW | World: restore Cho'Rush equipment templates (#620)
-2026-12-18 | `072b6dde1` | TortoiseWoW | World: restore Ironband excavation spawns (#554, #579)
-2026-12-18 | `25ec4e90a` | TortoiseWoW | Scripts: limit beached sea remains grants to original quests (#547)
-2026-12-18 | `475da9f53` | TortoiseWoW | Scripts: credit Shadowforge Cage interaction for quest credit (#556)
+| 2026-12-18 | `91041f80c` | herzeleid1337 | World: correct Pyroblast and Mortal Strike trainer costs |
+| 2026-12-18 | `aa27d266f` | herzeleid1337 | World: restore Grizzie, Mayten, Amri, and Wizette trainer lessons |
+| 2026-12-18 | `579331349` | herzeleid1337 | World: restore Alah'Thalas trainer lessons |
+| 2026-12-18 | `796d8f419` | herzeleid1337 | World: restore missing class trainer lessons across the world |
+| 2026-12-18 | `1726c6cca` | herzeleid1337 | World: restore Maris Granger's default greeting |
+| 2026-12-18 | `48459e6f8` | herzeleid1337 | World: restore Stormwind trainer gossip and holiday conditions |
+| 2026-12-18 | `19dd4ceb0` | herzeleid1337 | World: shorten Stormwind City Guard 79857 patrol |
+| 2026-12-18 | `abc7aafea` | herzeleid1337 | World: shorten Stormwind City Guard 79859 patrol |
+| 2026-12-18 | `fbf7acf18` | TortoiseWoW | Scripts: restore separate allocation for Lard's Picnic Basket script |
+| 2026-12-18 | `479ddca9f` | TortoiseWoW | World: teach Gemology from The Final Cut reward (#681) |
+| 2026-12-18 | `3dac0028b` | TortoiseWoW | World: restore Cho'Rush equipment templates (#620) |
+| 2026-12-18 | `072b6dde1` | TortoiseWoW | World: restore Ironband excavation spawns (#554, #579) |
+| 2026-12-18 | `25ec4e90a` | TortoiseWoW | Scripts: limit beached sea remains grants to original quests (#547) |
+| 2026-12-18 | `475da9f53` | TortoiseWoW | Scripts: credit Shadowforge Cage interaction for quest credit (#556) |
+| 2026-12-18 | `caf2adebf` | Local | World: spawn Frosty in five capital cities for Winter Veil (#688) |
+| 2026-12-18 | `14bb76fac` | Local | World: add Moonfeather's missing Farstride spawn (#572) |
+| 2026-12-18 | `a84fffbaf` | Local | World: remove stray Totemic Recall lessons from non-shaman trainers |
+
+| 2026-12-17 | `47a68e51e` | `Local` | docs: record Criticality column alignment in CHANGELOG_HISTORY.md |
+| 2026-12-17 | `a514090f6` | `Local` | fixup! docs: add Criticality column to AUDITS.md tables |
+| 2026-12-17 | `01cb44b0d` | `Local` | docs: record Herzeleid world data port and verification |
+| 2026-12-18 | `8284438bd` | `Local` | docs: record Phase 0 open-issue verification and fixes |
+| 2026-12-18 | `4c2a801d4` | `Local` | docs: record Phase 1 critical fixes, #538 barbershop, and server verification |
+| 2026-12-18 | `a43bf8dfd` | `Local` | docs: record #208 / C10 Naxxramas T3 disenchant migration |
+| 2026-12-18 | `7577a132f` | `Local` | docs: record Thorsten42 delta import and migration auto-update restore |
+| 2026-12-18 | `ca0947a3d` | `Local` | docs: record repack build, SQL state, and startup verification |
+| 2026-12-18 | `535824e50` | `Local` | docs: record Phase 2 fixes, repack build, and 1,164-bot verification |
+| 2026-12-18 | `adc95b8ae` | `Local` | docs: record Herzeleid trainer, gossip, and patrol SQL ports |
+| 2026-12-18 | `83dc5e599` | `Local` | docs: record Phase 3 content fixes and Hinterlands shutdown crash |
 
 ## Verification summary (observed records only)
+
+- **2026-12-18 Phase 3 remaining fixes (`caf2adebf`, `14bb76fac`, `a84fffbaf`):** three migrations applied twice on local `mangos` MariaDB (5 Frosty + 5 event links; 2 Moonfeather; 0 non-shaman / 12 shaman 47340); repack build/link/deploy 0 errors; monitored 1,108-bot run ready in 123.1s with median turn-late 480 ms / core 31 ms / 588 us per turn, clean exit 0, no crash; `DBErrors.log` known spell 14094 note only; held items remain documented in PLANS/AUDITS.
+
 
 - **2026-12-18 Phase 3 content fixes and Hinterlands shutdown crash (`fbf7acf18`, `479ddca9f`, `3dac0028b`, `072b6dde1`, `25ec4e90a`, `475da9f53`):** Release rebuild passed; fixed run reached `World initialized.` in 1m36s with 1,128 bots and exited 0 after console shutdown with no new heap-corruption dump. All three migrations applied twice with expected rows; `verify_all.py` passed 5/5 stages (47/47 tests) before commit. In-game content probes and matched bot performance baseline remain pending.
 
