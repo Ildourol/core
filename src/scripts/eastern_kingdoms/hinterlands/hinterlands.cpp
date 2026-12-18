@@ -813,6 +813,7 @@ void AddSC_hinterlands()
     newscript->pQuestAcceptNPC = &QuestAccept_npc_rinji;
     newscript->RegisterSelf();
 
+    newscript = new Script;
     newscript->Name = "go_lards_picnic_basket";
     newscript->pGOHello = &GOHello_go_lards_picnic_basket;
     newscript->GOGetAI = &GetAI_go_lards_picnic_basket;
