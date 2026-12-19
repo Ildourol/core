@@ -91,8 +91,8 @@ static void SendExplosivesNpcText(Player* pPlayer)
     for (uint32 i = 1; i < 8; ++i)
     {
         data << float(0.0f);
-        data << "Greetings $N";
-        data << "Greetings $N";
+        data << "Greetings, $N.";
+        data << "Greetings, $N.";
         data << uint32(0);
         data << uint32(0);
         data << uint32(0);

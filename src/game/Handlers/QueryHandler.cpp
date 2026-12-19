@@ -213,8 +213,8 @@ void WorldSession::HandleNpcTextQueryOpcode(WorldPackets::Npc::NpcTextQuery cons
         for (uint32 i = 0; i < 8; ++i)
         {
             response->options[i].probability = 0.0f;
-            response->options[i].maleText = "Greetings $N";
-            response->options[i].femaleText = "Greetings $N";
+            response->options[i].maleText = "Greetings, $N.";
+            response->options[i].femaleText = "Greetings, $N.";
         }
     }
     else
@@ -252,8 +252,8 @@ void WorldSession::HandleNpcTextQueryOpcode(WorldPackets::Npc::NpcTextQuery cons
             else
             {
                 response->options[i].probability = 0.0f;
-                response->options[i].maleText = "Greetings $N";
-                response->options[i].femaleText = "Greetings $N";
+                response->options[i].maleText = "Greetings, $N.";
+                response->options[i].femaleText = "Greetings, $N.";
             }
         }
     }
