@@ -2,7 +2,7 @@
 
 **Status:** accepted with documented residual risks and unexecuted runtime checks (2026-12-19).
 
-**Repository:** `Ildourol/core`, branch `main`, observed HEAD `2ae2161153a7e2dd4a95d4bcae09ae5182f73e4e` (all migration-index changes uncommitted in the working tree).
+**Repository:** `Ildourol/core`, branch `main`; migration-index changes committed locally as `3309be3d9` (not pushed) on top of `2ae2161153a7e2dd4a95d4bcae09ae5182f73e4e`.
 
 ## 1. Scope delivered
 

@@ -46,6 +46,10 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 
 ## Timeline (newest first)
 
+### 2026-12-19 - Record local migration-index commit
+
+- **Commit:** `3309be3d9` (`Add migration index V2 and human-readable catalogue tooling`, not pushed) on `main`; includes 7,132 files covering migration-index V2 tooling/tests/docs, human-readable catalogue addendum and generated catalogue, agents/skills, CI workflow, governance/tracking updates and acceptance report. No active SQL/runner/ledger/C++ source changed. MariaDB/CI runtime verification remains unexecuted.
+
 ### 2026-12-19 - Catalogue review remediation and final real-corpus verification (uncommitted)
 
 - **Files:** `tools/migration_index/migration_index/documentation.py` (duplicate candidate row pages/anchors, link/fragment-anchor validation with single-pass anchor scan and file-level target cache, README path/escaping fixes); `tools/migration_index/migration_index/storage.py` (stale-safe rollback publish fallback); `tools/migration_index/migration_index/cli.py` (verification-state docs regeneration and stale_docs reporting hooks); `tools/migration_index/.gitignore`; unit/integration regression tests; regenerated `docs/database/migration-index/catalogue/**`; updated manual docs and new `docs/database/migration-index/acceptance-report.md`; tracking masters. No real active SQL, excluded historical directory, native runner, ledger or C++ source changed.
@@ -844,8 +848,11 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 2026-12-19 | `e0dbd40a7` | herzeleid1337 | World: raise the outdoor Naxxramas model above Plaguewood (#522)
 2026-12-19 | `10b62183d` | herzeleid1337 | World: restore missing loot references and drop probabilities (#484)
 2026-12-19 | `effab2b3d` | herzeleid1337 | World: restore Taeldras Seastrider's Alah'Thalas spawn
+| 2026-12-19 | `3309be3d9` | `Local` | Add migration index V2 and human-readable catalogue tooling |
 
 ## Verification summary (observed records only)
+
+- **2026-12-19 local migration-index commit:** `3309be3d9` records the verified migration-index V2 and catalogue implementation plus acceptance report; prior verification evidence remains current (472 tests OK, docs verify exit 0 in 106.7 s, verify_all 5/5 in 145.4 s, no SQL/src changes). Commit is local, not pushed; MariaDB/CI runtime unexecuted.
 
 - **2026-12-19 catalogue review remediation and final verification:** `docs generate` exit 0 in 1,129.8 s -> 6,951 owned files + manifest (6,952 files, 1,306,863,994 bytes; 1,294 migration reports, 11 category reports, 272 operation pages, 5,234 migration section pages, 90 candidate pages, 41 supersession pages, 7 top-level reports, 0 transactions); `docs verify` exit 0 in 106.7 s; `mi.py check` exit 0 in 48.88 s; full default suite 472 tests OK in 66.971 s (1 skipped slow opt-in); `verify_docs.py` exit 0; `git diff --check` exit 0; no SQL/src changes. A16 PASS WITH RESIDUAL RISKS; catalogue review initial FAIL findings fixed and re-verified; MariaDB/CI runtime unexecuted.
 
