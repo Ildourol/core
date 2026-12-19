@@ -9,11 +9,11 @@
 | Field | Observed state |
 | :--- | :--- |
 | Target repository | `Ildourol/core` — `github.com/Ildourol/core.git` |
-| Branch / HEAD | `main` at `cc84046b6` (+ Phase 4 GitHub-issue batch documentation update), observed 2026-12-18 |
-| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `cc84046b6` = **570 commits** |
-| Origin/main | `origin/main` = `6598419b5`; `origin/main..HEAD` = **3** local commits before push (2026-12-18: `1bc3cbba4`, `cc84046b6`, and this Phase 4 documentation update) |
+| Branch / HEAD | `main` at `effab2b3d` plus this docs tracking commit, observed 2026-12-19 |
+| Fork range | `origin/development..HEAD`: base `5793125fc` (= `vmangos-original-dev` `development`) → `effab2b3d` plus docs commit = **582 commits** |
+| Origin/main | `origin/main` = `4d71ae5e7`; `origin/main..HEAD` = **11** local commits (10 Herzeleid port commits + this docs commit) |
 | Upstream drift | fetched `origin/development` = `6ac8a74f1`, 4 commits ahead of base; `0b25313bd`, `4caac33c7`, `89a0aefe4` covered, only `6ac8a74f1` unmerged |
-| Last history update | 2026-12-18 — Phase 4 GitHub-issue batch (#662 double-encoded text repair; #460/#508/#511 already resolved) with repack build and monitored runtime verification |
+| Last history update | 2026-12-19 — Herzeleid `1992010`/`a5b8d75` audit and port, five world migrations, Release build/startup/monitor verification, and preserved 2026-12-18 tracking refresh docs |
 
 ### Commits by normalized source category (`origin/development..HEAD`)
 
@@ -22,29 +22,41 @@
 | `TortoiseWoW` (original `1181dev`) | 307 | Explicit `Ported from TortoiseWoW ...` lines in Thorsten-authored port commits |
 | `mserajnik` (`pre-hardfork`) | 22 | Explicit donor references in Thorsten-authored port commits (trains/professions, extractors, recurring events, missing spawns, etc.) + local 2026-12-17 adaptations (`6ed03a1f6`, `397cfd339`, `c828cabdd`) |
 | `Shyalya` | 6 | Cited in port commit bodies: `ac7674d67`, `64245a9ae`, `cdecd00be`, `c359874a6` |
-| `herzeleid1337` | 23 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`; `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
+| `herzeleid1337` | 33 | 11 explicit herzeleid ports `a6717aaa9`–`055bcd9f5` + audit bookkeeping `a9d9584a6`, plus `170cc88e6`–`effab2b3d` (`1992010`/`a5b8d75` 10-commit delta); `85c0cd8b6` is a TortoiseWoW port citing issue #683 reported by herzeleid1337 |
 | `Thorsten42` (port/integration series, no donor trailer; includes the 2 local TortoiseWoW checkout commits) | 108 | World dump, integration/series work, guide/ledgers, script conversions; authored by `Thorsten` |
-| `Local` (Ildourol fork work + all documentation/bookkeeping commits, no donor trailer) | 104 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes, Phase 4 #662 repair, and 2026-12-18 tracking updates |
-| **Total** | **570** | Git authors: `Thorsten` 433, `Ildourol` 137 |
+| `Local` (Ildourol fork work + all documentation/bookkeeping commits, no donor trailer) | 106 | Stage A–D stabilization, module hooks, docs, preflight/C++14 fixes, DB fixes, Phase 4 #662 repair, and tracking updates |
+| **Total** | **582** | Git authors: `Thorsten` 433, `Ildourol` 149 |
 
-Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 564-commit range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
+Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `tortoise-wow-T-imothy-playerbots`, `twow-playerbots-Shyalya`) do not appear in commit trailers for the 582-commit range; they are cited in change/plan docs for cross-core audit imports (for example `vmangos-ileboi-playerbots` fixes recorded on 2026-12-14 and `comfycraft-source-main` references in Stage C/audits). See [AUDITS.md](AUDITS.md) for provenance detail.
 
-### Source repository index (observed 2026-12-17)
+### Source repository index (observed 2026-12-19)
 
 | Category (author) | Local checkout alias | Remote / branch | Observed HEAD | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `cc84046b6` (2026-12-18) | Active target |
+| `Ildourol` (target) | `core` | `github.com/Ildourol/core` — `main` | `effab2b3d` (2026-12-19) plus docs update | Active target |
 | `vmangos` (upstream) | `vmangos-original-dev` | `github.com/vmangos/core` — `development` | `5793125fc` | Read-only upstream baseline |
 | `TortoiseWoW` (original) | `tortoise-wow-original-dev` | `github.com/tortoise-wow/tortoise-wow` — `1181dev` | `a4972d9` | Read-only custom-content reference / port source |
-| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `ac0eb11` (2026-12-18; prior audits `fd7eec0`, `803a79f`, `a42a778`) | Donor fork |
-| `mserajnik` | `mserajnik-twow-pre-hardfork` | `github.com/mserajnik/tortoise-wow` — `pre-hardfork` | `7b70b45` | Donor fork |
-| `Thorsten42` | `Thorsten42-updated`, `vmangos-Thorsten42-tortoise-1181` | `github.com/Thorsten42/vmangos` — `tortoise-1181` | `c2b2359b2` (newer) / `0a21cf37e` | Donor series source |
+| `herzeleid1337` | `herzeleid1337-twow-dev` | `github.com/herzeleid1337/tortoise-wow` — `dev` | `a5b8d75` (2026-12-19; prior audits `ac0eb11`, `a42a778`, `803a79f`, `fd7eec0`) | Donor fork |
+| `mserajnik` | `mserajnik-twow-pre-hardfork` | `github.com/mserajnik/tortoise-wow` — `pre-hardfork` | `8c836ef` (2026-12-12; audited 2026-12-18; previous head `7b70b45`) | Donor fork |
+| `Thorsten42` | `Thorsten42-tortoise-1181` | `github.com/Thorsten42/vmangos` — `tortoise-1181` | `0aa4fc07c` (2026-12-18; older snapshots `c2b2359b2`, `0a21cf37e`) | Donor series source |
 | `comfycraft` | `comfycraft-source-main` | `github.com/aloofbit/comfycraft-source` — `main` | `a0889b3` | Cross-core audit donor |
 | `T-imothy` | `tortoise-wow-T-imothy-playerbots` | `github.com/T-imothy/tortoise-wow` — `mantech-turtle` | `0fb4d7c3` | Cross-core/playerbots donor |
 | `Shyalya` | `twow-playerbots-Shyalya` | `github.com/Shyalya/tortoise-wow` — `playerbots-integration-gh` | `deada5f3` | Cross-core/playerbots donor |
 | `ileboi` / `ileboii` | `vmangos-ileboi-playerbots` | `github.com/ileboii/core` — `vmangos-ike3-playerbots` | `27fad4e80` | Cross-core/playerbots donor |
 
 ## Timeline (newest first)
+
+### 2026-12-19 - Herzeleid class mechanics, pet loot, quest progression, and Alah'Thalas delta (`1992010`, `a5b8d75`)
+
+- **Donor:** pulled `herzeleid1337-twow-dev` `dev` from `ac0eb11` to `a5b8d75`; audited `19920102e37691840fdf4710a958d705fb1c37a4` (23 files) and `a5b8d759690c36d99796f5d5ae2f810ba3d8f1a8` (5 files) against core `4d71ae5e7`.
+- **Commits:** `170cc88e6` attributes pet-kill loot to the player owner (`Creature.cpp`, `Unit.cpp`); `0642532d4` restores the High Elf Refugee and Shadowforge Cage escape/respawn (`20261219010000_world.sql`, `random_scripts_1.cpp`, `GameObjectAI.h`); `d7b7ffb98` stops Sap/Blind triggering weapon procs (`SpellEntry.cpp`); `7639f77e5` adds applied-aura effect tracking and Blackjack stealth/debuff fixes (`Spell.cpp/.h`, `Unit.cpp/.h`, `spell_rogue.cpp`); `e2ed0ff9e` syncs Arcane Missiles channel duration for Accelerated Arcana (`Spell.cpp`); `a562edf92` changes fallback gossip to `Greetings, $N.` (`GossipDef.cpp`, `QueryHandler.cpp`, `balor.cpp`, `northwind.cpp`); `64ef39600` restores quest 9259 Bloodsail reputation loss (`20261219010100_world.sql`); `e0dbd40a7` raises Naxxramas spawn 45843 to z 250 (`20261219010200_world.sql`, #522); `10b62183d` restores missing loot references and removes flattened groups (`20261219010300_world.sql`, #484); `effab2b3d` restores missing Taeldras Seastrider 62097 spawn (`20261219010400_world.sql`).
+- **Covered/skipped:** Paladin Hands, Intimidating Shout, Arcane Rupture, donor `spell_affect` Accelerated Arcana SQL and 99 of 100 negative-reputation rows were already in core; 14 duplicate Alah'Thalas vendor rows already present from `20261212230900_world.sql` were skipped and only missing 62097 was inserted.
+- **Verification:** `python -B docs/turtle-port/verify_all.py` passed 5/5 stages (47/47 tests); five migrations applied twice on disposable and live MariaDB with stable rows; live backup saved at `vmangos-test-builds/herzeleid-world-before-20261219.sql`; `build-server.bat` Release x64 exit 0; live test reached `World initialized.` in 110.0s (`SERVER STARTUP TIME: 1m47s`), monitor exit 0 with only the known unmanaged `RNDBOT541050` Server.log error, clean shutdown exit 0.
+
+### 2026-12-18 - Post-push tracking refresh and donor re-check
+
+- **Docs/ledger only:** recorded the committed Phase 4 tracking update `4d71ae5e7` in the complete fork ledger (571 commits in `origin/development..HEAD`), refreshed observed HEAD/`origin/main`/author counts and source-index donor HEADs (`Thorsten42` at audited `0aa4fc07c`; other donor checkouts unchanged), and confirmed GitHub still lists all 95 TortoiseWoW issues open upstream while the fork classification remains 59 resolved, 16 end-stage decisions, and 20 tracker/meta or out-of-scope.
+- **Verification:** documentation-only validation (`python -B docs/turtle-port/verify_docs.py`, `git diff --check`); no source, SQL, config, or build changes.
 
 ### 2026-12-18 - Phase 4 GitHub-issue batch (#662 double-encoded text repair)
 
@@ -797,8 +809,23 @@ Other donor checkouts (`comfycraft-source-main`, `vmangos-ileboi-playerbots`, `t
 | 2026-12-18 | `535824e50` | `Local` | docs: record Phase 2 fixes, repack build, and 1,164-bot verification |
 | 2026-12-18 | `adc95b8ae` | `Local` | docs: record Herzeleid trainer, gossip, and patrol SQL ports |
 | 2026-12-18 | `83dc5e599` | `Local` | docs: record Phase 3 content fixes and Hinterlands shutdown crash |
+| 2026-12-18 | `4d71ae5e7` | `Local` | docs: record Phase 4 GitHub-issue batch and end-stage queue |
+2026-12-19 | `170cc88e6` | herzeleid1337 | Core: attribute pet kill loot to the player owner
+2026-12-19 | `0642532d4` | herzeleid1337 | World: restore the High Elf Refugee and Shadowforge Cage escape
+2026-12-19 | `d7b7ffb98` | herzeleid1337 | Rogue: stop Sap and Blind from triggering weapon procs
+2026-12-19 | `7639f77e5` | herzeleid1337 | Rogue: fix Blackjack stealth and debuff application
+2026-12-19 | `e2ed0ff9e` | herzeleid1337 | Mage: sync Arcane Missiles duration with Accelerated Arcana
+2026-12-19 | `a562edf92` | herzeleid1337 | Core: use the default Greeting, <name>. gossip text
+2026-12-19 | `64ef39600` | herzeleid1337 | World: restore Bloodsail reputation loss for quest 9259
+2026-12-19 | `e0dbd40a7` | herzeleid1337 | World: raise the outdoor Naxxramas model above Plaguewood (#522)
+2026-12-19 | `10b62183d` | herzeleid1337 | World: restore missing loot references and drop probabilities (#484)
+2026-12-19 | `effab2b3d` | herzeleid1337 | World: restore Taeldras Seastrider's Alah'Thalas spawn
 
 ## Verification summary (observed records only)
+
+- **2026-12-19 Herzeleid 1992010/a5b8d75 port (`170cc88e6`, `0642532d4`, `d7b7ffb98`, `7639f77e5`, `e2ed0ff9e`, `a562edf92`, `64ef39600`, `e0dbd40a7`, `10b62183d`, `effab2b3d`):** audit covered 23 + 5 donor files; five migrations (`20261219010000`-`20261219010400`) applied twice on disposable and live MariaDB with stable rows (quest 9259 -500, gameobject 45843 z 250, 133 reference rows, flattened groups 0, creature 62097 spawn 1, High Elf Refugee near cage 1); backup `vmangos-test-builds/herzeleid-world-before-20261219.sql`; `build-server.bat` Release x64 exit 0; live run reached `World initialized.` in 110.0s (`SERVER STARTUP TIME: 1m47s`), monitor exit 0 with only known `RNDBOT541050` error, clean shutdown exit 0; `verify_all.py` passed 5/5 (47/47 tests) after docs update. Optional in-game content probes remain.
+
+- **2026-12-18 post-push tracking refresh and donor re-check:** documentation-only update; verified ledger coverage, donor HEADs, and 95 open upstream GitHub issues; validation limited to `verify_docs.py` and `git diff --check`; no source/SQL/config/build changes.
 
 - **2026-12-18 Phase 4 GitHub-issue batch (`cc84046b6`):** `verify_compat.py` passed; `20261218170500_world.sql` applied twice on local `mangos` MariaDB (including re-run after deleting the ledger row) with stable rows; 0 double-encoded hits remain outside excluded `locales_broadcast_text` (5 false positives untouched); repack build/link/deploy exit 0 with 0 errors (34 warnings); monitored 1,180-bot run ready in 102.1s with medians turn late 845 ms / core 34 ms / 789 us per turn vs immediate prior 1,108-bot baseline 480/31/588 (flagged as larger-pool load/variance; turn-late and us/turn inside earlier 1,000+ ranges 480-1,099 ms / 588-1,015 us, coreMs 34 inside earlier 21-53 ms observations), exit 0, no crash; `DBErrors.log` only pre-existing runtime lines (spell 14094 rank note, vendor entry 91292 empty item list, EventAI CONDITION 57011 type 9 with pet target). Due-turn load was higher than the prior run (670-843 vs 306-680 due turns); the text-only SQL change adds no bot loop, lock, polling, or memory overhead.
 
