@@ -105,25 +105,6 @@ bool IsSapOrBlind(SpellEntry const* spellInfo)
     return spellInfo && spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP, CF_ROGUE_BLIND>();
 }
 
-// Blackjack's passive is a proc aura that triggers "Vanished" (14093, back into Stealth) on Sap. The script below
-// takes every proc away from Sap and Blind, so the talent's chance is rolled when Sap lands.
-void RollBlackjackStealth(Unit* caster)
-{
-    if (!caster)
-        return;
-
-    for (auto const& aura : caster->GetAurasByType(SPELL_AURA_PROC_TRIGGER_SPELL))
-    {
-        SpellEntry const* talent = aura->GetSpellProto();
-        if (talent->EffectTriggerSpell[aura->GetEffIndex()] != SPELL_ROGUE_BLACKJACK_VANISHED)
-            continue;
-
-        if (roll_chance_u(talent->procChance))
-            caster->CastSpell(caster, SPELL_ROGUE_BLACKJACK_VANISHED, true, nullptr, aura);
-        return;
-    }
-}
-
 float GetMeleeAttackPowerAgainst(Unit const* caster, Unit const* target)
 {
     float attackPower = caster->GetTotalAttackPowerValue(BASE_ATTACK);
@@ -285,17 +266,44 @@ struct spell_rogue_blackjack : public SpellScript, public AuraScript
         if (!IsSapOrBlind(spell->m_spellInfo))
             return;
 
-        if (missInfo == SPELL_MISS_NONE)
-        {
-            if (spell->m_spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>())
-                RollBlackjackStealth(spell->m_casterUnit);
-            return;
-        }
-
-        if (missInfo != SPELL_MISS_RESIST && missInfo != SPELL_MISS_IMMUNE && missInfo != SPELL_MISS_IMMUNE2)
+        if (missInfo == SPELL_MISS_NONE || missInfo == SPELL_MISS_EVADE || missInfo == SPELL_MISS_REFLECT)
             return;
 
         CastBlackjackDebuff(spell->m_casterUnit, spell->GetUnitTarget());
+    }
+
+    void OnAfterHit(Spell* spell) const override
+    {
+        if (!IsSapOrBlind(spell->m_spellInfo))
+            return;
+
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (!caster || !target || caster == target || !target->IsAlive())
+            return;
+
+        bool const isSap = spell->m_spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>();
+        SpellEffectIndex const controlEffect = isSap ? EFFECT_INDEX_0 : EFFECT_INDEX_1;
+        SpellAuraHolder* holder = target->GetSpellAuraHolder(spell->m_spellInfo->Id, caster->GetObjectGuid());
+        Aura* controlAura = holder ? holder->GetAuraByEffectIndex(controlEffect) : nullptr;
+
+        // A hit can still fail to apply the control effect (for example at full diminishing returns).
+        if (!spell->WasAuraEffectApplied(controlEffect))
+        {
+            CastBlackjackDebuff(caster, target);
+            return;
+        }
+
+        if (!isSap || !caster->IsPlayer() || !controlAura || !controlAura->IsApplied())
+            return;
+
+        // Restore Stealth only for a successful Sap without re-enabling general attack procs.
+        Aura* blackjack = caster->GetAura(SPELL_ROGUE_BLACKJACK_R2, EFFECT_INDEX_0);
+        if (!blackjack)
+            blackjack = caster->GetAura(SPELL_ROGUE_BLACKJACK_R1, EFFECT_INDEX_0);
+
+        if (blackjack && roll_chance_u(blackjack->GetSpellProto()->procChance))
+            caster->CastSpell(caster, SPELL_ROGUE_BLACKJACK_VANISHED, true, nullptr, blackjack);
     }
 
     void OnBeforeProc(Spell* spell, Unit* /*target*/, SpellMissInfo /*missInfo*/, uint32& procAttacker, uint32& procVictim, uint32& procEx, bool& /*triggerWeaponProcs*/) const override
@@ -313,8 +321,15 @@ struct spell_rogue_blackjack : public SpellScript, public AuraScript
         if (apply || !IsSapOrBlind(aura->GetSpellProto()))
             return;
 
+        // Blind has a separate slow effect; only the control aura ending should trigger Blackjack.
+        bool const isSap = aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>();
+        SpellEffectIndex const controlEffect = isSap ? EFFECT_INDEX_0 : EFFECT_INDEX_1;
+        if (aura->GetEffIndex() != controlEffect || aura->GetHolder()->GetAuraByEffectIndex(controlEffect))
+            return;
+
         AuraRemoveMode const removeMode = aura->GetRemoveMode();
-        if (removeMode != AURA_REMOVE_BY_EXPIRE && removeMode != AURA_REMOVE_BY_DEFAULT && removeMode != AURA_REMOVE_BY_CANCEL)
+        if (removeMode != AURA_REMOVE_BY_EXPIRE && removeMode != AURA_REMOVE_BY_DEFAULT &&
+            removeMode != AURA_REMOVE_BY_CANCEL && removeMode != AURA_REMOVE_BY_DISPEL)
             return;
 
         CastBlackjackDebuff(aura->GetCaster(), aura->GetTarget());

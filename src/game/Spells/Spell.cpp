@@ -1174,6 +1174,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
     // Or on missInfo!=SPELL_MISS_NONE unitTarget undefined (but need in trigger subsystem)
     unitTarget = unit;
     m_spellAuraHolder = nullptr;
+    m_appliedAuraEffectMask = 0;
 
     // Reset damage/healing counter
     ResetEffectDamageAndHeal();
@@ -1913,7 +1914,9 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
                 m_spellAuraHolder->SetAuraDuration(duration);
             }
 
-            if (!unit->AddSpellAuraHolder(m_spellAuraHolder))
+            // A successful refresh also consumes the new holder, so its return
+            // value alone does not distinguish a refresh from a failed application.
+            if (!unit->AddSpellAuraHolder(m_spellAuraHolder, m_spellScript ? &m_appliedAuraEffectMask : nullptr))
                 m_spellAuraHolder = nullptr;
         }
         else

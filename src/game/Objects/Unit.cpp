@@ -3340,6 +3340,28 @@ float Unit::GetTotalAuraMultiplierByMiscValue(AuraType auratype, int32 misc_valu
 
 bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
 {
+    return AddSpellAuraHolder(holder, nullptr);
+}
+
+bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder, uint8* appliedEffectMask)
+{
+    if (appliedEffectMask)
+        *appliedEffectMask = 0;
+
+    auto recordAppliedEffects = [&](SpellAuraHolder const* appliedHolder)
+    {
+        if (!appliedEffectMask)
+            return;
+
+        for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+        {
+            SpellEffectIndex const index = SpellEffectIndex(i);
+            Aura const* aura = appliedHolder->GetAuraByEffectIndex(index);
+            if (holder->GetAuraByEffectIndex(index) && aura && aura->IsApplied())
+                *appliedEffectMask |= 1 << i;
+        }
+    };
+
     SpellEntry const* aurSpellInfo = holder->GetSpellProto();
 
     // ghost spell check, allow apply any auras at player loading in ghost mode (will be cleanup after load)
@@ -3377,6 +3399,7 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
                     if (pAuraCaster)
                     {
                         foundHolder->Refresh(pAuraCaster, this, holder);
+                        recordAppliedEffects(foundHolder);
                         delete holder;
                         return false;
                     }
@@ -3387,6 +3410,7 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
                 {
                     // can be created with >1 stack by some spell mods
                     foundHolder->ModStackAmount(holder->GetStackAmount());
+                    recordAppliedEffects(foundHolder);
                     delete holder;
                     return false;
                 }
@@ -3515,6 +3539,7 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
         sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, ">> Aura %u is deleted", holder->GetId());
         return false;
     }
+    recordAppliedEffects(holder);
     holder->HandleSpellSpecificBoosts(true);
 
     // Check debuff limit

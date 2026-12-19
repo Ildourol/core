@@ -687,6 +687,8 @@ class Unit : public SpellCaster
         SpellAuraHolder* AddAura(uint32 spellId, uint32 addAuraFlags = 0, Unit* pCaster = nullptr, int32* bp0 = nullptr, int32* bp1 = nullptr, int32* bp2 = nullptr);
         SpellAuraHolder* RefreshAura(uint32 spellId, int32 duration);
         bool AddSpellAuraHolder(SpellAuraHolder* holder);
+        // Reports effects applied by this cast, including refreshes and stacking.
+        bool AddSpellAuraHolder(SpellAuraHolder* holder, uint8* appliedEffectMask);
         void AddAuraToModList(Aura* aura);
 
         // pet auras
