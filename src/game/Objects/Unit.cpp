@@ -852,25 +852,8 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
     if (Creature* creaVictim = pVictim->ToCreature())
     {
-        if (!creaVictim->IsPet())
-        {
-            if (!creaVictim->HasLootRecipient())
-                creaVictim->SetLootRecipient(this);
-            else if (ObjectGuid recipient = creaVictim->GetLootRecipientGuid())
-            {
-                // Replace loot recipient if current recipient is pet and attacker is owner or grouped with owner
-                if (recipient.IsPet() && IsPlayer())
-                {
-                    if (GetPetGuid() == recipient || creaVictim->GetLootRecipientPetOwnerGuid() == GetObjectGuid())
-                        creaVictim->SetLootRecipient(this);
-                    else if (Group* group = creaVictim->GetGroupLootRecipient())
-                    {
-                        if (group == ToPlayer()->GetGroup())
-                            creaVictim->SetLootRecipient(this);
-                    }
-                }
-            }
-        }
+        if (!creaVictim->IsPet() && !creaVictim->HasLootRecipient())
+            creaVictim->SetLootRecipient(this);
     }
 
     // TortoiseWoW: the warlock's Infernal (89) and Doomguard (14385) turn on
@@ -1070,9 +1053,6 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
 
             if (Player* recipient = pCreatureVictim->GetOriginalLootRecipient())
                 pPlayerTap = recipient;
-            else if (ObjectGuid recipient = pCreatureVictim->GetLootRecipientGuid())
-                if (recipient.IsPet())
-                    pPlayerTap = nullptr;
             // Set correct pGroupTap if player entered a group
             if (pPlayerTap && !pGroupTap)
                 pGroupTap = pPlayerTap->GetGroup();
