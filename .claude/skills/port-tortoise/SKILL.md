@@ -9,15 +9,21 @@ description: Port TortoiseWoW 1.18.1 code or world data onto this VMaNGOS fork, 
 (https://github.com/tortoise-wow/tortoise-wow), as a series of commits that
 each build and each hold one feature. The branch has
 to stay rebaseable on `development` like any other fork, and the server has to
-start without errors.
+start without errors. Discover the actual branch and HEAD before applying any
+series rule: this maintainer checkout may be on `main` (which carries the same
+port history and local commits) and `tortoise-1181` may not exist locally.
+Never treat `main`, `tortoise-1181` and `development` as interchangeable:
+`development` stays upstream VMaNGOS and is never rewritten as a port branch.
+Wrapper-only steps such as `./control.sh fold_fixups` require the maintainer
+wrapper; report them as unavailable in a standalone core checkout.
 
 Use the [verification runbook](../../../docs/turtle-port/verification.md)
 to choose checks for a docs edit, focused correction, world migration, or
-rebase, and to record which compile, link, database, startup, and gameplay
-checks ran. The
+rebase, and to record which compile, link, database, startup, runtime, and
+gameplay checks ran. The
 [audit and port checklists](references/audit-and-port-checklists.md) collect
 the 9-step core audit, row-level SQL port recipe, 9-facet playerbots review,
-and proof/divergence verdict notation for `docs/AUDITS.md`.
+and finding-classification/proof notation for `docs/AUDITS.md`.
 
 The [master audit file](../../../docs/AUDITS.md) records the original
 TortoiseWoW/VMaNGOS reference checkouts, donor audits, and candidate
@@ -27,35 +33,65 @@ dispositions. The continuous plan and history masters are
 
 ## Ground rules
 
-- `development` stays identical to upstream `vmangos/core`. Work only on
-  `tortoise-1181` or on feature branches off it.
-- One feature per commit, in VMaNGOS's style and layout (east const, current
+- `development` stays identical to upstream `vmangos/core`. Work only on the
+  active Turtle port branch (the current maintainer branch `main` in this
+  checkout, or `tortoise-1181` when present) or on feature branches off it.
+  Discover the actual branch and HEAD before any operation.
+- Source authority is subsystem-specific (see `AGENTS.md`): original
+  TortoiseWoW 1.18.1 for intentional custom gameplay and content; stock
+  VMaNGOS for shared Vanilla mechanics and infrastructure where Turtle does
+  not intentionally differ; TortoiseBots and approved local extensions for bot
+  behavior; explicit maintainer requirements for solo-realm customization.
+  Community forks and pull requests are candidate implementations, not
+  authority. Do not assume newer is better, and never overwrite verified
+  Turtle-specific behavior with stock behavior to simplify an import.
+- A logical change goes in VMaNGOS's style and layout (east const, current
   folders, VMaNGOS's spell script system, its migrations). Never paste Tortoise
   files over VMaNGOS ones. Where Turtle changed gameplay on purpose (classes,
-  talents, spells, balance), Turtle's behaviour wins. Where only the code
-  differs, VMaNGOS's code stays. Drop Turtle fixes that VMaNGOS fixed
-  differently, and say so in the commit message.
+  talents, spells, balance), Turtle's behaviour wins. Where only shared stock
+  code differs, VMaNGOS's structure and newer implementation stay; reconcile a
+  VMaNGOS fix of the same shared code as shared infrastructure rather than
+  dropping verified Turtle-specific behavior or intentional divergence. Say
+  so in the commit message. Keep strict 1:1 donor/upstream commit provenance:
+  never squash multiple donor commits into a bulk import; preserve donor SHA,
+  repository, branch and original subject, and document adaptations,
+  skipped/partial ports and reasons. A logical local change may include its
+  related C++, SQL, tests, migration files, index entries and required docs.
 - "Turtle's behaviour wins" means its design, not its bugs. Code that does
   not do what its tooltip or its own rule says, loses a player's progress or
   items, or can crash is fixed in the feature's commit even though
   TortoiseWoW has it too, and is recorded for Tortoise's maintainers under
   the relevant audit entry in `docs/AUDITS.md`. Where the intent is unclear,
-  keep Tortoise's behaviour and ask the maintainer.
+  keep Tortoise's behaviour and ask the maintainer. Decide trainer and spell
+  discrepancies from effective data after migrations: inherited templates,
+  build/phase restrictions, acquisition methods and field-specific evidence,
+  not raw SQL alone.
 - Commit message: first what the change does and why, then
   `Ported from TortoiseWoW <sha> (<original authors>)`. Tortoise is AGPL-3.0,
   so the branch as a whole is AGPL-3.0, and attribution is required.
-- A fix to something the branch added goes into that feature's commit, not
-  on top: `git commit --fixup=<feature commit>`, build and test, then fold
-  (`./control.sh fold_fixups` in the wrapper). `AGENTS.md` has the rules for
-  the series (what to do when a fix does not fit its commit, docs, publishing).
-  Folding and rebasing change commit ids, so name this branch's commits by
-  subject, never by id.
+- A source-only fix to something the branch added may be folded into that
+  feature's commit when safe: `git commit --fixup=<feature commit>`, build and
+  test, then only the designated integration agent folds it (for example
+  `./control.sh fold_fixups` when the wrapper is available). Forward-only SQL
+  corrections, schema-dependent fixes and fixes that depend on a later commit
+  may remain independent commits named after what they do; never fold a
+  correction before a dependency or before a supported historical state where
+  it would be invalid. Workers may propose fixups but must not execute shared
+  autosquash, rebase, reset, filter-branch or other history rewrites.
+  `AGENTS.md` has the rules for the series, tracking identities and publishing.
 - A bug that is VMaNGOS's own (it happens without Turtle) goes on a separate
   branch off `development` as an upstream candidate, then gets cherry-picked
-  onto `tortoise-1181`.
-- A migration that a realm has applied is never edited; correct it with a new
-  file in the same feature commit.
-- Nothing is pushed or sent upstream without the maintainer's go.
+  onto the active Turtle port branch.
+- A migration that a realm has applied, published, distributed or sealed is
+  immutable: never edit, rename, delete or reorder it; correct it with a new
+  forward-only migration. Unknown status is treated as immutable until
+  positively established otherwise; application to a throwaway test database
+  does not seal a draft if that database is rebuilt before retesting. Draft
+  edits/consolidation require dependency checks and the owner-gated
+  migration-index workflow. See `AGENTS.md` for the full lifecycle.
+- Nothing is pushed or sent upstream without the maintainer's explicit
+  approval. Never force-push, delete recovery refs or rewrite shared history
+  during routine work.
 
 ## Where Turtle's changes are
 
@@ -147,11 +183,14 @@ upstream. Record the landed commit in `docs/CHANGELOG_HISTORY.md`.
 3. **Rewrite it for current VMaNGOS.** Translate every enum value and ID that
    crosses the two codebases (next section). Look up each `case`, flag and
    table column in VMaNGOS's own source; don't assume.
-4. **Data goes into migrations.** World, character and logon changes go in
+4. **Data goes into migrations.** World, character, logon and log changes go in
    `sql/migrations/YYYYmmddHHMMSS_<world|characters|logon|logs>.sql`, in
-   VMaNGOS's migration format (each file registers itself in the database's
-   `migrations` table). Use the current time for the name, after the newest
-   existing migration.
+   VMaNGOS's migration format (each file registers itself in that database's
+   `migrations` table under its guarded wrapper). Final filenames are allocated
+   centrally using the actual native runner ordering; do not rely on wall-clock
+   time alone or assume a global cross-stream order, and ensure the new ID sorts
+   after prerequisites and affected immutable migrations for every supported
+   upgrade path.
 5. **Build, then start the server with Turtle's world** (next sections) and
    compare the logs with the start before your change. A new error line means
    the port isn't finished.
@@ -241,8 +280,10 @@ writes the full dump `world_full_DD_month_YYYY.7z` there, the way VMaNGOS
 ships its own world. Everything after the dump is a migration on this
 branch. The folder is one commit of the series ("TortoiseWoW's world
 database: dump, converter and held-back data"): a converter change or a
-rebuilt dump (remove the old `.7z`, the branch holds one) is a fixup of
-it. The dump has VMaNGOS's migrations up to its date applied and
+rebuilt dump (remove the old `.7z`, the branch holds one) is an ordinary
+logical commit unless the designated integration agent confirms a safe fold;
+no dump rebuild, baseline sealing or archival without separate maintainer
+approval. The dump has VMaNGOS's migrations up to its date applied and
 registered, so upstream's later world migrations run on it unchanged. A
 rebuilt dump gets a new name; the wrapper's `update_db` (and so `update`)
 then replaces the world database with it, keeps the server's saved state
@@ -885,16 +926,25 @@ own on those spells (check `spell_template.script_name` in Tortoise's
 
 ## Rebasing on development
 
+Only the designated integration agent performs a shared history rewrite; a
+reviewed plan, recoverable reference and relevant checks are required, and
+workers must not independently rebase, reset, switch or rewrite the shared
+branch. On a rebase:
+
 1. Fast-forward `development` to `upstream/development`; it must have no
-   local commits.
-2. `git rebase development` on `tortoise-1181` (the wrapper's
-   `./control.sh update_source` does both and stops on conflicts; it also
-   moves TortoiseBots' local `main` to `origin/main` and rebases `vmangos`
-   onto it, and reports a `VmangosSessionHandlers.h` that no longer matches
-   the core's handlers).
+   local commits. Do not treat `development` and the Turtle port branch as
+   interchangeable.
+2. `git rebase development` on the active Turtle port branch (the current
+   maintainer branch is `main` in this checkout; `tortoise-1181` may exist in
+   other clones). The wrapper's `./control.sh update_source` does this when
+   available and stops on conflicts; it also moves TortoiseBots' local `main`
+   to `origin/main` and rebases `vmangos` onto it, and reports a
+   `VmangosSessionHandlers.h` that no longer matches the core's handlers.
 3. Resolve each conflict in the spirit of the commit: keep VMaNGOS's new
    structure and put Turtle's behaviour back into it. If upstream now fixes
-   what a local commit fixed, drop the local commit.
+   what a local commit fixed, drop the local commit only where verified
+   Turtle-specific behavior is not lost. Record old-to-new commit mappings
+   and tree/migration-integrity checks for any rewrite.
 4. Check upstream's new code against the differences table above: new enum
    values, new load checks, new 16-bit fields.
 5. Build, apply the new migrations to Turtle's world, start the server, and
@@ -917,11 +967,35 @@ own on those spells (check `spell_template.script_name` in Tortoise's
    fork's schema (see "TortoiseBots on the fork") before starting: VMaNGOS
    stops on an unknown column.
 7. Run the wrapper's tests (`bash tests/control-update-rebase.sh`,
-   `bash tests/fold-fixups.sh`).
+   `bash tests/fold-fixups.sh`) when the wrapper is available.
 
 The wrapper's `./control.sh update` does all of it for a running realm:
 backup, rebase, build, world dump and migrations, restart. A conflict stops
 it at step 2 with everything else untouched. TortoiseBots lives at
 https://gitlab.com/tortoisebots/TortoiseBots (it left GitHub on 2026-12-11).
 When its remote cannot be reached, the module stays at its local `main` and
-the update goes on.
+the update goes on. Force-push, destructive operations, deletion of recovery
+references and publication require explicit maintainer approval.
+
+## Migration index before SQL edits
+
+Before inspecting, adding or correcting SQL under `sql/migrations`, consult the
+offline migration index: read `tools/migration_index/README.md` and
+`docs/database/migration-index/agent-workflow.md`, run
+`python -B tools/migration_index/mi.py check` (read-only; run `build` if stale
+for an implementation task, but read-only audits must not run mutating index
+commands merely to refresh) and use
+`record`/`column`/`overrides`/`conflicts`/`dependencies` for existing lineage
+and overlaps. Active root is direct `sql/migrations` children only: never
+inspect or use `sql/old_migrations`. Direct manual editing of active SQL is
+prohibited: only positively established Draft migrations may be edited through
+the owner-gated index workflow; Immutable/Unknown/Superseded migrations are
+corrected with a new forward-only migration (which may be an independent commit
+when folding would violate dependency/history order). Never change `migrations`
+ledger rows, never hand-edit generated artifacts, and never treat the index as
+runtime/gameplay proof. Fixture verification is synthetic only; real
+maintenance apply requires fail-closed eligibility, disposable MariaDB
+verification evidence and the owner's exact plan-digest approval
+(`docs/database/migration-index/owner-runbook.md`). Read-only audits update
+only the mandatory master tracking files; do not trigger unrelated builds or
+live SQL.

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/transaction.schema.json",
+  "title": "Maintenance journal event / transaction record",
+  "type": "object",
+  "required": ["seq", "event_id", "prev_event_hash", "event_hash", "timestamp", "transaction_id", "event_type", "actor_label", "plan_digest", "source_head"],
+  "properties": {
+    "seq": {"type": "integer", "minimum": 1},
+    "event_id": {"type": "string"},
+    "prev_event_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "event_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "timestamp": {"type": "string"},
+    "transaction_id": {"type": ["string", "null"]},
+    "event_type": {"enum": ["initial_snapshot", "verified", "prepared", "applied", "committed", "aborted", "recovered", "rolled_back", "observed_drift"]},
+    "actor_label": {"type": "string"},
+    "reason": {"type": ["string", "null"]},
+    "plan_digest": {"type": ["string", "null"]},
+    "source_head": {"type": ["string", "null"]},
+    "before_corpus_digest": {"type": ["string", "null"]},
+    "after_corpus_digest": {"type": ["string", "null"]},
+    "affected_paths": {"type": "array", "items": {"type": "string"}},
+    "before_blobs": {"type": "array"},
+    "after_blobs": {"type": "array"},
+    "original_migration_ids": {"type": "array"},
+    "new_migration_ids": {"type": "array"},
+    "order": {"type": ["object", "array", "null"]},
+    "candidate_ids": {"type": "array"},
+    "verification_digest": {"type": ["string", "null"]},
+    "approval": {"type": ["object", "null"]},
+    "rollback_of": {"type": ["string", "null"]}
+  },
+  "additionalProperties": true
+}

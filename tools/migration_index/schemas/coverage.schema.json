@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/coverage.schema.json",
+  "title": "Index coverage report",
+  "type": "object",
+  "required": ["schema_version", "files", "statements", "operations", "unresolved", "construct_counts", "limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "files": {"type": "object"},
+    "statements": {"type": "object"},
+    "operations": {"type": "object"},
+    "unresolved": {"type": "object"},
+    "construct_counts": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "object"}}
+  },
+  "additionalProperties": true
+}

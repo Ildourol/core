@@ -11,6 +11,7 @@ from verify_docs import (
     PORT_CANDIDATES_HEADER,
     check_layout_lock,
     check_markdown_links,
+    documented_markdown_files,
     extract_links,
     run_checks,
 )
@@ -89,6 +90,37 @@ class LinkParsingTests(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn("doc.md:1", errors[0])
             self.assertIn("missing.md#section", errors[0])
+
+    def test_documented_markdown_files_collects_new_docs_skills_and_agents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in (
+                "docs/database/guide.md",
+                "tools/migration_index/agents/reviewer.md",
+                "tools/migration_index/skills/query/SKILL.md",
+                ".claude/skills/port-tortoise/SKILL.md",
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# Test\n", encoding="utf-8")
+            files = documented_markdown_files(root)
+            self.assertIn(".claude/skills/port-tortoise/SKILL.md", files)
+            self.assertIn("docs/database/guide.md", files)
+            self.assertIn("tools/migration_index/agents/reviewer.md", files)
+            self.assertIn("tools/migration_index/skills/query/SKILL.md", files)
+
+    def test_run_checks_catches_broken_links_in_nested_docs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_layout_repo(root)
+            (root / "docs/database").mkdir(parents=True)
+            (root / "docs/database/guide.md").write_text(
+                "[broken](../missing.md)\n", encoding="utf-8"
+            )
+            errors = run_checks(root)
+            self.assertTrue(
+                any("docs/database/guide.md:1" in error for error in errors), errors
+            )
 
 
 class LayoutLockTests(unittest.TestCase):

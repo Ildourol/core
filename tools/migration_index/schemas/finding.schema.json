@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/finding.schema.json",
+  "title": "Indexed conflict/override/dependency finding",
+  "type": "object",
+  "required": ["id", "category", "severity", "confidence", "title", "explanation", "involved_operations", "involved_migrations", "source_locations", "suggested_review", "suppressed", "suppression"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^find_[0-9a-f]+$"},
+    "category": {"type": "string"},
+    "severity": {"enum": ["info", "low", "medium", "high"]},
+    "confidence": {"type": "string"},
+    "title": {"type": "string"},
+    "explanation": {"type": "string"},
+    "involved_operations": {"type": "array", "items": {"type": "string"}},
+    "involved_migrations": {"type": "array", "items": {"type": "string"}},
+    "source_locations": {"type": "array", "items": {"type": "object"}},
+    "suggested_review": {"type": "string"},
+    "suppressed": {"type": "boolean"},
+    "suppression": {"type": ["object", "null"]},
+    "database": {"type": ["string", "null"]},
+    "table": {"type": ["string", "null"]},
+    "columns": {"type": "array", "items": {"type": "string"}},
+    "metadata": {"type": "object"}
+  },
+  "additionalProperties": true
+}

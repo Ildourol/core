@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/candidate.schema.json",
+  "title": "Consolidation candidate",
+  "type": "object",
+  "required": ["id", "type", "classification", "proof_status", "status", "database", "table", "columns", "files", "involved_operations", "lineage", "original_sql", "proposed_edit", "source_spans", "dependency_edges", "eligibility", "confidence", "risks", "estimated_reduction", "required_verification", "recommendation", "blockers", "reason"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^cand_[0-9a-f]+$"},
+    "type": {"enum": ["fully_superseded_file", "partially_superseded_file", "exact_duplicate", "same_value_rewrite", "merge_candidate", "correction_chain", "manual_review"]},
+    "classification": {"type": "string"},
+    "proof_status": {"enum": ["proven", "unresolved", "blocked"]},
+    "status": {"enum": ["detected", "proven", "eligible", "blocked", "unresolved"]},
+    "database": {"type": ["string", "null"]},
+    "table": {"type": ["string", "null"]},
+    "columns": {"type": "array", "items": {"type": "string"}},
+    "files": {"type": "array", "items": {"type": "string"}},
+    "involved_operations": {"type": "array", "items": {"type": "string"}},
+    "lineage": {"type": "array"},
+    "original_sql": {"type": "array"},
+    "proposed_edit": {"type": "object"},
+    "source_spans": {"type": "array"},
+    "dependency_edges": {"type": "array"},
+    "eligibility": {"type": "object"},
+    "confidence": {"type": "string"},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "estimated_reduction": {"type": "object"},
+    "required_verification": {"type": "array", "items": {"type": "string"}},
+    "recommendation": {"type": "string"},
+    "blockers": {"type": "array", "items": {"type": "string"}},
+    "reason": {"type": "string"}
+  },
+  "additionalProperties": true
+}

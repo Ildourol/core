@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/operation.schema.json",
+  "title": "Indexed migration operation",
+  "type": "object",
+  "required": ["id", "migration_id", "path", "database", "stream", "statement_ordinal", "operation_ordinal", "role", "effective", "kind", "writes", "reads", "selector", "condition", "parse_status", "confidence", "raw_excerpt", "source", "flags", "diagnostics"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^op_[0-9a-f]+$"},
+    "migration_id": {"type": "string"},
+    "path": {"type": "string", "pattern": "^sql/migrations/[^/]+$"},
+    "database": {"enum": ["world", "characters", "logon", "logs"]},
+    "stream": {"enum": ["world", "characters", "logon", "logs"]},
+    "statement_ordinal": {"type": "integer", "minimum": 1},
+    "operation_ordinal": {"type": "integer", "minimum": 1},
+    "role": {"enum": ["preamble", "wrapper", "guard", "effective"]},
+    "effective": {"type": "boolean"},
+    "kind": {"type": "string"},
+    "table": {"type": ["string", "null"]},
+    "target_database": {"type": ["string", "null"]},
+    "alias": {"type": ["string", "null"]},
+    "writes": {"type": "array", "items": {"type": "object", "required": ["table", "columns", "action"]}},
+    "reads": {"type": "array", "items": {"type": "object", "required": ["table", "columns", "source"]}},
+    "assignments": {"type": "array"},
+    "insert": {"type": ["object", "null"]},
+    "selector": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["exact_single_key", "exact_composite_key", "finite_key_set", "range", "predicate", "join_derived", "subquery_derived", "all_rows", "unknown"]}
+      }
+    },
+    "condition": {"type": ["object", "null"]},
+    "parse_status": {"enum": ["parsed", "partial", "unresolved"]},
+    "confidence": {"enum": ["static_exact", "static_conditional", "static_symbolic", "unresolved"]},
+    "raw_excerpt": {"type": "string", "maxLength": 240},
+    "source": {"type": "object", "required": ["start_line", "end_line", "start_offset", "end_offset", "statement_sha256"]},
+    "flags": {"type": "array", "items": {"type": "string"}},
+    "diagnostics": {"type": "array", "items": {"type": "object"}},
+    "ddl": {"type": ["object", "null"]}
+  },
+  "additionalProperties": true
+}

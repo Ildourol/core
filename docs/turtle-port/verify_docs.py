@@ -2,6 +2,7 @@
 """Verify repository documentation links and the three-master Layout Lock."""
 
 import argparse
+from bisect import bisect_right
 from pathlib import Path
 import re
 import subprocess
@@ -17,7 +18,28 @@ DOCUMENTED_FILES = (
     "docs/AUDITS.md",
     "docs/CHANGELOG_HISTORY.md",
     "docs/turtle-port/verification.md",
+    ".claude/skills/port-tortoise/SKILL.md",
+    ".claude/skills/port-tortoise/references/audit-and-port-checklists.md",
+    "tools/migration_index/README.md",
+    "tools/migration_index/INTERFACES.md",
 )
+
+
+def documented_markdown_files(repo_root):
+    """Return documented files plus in-repo docs, skills and agent definitions."""
+    repo_root = Path(repo_root)
+    files = list(DOCUMENTED_FILES)
+    for pattern in (
+        "docs/**/*.md",
+        "tools/migration_index/agents/*.md",
+        "tools/migration_index/skills/*/SKILL.md",
+    ):
+        for path in sorted(repo_root.glob(pattern)):
+            if path.is_file():
+                relative = path.relative_to(repo_root).as_posix()
+                if relative not in files:
+                    files.append(relative)
+    return tuple(files)
 
 PLAN_TRACKER_HEADER = (
     "| Plan | Status | Progress | Port / Source | Scope | Linked commits | Next step | Criticality |"
@@ -56,10 +78,11 @@ MARKDOWN_LINK = re.compile(
 
 def extract_links(markdown):
     """Return (line_number, target) for inline Markdown links and images."""
+    newlines = [index for index, char in enumerate(markdown) if char == "\n"]
     links = []
     for match in MARKDOWN_LINK.finditer(markdown):
         target = match.group(1) if match.group(1) is not None else match.group(2)
-        line = markdown.count("\n", 0, match.start()) + 1
+        line = bisect_right(newlines, match.start()) + 1
         links.append((line, target))
     return links
 
@@ -79,6 +102,7 @@ def check_markdown_links(repo_root, files=DOCUMENTED_FILES):
     repo_root = Path(repo_root)
     root_resolved = repo_root.resolve()
     errors = []
+    target_cache = {}
 
     for relative in files:
         path = repo_root / relative
@@ -92,17 +116,24 @@ def check_markdown_links(repo_root, files=DOCUMENTED_FILES):
             file_part = target.strip().split("#", 1)[0]
             if not file_part:
                 continue
-            resolved = (path.parent / file_part).resolve()
-            try:
-                resolved.relative_to(root_resolved)
-            except ValueError:
-                # Workspace-level links outside this checkout are not
-                # repository files and cannot be validated from a clone.
+            cache_key = (str(path.parent), file_part)
+            if cache_key not in target_cache:
+                resolved = (path.parent / file_part).resolve()
+                try:
+                    resolved.relative_to(root_resolved)
+                except ValueError:
+                    # Workspace-level links outside this checkout are not
+                    # repository files and cannot be validated from a clone.
+                    target_cache[cache_key] = "ignore"
+                    continue
+                target_cache[cache_key] = "" if resolved.exists() else f"(resolved to {resolved})"
+            cached = target_cache[cache_key]
+            if cached == "ignore":
                 continue
-            if not resolved.exists():
+            if cached:
                 errors.append(
                     f"{relative}:{line}: broken relative link '{target}' "
-                    f"(resolved to {resolved})"
+                    f"{cached}"
                 )
     return errors
 
@@ -282,7 +313,7 @@ def check_layout_lock(repo_root):
 def run_checks(repo_root):
     """Run all documentation checks and return a list of error strings."""
     errors = []
-    errors.extend(check_markdown_links(repo_root))
+    errors.extend(check_markdown_links(repo_root, documented_markdown_files(repo_root)))
     errors.extend(check_layout_lock(repo_root))
     return errors
 

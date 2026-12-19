@@ -1,0 +1,15 @@
+{
+  "synthetic_fixture": true,
+  "chain": [
+    {"file": "20260102000001_world.sql", "migration_id": "20260102000001_world", "value": 5000},
+    {"file": "20260102000002_world.sql", "migration_id": "20260102000002_world", "value": 4500},
+    {"file": "20260102000003_world.sql", "migration_id": "20260102000003_world", "value": 4800}
+  ],
+  "final_value": 4800,
+  "override_kind": "sequential_override",
+  "override_edges": 2,
+  "table": "creature_template",
+  "key_column": "entry",
+  "key_value": 1001,
+  "column": "level"
+}

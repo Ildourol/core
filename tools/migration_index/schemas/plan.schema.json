@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ildourol.local/schemas/migration-index/plan.schema.json",
+  "title": "Maintenance/rollback plan (digest-bound)",
+  "type": "object",
+  "required": ["plan_id", "plan_kind", "schema_version", "tool_version", "created_at", "target_head", "active_corpus_digest", "config_fingerprint", "schema_fingerprint", "candidate_ids", "strategy", "target", "files", "affected_paths", "before_hashes", "after_hashes", "intended_effects", "expected_differences", "eligibility_evidence", "dependency_analysis", "verification_requirements", "verification_required", "rollback_feasibility", "owner_reason", "approval_scope", "plan_digest"],
+  "properties": {
+    "plan_id": {"type": "string", "pattern": "^plan_[0-9a-z_]+$"},
+    "plan_kind": {"enum": ["consolidation", "manual-edit", "semantic-change", "rollback"]},
+    "schema_version": {"const": 1},
+    "tool_version": {"type": "string"},
+    "created_at": {"type": "string"},
+    "target_head": {"type": "string"},
+    "active_corpus_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "config_fingerprint": {"type": "string"},
+    "schema_fingerprint": {"type": "object"},
+    "candidate_ids": {"type": "array", "items": {"type": "string"}},
+    "strategy": {"type": "string"},
+    "target": {"type": ["string", "null"]},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "action", "before_sha256", "after_sha256", "patch", "edits"],
+        "properties": {
+          "path": {"type": "string"},
+          "action": {"enum": ["modify", "delete", "create"]},
+          "before_sha256": {"type": ["string", "null"]},
+          "after_sha256": {"type": ["string", "null"]},
+          "patch": {"type": "string"},
+          "edits": {"type": "array"}
+        }
+      }
+    },
+    "affected_paths": {"type": "array", "items": {"type": "string"}},
+    "before_hashes": {"type": "object"},
+    "after_hashes": {"type": "object"},
+    "intended_effects": {"type": "array"},
+    "expected_differences": {"type": "array"},
+    "eligibility_evidence": {"type": "object"},
+    "dependency_analysis": {"type": "object"},
+    "verification_requirements": {"type": "array", "items": {"type": "string"}},
+    "verification_required": {"type": "boolean"},
+    "rollback_feasibility": {"type": "object"},
+    "owner_reason": {"type": "string"},
+    "approval_scope": {"const": "single-plan-bound"},
+    "plan_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": true
+}

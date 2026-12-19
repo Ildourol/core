@@ -1,0 +1,1 @@
+SYNTHETIC FIXTURE non-SQL file ignored by discovery.

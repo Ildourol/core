@@ -1,0 +1,10 @@
+# Generated migration-index artifacts are deterministically rebuildable and can
+# be large; keep them local unless explicitly attached outside Git.
+/generated/
+/state/
+/.generated.staging-*/
+/.generated.backup-*/
+
+# Python bytecode caches.
+__pycache__/
+*.pyc
