@@ -2,6 +2,7 @@
 #define _HEADER_GAMEOBJECT_AI
 
 #include "Common.h"
+#include "ObjectGuid.h"
 
 class Unit;
 class Creature;
@@ -18,6 +19,7 @@ class GameObjectAI
 
         virtual void UpdateAI(uint32 const /*uiDiff*/) {}
         virtual void SetData(uint32 /*id*/, uint32 /*value*/) {}
+        virtual void InformGuid(ObjectGuid /*guid*/) {}
         virtual bool OnUse(Unit* /*user*/) { return false; }
         virtual bool OnActivateBySpell(SpellCaster* caster, uint32 spellId, uint32 action) { return false; }
 

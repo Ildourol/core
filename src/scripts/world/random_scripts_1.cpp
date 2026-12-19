@@ -2260,6 +2260,7 @@ enum HighElfStartingZone
     QUEST_SLAKING_THEIR_THIRST = 80205,
     QUEST_BURNT_WHEELS = 80206,
     NPC_CUSTOM_OBJECTIVE_ITEM_SCRAPPING = 80206,
+    NPC_HIGH_ELF_REFUGEE = 80209,
     NPC_ALISHA_SUNBLADE = 80210,
     NPC_CUSTOM_OBJECTIVE_SUNBLADE_RENUNION = 80211,
     QUEST_SUNBLADE_RENUNION = 80208,
@@ -2441,40 +2442,48 @@ bool GossipSelect_npc_malvinah_sunblade(Player* pPlayer, Creature* pCreature, ui
 
 #define ID_GOBJECT_SHADOWFORGECAGE_RESET 1
 
+static constexpr uint32 SHADOWFORGE_CAGE_RESET_SECONDS = 20;
+static constexpr uint32 SHADOWFORGE_REFUGEE_DESPAWN_SECONDS = 10;
+
 bool GOHello_go_shadowforge_cage(Player* pPlayer, GameObject* pGo)
 {
     if (pPlayer->HasItemCount(DARK_KEY, 1))
     {
+        bool const wasClosed = pGo->GetGoState() == GO_STATE_READY;
         pGo->UseDoorOrButton();
         pPlayer->HandleEmote(EMOTE_ONESHOT_KNEEL);
 
-        if (GameObjectAI* gAI = pGo->AI())
-        {
-            gAI->SetData(ID_GOBJECT_SHADOWFORGECAGE_RESET, 1);
-        }
+        // No Mercy For The Wicked has a gameobject activation objective.
+        pPlayer->CastedCreatureOrGO(pGo->GetEntry(), pGo->GetObjectGuid(), 0);
 
+        // Dark Iron Scrapping uses a separate creature credit for the same cage.
         CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(NPC_CUSTOM_OBJECTIVE_ITEM_SCRAPPING);
         if (cInfo != nullptr)
             pPlayer->KilledMonster(cInfo, ObjectGuid());
 
-        pPlayer->CastedCreatureOrGO(pGo->GetEntry(), pGo->GetObjectGuid(), 0);
+        if (!wasClosed)
+            return true;
 
-        Creature* Alisha = pPlayer->FindNearestCreature(NPC_ALISHA_SUNBLADE, 5.0F);
+        GameObjectAI* gAI = pGo->AI();
+        if (gAI)
+            gAI->SetData(ID_GOBJECT_SHADOWFORGECAGE_RESET, 1);
 
-        if (Alisha)
+        Creature* refugee = pGo->FindNearestCreature(NPC_HIGH_ELF_REFUGEE, 5.0f);
+        if (!refugee)
+            refugee = pGo->FindNearestCreature(NPC_ALISHA_SUNBLADE, 5.0f);
+
+        if (refugee)
         {
-            Alisha->MonsterSayToPlayer(66900, pPlayer);
-            // Change it later to real coords.
-            float fX, fY, fZ;
-            Alisha->GetRandomPoint(Alisha->GetPositionX(), Alisha->GetPositionY(), Alisha->GetPositionZ(), 15.0f, fX, fY, fZ);
-            Alisha->GetMotionMaster()->MovePoint(0, -5831.14F, -4119.65F, 387.77F, 0, 3.0F);
-            Alisha->SetWalk(false);
+            if (refugee->GetEntry() == NPC_ALISHA_SUNBLADE)
+                refugee->MonsterSayToPlayer(66900, pPlayer);
 
-            DoAfterTime(Alisha, 25 * IN_MILLISECONDS,
-                [playerGuid = pPlayer ? pPlayer->GetObjectGuid() : ObjectGuid(), me = Alisha]()
-            {
-                me->DespawnOrUnsummon();
-            });
+            refugee->GetMotionMaster()->MovePoint(0, -5884.420410f, -4131.831543f, 388.644684f,
+                MOVE_WALK_MODE, 0.0f, 0.143763f);
+            if (gAI)
+                gAI->InformGuid(refugee->GetObjectGuid());
+            else
+                refugee->DespawnOrUnsummon(SHADOWFORGE_REFUGEE_DESPAWN_SECONDS * IN_MILLISECONDS,
+                    SHADOWFORGE_CAGE_RESET_SECONDS - SHADOWFORGE_REFUGEE_DESPAWN_SECONDS);
         }
     }
     else
@@ -2489,33 +2498,66 @@ struct go_shadowforge_cage : public GameObjectAI
     {}
 
     uint32 BackTimer = 0;
+    ObjectGuid RefugeeGuid;
+    UnitVisibility RefugeeVisibility = VISIBILITY_ON;
     char DebugInfo[32];
 
-    virtual void UpdateAI(uint32 const uiDiff) override
+    void UpdateAI(uint32 const uiDiff) override
     {
-        if (BackTimer != 0)
+        if (!BackTimer)
+            return;
+
+        uint32 const remaining = BackTimer > uiDiff ? BackTimer - uiDiff : 0;
+        uint32 const despawnThreshold = (SHADOWFORGE_CAGE_RESET_SECONDS - SHADOWFORGE_REFUGEE_DESPAWN_SECONDS) * IN_MILLISECONDS;
+
+        if (BackTimer > despawnThreshold && remaining <= despawnThreshold)
         {
-            if (BackTimer < uiDiff)
+            if (Creature* refugee = me->GetMap()->GetCreature(RefugeeGuid))
             {
-                BackTimer = 0;
-                me->ResetDoorOrButton();
-            }
-            else
-            {
-                BackTimer -= uiDiff;
-                if (BackTimer == 0)
+                if (refugee->IsTemporarySummon())
                 {
-                    me->ResetDoorOrButton();
+                    refugee->DespawnOrUnsummon();
+                    RefugeeGuid.Clear();
+                }
+                else
+                {
+                    // Hide even from GM clients and explicitly restore the DB home before despawning.
+                    RefugeeVisibility = refugee->GetVisibility();
+                    refugee->SetVisibility(VISIBILITY_RESPAWN);
+                    refugee->ResetHomePosition();
+                    refugee->DespawnOrUnsummon(0, SHADOWFORGE_CAGE_RESET_SECONDS - SHADOWFORGE_REFUGEE_DESPAWN_SECONDS);
                 }
             }
+            else
+                RefugeeGuid.Clear();
         }
+
+        BackTimer = remaining;
+        if (!BackTimer)
+        {
+            me->ResetDoorOrButton();
+            if (Creature* refugee = me->GetMap()->GetCreature(RefugeeGuid))
+            {
+                float x, y, z, orientation;
+                refugee->GetRespawnCoord(x, y, z, &orientation);
+                refugee->NearTeleportTo(x, y, z, orientation);
+                refugee->SetVisibility(RefugeeVisibility);
+                refugee->Respawn();
+            }
+            RefugeeGuid.Clear();
+        }
+    }
+
+    void InformGuid(ObjectGuid guid) override
+    {
+        RefugeeGuid = guid;
     }
 
     virtual void SetData(uint32 id, uint32 value) override
     {
         if (id == ID_GOBJECT_SHADOWFORGECAGE_RESET)
         {
-            BackTimer = 25 * IN_MILLISECONDS;
+            BackTimer = SHADOWFORGE_CAGE_RESET_SECONDS * IN_MILLISECONDS;
         }
         GameObjectAI::SetData(id, value);
     }
