@@ -5350,6 +5350,7 @@ void Spell::TakeAmmo()
         case 13119: // Net-o-Matic
         case 23577: // Expose Weakness
         case 51514: // Piercing Shots (TortoiseWoW)
+        case 51519: // Endless Quiver's Extra Shot
             return;
     }
 
@@ -7770,6 +7771,10 @@ SpellCastResult Spell::CheckItems()
                 Item *pItem = pCaster->GetWeaponForAttack(m_attackType, true, false);
                 if (!pItem)
                     return SPELL_FAILED_EQUIPPED_ITEM;
+
+                // Endless Quiver can fire even if the triggering shot used the last projectile.
+                if (m_spellInfo->Id == 51519)
+                    break;
 
                 switch (pItem->GetProto()->SubClass)
                 {

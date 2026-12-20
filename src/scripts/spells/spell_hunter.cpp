@@ -15,11 +15,13 @@
  */
 
 #include "scriptPCH.h"
+#include <limits>
 
 namespace
 {
 enum HunterSpells
 {
+    SPELL_HUNTER_AUTO_SHOT                         = 75,
     SPELL_HUNTER_VOLLEY_R1                         = 1510,
     SPELL_HUNTER_SERPENT_STING_R1                  = 1978,
     SPELL_HUNTER_RAPTOR_STRIKE_R1                  = 2973,
@@ -156,6 +158,13 @@ thread_local std::vector<HunterLineShotContext> s_hunterLockAndLoadLineShots;
 bool IsAimedShot(SpellEntry const* spell)
 {
     return spell && spell->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_AIMED_SHOT>();
+}
+
+bool IsSteadyShot(SpellEntry const* spell)
+{
+    // Ranks 7 and 8 have no Steady Shot family flag in the client data.
+    return spell && (spell->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_STEADY_SHOT>() ||
+        spell->Id == SPELL_HUNTER_STEADY_SHOT_R7 || spell->Id == SPELL_HUNTER_STEADY_SHOT_R8);
 }
 
 bool IsSameHunterLineShot(HunterLineShotContext const& context, ObjectGuid const& casterGuid, ObjectGuid const& targetGuid, uint32 spellId)
@@ -399,6 +408,8 @@ struct spell_hunter_bestial_wrath : public SpellScript
 
 struct spell_hunter_kill_command : public SpellScript
 {
+    mutable ObjectGuid m_commandTargetGuid;
+
     static Unit* GetKillCommandTarget(Spell* spell, Player* hunter, Pet* pet)
     {
         if (Unit* target = spell->m_targets.getUnitTarget())
@@ -416,6 +427,35 @@ struct spell_hunter_kill_command : public SpellScript
         return nullptr;
     }
 
+    static SpellCastResult CheckCommand(Player* hunter, Pet* pet, Unit* target)
+    {
+        if (!hunter)
+            return SPELL_FAILED_BAD_TARGETS;
+
+        if (!pet || !pet->IsAlive() || !hunter->IsInMap(pet))
+            return SPELL_FAILED_NO_PET;
+
+        if (pet->IsCharmed() || pet->HasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL | UNIT_STAT_PENDING_STUNNED | UNIT_STAT_ISOLATED) ||
+            pet->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
+            return SPELL_FAILED_NOT_IN_CONTROL;
+
+        if (!target || !target->IsAlive() || !hunter->IsInMap(target) ||
+            !hunter->IsValidAttackTarget(target) || !pet->IsValidAttackTarget(target))
+            return SPELL_FAILED_BAD_TARGETS;
+
+        if (!hunter->HasAuraState(AURA_STATE_CRIT) || hunter->GetReactiveTarget(REACTIVE_CRIT) != target->GetObjectGuid())
+            return SPELL_FAILED_CASTER_AURASTATE;
+
+        // The extra attack is physical and must use the pet's actual melee reach.
+        if (!pet->CanReachWithMeleeAutoAttack(target))
+            return SPELL_FAILED_OUT_OF_RANGE;
+
+        if (!pet->IsWithinLOSInMap(target))
+            return SPELL_FAILED_LINE_OF_SIGHT;
+
+        return SPELL_CAST_OK;
+    }
+
     SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
     {
         Player* hunter = spell && spell->m_casterUnit ? spell->m_casterUnit->ToPlayer() : nullptr;
@@ -423,13 +463,16 @@ struct spell_hunter_kill_command : public SpellScript
             return SPELL_FAILED_BAD_TARGETS;
 
         Pet* pet = hunter->GetPet();
-        if (!pet || !pet->IsAlive())
+        if (!pet)
             return SPELL_FAILED_NO_PET;
 
-        if (!GetKillCommandTarget(spell, hunter, pet))
-            return SPELL_FAILED_BAD_TARGETS;
+        Unit* target = m_commandTargetGuid ? ObjectAccessor::GetUnit(*hunter, m_commandTargetGuid) :
+            GetKillCommandTarget(spell, hunter, pet);
+        SpellCastResult const result = CheckCommand(hunter, pet, target);
+        if (result == SPELL_CAST_OK)
+            m_commandTargetGuid = target->GetObjectGuid();
 
-        return SPELL_CAST_OK;
+        return result;
     }
 
     bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const override
@@ -439,13 +482,12 @@ struct spell_hunter_kill_command : public SpellScript
 
         Player* hunter = spell->m_casterUnit->ToPlayer();
         Pet* pet = hunter ? hunter->GetPet() : nullptr;
-        if (!hunter || !pet || !pet->IsAlive())
+        Unit* target = hunter && m_commandTargetGuid ? ObjectAccessor::GetUnit(*hunter, m_commandTargetGuid) : nullptr;
+        if (CheckCommand(hunter, pet, target) != SPELL_CAST_OK)
             return false;
 
-        Unit* target = GetKillCommandTarget(spell, hunter, pet);
-        if (!target)
-            return false;
-
+        // Consume this command before the pet attack can cause further reactive events.
+        hunter->ModifyAuraState(AURA_STATE_CRIT, false);
         pet->CastSpell(target, SPELL_HUNTER_KILL_COMMAND_DAMAGE, true);
         return false;
     }
@@ -714,14 +756,39 @@ struct spell_hunter_aimed_shot : public SpellScript
     }
 };
 
-struct spell_hunter_piercing_shots : public AuraScript
+struct spell_hunter_endless_quiver : public AuraScript
 {
-    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit* victim, SpellAuraHolder* /*holder*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool isVictim) override
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit* victim, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType attType, bool isVictim) override
     {
         if (!owner || isVictim || !victim || !victim->IsAlive())
             return SPELL_PROC_TRIGGER_FAILED;
 
-        return nullopt;
+        if (!procSpell)
+        {
+            if ((procFlag & PROC_FLAG_DEAL_RANGED_ATTACK) && attType == RANGED_ATTACK)
+                return nullopt;
+            return SPELL_PROC_TRIGGER_FAILED;
+        }
+
+        if (procSpell->Id == SPELL_HUNTER_AUTO_SHOT || IsSteadyShot(procSpell) ||
+            procSpell->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_ARCANE_SHOT, CF_HUNTER_MULTI_SHOT>())
+            return nullopt;
+
+        return SPELL_PROC_TRIGGER_FAILED;
+    }
+};
+
+struct spell_hunter_piercing_shots : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit* victim, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 procExtra, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (!owner || isVictim || !victim || !victim->IsAlive() || !procSpell || !(procExtra & PROC_EX_CRITICAL_HIT))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        if (IsSteadyShot(procSpell) || procSpell->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_MULTI_SHOT, CF_HUNTER_AIMED_SHOT>())
+            return nullopt;
+
+        return SPELL_PROC_TRIGGER_FAILED;
     }
 
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
@@ -733,21 +800,41 @@ struct spell_hunter_piercing_shots : public AuraScript
         if (!percent)
             return SPELL_AURA_PROC_FAILED;
 
-        uint32 tickCount = 1;
-        if (SpellEntry const* piercingShots = sSpellMgr.GetSpellEntry(SPELL_HUNTER_PIERCING_SHOTS))
-        {
-            int32 const duration = piercingShots->CalculateDuration(owner, victim);
-            if (duration > 0 && piercingShots->EffectAmplitude[EFFECT_INDEX_0])
-                tickCount = std::max<uint32>(1, uint32(duration) / piercingShots->EffectAmplitude[EFFECT_INDEX_0]);
-        }
-
-        int32 const totalDamage = int32(damage * percent / 100);
-        int32 const tickDamage = totalDamage / int32(tickCount);
-        if (tickDamage <= 0)
+        uint64 totalDamage = uint64(damage) * uint32(percent) / 100;
+        if (!totalDamage)
             return SPELL_AURA_PROC_FAILED;
 
-        owner->CastCustomSpell(victim, SPELL_HUNTER_PIERCING_SHOTS, &tickDamage, nullptr, nullptr, true, nullptr, aura);
+        // The bleed stores its remaining damage pool, separately for each hunter.
+        if (SpellAuraHolder* existing = victim->GetSpellAuraHolder(SPELL_HUNTER_PIERCING_SHOTS, owner->GetObjectGuid()))
+            if (Aura* bleed = existing->GetAuraByEffectIndex(EFFECT_INDEX_0))
+                totalDamage += std::max(0, bleed->GetModifier()->m_amount);
+
+        int32 const damagePool = int32(std::min<uint64>(totalDamage, std::numeric_limits<int32>::max()));
+        owner->CastCustomSpell(victim, SPELL_HUNTER_PIERCING_SHOTS, &damagePool, nullptr, nullptr, true, nullptr, aura, false);
         return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_hunter_piercing_shots_damage : public AuraScript
+{
+    int32 m_tickDamage = 0;
+
+    void OnPeriodicTick(Aura* aura) override
+    {
+        int32& pool = aura->GetModifier()->m_amount;
+        int32 const remainingTicks = int32(aura->GetRemainingTicks() + 1);
+
+        // Consume this tick before hit resolution, so immunity or absorption
+        // never carries its damage over to later ticks. Distribute any remainder.
+        m_tickDamage = pool / remainingTicks;
+        if (pool % remainingTicks)
+            ++m_tickDamage;
+        pool -= m_tickDamage;
+    }
+
+    void OnPeriodicCalculateAmount(Aura* /*aura*/, float& amount) override
+    {
+        amount = float(m_tickDamage);
     }
 };
 
@@ -1096,7 +1183,9 @@ void AddSC_hunter_spell_scripts()
     RegisterAuraScript("spell_hunter_experimental_ammunition", &GetAuraScript<spell_hunter_experimental_ammunition>);
     RegisterAuraScript("spell_hunter_lock_and_load", &GetAuraScript<spell_hunter_lock_and_load>);
     RegisterSpellScript("spell_hunter_aimed_shot", &GetSpellScript<spell_hunter_aimed_shot>);
+    RegisterAuraScript("spell_hunter_endless_quiver", &GetAuraScript<spell_hunter_endless_quiver>);
     RegisterAuraScript("spell_hunter_piercing_shots", &GetAuraScript<spell_hunter_piercing_shots>);
+    RegisterAuraScript("spell_hunter_piercing_shots_damage", &GetAuraScript<spell_hunter_piercing_shots_damage>);
     RegisterAuraScript("spell_hunter_improved_mend_pet", &GetAuraScript<spell_hunter_improved_mend_pet>);
     RegisterAuraScript("spell_hunter_swift_aspects", &GetAuraScript<spell_hunter_swift_aspects>);
     RegisterAuraScript("spell_hunter_improved_primal_aspects", &GetAuraScript<spell_hunter_improved_primal_aspects>);
