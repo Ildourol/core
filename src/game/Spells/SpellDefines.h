@@ -25,6 +25,8 @@
 // Actions queued by a proc for the attack currently being resolved.
 using AfterHitActions = std::vector<std::function<void()>>;
 
+constexpr uint32 SPELL_PRIEST_EPIPHANY = 51773;
+
 enum SpellEffectIndex
 {
     EFFECT_INDEX_0 = 0,

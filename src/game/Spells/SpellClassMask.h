@@ -190,6 +190,19 @@ enum ClassFlag
     // TortoiseWoW
     CF_PRIEST_MISC3                         = 33,   // CM1 00000002 Chastise Haste
     CF_PRIEST_MISC4                         = 34,   // CM1 00000004 Lightwell Renew
+    CF_PRIEST_ENLIGHTENED                    = 35,   // CM1 00000008
+    CF_PRIEST_HOLY_DISCIPLINE_COST           = 36,   // CM1 00000010
+    CF_PRIEST_CHASTISE                       = 37,   // CM1 00000020 Chastise cast
+    CF_PRIEST_CHASTISE_AURA                  = 38,   // CM1 00000040 Chastise haste and disorient
+    CF_PRIEST_LIGHTWELL                     = 39,   // CM1 00000080
+    CF_PRIEST_MIND_FLAY_DAMAGE              = 40,   // CM1 00000100 Mind Flay, excluding Pain Spike
+    CF_PRIEST_PAIN_SPIKE                     = 41,   // CM1 00000200
+    CF_PRIEST_HOLY_FIRE_CAST                 = 43,   // CM1 00000800
+    CF_PRIEST_HOLY_NOVA_DAMAGE               = 44,   // CM1 00001000
+    CF_PRIEST_VAMPIRIC_EMBRACE_CAST          = 45,   // CM1 00002000
+    CF_PRIEST_HEAL_CAST                      = 46,   // CM1 00004000
+    CF_PRIEST_GREATER_HEAL_CAST              = 47,   // CM1 00008000
+    CF_PRIEST_SMITE_CAST                     = 48,   // CM1 00010000
 
     // -- Druid (7)
     CF_DRUID_WRATH                          = 0,    // CM0 00000001
@@ -419,5 +432,20 @@ enum ClassFlag
     CF_SHAMAN_SPIRIT_LINK                   = 46,   // CM1 00004000
     CF_SHAMAN_MISC1                         = 47,   // CM1 00008000 Purge, Bloodlust, Calm Elements
 };
+
+// These bits select Priest item set bonuses, not spell ranks or aura identity.
+constexpr uint64 PRIEST_SET_FAMILY_MASK =
+    (uint64(1) << CF_PRIEST_HOLY_DISCIPLINE_COST) |
+    (uint64(1) << CF_PRIEST_CHASTISE) |
+    (uint64(1) << CF_PRIEST_CHASTISE_AURA) |
+    (uint64(1) << CF_PRIEST_LIGHTWELL) |
+    (uint64(1) << CF_PRIEST_MIND_FLAY_DAMAGE) |
+    (uint64(1) << CF_PRIEST_PAIN_SPIKE) |
+    (uint64(1) << CF_PRIEST_HOLY_FIRE_CAST) |
+    (uint64(1) << CF_PRIEST_HOLY_NOVA_DAMAGE) |
+    (uint64(1) << CF_PRIEST_VAMPIRIC_EMBRACE_CAST) |
+    (uint64(1) << CF_PRIEST_HEAL_CAST) |
+    (uint64(1) << CF_PRIEST_GREATER_HEAL_CAST) |
+    (uint64(1) << CF_PRIEST_SMITE_CAST);
 
 #endif // _SPELL_CLASS_MASK_H

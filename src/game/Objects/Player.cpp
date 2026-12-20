@@ -6351,6 +6351,7 @@ bool Player::UpdateSkill(uint32 skillId, uint32 step)
     if (itr->second.uState != SKILL_NEW)
         itr->second.uState = SKILL_CHANGED;
 
+    UpdateItemSetSkill(this, skillId);
     return true;
 }
 
@@ -6484,6 +6485,7 @@ bool Player::UpdateSkillPro(uint16 skillId, int32 chance, uint32 step)
         SetUInt32Value(valueIndex, MAKE_SKILL_VALUE(newValue, maxValue));
         if (itr->second.uState != SKILL_NEW)
             itr->second.uState = SKILL_CHANGED;
+        UpdateItemSetSkill(this, skillId);
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Player::UpdateSkillPro Chance=%3.1f%% taken", chance / 10.0);
         return true;
     }
@@ -6707,6 +6709,7 @@ void Player::SetSkill(uint16 id, uint16 currVal, uint16 maxVal, uint16 step /*=0
             if (itr->second.uState != SKILL_NEW)
                 itr->second.uState = SKILL_CHANGED;
 
+            UpdateItemSetSkill(this, id);
             // Learn all spells auto-trained by this skill on change
             UpdateSkillTrainedSpells(id, currVal);
         }
@@ -6736,6 +6739,7 @@ void Player::SetSkill(uint16 id, uint16 currVal, uint16 maxVal, uint16 step /*=0
             else
                 m_skillStatusMap.erase(itr);
 
+            UpdateItemSetSkill(this, id);
             // Remove all spells dependent on this skill unconditionally
             UpdateSkillTrainedSpells(id, 0);
 
@@ -6805,6 +6809,7 @@ void Player::SetSkill(uint16 id, uint16 currVal, uint16 maxVal, uint16 step /*=0
                     if (j->GetModifier()->m_miscvalue == int32(id))
                         j->ApplyModifier(true);
 
+                UpdateItemSetSkill(this, id);
                 // Learn all spells auto-trained by this skill
                 UpdateSkillTrainedSpells(id, currVal);
                 return;
@@ -6872,6 +6877,7 @@ bool Player::ModifySkillBonus(uint16 id, int16 diff, bool permanent/* = false*/)
     else
         SetUInt32Value(bonusIndex, MAKE_SKILL_BONUS((bonusTemporary + diff), bonusPermanent)); // temporary/item bonus stored in low part
 
+    UpdateItemSetSkill(this, id);
     return true;
 }
 
@@ -19355,15 +19361,16 @@ void Player::SendSpellMod(SpellModifier const* mod) const
 {
     uint16 opcode = (mod->type == SPELLMOD_FLAT) ? SMSG_SET_FLAT_SPELL_MODIFIER : SMSG_SET_PCT_SPELL_MODIFIER;
 
+    uint64 const clientMask = mod->GetClientMask();
     for (int eff = 0; eff < 64; ++eff)
     {
         uint64 _mask = uint64(1) << eff;
-        if (!!(mod->mask & _mask))
+        if ((clientMask & _mask))
         {
             int32 val = 0;
             for (SpellModList::const_iterator itr = m_spellMods[mod->op].begin(); itr != m_spellMods[mod->op].end(); ++itr)
             {
-                if ((*itr)->type == mod->type && !!((*itr)->mask & _mask))
+                if ((*itr)->type == mod->type && ((*itr)->GetClientMask() & _mask))
                     val += (*itr)->value;
             }
             auto packet = std::make_unique<WorldPackets::Spell::SetSpellModifier>(opcode);

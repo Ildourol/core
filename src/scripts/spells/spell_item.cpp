@@ -194,9 +194,12 @@ struct spell_item_oracle_healing_bonus : public AuraScript
 
 struct spell_item_greater_heal_t3 : public AuraScript
 {
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
-        owner->CastSpell(owner, 28810, true, nullptr, aura);
+        if (!victim || !victim->IsAlive())
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->CastSpell(victim, 28810, true, nullptr, aura);
         return SPELL_AURA_PROC_OK;
     }
 };
@@ -235,6 +238,22 @@ struct spell_item_bonus_healing : public AuraScript
             return SPELL_PROC_TRIGGER_FAILED;
 
         if (victim && victim->GetHealthPercent() > 50.0f)
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+};
+
+struct spell_item_blood_plague : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool /*isVictim*/) override
+    {
+        // Keep the original harmful spell triggers. The two damaging Judgements
+        // are reported as melee abilities by the spell proc system.
+        if (procFlag & PROC_FLAG_DEAL_HARMFUL_SPELL)
+            return nullopt;
+
+        if (!procSpell || !procSpell->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_JUDGEMENT_OF_RIGHTEOUSNESS, CF_PALADIN_JUDGEMENT_OF_COMMAND>())
             return SPELL_PROC_TRIGGER_FAILED;
 
         return nullopt;
@@ -1594,6 +1613,7 @@ void AddSC_item_spell_scripts()
     RegisterAuraScript("spell_item_corrupted_healing", &GetAuraScript<spell_item_corrupted_healing>);
     RegisterAuraScript("spell_item_vial_of_potent_venoms", &GetAuraScript<spell_item_vial_of_potent_venoms>);
     RegisterAuraScript("spell_item_bonus_healing", &GetAuraScript<spell_item_bonus_healing>);
+    RegisterAuraScript("spell_item_blood_plague", &GetAuraScript<spell_item_blood_plague>);
     RegisterSpellScript("spell_item_wolfshead_helm", &GetSpellScript<spell_item_wolfshead_helm>);
     RegisterSpellScript("spell_item_endless_bond", &GetSpellScript<spell_item_endless_bond>);
     RegisterAuraScript("spell_item_endless_bond_target", &GetAuraScript<spell_item_endless_bond_target>);

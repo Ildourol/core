@@ -50,6 +50,9 @@ enum PaladinSpells
     SPELL_PALADIN_HOLY_SHOCK_HEAL_R3               = 25903,
     SPELL_PALADIN_HOLY_SHOCK_HEAL_R4               = 51787,
     SPELL_PALADIN_HOLY_SHOCK_RESET_CHANCE          = 51825,
+    SPELL_PALADIN_HOLY_SHOCK_HEAL_BONUS            = 51826,
+    SPELL_PALADIN_IRON_SHIELD                      = 51814,
+    SPELL_PALADIN_IRON_SHIELD_PASSIVE              = 51815,
     SPELL_PALADIN_MENDING_LIGHT_R1                 = 51324,
     SPELL_PALADIN_MENDING_LIGHT_R2                 = 51875,
     SPELL_PALADIN_MENDING_LIGHT_R3                 = 51876,
@@ -185,10 +188,10 @@ int32 GetJudgementOfLightFlatHealBonus(Unit* caster)
         return 0;
 
     if (Aura const* aura = caster->GetAura(SPELL_PALADIN_REDEMPTION_JUDGEMENT_OF_LIGHT_BONUS, EFFECT_INDEX_0))
-        return aura->GetBasePoints();
+        return aura->GetModifier()->m_amount;
 
     if (Aura const* aura = caster->GetAura(SPELL_PALADIN_JUDGEMENT_OF_LIGHT_BONUS, EFFECT_INDEX_0))
-        return aura->GetBasePoints();
+        return aura->GetModifier()->m_amount;
 
     return 0;
 }
@@ -254,7 +257,7 @@ struct spell_paladin_judgement_of_command : public SpellScript
         if (!target->HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED))
             damage = int32(damage * 0.5f);
 
-        damage = spell->m_caster->SpellDamageBonusDone(target, spell->m_spellInfo, effIdx, damage, SPELL_DIRECT_DAMAGE);
+        damage = spell->m_caster->SpellDamageBonusDone(target, spell->m_spellInfo, effIdx, damage, SPELL_DIRECT_DAMAGE, 1, nullptr, false);
         damage = target->SpellDamageBonusTaken(spell->m_caster, spell->m_spellInfo, effIdx, damage, SPELL_DIRECT_DAMAGE);
     }
 };
@@ -389,6 +392,38 @@ struct spell_paladin_holy_shock : public SpellScript
 
         spell->m_caster->CastSpell(target, spell->m_caster->IsFriendlyTo(target) ? healSpellId : damageSpellId, true);
         return false;
+    }
+};
+
+struct spell_paladin_holy_shock_heal : public SpellScript
+{
+    bool OnEffectHealCalculate(Spell* spell, SpellEffectIndex effIdx, int32& heal) const override
+    {
+        if (effIdx == EFFECT_INDEX_0 && spell->m_casterUnit)
+            if (Aura const* aura = spell->m_casterUnit->GetAura(SPELL_PALADIN_HOLY_SHOCK_HEAL_BONUS, EFFECT_INDEX_0))
+                heal += aura->GetModifier()->m_amount;
+
+        return true;
+    }
+};
+
+struct spell_paladin_iron_shield : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProcWithAfterHit(Unit* owner, Unit* /*victim*/, uint32 /*amount*/, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/, AfterHitActions* afterHit) override
+    {
+        if (!afterHit)
+            return SPELL_AURA_PROC_FAILED;
+
+        // The current block must consume any old Iron Shield before a new one is applied.
+        afterHit->emplace_back([owner]()
+        {
+            if (!owner->IsInWorld() || !owner->IsAlive())
+                return;
+
+            if (Aura* aura = owner->GetAura(SPELL_PALADIN_IRON_SHIELD_PASSIVE, EFFECT_INDEX_0))
+                owner->CastSpell(owner, SPELL_PALADIN_IRON_SHIELD, true, nullptr, aura);
+        });
+        return SPELL_AURA_PROC_OK;
     }
 };
 
@@ -781,6 +816,17 @@ struct spell_paladin_judgement_of_light_wisdom : public AuraScript
         if (!victim || !triggerSpellId)
             return SPELL_AURA_PROC_FAILED;
 
+        SpellEntry const* triggerSpell = sSpellMgr.GetSpellEntry(triggerSpellId);
+        if (triggerSpell && triggerSpell->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_HEAL)
+        {
+            if (int32 bonus = GetJudgementOfLightFlatHealBonus(aura->GetCaster()))
+            {
+                int32 basePoints = triggerSpell->CalculateSimpleValue(EFFECT_INDEX_0) + bonus;
+                victim->CastCustomSpell(victim, triggerSpellId, &basePoints, nullptr, nullptr, true, nullptr, aura, victim->GetObjectGuid());
+                return SPELL_AURA_PROC_OK;
+            }
+        }
+
         victim->CastSpell(victim, triggerSpellId, true, nullptr, aura, victim->GetObjectGuid());
         return SPELL_AURA_PROC_OK;
     }
@@ -788,23 +834,11 @@ struct spell_paladin_judgement_of_light_wisdom : public AuraScript
 
 struct spell_paladin_judgement_of_light_wisdom_proc : public SpellScript
 {
-    bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const override
-    {
-        if (effIdx == EFFECT_INDEX_0 &&
-                spell->m_spellInfo->IsFitToFamilyMask<CF_PALADIN_JUDGEMENT_OF_WISDOM_LIGHT>() &&
-                spell->m_spellInfo->SpellIconID == 299)
-        {
-            if (int32 bonus = GetJudgementOfLightFlatHealBonus(spell->m_casterUnit))
-                spell->m_currentBasePoints[effIdx] = bonus;
-        }
-
-        return true;
-    }
-
     bool OnEffectHealCalculate(Spell* spell, SpellEffectIndex effIdx, int32& heal) const override
     {
-        if (effIdx == EFFECT_INDEX_0 && spell->m_triggeredByAuraBasePoints > 0)
-            heal += spell->m_triggeredByAuraBasePoints;
+        int32 const auraBasePoints = static_cast<int32>(spell->m_triggeredByAuraBasePoints);
+        if (effIdx == EFFECT_INDEX_0 && auraBasePoints > 0)
+            heal += auraBasePoints;
 
         return true;
     }
@@ -1120,6 +1154,8 @@ void AddSC_paladin_spell_scripts()
     RegisterSpellScript("spell_paladin_judgement_of_command_dummy", &GetSpellScript<spell_paladin_judgement_of_command_dummy>);
     RegisterSpellScript("spell_paladin_judgement_of_the_crusader", &GetSpellScript<spell_paladin_judgement_of_the_crusader>);
     RegisterSpellScript("spell_paladin_holy_shock", &GetSpellScript<spell_paladin_holy_shock>);
+    RegisterSpellScript("spell_paladin_holy_shock_heal", &GetSpellScript<spell_paladin_holy_shock_heal>);
+    RegisterAuraScript("spell_paladin_iron_shield", &GetAuraScript<spell_paladin_iron_shield>);
     RegisterSpellScript("spell_paladin_holy_strike", &GetSpellScript<spell_paladin_holy_strike>);
     RegisterSpellScript("spell_paladin_mending_light", &GetSpellScript<spell_paladin_mending_light>);
     RegisterSpellScript("spell_paladin_crusader_strike", &GetSpellScript<spell_paladin_crusader_strike>);

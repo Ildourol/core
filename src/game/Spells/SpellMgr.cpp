@@ -883,9 +883,10 @@ bool SpellMgr::IsRankSpellDueToSpell(SpellEntry const* spellInfo_1, uint32 spell
     SpellEntry const* spellInfo_2 = sSpellMgr.GetSpellEntry(spellId_2);
     if (!spellInfo_1 || !spellInfo_2) return false;
     if (spellInfo_1->Id == spellId_2) return false;
+    uint64 const rankFamilyMask = spellInfo_1->SpellFamilyName == SPELLFAMILY_PRIEST ? ~PRIEST_SET_FAMILY_MASK : ~uint64(0);
     // Nostalrius : Check generique.
     if (spellInfo_1->SpellFamilyName == spellInfo_2->SpellFamilyName &&
-        spellInfo_1->SpellFamilyFlags == spellInfo_2->SpellFamilyFlags &&
+        (spellInfo_1->SpellFamilyFlags & rankFamilyMask) == (spellInfo_2->SpellFamilyFlags & rankFamilyMask) &&
         spellInfo_1->SpellIconID == spellInfo_2->SpellIconID &&
         spellInfo_1->SpellVisual == spellInfo_2->SpellVisual &&
         spellInfo_1->SpellFamilyName != SPELLFAMILY_GENERIC &&

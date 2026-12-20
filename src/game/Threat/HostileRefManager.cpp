@@ -24,6 +24,7 @@
 #include "Unit.h"
 #include "DBCStructure.h"
 #include "SpellEntry.h"
+#include "SpellAuras.h"
 
 HostileRefManager::HostileRefManager(Unit* pOwner) : iOwner(pOwner)
 {
@@ -59,17 +60,22 @@ void HostileRefManager::addTempThreat(float threat, bool apply)
 // The pVictim is hated than by them as well
 // use for buffs and healing threat functionality
 
-void HostileRefManager::threatAssist(Unit* pVictim, float pThreat, SpellEntry const* pThreatSpell, bool pSingleTarget)
+void HostileRefManager::threatAssist(Unit* pVictim, float pThreat, SpellEntry const* pThreatSpell, bool pSingleTarget, bool healingThreat)
 {
     if (pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX4_NO_HELPFUL_THREAT))
         return;
+
+    int32 healingThreatPct = 0;
+    if (healingThreat && pVictim)
+        if (Aura const* bonus = pVictim->GetAura(28808, EFFECT_INDEX_0))
+            healingThreatPct = bonus->GetModifier()->m_amount;
 
     uint32 size = pSingleTarget ? 1 : getSize();            // if pSingleTarget do not devide threat
     float threat = pThreat / size;
     HostileReference* ref = getFirst();
     while (ref)
     {
-        ref->getSource()->addThreat(pVictim, threat, false, (pThreatSpell ? pThreatSpell->GetSpellSchoolMask() : SPELL_SCHOOL_MASK_NORMAL), pThreatSpell, true);
+        ref->getSource()->addThreat(pVictim, threat, false, (pThreatSpell ? pThreatSpell->GetSpellSchoolMask() : SPELL_SCHOOL_MASK_NORMAL), pThreatSpell, true, healingThreatPct);
 
         ref = ref->next();
     }

@@ -2921,5 +2921,6 @@ inline Player const* ToPlayer(Object const* object)
 
 void AddItemsSetItem(Player*player,Item* item);
 void RemoveItemsSetItem(Player*player,ItemPrototype const* proto);
+void UpdateItemSetSkill(Player* player, uint32 skill);
 
 #endif

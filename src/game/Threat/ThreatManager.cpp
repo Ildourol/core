@@ -36,7 +36,7 @@
 //================= ThreatCalcHelper ===========================
 //==============================================================
 
-float ThreatCalcHelper::CalcThreat(Unit* pHatedUnit, float threat, bool crit, SpellSchoolMask schoolMask, SpellEntry const* pThreatSpell)
+float ThreatCalcHelper::CalcThreat(Unit* pHatedUnit, float threat, bool crit, SpellSchoolMask schoolMask, SpellEntry const* pThreatSpell, int32 additionalSpellThreatPct)
 {
     // all flat mods applied early
     if (!threat)
@@ -44,8 +44,10 @@ float ThreatCalcHelper::CalcThreat(Unit* pHatedUnit, float threat, bool crit, Sp
 
     if (pThreatSpell)
     {
+        float const additionalSpellThreat = threat * additionalSpellThreatPct / 100.0f;
         if (Player* modOwner = pHatedUnit->GetSpellModOwner())
             modOwner->ApplySpellMod(pThreatSpell->Id, SPELLMOD_THREAT, threat);
+        threat += additionalSpellThreat;
 
         if (crit)
             threat *= pHatedUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRITICAL_THREAT, schoolMask);
@@ -406,7 +408,7 @@ void ThreatManager::clearReferences()
 
 //============================================================
 
-void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoolMask schoolMask, SpellEntry const* pThreatSpell, bool isAssistThreat)
+void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoolMask schoolMask, SpellEntry const* pThreatSpell, bool isAssistThreat, int32 additionalSpellThreatPct)
 {
     //function deals with adding threat and adding players and pets into ThreatList
     //mobs, NPCs, guards have ThreatList and HateOfflineList
@@ -438,7 +440,7 @@ void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoo
         }
     }
 
-    float totalThreat = ThreatCalcHelper::CalcThreat(pVictim, threat, crit, schoolMask, pThreatSpell);
+    float totalThreat = ThreatCalcHelper::CalcThreat(pVictim, threat, crit, schoolMask, pThreatSpell, additionalSpellThreatPct);
     bool const noThreat = pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX_NO_THREAT);
 
     // TortoiseWoW: a totem passes a percentage of the threat against it to its owner (Totemic Alignment)

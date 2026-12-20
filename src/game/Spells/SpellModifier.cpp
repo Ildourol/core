@@ -50,3 +50,35 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
 
     return spell->IsFitToFamilyMask(mask);
 }
+
+uint64 SpellModifier::GetClientMask() const
+{
+    if (!ownerAura || ownerAura->GetSpellProto()->SpellFamilyName != SPELLFAMILY_PRIEST ||
+        !(mask & PRIEST_SET_FAMILY_MASK))
+        return mask;
+
+    // The client uses its original spell families for prediction. Keep the
+    // previous 5875 masks for these effects while using the new masks server-side.
+    switch (spellId)
+    {
+        case 24482: // Improved Smite and Holy Fire
+        case 52966: // Oracle's Insight
+        case 52978: // Light Infusion
+            return 1048704;
+        case 51772: // Improved Mind Flay
+        case 52699: // Improved Pain Spike
+        case 52898: // Uncoiled Shadows
+            return 8388608;
+        case 51776: // Vampiric Embrace Duration Bonus
+        case 52895: // Qiraji Deterioration
+            return 4;
+        case 52887: // Flickering Light
+            return 128;
+        case 52889: // Improved Holy Fire
+            return 1048576;
+        case 52939: // Blessed Wildfire
+            return 5242880;
+        default:
+            return mask;
+    }
+}

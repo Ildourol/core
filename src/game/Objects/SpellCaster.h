@@ -72,6 +72,8 @@ class CooldownData
             return true;
         }
 
+        void SetSpellCDExpireTime(TimePoint expireTime) { m_expireTime = expireTime; }
+
         void SetCatCDExpireTime(TimePoint expireTime)
         {
             m_catExpireTime = expireTime;
@@ -349,7 +351,7 @@ public:
     float CalculateSpellEffectValue(Unit const* target, SpellEntry const* spellProto, SpellEffectIndex effect_index, int32 const* basePoints = nullptr, Spell* spell = nullptr) const;
     float SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffectIndex effectIndex, float total, float benefit, DamageEffectType damagetype, bool donePart, SpellCaster const* pCaster, Spell* spell = nullptr, float apBenefit = 0.0f) const;
     static float CalculateLevelPenalty(SpellEntry const* spellProto);
-    float SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float pdamage, DamageEffectType damagetype, uint32 stack = 1, Spell* spell = nullptr);
+    float SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float pdamage, DamageEffectType damagetype, uint32 stack = 1, Spell* spell = nullptr, bool applyDamageSpellMods = true, float* epiphanyTickBonus = nullptr);
     int32 SpellBaseDamageBonusDone(SpellSchoolMask schoolMask);
     float SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float healamount, DamageEffectType damagetype, uint32 stack = 1, Spell* spell = nullptr);
     float SpellBaseHealingBonusDone(SpellSchoolMask schoolMask);

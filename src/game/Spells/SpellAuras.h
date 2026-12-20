@@ -488,6 +488,7 @@ class Aura
         int32 GetAuraMaxDuration() const { return GetHolder()->GetAuraMaxDuration(); }
         int32 GetAuraDuration() const { return GetHolder()->GetAuraDuration(); }
         time_t GetAuraApplyTime() const { return m_applyTime; }
+        float GetPeriodicDamageAmount(Unit* caster);
         uint32 GetAuraTicks() const { return m_periodicTick; }
         uint32 GetRemainingTicks() const                    // TortoiseWoW
         {
@@ -597,7 +598,9 @@ class Aura
         void PeriodicTick(SpellEntry const* sProto = nullptr, AuraType auraType = SPELL_AURA_NONE, uint32 data = 0);
         void PeriodicDummyTick();
 
-        float CalculateDotDamage() const;
+        float CalculateDotDamage(float* epiphanyTickBonus = nullptr) const;
+        float m_epiphanyTickBonus = 0.0f;
+        bool m_epiphanyTickBonusInitialized = false;
         void ReapplyAffectedPassiveAuras();
 
         Modifier m_modifier;

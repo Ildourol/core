@@ -109,6 +109,24 @@ enum PriestSpells
     SPELL_PRIEST_ENLIGHTEN                         = 51476,
     SPELL_PRIEST_IMPROVED_LIGHTWELL                = 51798,
     SPELL_PRIEST_BOOK_OF_PRAYER_MANA               = 52942,
+    SPELL_PRIEST_CASTIGATION                      = 52883,
+    SPELL_PRIEST_FLICKERING_LIGHT_PASSIVE         = 52886,
+    SPELL_PRIEST_FLICKERING_LIGHT                 = 52887,
+    SPELL_PRIEST_ORACLES_INSIGHT_PASSIVE           = 51796,
+    SPELL_PRIEST_ORACLES_INSIGHT                   = 52966,
+    SPELL_PRIEST_SEARING_SHADOWS                   = 51781,
+    SPELL_PRIEST_VAMPIRIC_AURA_HEAL                = 20810,
+    SPELL_PRIEST_MANA_RENEWAL                      = 41357,
+    SPELL_PRIEST_BLESSED_WILDFIRE_PASSIVE          = 52938,
+    SPELL_PRIEST_BLESSED_WILDFIRE                  = 52939,
+    SPELL_PRIEST_BLESSED_WILDFIRE_CHASTISE         = 52940,
+    SPELL_PRIEST_BLESSED_WILDFIRE_SHIELD           = 52941,
+    SPELL_PRIEST_SHADOW_WORD_PAIN_R8               = 10894,
+    SPELL_PRIEST_BURNING_ZEAL                      = 52980,
+    SPELL_PRIEST_UNCOILED_SHADOWS                  = 52898,
+    SPELL_PRIEST_PESTILENCE                        = 51793,
+    SPELL_PRIEST_RAPID_MIND_BLASTING               = 51780,
+    SPELL_PRIEST_ORACLE_CHASTISE_DURATION          = 51789,
 };
 
 constexpr float LIGHTWELL_SPLENDOR_RADIUS = 30.0f;
@@ -205,13 +223,56 @@ int32 CalculatePercentValue(int32 value, int32 pct)
     return int32(uint64(value) * uint32(pct) / 100);
 }
 
-bool IsChastiseCrit(Spell const* spell, Unit const* target)
+bool IsPriestSpellCrit(Spell const* spell, Unit const* target)
 {
     for (Spell::TargetInfo const& targetInfo : spell->m_UniqueTargetInfo)
         if (targetInfo.targetGUID == target->GetObjectGuid())
             return targetInfo.isCrit;
 
     return false;
+}
+
+void ShortenPriestSpellCooldown(Player* player, SpellEntry const* spell, int32 reduction, uint64 rankFamilyMask)
+{
+    if (reduction <= 0)
+        return;
+
+    auto const now = World::GetCurrentClockTime();
+    auto const amount = Milliseconds(reduction);
+    auto const& cooldowns = player->GetCooldownMap();
+    auto const spellCooldown = cooldowns.FindBySpellId(spell->Id);
+    auto const categoryCooldown = cooldowns.FindByCategory(spell->Category);
+    TimePoint spellEnd = now;
+    TimePoint categoryEnd = now;
+
+    if (spellCooldown != cooldowns.end() && spellCooldown->second->GetSpellCDExpireTime(spellEnd))
+    {
+        spellEnd = std::max(now, spellEnd - amount);
+        spellCooldown->second->SetSpellCDExpireTime(spellEnd);
+    }
+
+    if (categoryCooldown != cooldowns.end() && categoryCooldown->second->GetCatCDExpireTime(categoryEnd))
+    {
+        categoryEnd = std::max(now, categoryEnd - amount);
+        categoryCooldown->second->SetCatCDExpireTime(categoryEnd);
+    }
+
+    for (auto const& known : player->GetSpellMap())
+    {
+        SpellEntry const* rank = sSpellMgr.GetSpellEntry(known.first);
+        if (!rank || !player->HasSpell(known.first) || !rank->IsFitToFamily(SPELLFAMILY_PRIEST, rankFamilyMask))
+            continue;
+
+        if (rank->Id == spell->Id || (spell->Category && rank->Category == spell->Category))
+        {
+            TimePoint rankEnd = now;
+            auto const rankCooldown = cooldowns.FindBySpellId(rank->Id);
+            if (rankCooldown != cooldowns.end() && !rankCooldown->second->GetSpellCDExpireTime(rankEnd))
+                continue;
+            auto const remaining = std::chrono::duration_cast<Milliseconds>(std::max(rankEnd, categoryEnd) - now);
+            player->SendSpellCooldown(rank->Id, remaining, player->GetObjectGuid());
+        }
+    }
 }
 
 uint32 GetChastiseHasteSpell(uint32 spellId, bool crit)
@@ -370,12 +431,70 @@ void RemovePreviousEnlightenLink(Unit* owner, Unit* newTarget)
     owner->RemoveAurasDueToSpell(SPELL_PRIEST_ENLIGHTEN_DUMMY);
 }
 
+void AddSetBonusStacks(Unit* caster, uint32 spellId, Aura* source, uint32 stacks)
+{
+    if (!stacks)
+        return;
+
+    SpellAuraHolder* holder = caster->GetSpellAuraHolder(spellId, caster->GetObjectGuid());
+    if (!holder)
+    {
+        if (caster->CastSpell(caster, spellId, true, nullptr, source) != SPELL_CAST_OK)
+            return;
+
+        holder = caster->GetSpellAuraHolder(spellId, caster->GetObjectGuid());
+        if (!holder)
+            return;
+
+        --stacks; // The triggered cast already applied one stack.
+    }
+
+    if (stacks)
+        holder->ModStackAmount(stacks);
+}
+
+void TriggerResurgentShield(Unit* caster, Aura* shield, Aura* talent)
+{
+    SpellEntry const* talentInfo = talent->GetSpellProto();
+    int32 const totalAbsorb = shield->GetInitialAbsorbAmount();
+    int32 const powerPct = talentInfo->CalculateSimpleValue(EFFECT_INDEX_0);
+    int32 const manaPct = talentInfo->CalculateSimpleValue(EFFECT_INDEX_1);
+
+    int32 holyDamageBonus = CalculatePercentValue(totalAbsorb, powerPct);
+    int32 holyHealingBonus = holyDamageBonus;
+    int32 manaRefund = CalculatePercentValue(shield->GetSpellProto()->manaCost, manaPct);
+
+    caster->CastCustomSpell(caster, SPELL_PRIEST_RESURGENCE, &holyDamageBonus, &holyHealingBonus, &manaRefund, true, nullptr, shield);
+}
+
 struct spell_priest_power_word_shield : public SpellScript
 {
     void OnCast(Spell* spell) const override
     {
         if (spell->m_spellInfo->Id != SPELL_PRIEST_DIVINE_PROTECTION)
             spell->AddPrecastSpell(SPELL_PRIEST_WEAKENED_SOUL);
+    }
+
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (!caster || !target || spell->m_spellInfo->Id == SPELL_PRIEST_DIVINE_PROTECTION)
+            return;
+
+        Aura* bonus = caster->GetAura(SPELL_PRIEST_BLESSED_WILDFIRE_SHIELD, EFFECT_INDEX_0);
+        Aura* talent = caster->GetAura(SPELL_PRIEST_RESURGENT_SHIELD, EFFECT_INDEX_0);
+        if (!bonus || !talent || caster->HasSpellCooldown(SPELL_PRIEST_BLESSED_WILDFIRE_SHIELD))
+            return;
+
+        SpellAuraHolder* holder = target->GetSpellAuraHolder(spell->m_spellInfo->Id, caster->GetObjectGuid());
+        Aura* shield = holder ? holder->GetAuraByEffectIndex(EFFECT_INDEX_0) : nullptr;
+        if (!shield || shield->GetModifier()->m_auraname != SPELL_AURA_SCHOOL_ABSORB)
+            return;
+
+        caster->AddSpellCooldown(SPELL_PRIEST_BLESSED_WILDFIRE_SHIELD, 0, time(nullptr) + 15);
+        AddSetBonusStacks(caster, SPELL_PRIEST_BLESSED_WILDFIRE, bonus, bonus->GetModifier()->m_amount);
+        TriggerResurgentShield(caster, shield, talent);
     }
 };
 
@@ -397,16 +516,7 @@ struct spell_priest_power_word_shield_aura : public AuraScript
         if (!resurgentShield)
             return;
 
-        SpellEntry const* talentInfo = resurgentShield->GetSpellProto();
-        int32 const totalAbsorb = aura->GetInitialAbsorbAmount();
-        int32 const powerPct = talentInfo->CalculateSimpleValue(EFFECT_INDEX_0);
-        int32 const manaPct = talentInfo->CalculateSimpleValue(EFFECT_INDEX_1);
-
-        int32 holyDamageBonus = CalculatePercentValue(totalAbsorb, powerPct);
-        int32 holyHealingBonus = holyDamageBonus;
-        int32 manaRefund = CalculatePercentValue(aura->GetSpellProto()->manaCost, manaPct);
-
-        caster->CastCustomSpell(caster, SPELL_PRIEST_RESURGENCE, &holyDamageBonus, &holyHealingBonus, &manaRefund, true, nullptr, aura);
+        TriggerResurgentShield(caster, aura, resurgentShield);
     }
 };
 
@@ -439,6 +549,30 @@ struct spell_priest_holy_nova : public SpellScript
 
 struct spell_priest_chastise : public SpellScript
 {
+    void OnCast(Spell* spell) const override
+    {
+        if (Unit* caster = spell->m_casterUnit)
+            if (Aura* bonus = caster->GetAura(SPELL_PRIEST_BLESSED_WILDFIRE_CHASTISE, EFFECT_INDEX_0))
+                AddSetBonusStacks(caster, SPELL_PRIEST_BLESSED_WILDFIRE, bonus, bonus->GetModifier()->m_amount);
+    }
+
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        Player* player = spell->m_casterUnit ? spell->m_casterUnit->ToPlayer() : nullptr;
+        if (!player)
+            return;
+
+        Aura const* bonus = player->GetAura(SPELL_PRIEST_BLESSED_WILDFIRE_CHASTISE, EFFECT_INDEX_1);
+        if (!bonus)
+            return;
+
+        // Use the base cooldown as for a negative percentage spell modifier.
+        // The core installs the final cooldown again after processing the hit.
+        uint32 const cooldown = std::max(spell->m_spellInfo->RecoveryTime, spell->m_spellInfo->CategoryRecoveryTime);
+        int32 const reduction = CalculatePercentValue(cooldown, -bonus->GetModifier()->m_amount);
+        ShortenPriestSpellCooldown(player, spell->m_spellInfo, reduction, uint64(1) << CF_PRIEST_CHASTISE);
+    }
+
     SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
     {
         if (!spell->m_casterUnit)
@@ -469,12 +603,19 @@ struct spell_priest_chastise : public SpellScript
             return;
 
         Unit* target = spell->GetUnitTarget();
-        if (!target || !target->IsAlive())
+        if (!target)
+            return;
+
+        bool const crit = IsPriestSpellCrit(spell, target);
+        if (Aura* bonus = spell->m_casterUnit->GetAura(SPELL_PRIEST_ORACLES_INSIGHT_PASSIVE, EFFECT_INDEX_0))
+            AddSetBonusStacks(spell->m_casterUnit, SPELL_PRIEST_ORACLES_INSIGHT, bonus, crit ? 2 : 1);
+
+        if (!target->IsAlive())
             return;
 
         if (spell->m_casterUnit->IsFriendlyTo(target))
         {
-            uint32 const hasteSpell = GetChastiseHasteSpell(spell->m_spellInfo->Id, IsChastiseCrit(spell, target));
+            uint32 const hasteSpell = GetChastiseHasteSpell(spell->m_spellInfo->Id, crit);
             if (hasteSpell)
                 spell->m_casterUnit->CastSpell(target, hasteSpell, true);
 
@@ -482,6 +623,236 @@ struct spell_priest_chastise : public SpellScript
         }
 
         spell->m_casterUnit->CastSpell(target, SPELL_PRIEST_CHASTISE_DISORIENT, true);
+    }
+};
+
+struct spell_priest_chastise_duration : public AuraScript
+{
+    int32 OnDurationCalculate(WorldObject const* caster, Unit const* /*target*/, int32 duration) override
+    {
+        Unit const* unit = caster ? caster->ToUnit() : nullptr;
+        if (!unit || duration <= 0)
+            return duration;
+
+        if (SpellAuraHolder const* bonus = unit->GetSpellAuraHolder(SPELL_PRIEST_ORACLE_CHASTISE_DURATION))
+            if (Aura const* aura = bonus->GetAuraByEffectIndex(EFFECT_INDEX_0))
+                duration += aura->GetModifier()->m_amount;
+
+        return duration;
+    }
+};
+
+struct spell_priest_smite_set_bonus : public SpellScript
+{
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        if (!caster || spell->IsTriggered() || spell->GetCastTime() != 0)
+            return;
+
+        if (Aura* bonus = caster->GetAura(SPELL_PRIEST_FLICKERING_LIGHT_PASSIVE, EFFECT_INDEX_0))
+            caster->CastSpell(caster, SPELL_PRIEST_FLICKERING_LIGHT, true, nullptr, bonus);
+    }
+};
+
+struct spell_priest_castigation : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        Aura* innerFire = owner->GetAura(SPELL_AURA_MOD_RESISTANCE, SPELLFAMILY_PRIEST,
+            uint64(1) << CF_PRIEST_INNER_FIRE, owner->GetObjectGuid());
+        if (!victim || !victim->IsAlive() || !innerFire || !innerFire->GetHolder()->GetAuraCharges())
+            return SPELL_AURA_PROC_FAILED;
+
+        if (owner->CastSpell(victim, SPELL_PRIEST_CASTIGATION, true, nullptr, aura) != SPELL_CAST_OK)
+            return SPELL_AURA_PROC_FAILED;
+
+        if (innerFire->GetHolder()->DropAuraCharge())
+            owner->RemoveSpellAuraHolder(innerFire->GetHolder());
+
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_dark_transcendence : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        owner->RemoveSpellAuraHolder(aura->GetHolder());
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_rapid_mind_blasting : public SpellScript
+{
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* target = spell->GetUnitTarget();
+        if (target && IsPriestSpellCrit(spell, target))
+            m_criticalHit = true;
+    }
+
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        Player* player = spell->m_casterUnit ? spell->m_casterUnit->ToPlayer() : nullptr;
+        if (!player || !m_criticalHit)
+            return;
+
+        if (Aura const* bonus = player->GetAura(SPELL_PRIEST_RAPID_MIND_BLASTING, EFFECT_INDEX_0))
+            ShortenPriestSpellCooldown(player, spell->m_spellInfo,
+                bonus->GetModifier()->m_amount, uint64(1) << CF_PRIEST_MIND_BLAST);
+    }
+
+private:
+    mutable bool m_criticalHit = false;
+};
+
+struct spell_priest_searing_shadows : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!victim || !victim->IsAlive())
+            return SPELL_AURA_PROC_FAILED;
+
+        Aura* pain = victim->GetAura(SPELL_AURA_PERIODIC_DAMAGE, SPELLFAMILY_PRIEST,
+            uint64(1) << CF_PRIEST_SHADOW_WORD_PAIN, owner->GetObjectGuid());
+        if (!pain || pain->GetModifier()->periodictime <= 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        int32 const damage = int32(int64(pain->GetPeriodicDamageAmount(owner)) * aura->GetModifier()->m_amount / pain->GetModifier()->periodictime);
+        if (damage <= 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->CastCustomSpell(victim, SPELL_PRIEST_SEARING_SHADOWS, &damage, nullptr, nullptr, true, nullptr, aura);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_vampiric_aura : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        int32 const heal = CalculatePercentValue(damage, aura->GetModifier()->m_amount);
+        SpellEntry const* healSpell = sSpellMgr.GetSpellEntry(SPELL_PRIEST_VAMPIRIC_AURA_HEAL);
+        if (heal <= 0 || !owner->IsAlive() || !healSpell)
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->DealHeal(owner, heal, healSpell);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_renew_aura : public AuraScript
+{
+    optional<uint32> manaCost;
+};
+
+struct spell_priest_renew : public SpellScript
+{
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (!caster || !target)
+            return;
+
+        SpellAuraHolder* holder = target->GetSpellAuraHolder(spell->m_spellInfo->Id, caster->GetObjectGuid());
+        if (holder)
+            if (auto* renew = dynamic_cast<spell_priest_renew_aura*>(holder->GetAuraScript()))
+                renew->manaCost = spell->IsTriggered() ? 0 : spell->GetPowerCost();
+    }
+};
+
+struct spell_priest_mana_renewal : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!victim || !procSpell)
+            return SPELL_AURA_PROC_FAILED;
+
+        SpellAuraHolder* holder = victim->GetSpellAuraHolder(procSpell->Id, owner->GetObjectGuid());
+        auto* renew = holder ? dynamic_cast<spell_priest_renew_aura*>(holder->GetAuraScript()) : nullptr;
+        if (!renew)
+            return SPELL_AURA_PROC_FAILED;
+
+        // A Renew restored from persisted auras has no original cast object.
+        // In that case estimate its cost with the caster's current modifiers.
+        int32 const manaCost = renew->manaCost ? *renew->manaCost :
+            Spell::CalculatePowerCost(procSpell, owner, nullptr, nullptr, false);
+
+        int32 const mana = CalculatePercentValue(manaCost, aura->GetModifier()->m_amount);
+        if (mana <= 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->CastCustomSpell(owner, SPELL_PRIEST_MANA_RENEWAL, &mana, nullptr, nullptr, true, nullptr, aura);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_blessed_wildfire : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProcWithAfterHit(Unit* owner, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 procFlag, uint32 /*procEx*/, uint32 /*cooldown*/, AfterHitActions* afterHit) override
+    {
+        if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        if (procFlag & PROC_FLAG_DEAL_HARMFUL_PERIODIC)
+            AddSetBonusStacks(owner, SPELL_PRIEST_BLESSED_WILDFIRE, aura, 1);
+        else if (afterHit)
+        {
+            // The Holy Fire hit may consume previous stacks before it grants another.
+            afterHit->emplace_back([owner]()
+            {
+                if (owner->IsAlive() && owner->IsInWorld())
+                    if (Aura* bonus = owner->GetAura(SPELL_PRIEST_BLESSED_WILDFIRE_PASSIVE, EFFECT_INDEX_0))
+                        AddSetBonusStacks(owner, SPELL_PRIEST_BLESSED_WILDFIRE, bonus, 1);
+            });
+        }
+        else
+            return SPELL_AURA_PROC_FAILED;
+
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_burning_zeal : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!victim || !victim->IsAlive() || !victim->GetSpellAuraHolder(SPELL_PRIEST_SHADOW_WORD_PAIN_R8, owner->GetObjectGuid()))
+            return SPELL_AURA_PROC_FAILED;
+
+        if (owner->CastSpell(victim, SPELL_PRIEST_BURNING_ZEAL, true, nullptr, aura) != SPELL_CAST_OK ||
+            !victim->GetSpellAuraHolder(SPELL_PRIEST_BURNING_ZEAL, owner->GetObjectGuid()))
+            return SPELL_AURA_PROC_FAILED;
+
+        if (SpellAuraHolder* pain = victim->GetSpellAuraHolder(SPELL_PRIEST_SHADOW_WORD_PAIN_R8, owner->GetObjectGuid()))
+            victim->RemoveSpellAuraHolder(pain);
+
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_priest_pestilence : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!victim || !victim->IsAlive() || !damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        return owner->CastSpell(victim, SPELL_PRIEST_PESTILENCE, true, nullptr, aura) == SPELL_CAST_OK
+            ? SPELL_AURA_PROC_OK : SPELL_AURA_PROC_FAILED;
+    }
+};
+
+struct spell_priest_mind_flay_set_bonus : public SpellScript
+{
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (caster && target && target->GetSpellAuraHolder(spell->m_spellInfo->Id, caster->GetObjectGuid()))
+            caster->RemoveAurasDueToSpell(SPELL_PRIEST_UNCOILED_SHADOWS);
     }
 };
 
@@ -617,7 +988,7 @@ struct spell_priest_pain_spike : public SpellScript
         if (!setBonus)
             return;
 
-        int32 const setHealAmount = int32(spell->GetTotalEffectDamage() * setBonus->GetBasePoints() / 100.0f);
+        int32 const setHealAmount = int32(spell->GetTotalEffectDamage() * setBonus->GetModifier()->m_amount / 100.0f);
         if (setHealAmount > 0)
             caster->CastCustomSpell(caster, SPELL_PRIEST_PAIN_SPIKE_SET_HEAL, &setHealAmount, nullptr, nullptr, true);
     }
@@ -908,6 +1279,19 @@ void AddSC_priest_spell_scripts()
     RegisterSpellAndAuraScript("spell_priest_power_word_shield", &GetSpellScript<spell_priest_power_word_shield>, &GetAuraScript<spell_priest_power_word_shield_aura>);
     RegisterSpellScript("spell_priest_holy_nova", &GetSpellScript<spell_priest_holy_nova>);
     RegisterSpellScript("spell_priest_chastise", &GetSpellScript<spell_priest_chastise>);
+    RegisterAuraScript("spell_priest_chastise_duration", &GetAuraScript<spell_priest_chastise_duration>);
+    RegisterSpellScript("spell_priest_smite_set_bonus", &GetSpellScript<spell_priest_smite_set_bonus>);
+    RegisterAuraScript("spell_priest_castigation", &GetAuraScript<spell_priest_castigation>);
+    RegisterAuraScript("spell_priest_dark_transcendence", &GetAuraScript<spell_priest_dark_transcendence>);
+    RegisterSpellScript("spell_priest_rapid_mind_blasting", &GetSpellScript<spell_priest_rapid_mind_blasting>);
+    RegisterAuraScript("spell_priest_searing_shadows", &GetAuraScript<spell_priest_searing_shadows>);
+    RegisterAuraScript("spell_priest_vampiric_aura", &GetAuraScript<spell_priest_vampiric_aura>);
+    RegisterSpellAndAuraScript("spell_priest_renew", &GetSpellScript<spell_priest_renew>, &GetAuraScript<spell_priest_renew_aura>);
+    RegisterAuraScript("spell_priest_mana_renewal", &GetAuraScript<spell_priest_mana_renewal>);
+    RegisterAuraScript("spell_priest_blessed_wildfire", &GetAuraScript<spell_priest_blessed_wildfire>);
+    RegisterAuraScript("spell_priest_burning_zeal", &GetAuraScript<spell_priest_burning_zeal>);
+    RegisterAuraScript("spell_priest_pestilence", &GetAuraScript<spell_priest_pestilence>);
+    RegisterSpellScript("spell_priest_mind_flay_set_bonus", &GetSpellScript<spell_priest_mind_flay_set_bonus>);
     RegisterAuraScript("spell_priest_inspiration", &GetAuraScript<spell_priest_inspiration>);
     RegisterAuraScript("spell_priest_book_of_prayer", &GetAuraScript<spell_priest_book_of_prayer>);
     RegisterAuraScript("spell_priest_vampiric_embrace", &GetAuraScript<spell_priest_vampiric_embrace>);
