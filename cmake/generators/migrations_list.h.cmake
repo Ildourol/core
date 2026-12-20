@@ -2,14 +2,17 @@ file(GLOB migrations
     RELATIVE "${CMAKE_SOURCE_DIR}/sql/migrations"
     "${CMAKE_SOURCE_DIR}/sql/migrations/*.sql"
 )
+list(SORT migrations)
 
 foreach(migration ${migrations})
-    string(REGEX MATCH "^(.*)_(.*)\\.sql$" match ${migration})
-    set("migrations_${CMAKE_MATCH_2}"
-        "${migrations_${CMAKE_MATCH_2}}\n\t\"${CMAKE_MATCH_1}\",")
+    string(REGEX MATCH "^(.*)_(.*)\\.sql$" match "${migration}")
+    if(CMAKE_MATCH_1 AND CMAKE_MATCH_2)
+        set("migrations_${CMAKE_MATCH_2}"
+            "${migrations_${CMAKE_MATCH_2}}\n\t\"${CMAKE_MATCH_1}\",")
+    endif()
 endforeach()
 
-file(WRITE "src/shared/migrations_list.h"
+file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/src/shared/migrations_list.h"
 "#ifndef MIGRATIONS_LIST_H\n"
 "#define MIGRATIONS_LIST_H\n"
 "\n"

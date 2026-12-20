@@ -35,8 +35,8 @@ elseif(MINGW) # Allows same flags as GCC
   set(MANGOS_CXX_FLAGS "${MANGOS_CXX_FLAGS} ${BUILD_ADDITIONAL_FLAGS}")
 endif()
 
-# Added by Giperion, in WIN32 output all compiled files in one directory
-set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin )
-set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib )
+# Keep generated Windows binaries and libraries in the out-of-source build tree.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 # Allow creating folders in solution
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
