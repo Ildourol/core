@@ -591,6 +591,7 @@ class Unit : public SpellCaster
         void HandleEmote(uint32 emote_id);                  // auto-select command/state
         void HandleEmoteCommand(uint32 emote_id);
         void HandleEmoteState(uint32 emote_id);
+        void SetFearCower(bool apply);
 
         /*********************************************************/
         /***                VISIBILITY SYSTEM                  ***/
@@ -747,6 +748,8 @@ class Unit : public SpellCaster
         bool RemoveAuraDueToVisibleSlotLimit(SpellAuraHolder* currentAura); // Returns true if we remove 'currentAura'
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
         void RemoveAurasByDamageTaken(uint32 damage, uint32 exceptSpellId);
+#else
+        void RemoveFearEffectsByDamageTaken(uint32 damage, uint32 damagingSpellId, DamageEffectType damageType);
 #endif
         uint32 GetVisibleAurasCount(bool positive);
 
@@ -1331,6 +1334,11 @@ class Unit : public SpellCaster
         float m_casterChaseDistance;
         float m_speedRates[MAX_MOVE_TYPE];
         float m_jumpInitialSpeed = 0;
+        bool m_fearCowering = false;
+        uint32 m_emoteBeforeFearCower = 0;
+        bool m_fearAttackVisualSuppressed = false;
+        void UpdateFearCower();
+        void UpdateFearAttackVisual(bool feared);
         void UpdateSplineMovement(uint32 t_diff);
     protected:
         MotionMaster m_motionMaster;

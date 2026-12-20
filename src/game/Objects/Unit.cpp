@@ -330,6 +330,7 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
     CheckPendingMovementChanges();
     UpdateSplineMovement(p_time);
     GetMotionMaster()->UpdateMotion(p_time);
+    UpdateFearCower();
     if (GetMotionMaster()->NeedsAsyncUpdate() && IsInWorld())
     {
         if (sWorld.getConfig(CONFIG_UINT32_CONTINENTS_MOTIONUPDATE_THREADS) && GetMap()->IsContinent())
@@ -642,6 +643,38 @@ void Unit::RemoveSpellsCausingAura(AuraType auraType, SpellAuraHolder const* exc
     }
 }
 
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
+void Unit::RemoveFearEffectsByDamageTaken(uint32 damage, uint32 damagingSpellId, DamageEffectType damageType)
+{
+    if (!damage || !HasAuraType(SPELL_AURA_MOD_FEAR))
+        return;
+
+    float threshold = GetLevel() > 8 ? 25.0f * GetLevel() - 150.0f : 50.0f;
+    if (IsPlayer())
+        threshold /= 3.0f;
+    if (damageType == DOT)
+        threshold *= 3.0f;
+
+    if (!roll_chance_f(100.0f * damage / threshold))
+        return;
+
+    AuraList const& fears = GetAurasByType(SPELL_AURA_MOD_FEAR);
+    for (auto aura = fears.begin(); aura != fears.end();)
+    {
+        SpellEntry const* entry = (*aura)->GetSpellProto();
+        if (entry->Id == damagingSpellId || entry->Id == 5134 || !entry->procFlags ||
+            (entry->Mechanic != MECHANIC_FEAR && entry->Mechanic != MECHANIC_TURN))
+        {
+            ++aura;
+            continue;
+        }
+
+        RemoveSpellAuraHolder((*aura)->GetHolder());
+        aura = fears.begin();
+    }
+}
+#endif
+
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
 void Unit::RemoveAurasByDamageTaken(uint32 damage, uint32 exceptSpellId)
 {
@@ -808,6 +841,9 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
     // Before that chance to break on damage was handled by attributes.
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
     pVictim->RemoveAurasByDamageTaken(damage, spellProto ? spellProto->Id : 0);
+#else
+    if (!IsCreature() || !ToCreature()->IsWorldBoss())
+        pVictim->RemoveFearEffectsByDamageTaken(damage, spellProto ? spellProto->Id : 0, damagetype);
 #endif
 
     uint32 health = pVictim->GetHealth();
@@ -1957,6 +1993,72 @@ void Unit::HandleEmoteState(uint32 emoteId)
     SetUInt32Value(UNIT_NPC_EMOTESTATE, emoteId);
 }
 
+void Unit::SetFearCower(bool apply)
+{
+    if (apply == m_fearCowering)
+        return;
+
+    uint32 currentEmote = GetUInt32Value(UNIT_NPC_EMOTESTATE);
+    if (apply)
+    {
+        if (currentEmote == EMOTE_STATE_COWER)
+            return;
+
+        m_emoteBeforeFearCower = currentEmote;
+        HandleEmoteState(EMOTE_STATE_COWER);
+    }
+    else if (currentEmote == EMOTE_STATE_COWER)
+        HandleEmoteState(m_emoteBeforeFearCower);
+
+    m_fearCowering = apply;
+
+    if (currentEmote != GetUInt32Value(UNIT_NPC_EMOTESTATE))
+        SendForcedObjectUpdate();
+}
+
+void Unit::UpdateFearCower()
+{
+    if (!m_fearCowering && !m_fearAttackVisualSuppressed && !HasUnitState(UNIT_STAT_FLEEING | UNIT_STAT_STUNNED))
+        return;
+
+    bool spellFear = IsAlive() && HasUnitState(UNIT_STAT_FLEEING) &&
+        HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_FLEEING) &&
+        HasAuraType(SPELL_AURA_MOD_FEAR);
+
+    // Intimidating Shout's primary target is held in place by a separate stun aura.
+    bool stationaryFear = IsAlive() && HasUnitState(UNIT_STAT_STUNNED) &&
+        HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED) && HasAura(20511, EFFECT_INDEX_0);
+
+    UpdateFearAttackVisual(spellFear || stationaryFear);
+
+    // Update even when control effects prevent the movement generator from updating.
+    bool shouldCower = movespline->Finalized() && (stationaryFear ||
+        (spellFear && !HasUnitState(UNIT_STAT_CAN_NOT_MOVE | UNIT_STAT_CONFUSED | UNIT_STAT_PENDING_STUNNED | UNIT_STATE_PENDING_ROOT) &&
+         !IsRooted() && GetMotionMaster()->GetCurrentMovementGeneratorType() == FLEEING_MOTION_TYPE));
+
+    SetFearCower(shouldCower);
+}
+
+void Unit::UpdateFearAttackVisual(bool feared)
+{
+    if (!IsCreature() || m_fearAttackVisualSuppressed == feared)
+        return;
+
+    Unit* victim = GetVictim();
+    bool meleeAttacking = IsAlive() && IsInCombat() && HasUnitState(UNIT_STAT_MELEE_ATTACKING) &&
+        victim && victim->IsAlive() && victim->IsInWorld();
+
+    if (feared && !meleeAttacking)
+        return;
+
+    // Only change the client attack presentation. Keep the victim and combat state intact.
+    m_fearAttackVisualSuppressed = feared;
+    if (feared)
+        SendMeleeAttackStop(victim);
+    else if (meleeAttacking)
+        SendMeleeAttackStart(victim);
+}
+
 void Unit::HandleEmote(uint32 emoteId)
 {
     if (!emoteId)
@@ -2496,6 +2598,9 @@ float Unit::CalculateDamage(WeaponAttackType attType, bool normalized, uint8 ind
 
 void Unit::SendMeleeAttackStart(Unit const* pVictim) const
 {
+    if (m_fearAttackVisualSuppressed)
+        return;
+
     auto packet = std::make_unique<WorldPackets::Combat::AttackStart>();
     packet->attackerGuid = GetObjectGuid();
     packet->victimGuid = pVictim->GetObjectGuid();
@@ -9736,6 +9841,7 @@ void Unit::StopMoving(bool force)
         if (GenericTransport* t = GetTransport())
             init.SetTransport(t->GetGUIDLow());
         init.SetStop(); // Will trigger CMSG_MOVE_SPLINE_DONE from client.
+        init.SetVelocity(1.0f); // A stationary stop packet must be valid even at zero movement speed.
         init.Launch();
 
         DisableSpline();

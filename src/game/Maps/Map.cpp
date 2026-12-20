@@ -57,6 +57,7 @@
 #include "CreatureGroups.h"
 #include "Geometry.h"
 #include "ScriptObjects.h"
+#include <cmath>
 
 #include <algorithm>
 
@@ -3314,7 +3315,7 @@ bool Map::GetWalkHitPosition(GenericTransport* transport, float srcX, float srcY
         (int*)&pointCount,
         20,                  // maximum number of points/polygons to use
         DT_STRAIGHTPATH_ALL_CROSSINGS);
-    if (dtStatusFailed(result))
+    if (dtStatusFailed(result) || !pointCount)
         return false;
     // Add 1y height, because navmesh height is not very precise.
     Vector3 dstPos = Vector3(srcX, srcY, srcZ + 1.0f);
@@ -3390,9 +3391,10 @@ bool Map::GetWalkRandomPosition(GenericTransport* transport, float &x, float &y,
 
     // Find a valid position nearby.
     float endPosition[3];
-    float point[3] = { y, z, x };
+    float center[3] = { y, z, x };
     if (transport)
-        transport->CalculatePassengerOffset(point[2], point[0], point[1]);
+        transport->CalculatePassengerOffset(center[2], center[0], center[1]);
+    float point[3] = { center[0], center[1], center[2] };
 
     if (navMeshQuery)
     {
@@ -3410,11 +3412,18 @@ bool Map::GetWalkRandomPosition(GenericTransport* transport, float &x, float &y,
         if (dtStatusFailed(result) || !MaNGOS::IsValidMapCoord(point[2], point[0], point[1]))
             return false;
 
-        // Random point may be at a bigger distance than allowed
-        float d = sqrt(pow(x - point[2], 2) + pow(y - point[0], 2));
-        endPosition[0] = y + radius*(y - point[0]) / d;
-        endPosition[1] = z;
-        endPosition[2] = x + radius*(x - point[2]) / d;
+        // Use the navmesh coordinate system for both points.
+        float dx = point[2] - center[2];
+        float dy = point[0] - center[0];
+        float distanceToPoint = std::sqrt(dx * dx + dy * dy);
+        if (distanceToPoint <= 0.0f)
+            return false;
+
+        // Stay within reach of the sampled polygon on a transport.
+        float distance = transport ? std::min(radius, distanceToPoint) : -radius;
+        endPosition[0] = center[0] + distance * dy / distanceToPoint;
+        endPosition[1] = center[1];
+        endPosition[2] = center[2] + distance * dx / distanceToPoint;
         float t = 0.0f;
         dtPolyRef visited[10] = { 0 };
         int visitedCount = 0;

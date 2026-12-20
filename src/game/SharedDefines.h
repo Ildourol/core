@@ -597,6 +597,7 @@ enum Emote
     EMOTE_STATE_SIT_CHAIR_MED          = 415,
     EMOTE_STATE_SPELLEFFECT_HOLD       = 422,
     EMOTE_STATE_EAT_NO_SHEATHE         = 423,
+    EMOTE_STATE_COWER                  = 427,
 };
 
 enum Anim

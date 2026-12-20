@@ -181,13 +181,13 @@ void MotionMaster::UpdateMotion(uint32 diff)
     MANGOS_ASSERT(!empty());
     m_cleanFlag |= MMCF_UPDATE;
 
-    if (!top()->Update(*m_owner, diff))
-    {
-        m_cleanFlag &= ~MMCF_UPDATE;
+    MovementGenerator* current = top();
+    bool keep = current->Update(*m_owner, diff);
+    m_cleanFlag &= ~MMCF_UPDATE;
+
+    // The generator may have removed itself or installed another generator during Update.
+    if (!keep && !empty() && top() == current)
         MovementExpired();
-    }
-    else
-        m_cleanFlag &= ~MMCF_UPDATE;
 
     if (m_expList)
     {
@@ -946,16 +946,35 @@ bool MotionMaster::MoveDistance(Unit const* pTarget, float distance)
 
 void MotionMaster::ClearType(MovementGeneratorType moveType)
 {
+    bool updating = (m_cleanFlag & MMCF_UPDATE) != 0;
+    ExpireList removed;
     for (iterator it = begin(); it != end();)
     {
         if ((*it)->GetMovementGeneratorType() == moveType)
         {
-            (*it)->Finalize(*m_owner);
-            erase(it);
-            it = begin();
+            removed.push_back(*it);
+            it = Impl::c.erase(it);
         }
         else
             ++it;
+    }
+
+    // Unwind the removed generators from the top of the movement stack. Finalize may change the stack.
+    for (auto it = removed.rbegin(); it != removed.rend(); ++it)
+    {
+        MovementGenerator* generator = *it;
+        generator->Finalize(*m_owner);
+        if (isStatic(generator))
+            continue;
+
+        if (updating)
+        {
+            if (!m_expList)
+                m_expList = new ExpireList();
+            m_expList->push_back(generator);
+        }
+        else
+            delete generator;
     }
 }
 

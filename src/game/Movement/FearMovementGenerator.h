@@ -7,6 +7,9 @@
 
 #include "MovementGenerator.h"
 #include "ObjectGuid.h"
+#include "nonstd/optional.hpp"
+
+namespace Movement { class MoveSplineInit; }
 
 #define DEFAULT_INIT_FLEE_TIME      2000
 #define DEFAULT_INIT_FLEE_DIST      28.0f
@@ -16,8 +19,10 @@
 #define POST_INIT_RADIUS            20.0f
 #define REACHABLE_RADIUS            5.0f
 #define INIT_FLEE_ANGLE_MULT        0.95f
-#define NEXT_CHECK_TIME_LOWER_BOUND 200
-#define NEXT_CHECK_TIME_UPPER_BOUND 500
+#define NEXT_CHECK_TIME_LOWER_BOUND 750
+#define NEXT_CHECK_TIME_UPPER_BOUND 1500
+#define NPC_NEXT_CHECK_TIME_LOWER_BOUND 750
+#define NPC_NEXT_CHECK_TIME_UPPER_BOUND 1500
 
 template<class T>
 class FearMovementGenerator : public MovementGeneratorMedium< T, FearMovementGenerator<T> >
@@ -50,10 +55,20 @@ protected:
 private:
     void _setTargetLocation(T &owner);
     bool _getPoint(T &owner, float &x, float &y, float &z);
+    bool _ownsActiveSpline(T const& owner) const;
+    void _stopSpline(T& owner);
+    void _waitForRetry(T& owner);
+    float _getMoveSpeed(T const& owner) const;
+    bool _launchSpline(T& owner, Movement::MoveSplineInit& init, uint32 pauseTime);
+    void _updateSplineSpeed(T& owner);
 
     ObjectGuid i_frightGuid;
     TimeTracker i_nextCheckTime;
     bool _forceUpdate;
+    bool _initialMovePending = false;
+    nonstd::optional<uint32> _splineId;
+    uint32 _pauseTime = 0;
+    float _splineSpeed = 0.0f;
 };
 
 class TimedFearMovementGenerator : public FearMovementGenerator<Creature>
