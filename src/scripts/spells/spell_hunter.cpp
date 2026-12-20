@@ -435,7 +435,7 @@ struct spell_hunter_kill_command : public SpellScript
         if (!pet || !pet->IsAlive() || !hunter->IsInMap(pet))
             return SPELL_FAILED_NO_PET;
 
-        if (pet->IsCharmed() || pet->HasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL | UNIT_STAT_PENDING_STUNNED | UNIT_STAT_ISOLATED) ||
+        if (pet->IsCharmed() || pet->HasUnitState(UNIT_STATE_CAN_NOT_REACT_OR_LOST_CONTROL | UNIT_STAT_PENDING_STUNNED | UNIT_STAT_ISOLATED) ||
             pet->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PACIFIED))
             return SPELL_FAILED_NOT_IN_CONTROL;
 
@@ -807,7 +807,7 @@ struct spell_hunter_piercing_shots : public AuraScript
         // The bleed stores its remaining damage pool, separately for each hunter.
         if (SpellAuraHolder* existing = victim->GetSpellAuraHolder(SPELL_HUNTER_PIERCING_SHOTS, owner->GetObjectGuid()))
             if (Aura* bleed = existing->GetAuraByEffectIndex(EFFECT_INDEX_0))
-                totalDamage += std::max(0, bleed->GetModifier()->m_amount);
+                totalDamage += uint64(std::max(0.0f, bleed->GetModifier()->m_amount));
 
         int32 const damagePool = int32(std::min<uint64>(totalDamage, std::numeric_limits<int32>::max()));
         owner->CastCustomSpell(victim, SPELL_HUNTER_PIERCING_SHOTS, &damagePool, nullptr, nullptr, true, nullptr, aura, false);
@@ -821,7 +821,8 @@ struct spell_hunter_piercing_shots_damage : public AuraScript
 
     void OnPeriodicTick(Aura* aura) override
     {
-        int32& pool = aura->GetModifier()->m_amount;
+        float& storedPool = aura->GetModifier()->m_amount;
+        int32 pool = std::max(0, int32(storedPool));
         int32 const remainingTicks = int32(aura->GetRemainingTicks() + 1);
 
         // Consume this tick before hit resolution, so immunity or absorption
@@ -830,6 +831,7 @@ struct spell_hunter_piercing_shots_damage : public AuraScript
         if (pool % remainingTicks)
             ++m_tickDamage;
         pool -= m_tickDamage;
+        storedPool = float(pool);
     }
 
     void OnPeriodicCalculateAmount(Aura* /*aura*/, float& amount) override
