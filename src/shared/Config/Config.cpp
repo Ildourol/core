@@ -129,9 +129,8 @@ bool Config::ReadModulesConfigs()
         std::string const moduleConfigPath = moduleConfigDirectory + moduleConfigFile;
         if (!ReadFile(moduleConfigPath, true))
         {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Could not load module configuration file %s.", moduleConfigPath.c_str());
-            // The log is not open yet at this point of the start, so the line above may reach no console, and the
-            // server then waits for a key press with nothing on the screen: say it on stderr as well.
+            // No sLog call here: m_configLock is held, and the first use of the log reads the configuration, so the
+            // thread would lock against itself and the server would hang with nothing printed.
             fprintf(stderr, "ERROR: module configuration file '%s' is missing or unreadable (expected at %s). "
                             "Copy its .conf.dist from the module's conf folder to the modules folder next to "
                             "mangosd.conf, without the .dist suffix (for TortoiseBots: tortoise_bots.conf).\n",
