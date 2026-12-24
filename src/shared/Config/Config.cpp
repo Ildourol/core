@@ -82,7 +82,8 @@ bool Config::ReadFile(std::string const& filename, bool reportMalformedLines)
 
         auto const endOfName = line.find_first_of("=#", first);
         if (endOfName == std::string::npos || endOfName == first || line[endOfName] != '=')
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Malformed module setting in %s at line %u.", filename.c_str(), lineNumber);
+            fprintf(stderr, "ERROR: Malformed module setting in %s at line %u.\n", filename.c_str(), lineNumber);
+            fflush(stderr);
     }
 
     fclose(pFile);
