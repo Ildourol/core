@@ -111,7 +111,8 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
         {
             Creature* pCreature = GetPlayer()->GetMap()->GetCreature(lguid);
 
-            bool ok_loot = pCreature && pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
+            bool ok_loot = pCreature && !pCreature->IsCorpseLootLocked() &&
+                pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
 
             if (!ok_loot)
             {
@@ -293,7 +294,8 @@ void WorldSession::HandleLootMoneyOpcode(NullClientPacket const& /*packet*/)
 
             if (player->GetClass() == CLASS_ROGUE && pCreature && pCreature->lootForPickPocketed)
                 shareMoneyWithGroup = false;
-            bool ok_loot = pCreature && pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
+            bool ok_loot = pCreature && !pCreature->IsCorpseLootLocked() &&
+                pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
 
             if (ok_loot && pCreature->IsWithinDistInMap(_player, _player->GetMaxLootDistance(pCreature), true, SizeFactor::None))
                 pLoot = &pCreature->loot ;
@@ -607,7 +609,7 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
         case HIGHGUID_UNIT:
         {
             Creature* creature = player->GetMap()->GetCreature(lguid);
-            if (!creature)
+            if (!creature || creature->IsCorpseLootLocked())
                 return;
 
             loot = &creature->loot;
@@ -691,7 +693,7 @@ void WorldSession::HandleLootMasterGiveOpcode(WorldPackets::Loot::LootMasterGive
     if (packet.lootGuid.IsCreature())
     {
         Creature* creature = GetPlayer()->GetMap()->GetCreature(packet.lootGuid);
-        if (!creature)
+        if (!creature || creature->IsCorpseLootLocked())
         {
             _player->SendLootError(packet.lootGuid, LOOT_ERROR_DIDNT_KILL);
             return;

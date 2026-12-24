@@ -943,7 +943,8 @@ void Creature::Update(uint32 update_diff, uint32 diff)
             // Cf. Daemon's fix [c1491] & my other patch on top of it [c1527)
             // Mobs 11357, 8901, 14826 etc. have very short respawn times. Without this condition, all
             // mobs spawned via event/script despawn (loot included) after about 25s, with no way to change it in the DB since there is no fixed GUID.
-            if (m_corpseDecayTimer <= update_diff || (m_respawnTime <= time(nullptr) && GetDBTableGUIDLow() && !IsPet()))
+            if (!m_corpseLootLocked &&
+                (m_corpseDecayTimer <= update_diff || (m_respawnTime <= time(nullptr) && GetDBTableGUIDLow() && !IsPet())))
             {
                 if (IsInWorld())                            // can be despawned by update pool
                 {
@@ -957,7 +958,8 @@ void Creature::Update(uint32 update_diff, uint32 diff)
                     skinningForOthersTimer = 0;
                 else
                     skinningForOthersTimer -= update_diff;
-                m_corpseDecayTimer -= update_diff;
+                if (!m_corpseLootLocked)
+                    m_corpseDecayTimer -= update_diff;
                 if (m_groupLootId)
                 {
                     if (update_diff < m_groupLootTimer)
@@ -2371,6 +2373,7 @@ void Creature::SetDeathState(DeathState s)
 
     if (s == JUST_ALIVED)
     {
+        m_corpseLootLocked = false;
         ClearUnitState(UNIT_STATE_ALL_DYN_STATES);
 
         CreatureInfo const* cinfo = GetCreatureInfo();
@@ -3468,6 +3471,22 @@ void Creature::GetRespawnCoord(float &x, float &y, float &z, float* ori, float* 
 
     //lets check if our creatures have valid spawn coordinates
     MANGOS_ASSERT(MaNGOS::IsValidMapCoord(x, y, z) || PrintCoordinatesError(x, y, z, "respawn"));
+}
+
+void Creature::SetCorpseLootLocked(bool locked)
+{
+    if (m_corpseLootLocked == locked)
+        return;
+
+    m_corpseLootLocked = locked;
+    if (!locked && IsCorpse())
+    {
+        // Give the corpse its remaining loot time even if respawn was already due.
+        time_t const decayDeadline = time(nullptr) + static_cast<time_t>(m_corpseDecayTimer / IN_MILLISECONDS) + 1;
+        m_respawnTime = std::max(m_respawnTime, decayDeadline);
+    }
+
+    ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
 }
 
 void Creature::ScheduleLootRelease()

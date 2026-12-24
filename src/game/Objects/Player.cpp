@@ -9191,7 +9191,7 @@ void Player::SendLoot(ObjectGuid guid, LootType lootType, Player const* pVictim)
                 return;
             }
 
-            if (creature->AI() && !creature->AI()->CanBeLooted())
+            if (creature->IsCorpseLootLocked() || (creature->AI() && !creature->AI()->CanBeLooted()))
             {
                 SendLootRelease(guid);
                 return;
@@ -16932,7 +16932,7 @@ void Player::SendPacketsAtRelogin()
 
 bool Player::IsAllowedToLoot(Creature const* creature)
 {
-    if (!creature->IsDead())
+    if (!creature->IsDead() || creature->IsCorpseLootLocked())
         return false;
 
     if (creature->AI() && !creature->AI()->CanBeLooted())

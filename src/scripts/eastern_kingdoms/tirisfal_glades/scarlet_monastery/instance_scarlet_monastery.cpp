@@ -168,18 +168,27 @@ struct instance_scarlet_monastery : ScriptedInstance
 
     void OnCreatureDeath(Creature* pCreature) override
     {
+        ObjectGuid otherBossGuid;
         switch (pCreature->GetEntry())
         {
             case NPC_COMMANDER_MOGRAINE:
-                if (Creature* pWhitemane = GetCreature(m_uiWhitemaneGUID))
-                    if (pWhitemane->IsDead())
-                        SetData(TYPE_MOGRAINE_AND_WHITE_EVENT, STAGE_MOGRAINE_DONE);
+                otherBossGuid = ObjectGuid(m_uiWhitemaneGUID);
                 break;
             case NPC_INQUISITOR_WHITEMANE:
-                if (Creature* pMograine = GetCreature(m_uiMograineGUID))
-                    if (pMograine->IsDead())
-                        SetData(TYPE_MOGRAINE_AND_WHITE_EVENT, STAGE_MOGRAINE_DONE);
+                otherBossGuid = ObjectGuid(m_uiMograineGUID);
                 break;
+            default:
+                return;
+        }
+
+        // Mograine's scripted first fall does not invoke OnCreatureDeath.
+        Creature* otherBoss = GetCreature(otherBossGuid);
+        bool const bothBossesDead = otherBoss && otherBoss->IsDead();
+        pCreature->SetCorpseLootLocked(!bothBossesDead);
+        if (bothBossesDead)
+        {
+            otherBoss->SetCorpseLootLocked(false);
+            SetData(TYPE_MOGRAINE_AND_WHITE_EVENT, STAGE_MOGRAINE_DONE);
         }
     }
 
