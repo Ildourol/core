@@ -1057,9 +1057,23 @@ dtStatus PathInfo::findSmoothPath(float const* startPos, float const* endPos,
         }
     }
 
-    *smoothPathSize = nsmoothPath;
+    // This is most likely a loop: moving along the surface got caught on a polygon's edge,
+    // often just before the target. The corridor itself is walkable, so use its corners
+    // instead of reporting no path to a target that can be reached.
+    if (nsmoothPath >= MAX_POINT_PATH_LENGTH)
+    {
+        int cornerCount = 0;
+        dtStatus const result = m_navMeshQuery->findStraightPath(startPos, endPos, polyPath, polyPathSize,
+            smoothPath, nullptr, nullptr, &cornerCount, maxSmoothPathSize, DT_STRAIGHTPATH_ALL_CROSSINGS);
+        if (dtStatusFailed(result))
+            return DT_FAILURE;
 
-    // this is most likely a loop
+        for (int i = 0; i < cornerCount; ++i)
+            smoothPath[i * VERTEX_SIZE + 1] += 0.5f;
+        nsmoothPath = cornerCount;
+    }
+
+    *smoothPathSize = nsmoothPath;
     return nsmoothPath < MAX_POINT_PATH_LENGTH ? DT_SUCCESS : DT_FAILURE;
 }
 
