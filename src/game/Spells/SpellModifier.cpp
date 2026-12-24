@@ -34,9 +34,32 @@ SpellModifier::SpellModifier(SpellModOp _op, SpellModType _type, int32 _value, A
 bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
 {
     SpellEntry const* affect_spell = sSpellMgr.GetSpellEntry(spellId);
-    // False if affect_spell == nullptr or spellFamily not equal
-    if (!affect_spell || affect_spell->SpellFamilyName != spell->SpellFamilyName)
+    if (!affect_spell)
         return false;
+
+    // Earthshatterer's Garb speeds up the periodic trigger of Magma Totem,
+    // which belongs to the generic spell family in the original data.
+    if (spellId == 51887 && op == SPELLMOD_ACTIVATION_TIME)
+        return spell->Id == 8188 || spell->Id == 10582 || spell->Id == 10583 || spell->Id == 10584;
+
+    if (affect_spell->SpellFamilyName != spell->SpellFamilyName)
+        return false;
+
+    // The last two Steady Shot entries have no family mask in the client data.
+    // Include them only for the two set modifiers that explicitly cover Steady Shot.
+    if (((spellId == 52684 && op == SPELLMOD_CRITICAL_CHANCE) || (spellId == 28751 && op == SPELLMOD_COST)) &&
+        (spell->Id == 45972 || spell->Id == 45974))
+        return true;
+
+    // Emblems of Veiled Shadows only reduces the cost of Slice and Dice.
+    // Flourish shares its family flag but is not affected by this set bonus.
+    if (spellId == 26114 && op == SPELLMOD_COST)
+        return spell->Id == 5171 || spell->Id == 6774;
+
+    // Rift Feedback covers the next direct spell, including new Mage spells
+    // whose family flags cannot be represented in the original client mask.
+    if (spellId == 52590 && op == SPELLMOD_DAMAGE)
+        return spell->IsDirectDamageSpell() && !spell->IsChanneledSpell();
 
     // TortoiseWoW: Arcane Potency's critical damage bonus covers every arcane spell of the mage
     if (op == SPELLMOD_CRIT_DAMAGE_BONUS && spell->SpellFamilyName == SPELLFAMILY_MAGE &&

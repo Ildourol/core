@@ -391,6 +391,10 @@ void Aura::Refresh(Unit* caster, Unit* target, SpellAuraHolder* pRefreshWithHold
         m_modifier.m_auraname = pHolderAura->GetModifier()->m_auraname;
         m_modifier.m_amount = pHolderAura->GetModifier()->m_amount;
         m_modifier.m_miscvalue = pHolderAura->GetModifier()->m_miscvalue;
+        // A refreshed Mana Shield is a new absorb pool. Erupting Shield must
+        // use that pool, including modifiers present on the new cast.
+        if (m_modifier.m_auraname == SPELL_AURA_MANA_SHIELD)
+            m_initialAbsorbAmount = pHolderAura->GetInitialAbsorbAmount();
         ApplyModifier(true, true, false);
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
@@ -409,6 +413,7 @@ void SpellAuraHolder::Refresh(Unit* caster, Unit* target, SpellAuraHolder* pRefr
     m_applyTime = time(nullptr);
     m_duration = pRefreshWithHolder->GetAuraDuration();
     m_maxDuration = pRefreshWithHolder->GetAuraMaxDuration();
+    m_mageNotThereCast = pRefreshWithHolder->IsMageNotThereCast();
     for (uint8 i = 0 ; i < MAX_EFFECT_INDEX; ++i)
     {
         if (Aura* pAura = GetAuraByEffectIndex(SpellEffectIndex(i)))
@@ -6314,7 +6319,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             cleanDamage.absorb = absorb;
             cleanDamage.resist = resist;
 
-            bool addThreat = true;
+            bool addThreat = !GetHolder()->IsMageNotThereCast();
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicDamageBeforeDeal(this, pdamage, &cleanDamage, addThreat);
 
@@ -6397,7 +6402,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             cleanDamage.resist = resist;
 
             pCaster->ProcDamageAndSpell(ProcSystemArguments(target, procAttacker, procVictim, PROC_EX_NORMAL_HIT, pdamage, originalDamage, BASE_ATTACK, spellProto));
-            int32 new_damage = pCaster->DealDamage(target, pdamage, &cleanDamage, DOT, spellProto->GetSpellSchoolMask(), spellProto, false, nullptr, GetHolder()->IsReflected());
+            int32 new_damage = pCaster->DealDamage(target, pdamage, &cleanDamage, DOT, spellProto->GetSpellSchoolMask(), spellProto, false, nullptr, GetHolder()->IsReflected(), !GetHolder()->IsMageNotThereCast());
 
             if (!target->IsAlive() && pCaster->IsNonMeleeSpellCasted(false))
                 for (uint32 i = CURRENT_FIRST_NON_MELEE_SPELL; i < CURRENT_MAX_SPELL; ++i)
@@ -6411,7 +6416,8 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             uint32 heal = int32(new_damage * multiplier);
 
             int32 gain = pCaster->DealHeal(pCaster, heal, spellProto);
-            pCaster->GetHostileRefManager().threatAssist(pCaster, gain * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
+            if (!GetHolder()->IsMageNotThereCast())
+                pCaster->GetHostileRefManager().threatAssist(pCaster, gain * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
             break;
         }
         case SPELL_AURA_PERIODIC_HEAL:
@@ -6497,7 +6503,8 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             uint32 procEx = PROC_EX_NORMAL_HIT | PROC_EX_PERIODIC_POSITIVE;
             pCaster->ProcDamageAndSpell(ProcSystemArguments(target, procAttacker, procVictim, procEx, gain, pdamage, BASE_ATTACK, spellProto));
 
-            target->GetHostileRefManager().threatAssist(pCaster, float(gain) * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
+            if (!GetHolder()->IsMageNotThereCast())
+                target->GetHostileRefManager().threatAssist(pCaster, float(gain) * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
 
             // heal for caster damage, warlock's health funnel already cost hps
             if (target != pCaster && spellProto->SpellVisual == 163 &&
@@ -6597,7 +6604,8 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             {
                 float threat = pCaster->ModifyPower(power, gain_amount) * sSpellMgr.GetSpellThreatMultiplier(spellProto);
                 threat *= 0.5; // Mana Drain
-                target->AddThreat(pCaster, threat, false, spellProto->GetSpellSchoolMask(), spellProto);
+                if (!GetHolder()->IsMageNotThereCast())
+                    target->AddThreat(pCaster, threat, false, spellProto->GetSpellSchoolMask(), spellProto);
             }
             if (target->GetPower(power) == 0)
             {
@@ -6662,9 +6670,9 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             // 1.9 - Mana regeneration over time will no longer generate threat.
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-            if (pCaster && power != POWER_MANA && power != POWER_HAPPINESS)
+            if (pCaster && power != POWER_MANA && power != POWER_HAPPINESS && !GetHolder()->IsMageNotThereCast())
 #else
-            if (pCaster && power != POWER_HAPPINESS)
+            if (pCaster && power != POWER_HAPPINESS && !GetHolder()->IsMageNotThereCast())
 #endif
                 target->GetHostileRefManager().threatAssist(pCaster, float(gain) * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
 
@@ -6706,7 +6714,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             int32 gain = target->ModifyPower(POWER_MANA, pdamage);
 
-            if (pCaster)
+            if (pCaster && !GetHolder()->IsMageNotThereCast())
                 target->GetHostileRefManager().threatAssist(pCaster, float(gain) * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
             break;
         }

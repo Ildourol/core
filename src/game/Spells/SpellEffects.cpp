@@ -2095,6 +2095,7 @@ void Spell::EffectPersistentAA(SpellEffectIndex effIdx)
         return;
     }
 
+    dynObj->SetMageNotThereCast(m_mageNotThereCast);
     pCaster->AddDynObject(dynObj);
     pCaster->GetMap()->Add(dynObj);
 }
@@ -2132,7 +2133,7 @@ void Spell::EffectEnergize(SpellEffectIndex effIdx)
     AddExecuteLogInfo(effIdx, info);
 #endif
 
-    m_caster->EnergizeBySpell(unitTarget, m_spellInfo->Id, damage, power);
+    m_caster->EnergizeBySpell(unitTarget, m_spellInfo->Id, damage, power, !m_mageNotThereCast);
 }
 
 void Spell::SendLoot(ObjectGuid guid, LootType loottype, LockType lockType)
@@ -3686,7 +3687,8 @@ void Spell::EffectThreat(SpellEffectIndex effIdx)
     if (!unitTarget->CanHaveThreatList())
         return;
 
-    unitTarget->AddThreat(m_casterUnit, damage, false, m_spellInfo->GetSpellSchoolMask(), m_spellInfo);
+    if (!m_mageNotThereCast)
+        unitTarget->AddThreat(m_casterUnit, damage, false, m_spellInfo->GetSpellSchoolMask(), m_spellInfo);
 
     AddExecuteLogInfo(effIdx, ExecuteLogInfo(unitTarget->GetObjectGuid()));
 }

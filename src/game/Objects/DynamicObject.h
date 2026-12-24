@@ -62,6 +62,8 @@ class DynamicObject : public WorldObject
         void RemoveAffected(Unit* unit);
         bool IsAffecting(Unit const* unit) const; // TortoiseWoW module API
         uint32 GetAffectedCount() const { return m_affected.size(); } // TortoiseWoW script API
+        void SetMageNotThereCast(bool value) { m_mageNotThereCast = value; }
+        bool IsMageNotThereCast() const { return m_mageNotThereCast; }
         void Delay(int32 delaytime);
         char const* GetName() const final { return "DynamicObject"; }
 
@@ -85,6 +87,7 @@ class DynamicObject : public WorldObject
         float m_radius;                                     // radius apply persistent effect, 0 = no persistent effect
         bool m_positive;
         bool m_channeled;
+        bool m_mageNotThereCast = false;
         AffectedMap m_affected;
     private:
         GridReference<DynamicObject> m_gridRef;

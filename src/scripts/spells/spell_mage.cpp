@@ -65,6 +65,18 @@ enum MageSpells
     SPELL_MAGE_ERUPTING_SHIELD_DAMAGE        = 52583,
     SPELL_MAGE_NETHER_OVERCHARGE             = 52594,
     SPELL_MAGE_NETHER_OVERCHARGE_BUFF        = 52595,
+    SPELL_MAGE_NETHERWIND_FOCUS              = 22007,
+    SPELL_MAGE_NETHERWIND_FOCUS_BUFF         = 22008,
+    SPELL_MAGE_IMPROVED_ARCANE_RUPTURE       = 52587,
+    SPELL_MAGE_IMPROVED_ARCANE_RUPTURE_BUFF  = 52588,
+    SPELL_MAGE_OVERSURGE                     = 52572,
+    SPELL_MAGE_OVERSURGE_BUFF                = 52573,
+    SPELL_MAGE_IMPROVED_MAGE_ARMOR           = 52579,
+    SPELL_MAGE_ARCANE_POWER                  = 12042,
+    SPELL_MAGE_COALESCED_MANA_ENERGIZE       = 52581,
+    SPELL_MAGE_EVOCATION_MASTERY_BUFF        = 52591,
+    SPELL_MAGE_CRYSTAL_INFUSION              = 52690,
+    SPELL_MAGE_CRYSTAL_INFUSION_BUFF         = 52691,
     SPELL_MAGE_ACCELERATED_ARCANA            = 51981,
     SPELL_MAGE_ACCELERATED_ARCANA_COOLDOWN   = 51979,
 };
@@ -138,11 +150,193 @@ void RegisterSpellAndAuraScript(char const* name, SpellScript* (*spellGetter)(Sp
     script->RegisterSelf();
 }
 
-struct spell_mage_arcane_missiles : public SpellScript
+// Projectiles roll at launch, not when they later reach the target. Arcane
+// Missiles instead rolls once on successful completion of the whole channel.
+struct spell_mage_netherwind_focus : public SpellScript
 {
+    void OnCast(Spell* spell) const override
+    {
+        TryGrantFocus(spell);
+    }
+
+protected:
+    static void TryGrantFocus(Spell* spell)
+    {
+        Player* player = ToPlayer(spell->m_casterUnit);
+        if (!player || spell->IsTriggered())
+            return;
+
+        Aura* bonus = player->GetAura(SPELL_MAGE_NETHERWIND_FOCUS, EFFECT_INDEX_0);
+        if (!bonus)
+            return;
+
+        float chance = float(bonus->GetSpellProto()->procChance);
+        player->ApplySpellMod(bonus->GetId(), SPELLMOD_CHANCE_OF_SUCCESS, chance);
+        if (player->HasCheatOption(PLAYER_CHEAT_ALWAYS_PROC) || roll_chance_f(chance))
+            player->CastSpell(player, SPELL_MAGE_NETHERWIND_FOCUS_BUFF, true, nullptr, bonus);
+    }
+};
+
+struct spell_mage_arcane_missiles : public spell_mage_netherwind_focus
+{
+    void OnCast(Spell* /*spell*/) const override {}
+
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        TryGrantFocus(spell);
+    }
+
     SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
     {
         return spell->m_targets.getUnitTarget() == spell->m_caster ? SPELL_FAILED_BAD_TARGETS : SPELL_CAST_OK;
+    }
+};
+
+struct spell_mage_subtlety : public AuraScript
+{
+    void OnThreatCalculate(Aura* aura, SpellEntry const* threatSpell, SpellSchoolMask /*schoolMask*/, float& threat) override
+    {
+        if (threatSpell && aura->IsApplied())
+            threat *= (100.0f + aura->GetModifier()->m_amount) / 100.0f;
+    }
+};
+
+bool IsDamagingArcaneSpell(SpellEntry const* spell)
+{
+    return spell && spell->SpellFamilyName == SPELLFAMILY_MAGE &&
+        (spell->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_ARCANE) &&
+        (spell->IsDirectDamageSpell() || spell->HasDamagingAura());
+}
+
+struct spell_mage_arcane_damage_set_proc : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!damage || !IsDamagingArcaneSpell(procSpell))
+            return SPELL_AURA_PROC_FAILED;
+        return nullopt;
+    }
+};
+
+struct spell_mage_rift_feedback : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!IsDamagingArcaneSpell(procSpell))
+            return SPELL_AURA_PROC_FAILED;
+        return nullopt;
+    }
+};
+
+struct spell_mage_coalesced_mana : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 procEx, uint32 /*cooldown*/) override
+    {
+        if (!owner->HasAura(SPELL_MAGE_ARCANE_POWER) || !damage || !IsDamagingArcaneSpell(procSpell) || !(procEx & PROC_EX_CRITICAL_HIT))
+            return SPELL_AURA_PROC_FAILED;
+
+        int32 mana = owner->GetMaxPower(POWER_MANA) * aura->GetModifier()->m_amount / 100;
+        if (mana <= 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->CastCustomSpell(owner, SPELL_MAGE_COALESCED_MANA_ENERGIZE, &mana, nullptr, nullptr, true, nullptr, aura);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+bool HasActiveMageArmor(Unit* target)
+{
+    for (Aura const* armor : target->GetAurasByType(SPELL_AURA_MOD_RESISTANCE))
+        if (armor->IsApplied() && armor->GetSpellProto()->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_MAGE_ARMOR>())
+            return true;
+    return false;
+}
+
+// Store the conditional resistance and mana regen on the equipped set aura,
+// so the active armor does not need to be removed or recast on equipment changes.
+struct spell_mage_improved_mage_armor : public AuraScript
+{
+    void OnBeforeApply(Aura* aura, bool apply) override
+    {
+        if (apply)
+            aura->GetModifier()->m_amount = HasActiveMageArmor(aura->GetTarget()) ?
+                aura->GetSpellProto()->CalculateSimpleValue(aura->GetEffIndex()) : 0;
+    }
+};
+
+struct spell_mage_mage_armor : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool /*apply*/) override
+    {
+        if (aura->GetEffIndex() != EFFECT_INDEX_0)
+            return;
+
+        SpellAuraHolder* bonus = aura->GetTarget()->GetSpellAuraHolder(SPELL_MAGE_IMPROVED_MAGE_ARMOR);
+        if (!bonus)
+            return;
+
+        for (SpellEffectIndex index : { EFFECT_INDEX_0, EFFECT_INDEX_1 })
+            if (Aura* effect = bonus->GetAuraByEffectIndex(index))
+                if (effect->IsApplied())
+                {
+                    effect->ApplyModifier(false, true);
+                    effect->ApplyModifier(true, true);
+                }
+    }
+};
+
+struct spell_mage_evocation_mastery : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (!apply && !aura->GetTarget()->HasAura(aura->GetId()) && aura->GetRemoveMode() != AURA_REMOVE_BY_DELETE)
+            aura->GetTarget()->RemoveAurasDueToSpell(SPELL_MAGE_EVOCATION_MASTERY_BUFF);
+    }
+};
+
+struct spell_mage_mirror_magic : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProcWithAfterHit(Unit* owner, Unit* victim, uint32 damage, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procEx*/, uint32 /*cooldown*/, AfterHitActions* afterHit) override
+    {
+        if (!victim || !damage || !afterHit || !procSpell || !procSpell->IsDirectDamageSpell() ||
+                !(procFlag & PROC_FLAG_DEAL_HARMFUL_SPELL) || procSpell->SpellFamilyName != SPELLFAMILY_MAGE)
+            return SPELL_AURA_PROC_FAILED;
+
+        int32 const bonusDamage = int32(uint64(damage) * aura->GetModifier()->m_amount / 100);
+        if (bonusDamage <= 0)
+            return SPELL_AURA_PROC_FAILED;
+
+        uint32 const triggerId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()];
+        ObjectGuid const targetGuid = victim->GetObjectGuid();
+        afterHit->emplace_back([owner, targetGuid, triggerId, bonusDamage]()
+        {
+            if (!owner->IsInWorld())
+                return;
+            if (Unit* target = ObjectAccessor::GetUnit(*owner, targetGuid))
+                if (target->IsAlive())
+                    owner->CastCustomSpell(target, triggerId, &bonusDamage, nullptr, nullptr, true);
+        });
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_mage_crystal_infusion : public SpellScript
+{
+    void OnEffectExecuted(Spell* spell, SpellEffectIndex effIdx) const override
+    {
+        if (effIdx != EFFECT_INDEX_0 || !spell->m_casterUnit || !spell->IsCastByItem())
+            return;
+
+        switch (spell->m_CastItem->GetEntry())
+        {
+            case 5514: // Mana Agate
+            case 5513: // Mana Jade
+            case 8007: // Mana Citrine
+            case 8008: // Mana Ruby
+                if (Aura* bonus = spell->m_casterUnit->GetAura(SPELL_MAGE_CRYSTAL_INFUSION, EFFECT_INDEX_0))
+                    spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_CRYSTAL_INFUSION_BUFF, true, nullptr, bonus);
+                break;
+        }
     }
 };
 
@@ -362,12 +556,24 @@ struct spell_mage_mana_shield : public AuraScript
         if (!setBonus || setBonus->GetModifier()->m_amount <= 0)
             return;
 
-        int32 damage = std::max(aura->GetInitialAbsorbAmount(), remainingAbsorb) * setBonus->GetModifier()->m_amount / 100;
-        if (damage <= 0)
+        m_breakDamage = std::max(aura->GetInitialAbsorbAmount(), remainingAbsorb) * setBonus->GetModifier()->m_amount / 100;
+    }
+
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (apply || aura->GetEffIndex() != EFFECT_INDEX_0 || m_breakDamage <= 0)
             return;
 
-        target->CastCustomSpell(target, SPELL_MAGE_ERUPTING_SHIELD_DAMAGE, &damage, nullptr, nullptr, true, nullptr, aura);
+        // OnManaAbsorb runs before the shield is depleted. Wait until it is
+        // actually removed so a reactive hit cannot break it a second time.
+        int32 const damage = m_breakDamage;
+        m_breakDamage = 0;
+        if (Unit* target = aura->GetTarget())
+            target->CastCustomSpell(target, SPELL_MAGE_ERUPTING_SHIELD_DAMAGE, &damage, nullptr, nullptr, true, nullptr, aura);
     }
+
+private:
+    int32 m_breakDamage = 0;
 };
 
 struct spell_mage_combustion : public AuraScript
@@ -650,7 +856,12 @@ struct spell_mage_clear_resist_state : public SpellScript
     void OnSuccessfulFinish(Spell* spell) const override
     {
         if (spell->m_casterUnit && spell->m_casterUnit->IsPlayer())
+        {
             spell->m_casterUnit->ModifyAuraState(AURA_STATE_SPELL_RESISTED, false);
+            if (!spell->IsTriggered())
+                if (Aura* bonus = spell->m_casterUnit->GetAura(SPELL_MAGE_OVERSURGE, EFFECT_INDEX_0))
+                    spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_OVERSURGE_BUFF, true, nullptr, bonus);
+        }
     }
 };
 
@@ -668,7 +879,45 @@ struct spell_mage_arcane_rupture : public SpellScript
             }
 
             spell->m_casterUnit->RemoveAurasDueToSpell(SPELL_MAGE_TEMPORAL_CONVERGENCE);
-            spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_ARCANE_RUPTURE_BUFF, true);
+            if (spell->m_casterUnit->HasAura(SPELL_MAGE_IMPROVED_ARCANE_RUPTURE))
+            {
+                spell->m_casterUnit->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_RUPTURE_BUFF);
+                spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_IMPROVED_ARCANE_RUPTURE_BUFF, true);
+            }
+            else
+            {
+                spell->m_casterUnit->RemoveAurasDueToSpell(SPELL_MAGE_IMPROVED_ARCANE_RUPTURE_BUFF);
+                spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_ARCANE_RUPTURE_BUFF, true);
+            }
+        }
+    }
+};
+
+struct spell_mage_improved_arcane_rupture : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Unit* target = aura->GetTarget();
+        if (!apply && (target->HasAura(aura->GetId()) || aura->GetRemoveMode() == AURA_REMOVE_BY_DELETE ||
+                aura->GetRemoveMode() == AURA_REMOVE_BY_DEATH))
+            return;
+
+        uint32 const oldId = apply ? SPELL_MAGE_ARCANE_RUPTURE_BUFF : SPELL_MAGE_IMPROVED_ARCANE_RUPTURE_BUFF;
+        uint32 const newId = apply ? SPELL_MAGE_IMPROVED_ARCANE_RUPTURE_BUFF : SPELL_MAGE_ARCANE_RUPTURE_BUFF;
+        SpellAuraHolder* oldBuff = target->GetSpellAuraHolder(oldId);
+        if (!oldBuff)
+            return;
+
+        int32 const remaining = oldBuff->GetAuraDuration();
+        target->RemoveAurasDueToSpell(oldId);
+        if (remaining <= 0 || !target->IsAlive())
+            return;
+
+        target->CastSpell(target, newId, true);
+        if (SpellAuraHolder* newBuff = target->GetSpellAuraHolder(newId))
+        {
+            newBuff->SetAuraDuration(remaining);
+            newBuff->UpdateAuraDuration();
         }
     }
 };
@@ -677,7 +926,8 @@ struct spell_mage_evocation : public SpellScript
 {
     void OnSuccessfulFinish(Spell* spell) const override
     {
-        if (!spell->m_casterUnit || !spell->m_casterUnit->HasAura(SPELL_MAGE_NETHER_OVERCHARGE))
+        if (!spell->m_casterUnit || !spell->m_casterUnit->HasAura(SPELL_MAGE_NETHER_OVERCHARGE) ||
+                spell->GetCastedTime() != 0 || spell->WasChannelShortened())
             return;
 
         spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_MAGE_NETHER_OVERCHARGE_BUFF, true);
@@ -1060,6 +1310,17 @@ AuraScript* GetScript_MageCombustionBuff(SpellEntry const*)
 void AddSC_mage_spell_scripts()
 {
     RegisterSpellScript("spell_mage_arcane_missiles", &GetSpellScript<spell_mage_arcane_missiles>);
+    RegisterSpellScript("spell_mage_netherwind_focus", &GetSpellScript<spell_mage_netherwind_focus>);
+    RegisterAuraScript("spell_mage_subtlety", &GetAuraScript<spell_mage_subtlety>);
+    RegisterAuraScript("spell_mage_arcane_damage_set_proc", &GetAuraScript<spell_mage_arcane_damage_set_proc>);
+    RegisterAuraScript("spell_mage_rift_feedback", &GetAuraScript<spell_mage_rift_feedback>);
+    RegisterAuraScript("spell_mage_coalesced_mana", &GetAuraScript<spell_mage_coalesced_mana>);
+    RegisterAuraScript("spell_mage_improved_mage_armor", &GetAuraScript<spell_mage_improved_mage_armor>);
+    RegisterAuraScript("spell_mage_mage_armor", &GetAuraScript<spell_mage_mage_armor>);
+    RegisterAuraScript("spell_mage_evocation_mastery", &GetAuraScript<spell_mage_evocation_mastery>);
+    RegisterAuraScript("spell_mage_improved_arcane_rupture", &GetAuraScript<spell_mage_improved_arcane_rupture>);
+    RegisterAuraScript("spell_mage_mirror_magic", &GetAuraScript<spell_mage_mirror_magic>);
+    RegisterSpellScript("spell_mage_crystal_infusion", &GetSpellScript<spell_mage_crystal_infusion>);
     RegisterSpellScript("spell_mage_cold_snap", &GetSpellScript<spell_mage_cold_snap>);
     RegisterAuraScript("spell_mage_magic_absorption", &GetAuraScript<spell_mage_magic_absorption>);
     RegisterAuraScript("spell_mage_master_of_elements", &GetAuraScript<spell_mage_master_of_elements>);

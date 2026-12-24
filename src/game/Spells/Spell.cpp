@@ -30,6 +30,7 @@
 #include "CellImpl.h"
 #include "ObjectMgr.h"
 #include "SpellMgr.h"
+#include "SpellModifier.h"
 #include "Player.h"
 #include "Pet.h"
 #include "DynamicObject.h"
@@ -1405,7 +1406,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         if (m_spellScript)
             m_spellScript->OnAfterHeal(this, unitTarget, addhealth, gain, crit);
 
-        if (pRealUnitCaster)
+        if (pRealUnitCaster && !m_mageNotThereCast)
         {
             float classThreatModifier = pRealUnitCaster->GetClass() == CLASS_PALADIN ? 0.25f : 0.5f;
             unitTarget->GetHostileRefManager().threatAssist(pRealUnitCaster, float(gain) * classThreatModifier * sSpellMgr.GetSpellThreatMultiplier(m_spellInfo), m_spellInfo, false, true);
@@ -1858,6 +1859,7 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
         m_spellAuraHolder->SetAddedBySpell(true);
         m_spellAuraHolder->SetTriggered(IsTriggered());
         m_spellAuraHolder->SetReflected(isReflected);
+        m_spellAuraHolder->SetMageNotThereCast(m_mageNotThereCast);
         m_spellAuraHolder->setDiminishGroup(m_diminishGroup);
         m_spellAuraHolder->setDiminishLevel(m_diminishLevel);
     }
@@ -3517,6 +3519,11 @@ SpellCastResult Spell::prepare(Aura* triggeredByAura, uint32 chance)
     {
         m_triggeredByAuraSpell = triggeredByAura->GetSpellProto();
         m_triggeredByAuraBasePoints = triggeredByAura->GetBasePoints();
+        // A channeled spell such as Arcane Missiles launches its damage via
+        // periodic triggers. Preserve the threat exemption for those missiles.
+        if (triggeredByAura->GetModifier()->m_auraname == SPELL_AURA_PERIODIC_TRIGGER_SPELL &&
+                triggeredByAura->GetHolder()->IsMageNotThereCast())
+            m_mageNotThereCast = true;
     }
 
     try
@@ -3851,8 +3858,53 @@ void Spell::cast(bool skipCheck)
         return;
     }
 
+    if (Player* player = m_caster->ToPlayer())
+    {
+        if (!m_IsTriggeredSpell && !IsCastByItem())
+        {
+            // Spend only the Focus modifier used by this successful cast.
+            // Its projectile may still be in flight when a new Focus is
+            // granted, so do not leave the old charged modifier attached.
+            if (Aura* focus = player->GetAura(22008, EFFECT_INDEX_0))
+                if (SpellModifier* mod = focus->GetSpellModifier())
+                    if (mod->charges == -1 && HasModifierApplied(mod))
+                    {
+                        m_appliedMods.remove(mod);
+                        player->RemoveAurasDueToSpell(22008);
+                    }
+
+            // Consume Not There before the next cast can generate any threat.
+            // The exemption belongs to this cast, even for delayed or AoE hits.
+            if (player->HasAura(28762))
+            {
+                m_mageNotThereCast = true;
+                player->RemoveAurasDueToSpell(28762);
+            }
+
+            if (m_spellInfo->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_BLIZZARD>())
+                if (Aura* bonus = player->GetAura(26127, EFFECT_INDEX_0))
+                    m_mageBlizzardProtected = roll_chance_i(bonus->GetModifier()->m_amount);
+
+            // Snapshot Rift Feedback for the next direct spell, even if it
+            // misses. A resist during this cast may immediately grant a new
+            // charge without affecting the remaining targets of this cast.
+            if (Aura* buff = player->GetAura(52590, EFFECT_INDEX_0))
+                if (SpellModifier* mod = buff->GetSpellModifier())
+                    if (mod->charges > 0 && mod->IsAffectedOnSpell(m_spellInfo))
+                    {
+                        m_mageRiftFeedbackDamagePct = mod->value;
+                        player->RemoveAurasDueToSpell(52590);
+                    }
+        }
+    }
+
     // CAST SPELL
     SendSpellCooldown();
+
+    // Both cooldown calculations for Evocation must use the accumulated
+    // reduction. Consume its stacks only after the cooldown is committed.
+    if (m_spellInfo->Id == 12051 && m_casterUnit && m_casterUnit->HasAura(52591))
+        m_casterUnit->RemoveAurasDueToSpell(52591);
 
     // Remove any remaining invis auras on cast completion, should only be gnomish cloaking device
     if (!m_IsTriggeredSpell && m_casterUnit)
@@ -5397,7 +5449,7 @@ void Spell::TakeAmmo()
 
 void Spell::HandleThreatSpells()
 {
-    if (!m_casterUnit)
+    if (!m_casterUnit || m_mageNotThereCast)
         return;
 
     if (m_UniqueTargetInfo.empty())
@@ -7396,6 +7448,11 @@ uint32 Spell::CalculatePowerCost(SpellEntry const* spellInfo, Unit* caster, Spel
     powerCost = int32(powerCost * (1.0f + caster->GetFloatValue(UNIT_FIELD_POWER_COST_MULTIPLIER + school)));
 #endif
 
+    // Improved Presence of Mind promises free mana casts for its duration.
+    // The usual spell and talent cost modifiers have already been processed.
+    if (spellInfo->powerType == POWER_MANA && caster->HasAura(52649))
+        return 0;
+
     if (powerCost < 0)
         powerCost = 0;
 
@@ -7895,6 +7952,9 @@ void Spell::DelayedChannel()
     if (!m_caster || !m_caster->IsPlayer() || getState() != SPELL_STATE_CASTING)
         return;
 
+    if (m_mageBlizzardProtected && m_casterUnit->HasAura(26127))
+        return;
+
     //check resist chance
     int32 resistChance = 100;                               //must be initialized to 100 for percent modifiers
     ((Player*)m_caster)->ApplySpellMod(m_spellInfo->Id, SPELLMOD_NOT_LOSE_CASTING_TIME, resistChance, this);
@@ -7903,6 +7963,9 @@ void Spell::DelayedChannel()
         return;
 
     int32 delayTime = GetNextDelayAtDamageMsTime();
+
+    if (delayTime > 0 && m_timer > 0)
+        m_channelShortened = true;
 
     if (int32(m_timer) < delayTime)
     {

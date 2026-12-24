@@ -369,7 +369,7 @@ public:
     void SendSpellOrDamageImmune(Unit const* target, uint32 spellId, bool isPeriodic) const;
     int32 DealHeal(Unit* pVictim, uint32 addhealth, SpellEntry const* spellProto, bool critical = false);
     void SendHealSpellLog(Unit const* pTarget, uint32 spellId, uint32 amount, bool critical = false) const;
-    void EnergizeBySpell(Unit* pTarget, uint32 spellId, uint32 amount, Powers powertype);
+    void EnergizeBySpell(Unit* pTarget, uint32 spellId, uint32 amount, Powers powertype, bool addThreat = true);
     void SendEnergizeSpellLog(Unit const* pTarget, uint32 spellId, uint32 amount, Powers powertype) const;
 
     void GetDynObjects(uint32 spellId, SpellEffectIndex effectIndex, std::vector<DynamicObject*>& dynObjsOut) const;

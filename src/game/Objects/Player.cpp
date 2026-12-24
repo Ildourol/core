@@ -19363,6 +19363,14 @@ bool Player::IsAffectedBySpellmod(SpellEntry const* spellInfo, SpellModifier con
     if (!mod || !spellInfo)
         return false;
 
+    // Rift Feedback's spell modifier is retained for the client. The server
+    // snapshots it on the next direct cast, so unrelated hits cannot use it.
+    if (mod->spellId == 52590)
+        return false;
+
+    if (mod->spellId == 52591 && !HasAura(52586))
+        return false;
+
     // Mod out of charges
     if (spell)
     {
@@ -19481,6 +19489,15 @@ void Player::RemoveSpellMods(Spell* spell)
     if (spell->m_appliedMods.empty())
         return;
 
+    bool consumedPresenceOfMind = false;
+    if (HasAura(52566))
+        for (SpellModifier* mod : m_spellMods[SPELLMOD_CASTING_TIME])
+            if (mod->spellId == 12043 && mod->charges == -1 && spell->HasModifierApplied(mod))
+            {
+                consumedPresenceOfMind = true;
+                break;
+            }
+
     for (const auto& modList : m_spellMods)
     {
         for (SpellModList::const_iterator itr = modList.begin(); itr != modList.end();)
@@ -19505,6 +19522,11 @@ void Player::RemoveSpellMods(Spell* spell)
             }
         }
     }
+
+    // This is the normal consumption path for charged spell modifiers.
+    // Apply the set buff only after Presence of Mind has actually been spent.
+    if (consumedPresenceOfMind && !HasAura(12043))
+        CastSpell(this, 52649, true);
 }
 
 void Player::DropModCharge(SpellModifier* mod, Spell* spell)

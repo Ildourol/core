@@ -382,6 +382,9 @@ class Spell
         bool m_isClientStarted = false;
         void SetClientStarted(bool isClientStarted);
         bool IsTriggered() const       { return m_IsTriggeredSpell; }
+        bool WasChannelShortened() const { return m_channelShortened; }
+        bool IsMageNotThereCast() const { return m_mageNotThereCast; }
+        int32 GetMageRiftFeedbackDamagePct() const { return m_mageRiftFeedbackDamagePct; }
         // TortoiseWoW: a creature script's cast with CF_IGNORE_LOS (only the cast check, as on Tortoise)
         void SetIgnoreLineOfSight() { m_ignoreLineOfSight = true; }
         bool IsTriggeredByAura() const { return m_triggeredByAuraSpell; }
@@ -585,6 +588,10 @@ class Spell
 
         uint32 m_spellState = SPELL_STATE_NULL;
         uint32 m_timer = 0;
+        bool m_mageNotThereCast = false;
+        bool m_mageBlizzardProtected = false;
+        bool m_channelShortened = false;
+        int32 m_mageRiftFeedbackDamagePct = 0;
     public:
         uint32 m_triggeredByAuraBasePoints = 0;
     protected:

@@ -946,8 +946,9 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
         if (!pVictim->IsPlayer())
         {
-            // TortoiseWoW: an aura script can deal periodic damage without threat
-            if (addThreat)
+            // TortoiseWoW: an aura script can deal periodic damage without threat,
+            // and a mage's Not There cast deals no threat from any of its hits.
+            if (addThreat && (!spell || !spell->IsMageNotThereCast()))
             {
                 float threat = damage * sSpellMgr.GetSpellThreatMultiplier(spellProto);
                 pVictim->AddThreat(this, threat, (cleanDamage && cleanDamage->hitOutCome == MELEE_HIT_CRIT), damageSchoolMask, spellProto);
@@ -6810,7 +6811,7 @@ int32 Unit::ModifyHealth(int32 dVal)
     return gain;
 }
 
-int32 Unit::ModifyPower(Powers power, int32 dVal)
+int32 Unit::ModifyPower(Powers power, int32 dVal, int32 ignoredManaGainModifier)
 {
     if (dVal == 0)
         return 0;
@@ -6818,7 +6819,8 @@ int32 Unit::ModifyPower(Powers power, int32 dVal)
     // TortoiseWoW: modifier of all mana gained
     if (power == POWER_MANA && dVal > 0)
     {
-        if (int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT))
+        int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT) - ignoredManaGainModifier;
+        if (manaGainMod)
         {
             dVal = int32(float(dVal) * std::max(0.0f, (100.0f + manaGainMod) / 100.0f));
             if (dVal <= 0)

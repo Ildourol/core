@@ -404,7 +404,7 @@ class Unit : public SpellCaster
         void SetPower(Powers power, uint32 val);
         void SetMaxPower(Powers power, uint32 val);
         void SetPowerPercent(Powers power, float percent);
-        int32 ModifyPower(Powers power, int32 val);
+        int32 ModifyPower(Powers power, int32 val, int32 ignoredManaGainModifier = 0);
         void ApplyPowerMod(Powers power, uint32 val, bool apply);
         void ApplyMaxPowerMod(Powers power, uint32 val, bool apply);
 

@@ -256,6 +256,8 @@ class SpellAuraHolder
         bool IsTriggered() const { return m_spellTriggered; }
         void SetReflected(bool reflected) { m_isReflected = reflected; }
         bool IsReflected() const { return m_isReflected; }
+        void SetMageNotThereCast(bool value) { m_mageNotThereCast = value; }
+        bool IsMageNotThereCast() const { return m_mageNotThereCast; }
         void SetAddedBySpell(bool spell) { m_addedBySpell = spell; }
         bool IsAddedBySpell() const { return m_addedBySpell; }
 
@@ -296,6 +298,7 @@ class SpellAuraHolder
         bool m_makesTargetSecondaryFocus;
         bool m_spellTriggered;                              // applied by a triggered spell (used in debuff priority computation)
         bool m_isReflected;                                 // applied by a reflected spell (used to prevent death in duel)
+        bool m_mageNotThereCast = false;
         bool m_addedBySpell;                                // whether aura was applied by spell cast or added directly
 
         uint32 m_in_use;                                    // > 0 while in SpellAuraHolder::ApplyModifiers call/SpellAuraHolder::Update/etc
