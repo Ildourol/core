@@ -1400,6 +1400,7 @@ class ObjectMgr
         uint32 GetPlayerWorldMaskByGUID(uint64 const guid);
         void SetPlayerWorldMask(uint64 const guid, uint32 newWorldMask);
         std::map<uint32, uint32> m_PlayerPhases;
+        std::mutex m_PlayerPhasesLock;
 
         // Saving Variables
         SavedVariable& _InsertVariable(uint32 index, uint32 value, bool saved);
