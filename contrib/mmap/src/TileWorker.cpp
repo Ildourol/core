@@ -1,5 +1,6 @@
 #include "TileWorker.h"
 #include "MapBuilder.h"
+#include "SubTileBorders.h"
 #include "Maps/GridMapDefines.h"
 #include "DetourNavMeshQuery.h"
 
@@ -683,6 +684,26 @@ namespace MMAP
                     continue;
                 }
 
+                // Only the polygon mesh and the compact heightfield are needed from here on.
+                rcFreeHeightField(tile.solid);
+                tile.solid = nullptr;
+                rcFreeContourSet(tile.cset);
+                tile.cset = nullptr;
+            }
+        }
+
+        // give neighbouring tiles the same vertices along their common border
+        MatchSubTileBorders(tiles, TILES_PER_MAP, config.tileSize);
+
+        for (int y = 0; y < TILES_PER_MAP; ++y)
+        {
+            for (int x = 0; x < TILES_PER_MAP; ++x)
+            {
+                Tile& tile = tiles[x + y * TILES_PER_MAP];
+                // tiles that failed above still have their contours
+                if (!tile.pmesh || !tile.chf || tile.cset)
+                    continue;
+
                 tile.dmesh = rcAllocPolyMeshDetail();
                 if (!tile.dmesh || !rcBuildPolyMeshDetail(m_rcContext, *tile.pmesh, *tile.chf, tileCfg.detailSampleDist, tileCfg.detailSampleMaxError, *tile.dmesh))
                 {
@@ -693,12 +714,8 @@ namespace MMAP
                 // free those up
                 // we may want to keep them in the future for debug
                 // but right now, we don't have the code to merge them
-                rcFreeHeightField(tile.solid);
-                tile.solid = nullptr;
                 rcFreeCompactHeightfield(tile.chf);
                 tile.chf = nullptr;
-                rcFreeContourSet(tile.cset);
-                tile.cset = nullptr;
             }
         }
 

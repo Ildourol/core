@@ -42,6 +42,7 @@ set(SOURCES
     ./src/IntermediateValues.cpp
     ./src/generator.cpp
     ./src/MapBuilder.cpp
+    ./src/SubTileBorders.cpp
     ./src/TerrainBuilder.cpp
     ./src/VMapExtensions.cpp
     ./src/TileWorker.cpp
