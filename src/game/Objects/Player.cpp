@@ -8700,6 +8700,20 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
     }
 }
 
+// The item of a use that an instant cast may have consumed: still in the inventory, or removed but kept alive in the
+// update queue until the next inventory save (as the last of a stack is). nullptr when it is gone.
+static Item* FindItemForUseHook(Player* player, ObjectGuid itemGuid)
+{
+    if (Item* inventoryItem = player->GetItemByGuid(itemGuid))
+        return inventoryItem;
+    for (Item* queued : player->GetItemUpdateQueue())
+    {
+        if (queued && queued->GetObjectGuid() == itemGuid)
+            return queued;
+    }
+    return nullptr;
+}
+
 void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
 {
     ItemPrototype const* proto = item->GetProto();
@@ -8712,6 +8726,10 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
     // item spells casted at use
     for (const auto& spellData : proto->Spells)
     {
+        // an earlier instant cast of this item may have consumed and destroyed it: never hand SetCastItem a dead pointer
+        if (count > 0 && !FindItemForUseHook(this, itemGuid))
+            break;
+
         // no spell
         if (!spellData.SpellId)
             continue;
@@ -8729,6 +8747,9 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
 
         RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ITEM_USE_CANCELS, 0, false, spellInfo->HasAttribute(SPELL_ATTR_EX_ALLOW_WHILE_STEALTHED));
 
+        // an earlier instant cast of this item may have refreshed or consumed it: only hand SetCastItem a live pointer
+        if (Item* liveItem = FindItemForUseHook(this, itemGuid))
+            item = liveItem;
         Spell* spell = new Spell(this, spellInfo, (count > 0));
         spell->SetClientStarted(!IsBot());
         spell->SetCastItem(item);
