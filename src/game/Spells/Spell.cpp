@@ -4233,8 +4233,15 @@ void Spell::update(uint32 difftime)
             // triggered spell
             if (pGo->GetGoType() == GAMEOBJECT_TYPE_SUMMONING_RITUAL &&
                 m_spellInfo->Id == pInfo->summoningRitual.spellId &&
-                // too many helpers cancelled
-                (pGo->GetUniqueUseCount() < pInfo->summoningRitual.reqParticipants ||
+                // too many helpers cancelled. Only for a summoner's own, temporary
+                // ritual (warlock portal): a PERSISTENT world altar with no owner
+                // (Uldaman's Altar of the Keepers / of Archaedas, 130511 / 133234)
+                // fires on the third click and must not depend on the clickers
+                // keeping their channel visual up for the 5 s cast - bot clickers
+                // drop it within ~200 ms and every ritual was cancelled in the
+                // same second it completed (19 of 19 on 2026-09-04).
+                ((!pInfo->summoningRitual.ritualPersistent &&
+                  pGo->GetUniqueUseCount() < pInfo->summoningRitual.reqParticipants) ||
                 // the warlock cancelled
                 (!pInfo->summoningRitual.ritualPersistent && !pGo->GetOwner())))
             {
