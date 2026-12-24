@@ -2529,7 +2529,7 @@ void Unit::AttackerStateUpdate(Unit* pVictim, WeaponAttackType attType, bool ext
     CalculateMeleeDamage(pVictim, 0, &damageInfo, attType);
 
     AfterHitActions afterHit;
-    ProcDamageAndSpell(ProcSystemArguments(damageInfo.target, damageInfo.procAttacker, damageInfo.procVictim, damageInfo.procEx, damageInfo.totalDamage, damageInfo.totalDamage + damageInfo.totalAbsorb + damageInfo.totalResist, damageInfo.attackType, nullptr, nullptr, &afterHit));
+    ProcDamageAndSpell(ProcSystemArguments(damageInfo.target, damageInfo.procAttacker, damageInfo.procVictim, damageInfo.procEx, damageInfo.totalDamage, damageInfo.totalDamage + damageInfo.totalAbsorb + damageInfo.totalResist, damageInfo.attackType, damageInfo.GetTotalSchoolMask(), nullptr, nullptr, &afterHit));
 
     // Daze cast happens before SMSG_ATTACKERSTATEUPDATE in sniffs.
     RollDazeOutcome(&damageInfo);

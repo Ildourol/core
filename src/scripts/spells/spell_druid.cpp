@@ -309,7 +309,7 @@ void DealDruidExtraPeriodicDamageTick(Unit* caster, Unit* target, Aura* periodic
     if (damage)
         procVictim |= PROC_FLAG_TAKEN_ANY_DAMAGE;
 
-    caster->ProcDamageAndSpell(ProcSystemArguments(target, PROC_FLAG_DEAL_HARMFUL_PERIODIC, procVictim, PROC_EX_NORMAL_HIT, damage, originalDamage, BASE_ATTACK, spellProto));
+    caster->ProcDamageAndSpell(ProcSystemArguments(target, PROC_FLAG_DEAL_HARMFUL_PERIODIC, procVictim, PROC_EX_NORMAL_HIT, damage, originalDamage, BASE_ATTACK, spellProto->GetSpellSchoolMask(), spellProto));
 
     CleanDamage cleanDamage(0, BASE_ATTACK, MELEE_HIT_NORMAL, absorb, resist);
     caster->DealDamage(target, damage, &cleanDamage, DOT, spellProto->GetSpellSchoolMask(), spellProto, true);
