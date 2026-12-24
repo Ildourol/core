@@ -266,6 +266,7 @@ struct AuraScript
     virtual void OnPeriodicDamageCalculateAmount(Aura* /*aura*/, float& /*amount*/) {}
     virtual void OnPeriodicDamageBeforeDeal(Aura* /*aura*/, uint32 /*damage*/, CleanDamage const* /*cleanDamage*/, bool& /*addThreat*/) {}
     virtual void OnPeriodicDamageAfterDeal(Aura* /*aura*/, uint32 /*damage*/, CleanDamage const* /*cleanDamage*/) {}
+    virtual void OnPeriodicLeechAfterDeal(Aura* /*aura*/, uint32 /*healthDrained*/) {}
     // TortoiseWoW: called on a target's auras for each periodic heal it receives
     virtual void OnPeriodicHealingBonus(Aura* /*periodicAura*/, Aura* /*modifierAura*/, Unit* /*caster*/, Unit* /*target*/, uint32& /*amount*/) {}
     // TortoiseWoW: called on a target's auras when healing taken is calculated

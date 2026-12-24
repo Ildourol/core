@@ -1566,6 +1566,7 @@ void Unit::CalculateMeleeDamage(Unit* pVictim, uint32 damage, CalcDamageInfo* da
 
             uint32 creatureTypeMask = damageInfo->target->GetCreatureTypeMask();
             int32 mod = GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, creatureTypeMask);
+            mod += GetWarlockPetSetCritDamageBonus();
             // TortoiseWoW scales only the crit-versus bonus here, as Tortoise does.
             mod *= pVictim->GetTotalAuraMultiplier(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN);
             damageInfo->totalDamage = uint32((damageInfo->totalDamage) * float((200.0f + mod) / 100.0f));
@@ -10639,10 +10640,28 @@ bool Unit::IsWarlockEnslavedDemon(Unit const* demon) const
     return creature && creature->IsAlive() && creatureInfo && creatureInfo->type == CREATURE_TYPE_DEMON;
 }
 
+int32 Unit::GetWarlockPetSetCritDamageBonus() const
+{
+    if (!IsCreature() || GetCreatureType() != CREATURE_TYPE_DEMON)
+        return 0;
+
+    Unit* owner = GetCharmerOrOwner();
+    if (!owner || !owner->IsPlayer() || owner->GetClass() != CLASS_WARLOCK ||
+        (owner->GetPet() != this && !owner->IsWarlockEnslavedDemon(this)))
+        return 0;
+
+    Aura const* setBonus = owner->GetAura(52624, EFFECT_INDEX_1);
+    return setBonus ? setBonus->GetModifier()->m_amount : 0;
+}
+
 void Unit::CastPetAuraOnUnit(PetAura const* petAura, Unit* target) const
 {
     uint32 const auraId = petAura->GetAura(target->GetEntry());
     if (!auraId)
+        return;
+
+    // Demonic Ally applies to the summoned pet, rather than an enslaved creature.
+    if ((auraId == 21740 || auraId == 21921) && target != GetPet())
         return;
 
     if (auraId == 35696)                                    // Demonic Knowledge

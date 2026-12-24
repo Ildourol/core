@@ -757,6 +757,12 @@ int32 SpellEntry::CalculateDuration(WorldObject const* caster, Unit const* targe
                     }
                 }
 
+                // Nemesis Attire extends the actual duration of its two DoTs
+                // by a flat three seconds, including when a cast refreshes one.
+                if (duration > 0 && IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_CORRUPTION, CF_WARLOCK_SIPHON_LIFE>())
+                    if (Aura const* setBonus = modOwner->GetAura(52601, EFFECT_INDEX_0))
+                        duration += setBonus->GetModifier()->m_amount;
+
                 if (duration < 0)
                     duration = 0;
             }

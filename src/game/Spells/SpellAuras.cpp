@@ -414,6 +414,7 @@ void SpellAuraHolder::Refresh(Unit* caster, Unit* target, SpellAuraHolder* pRefr
     m_duration = pRefreshWithHolder->GetAuraDuration();
     m_maxDuration = pRefreshWithHolder->GetAuraMaxDuration();
     m_mageNotThereCast = pRefreshWithHolder->IsMageNotThereCast();
+    m_mageRiftFeedbackDamagePct = pRefreshWithHolder->GetMageRiftFeedbackDamagePct();
     for (uint8 i = 0 ; i < MAX_EFFECT_INDEX; ++i)
     {
         if (Aura* pAura = GetAuraByEffectIndex(SpellEffectIndex(i)))
@@ -6416,6 +6417,8 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             uint32 heal = int32(new_damage * multiplier);
 
             int32 gain = pCaster->DealHeal(pCaster, heal, spellProto);
+            if (new_damage > 0 && GetAuraScript())
+                GetAuraScript()->OnPeriodicLeechAfterDeal(this, heal);
             if (!GetHolder()->IsMageNotThereCast())
                 pCaster->GetHostileRefManager().threatAssist(pCaster, gain * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto, false, true);
             break;

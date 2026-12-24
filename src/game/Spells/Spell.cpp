@@ -1860,6 +1860,8 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
         m_spellAuraHolder->SetTriggered(IsTriggered());
         m_spellAuraHolder->SetReflected(isReflected);
         m_spellAuraHolder->SetMageNotThereCast(m_mageNotThereCast);
+        if (m_spellInfo->IsChanneledSpell() && m_spellInfo->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_ARCANE_MISSILES_CHANNEL>())
+            m_spellAuraHolder->SetMageRiftFeedbackDamagePct(m_mageRiftFeedbackDamagePct);
         m_spellAuraHolder->setDiminishGroup(m_diminishGroup);
         m_spellAuraHolder->setDiminishLevel(m_diminishLevel);
     }
@@ -3524,6 +3526,13 @@ SpellCastResult Spell::prepare(Aura* triggeredByAura, uint32 chance)
         if (triggeredByAura->GetModifier()->m_auraname == SPELL_AURA_PERIODIC_TRIGGER_SPELL &&
                 triggeredByAura->GetHolder()->IsMageNotThereCast())
             m_mageNotThereCast = true;
+
+        // Only the missiles launched by the original channel inherit its
+        // Rift Feedback bonus. Independent procs and later casts do not.
+        if (triggeredByAura->GetModifier()->m_auraname == SPELL_AURA_PERIODIC_TRIGGER_SPELL &&
+                m_triggeredByAuraSpell->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_ARCANE_MISSILES_CHANNEL>() &&
+                m_triggeredByAuraSpell->EffectTriggerSpell[triggeredByAura->GetEffIndex()] == m_spellInfo->Id)
+            m_mageRiftFeedbackDamagePct = triggeredByAura->GetHolder()->GetMageRiftFeedbackDamagePct();
     }
 
     try
@@ -3885,9 +3894,9 @@ void Spell::cast(bool skipCheck)
                 if (Aura* bonus = player->GetAura(26127, EFFECT_INDEX_0))
                     m_mageBlizzardProtected = roll_chance_i(bonus->GetModifier()->m_amount);
 
-            // Snapshot Rift Feedback for the next direct spell, even if it
-            // misses. A resist during this cast may immediately grant a new
-            // charge without affecting the remaining targets of this cast.
+            // Snapshot Rift Feedback for the next eligible spell, even if it
+            // misses. Arcane Missiles carries this value through its channel,
+            // and a resist can grant a new charge for a subsequent cast.
             if (Aura* buff = player->GetAura(52590, EFFECT_INDEX_0))
                 if (SpellModifier* mod = buff->GetSpellModifier())
                     if (mod->charges > 0 && mod->IsAffectedOnSpell(m_spellInfo))

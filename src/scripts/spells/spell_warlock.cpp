@@ -15,6 +15,7 @@
  */
 
 #include "scriptPCH.h"
+#include "Pet.h"
 
 #include <cmath>
 #include <utility>
@@ -71,8 +72,11 @@ enum WarlockSpells
     SPELL_WARLOCK_DEVOUR_MAGIC_R4                = 19736,
     SPELL_WARLOCK_INFERNO_EFFECT                 = 22703,
     SPELL_WARLOCK_ROOT                           = 22707,
+    SPELL_WARLOCK_DEMONIAC_CORRUPTION            = 24486,
     SPELL_WARLOCK_SOUL_LINK_PET                  = 25228,
+    SPELL_WARLOCK_UNSPOKEN_PET_DAMAGE            = 26118,
     SPELL_WARLOCK_INCREASED_PET_DAMAGE           = 27230,
+    SPELL_WARLOCK_PLAGUEHEART_LIFE_TAP           = 28830,
     SPELL_WARLOCK_SUMMON_FELGUARD                = 30146,
     SPELL_WARLOCK_LIFE_TAP_ENERGIZE              = 31818,
     SPELL_WARLOCK_DARK_HARVEST_EFFECT            = 44071,
@@ -81,6 +85,7 @@ enum WarlockSpells
     SPELL_WARLOCK_UNLEASHED_POTENTIAL_R1         = 51718,
     SPELL_WARLOCK_UNLEASHED_POTENTIAL_R2         = 51719,
     SPELL_WARLOCK_UNLEASHED_POTENTIAL_R3         = 51720,
+    SPELL_WARLOCK_DEMONIAC_CORRUPTION_DAMAGE     = 51769,
     SPELL_WARLOCK_ENSLAVE_DEMON_BREAK_EARLY      = 52377,
     SPELL_WARLOCK_MALEDICTION                    = 52546,
     SPELL_WARLOCK_DARK_HARVEST_R1                = 52550,
@@ -92,9 +97,19 @@ enum WarlockSpells
     SPELL_WARLOCK_SOUL_SIPHON_R2                 = 52559,
     SPELL_WARLOCK_SOUL_SIPHON_R3                 = 52560,
     SPELL_WARLOCK_PLAGUEHEART_CURSE_OF_AGONY     = 52606,
+    SPELL_WARLOCK_PLAGUEHEART_LIFEFORCE          = 52607,
+    SPELL_WARLOCK_PLAGUEHEART_LIFEFORCE_BUFF     = 52608,
+    SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL         = 52626,
+    SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL_BUFF    = 52627,
+    SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE          = 52628,
+    SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE_DRAIN    = 52629,
+    SPELL_WARLOCK_FELFIRE_SHADOW_DAMAGE          = 52631,
+    SPELL_WARLOCK_FELFIRE_FIRE_DAMAGE            = 52632,
+    SPELL_WARLOCK_DOOMCALLER_CURSE_OF_AGONY      = 52655,
     SPELL_WARLOCK_DARK_HARVEST_DOOMGUARD         = 52656,
     SPELL_WARLOCK_FELSTONE_HEAL                  = 52657,
     SPELL_WARLOCK_MALEDICTION_TRIGGER            = 52670,
+    SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE_MANA     = 52677,
     SPELL_WARLOCK_UNSPOKEN_CONFLAGRATE_TICK      = 52682,
     SPELL_WARLOCK_UNLEASHED_POTENTIAL_VISUAL     = 52965,
     SPELL_WARLOCK_GREATER_DEMON_ENSLAVE          = 53222,
@@ -526,8 +541,76 @@ struct spell_warlock_conflagrate : public SpellScript
     }
 };
 
+struct spell_warlock_demoniac_corruption : public SpellScript
+{
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (!caster || !target || !spell->WasAuraEffectApplied(EFFECT_INDEX_0))
+            return;
+
+        Aura* setBonus = caster->GetAura(SPELL_WARLOCK_DEMONIAC_CORRUPTION, EFFECT_INDEX_0);
+        Aura* corruptedSoul = caster->GetAura(SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL_BUFF, EFFECT_INDEX_0);
+        if (!setBonus && !corruptedSoul)
+            return;
+
+        SpellAuraHolder* holder = target->GetSpellAuraHolder(spell->m_spellInfo->Id, caster->GetObjectGuid());
+        Aura* corruption = holder ? holder->GetAuraByEffectIndex(EFFECT_INDEX_0) : nullptr;
+        if (!corruption)
+            return;
+
+        // A successful new Corruption (including a refresh) consumes the
+        // charge and snapshots the bonus into every tick of that application.
+        if (corruptedSoul)
+        {
+            corruption->GetModifier()->m_amount = int32(int64(corruption->GetModifier()->m_amount) *
+                (100 + corruptedSoul->GetModifier()->m_amount) / 100);
+            caster->RemoveAurasDueToSpell(SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL_BUFF);
+        }
+
+        if (setBonus)
+        {
+            int32 const damage = corruption->GetPeriodicDamageAmount(caster) / 2;
+            if (damage > 0)
+                caster->CastCustomSpell(target, SPELL_WARLOCK_DEMONIAC_CORRUPTION_DAMAGE, &damage, nullptr, nullptr, true, nullptr, setBonus);
+        }
+    }
+};
+
+struct spell_warlock_unspoken_pet_damage : public AuraScript
+{
+    bool OnAreaAuraCheckTarget(Aura const* aura, Unit* target) override
+    {
+        Unit* owner = aura->GetCaster();
+        return owner && owner->GetPet() == target && IsControlledDemon(target);
+    }
+
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Unit* owner = aura->GetCaster();
+        if (apply || !owner || aura->GetTarget() != owner)
+            return;
+
+        if (Pet* pet = owner->GetPet())
+            pet->RemoveAurasByCasterSpell(SPELL_WARLOCK_UNSPOKEN_PET_DAMAGE, owner->GetObjectGuid());
+    }
+};
+
 struct spell_warlock_curse_of_agony : public SpellScript, public AuraScript
 {
+    int32 m_setDamagePercent = 0;
+
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (!apply || aura->GetEffIndex() != EFFECT_INDEX_0)
+            return;
+
+        Unit* caster = aura->GetCaster();
+        Aura const* setBonus = caster ? caster->GetAura(SPELL_WARLOCK_DOOMCALLER_CURSE_OF_AGONY, EFFECT_INDEX_0) : nullptr;
+        m_setDamagePercent = setBonus ? setBonus->GetModifier()->m_amount : 0;
+    }
+
     void OnAfterHit(Spell* spell) const override
     {
         if (!spell->m_casterUnit)
@@ -546,6 +629,9 @@ struct spell_warlock_curse_of_agony : public SpellScript, public AuraScript
 
         float bonus = (-1.0f + float((int32(aura->GetAuraTicks()) - 1) / 4)) * (aura->GetSpellProto()->CalculateSimpleValue(EFFECT_INDEX_0) / 2.0f);
         amount += std::max(bonus, 0.0f);
+        // Apply the set to the complete tick after the normal Agony ramp-up.
+        if (m_setDamagePercent)
+            amount *= (100.0f + m_setDamagePercent) / 100.0f;
 
         Unit* caster = aura->GetCaster();
         Aura const* setBonus = caster ? caster->GetAura(SPELL_WARLOCK_PLAGUEHEART_CURSE_OF_AGONY, EFFECT_INDEX_0) : nullptr;
@@ -618,6 +704,13 @@ struct spell_warlock_malediction_curse : public SpellScript
 
 struct spell_warlock_life_tap : public SpellScript
 {
+    static int32 ApplySetHealthDiscount(Unit* caster, int32 healthCost)
+    {
+        if (Aura const* setBonus = caster->GetAura(SPELL_WARLOCK_PLAGUEHEART_LIFE_TAP, EFFECT_INDEX_0))
+            healthCost = int32(int64(healthCost) * (100 + setBonus->GetModifier()->m_amount) / 100);
+        return healthCost;
+    }
+
     SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
     {
         if (!spell->m_casterUnit)
@@ -629,6 +722,7 @@ struct spell_warlock_life_tap : public SpellScript
 
         int32 dmg = spell->m_casterUnit->SpellDamageBonusDone(spell->m_casterUnit, spell->m_spellInfo, EFFECT_INDEX_0, uint32(cost > 0 ? cost : 0), SPELL_DIRECT_DAMAGE);
         dmg = spell->m_casterUnit->SpellDamageBonusTaken(spell->m_casterUnit, spell->m_spellInfo, EFFECT_INDEX_0, dmg, SPELL_DIRECT_DAMAGE);
+        dmg = ApplySetHealthDiscount(spell->m_casterUnit, dmg);
 
         return int32(spell->m_casterUnit->GetHealth()) <= dmg ? SPELL_FAILED_FIZZLE : SPELL_CAST_OK;
     }
@@ -646,6 +740,8 @@ struct spell_warlock_life_tap : public SpellScript
         int32 spellModDmg = dmg;
         dmg = spell->m_casterUnit->SpellDamageBonusDone(spell->m_casterUnit, spell->m_spellInfo, effIdx, uint32(dmg > 0 ? dmg : 0), SPELL_DIRECT_DAMAGE);
         dmg = spell->m_casterUnit->SpellDamageBonusTaken(spell->m_casterUnit, spell->m_spellInfo, effIdx, dmg, SPELL_DIRECT_DAMAGE);
+        int32 const undiscountedDamage = dmg;
+        dmg = ApplySetHealthDiscount(spell->m_casterUnit, dmg);
 
         if (int32(spell->m_casterUnit->GetHealth()) <= dmg)
         {
@@ -654,7 +750,7 @@ struct spell_warlock_life_tap : public SpellScript
         }
 
         spell->m_casterUnit->ModifyHealth(-dmg);
-        int32 mana = dmg;
+        int32 mana = undiscountedDamage;
 
         if (oldDamage > spellModDmg)
             mana += oldDamage - spellModDmg;
@@ -667,6 +763,8 @@ struct spell_warlock_life_tap : public SpellScript
         }
 
         spell->m_casterUnit->CastCustomSpell(spell->m_casterUnit, SPELL_WARLOCK_LIFE_TAP_ENERGIZE, &mana, nullptr, nullptr, true, nullptr);
+        if (Aura* setBonus = spell->m_casterUnit->GetAura(SPELL_WARLOCK_PLAGUEHEART_LIFEFORCE, EFFECT_INDEX_0))
+            spell->m_casterUnit->CastSpell(spell->m_casterUnit, SPELL_WARLOCK_PLAGUEHEART_LIFEFORCE_BUFF, true, nullptr, setBonus);
         return false;
     }
 };
@@ -712,6 +810,20 @@ struct spell_warlock_drain_soul : public AuraScript
 
         ApplySoulSiphonDamageBonus(aura->GetCaster(), aura->GetTarget(), aura->GetSpellProto(), amount);
     }
+
+    void OnPeriodicDamageAfterDeal(Aura* aura, uint32 damage, CleanDamage const* /*cleanDamage*/) override
+    {
+        if (!damage || !aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_DRAIN_SOUL>())
+            return;
+
+        Unit* caster = aura->GetCaster();
+        if (!caster || !caster->IsAlive())
+            return;
+
+        if (Aura* setBonus = caster->GetAura(SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL, EFFECT_INDEX_0))
+            if (roll_chance_u(setBonus->GetSpellProto()->procChance))
+                caster->CastSpell(caster, SPELL_WARLOCK_NEMESIS_CORRUPTED_SOUL_BUFF, true, nullptr, setBonus);
+    }
 };
 
 struct spell_warlock_drain_life : public AuraScript
@@ -727,6 +839,68 @@ struct spell_warlock_drain_life : public AuraScript
 
         if (Player* modOwner = caster->GetSpellModOwner())
             modOwner->ApplySpellMod(aura->GetId(), SPELLMOD_DAMAGE, amount);
+    }
+};
+
+struct spell_warlock_nathrezim_siphon_life : public AuraScript
+{
+    void OnPeriodicLeechAfterDeal(Aura* aura, uint32 healthDrained) override
+    {
+        Unit* caster = aura->GetCaster();
+        if (!caster || !caster->IsAlive() || !healthDrained)
+            return;
+
+        Aura* setBonus = caster->GetAura(SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE, EFFECT_INDEX_0);
+        if (!setBonus)
+            return;
+
+        int32 const percent = setBonus->GetModifier()->m_amount;
+        if (percent <= 0)
+            return;
+
+        int32 const mana = int32(uint64(healthDrained) * percent / 100);
+        if (!mana)
+            return;
+
+        caster->CastCustomSpell(caster, SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE_MANA, &mana, nullptr, nullptr, true, nullptr, setBonus);
+        Unit* target = aura->GetTarget();
+        if (target->IsAlive() && target->GetPowerType() == POWER_MANA)
+            caster->CastCustomSpell(target, SPELL_WARLOCK_NATHREZIM_SIPHON_LIFE_DRAIN, &mana, nullptr, nullptr, true, nullptr, setBonus);
+    }
+};
+
+struct spell_warlock_felfire_proc : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit* victim, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool /*isVictim*/) override
+    {
+        if (!victim || victim == owner || !procSpell || !(procFlag & (PROC_FLAG_DEAL_HARMFUL_SPELL | PROC_FLAG_DEAL_HARMFUL_ABILITY)) ||
+            !procSpell->IsDirectDamageSpell() || !(procSpell->GetSpellSchoolMask() & (SPELL_SCHOOL_MASK_FIRE | SPELL_SCHOOL_MASK_SHADOW)))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 amount, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!amount)
+            return SPELL_AURA_PROC_FAILED;
+        return nullopt;
+    }
+};
+
+struct spell_warlock_felfire : public AuraScript
+{
+    void OnPeriodicTrigger(Aura* aura, Unit* /*triggerCaster*/, Unit* /*triggerTarget*/, WorldObject* /*targetObject*/, SpellEntry const*& spellInfo) override
+    {
+        spellInfo = nullptr;
+        Unit* caster = aura->GetCaster();
+        Unit* target = aura->GetTarget();
+        if (!caster || !target->IsAlive())
+            return;
+
+        caster->CastSpell(target, SPELL_WARLOCK_FELFIRE_SHADOW_DAMAGE, true, nullptr, aura);
+        if (target->IsAlive())
+            caster->CastSpell(target, SPELL_WARLOCK_FELFIRE_FIRE_DAMAGE, true, nullptr, aura);
     }
 };
 
@@ -1757,6 +1931,8 @@ void AddSC_warlock_spell_scripts()
 {
     RegisterSpellScript("spell_warlock_fire_shield", &GetSpellScript<spell_warlock_fire_shield>);
     RegisterSpellScript("spell_warlock_conflagrate", &GetSpellScript<spell_warlock_conflagrate>);
+    RegisterSpellScript("spell_warlock_demoniac_corruption", &GetSpellScript<spell_warlock_demoniac_corruption>);
+    RegisterAuraScript("spell_warlock_unspoken_pet_damage", &GetAuraScript<spell_warlock_unspoken_pet_damage>);
     RegisterSpellAndAuraScript("spell_warlock_curse_of_agony", &GetSpellScript<spell_warlock_curse_of_agony>, &GetAuraScript<spell_warlock_curse_of_agony>);
     RegisterSpellScript("spell_warlock_malediction_trigger", &GetSpellScript<spell_warlock_malediction_trigger>);
     RegisterSpellScript("spell_warlock_malediction_curse", &GetSpellScript<spell_warlock_malediction_curse>);
@@ -1764,6 +1940,9 @@ void AddSC_warlock_spell_scripts()
     RegisterSpellAndAuraScript("spell_warlock_demonic_sacrifice", &GetSpellScript<spell_warlock_demonic_sacrifice>, &GetAuraScript<spell_warlock_demonic_sacrifice>);
     RegisterAuraScript("spell_warlock_drain_soul", &GetAuraScript<spell_warlock_drain_soul>);
     RegisterAuraScript("spell_warlock_drain_life", &GetAuraScript<spell_warlock_drain_life>);
+    RegisterAuraScript("spell_warlock_nathrezim_siphon_life", &GetAuraScript<spell_warlock_nathrezim_siphon_life>);
+    RegisterAuraScript("spell_warlock_felfire_proc", &GetAuraScript<spell_warlock_felfire_proc>);
+    RegisterAuraScript("spell_warlock_felfire", &GetAuraScript<spell_warlock_felfire>);
     RegisterAuraScript("spell_warlock_hellfire", &GetAuraScript<spell_warlock_hellfire>);
     RegisterSpellAndAuraScript("spell_warlock_enslave_demon", &GetSpellScript<spell_warlock_enslave_demon>, &GetAuraScript<spell_warlock_enslave_demon>);
     RegisterSpellScript("spell_warlock_enslave_demon_break_early", &GetSpellScript<spell_warlock_enslave_demon_break_early>);

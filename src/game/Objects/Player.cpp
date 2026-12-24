@@ -19381,6 +19381,16 @@ bool Player::IsAffectedBySpellmod(SpellEntry const* spellInfo, SpellModifier con
             return false;
     }
 
+    // Only the owner's actual mana cast can spend the Lifeforce charge.
+    if (mod->spellId == 52608 && (!spell || spell->m_casterUnit != this || spell->IsTriggered() || spell->IsCastByItem()))
+        return false;
+
+    // Keep these set modifiers for the client. Nemesis duration, Corrupted
+    // Soul, and Doomcaller's Agony bonus are applied at their actual aura
+    // duration or damage calculation points, so they must not apply twice.
+    if (mod->spellId == 52601 || mod->spellId == 52627 || mod->spellId == 52655)
+        return false;
+
     return mod->IsAffectedOnSpell(spellInfo);
 }
 

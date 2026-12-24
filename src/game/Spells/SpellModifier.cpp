@@ -45,6 +45,10 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
     if (affect_spell->SpellFamilyName != spell->SpellFamilyName)
         return false;
 
+    // Lifeforce reduces the mana cost of the next spell, never a health cost.
+    if (spellId == 52608 && op == SPELLMOD_COST && spell->powerType != POWER_MANA)
+        return false;
+
     // The last two Steady Shot entries have no family mask in the client data.
     // Include them only for the two set modifiers that explicitly cover Steady Shot.
     if (((spellId == 52684 && op == SPELLMOD_CRITICAL_CHANCE) || (spellId == 28751 && op == SPELLMOD_COST)) &&
@@ -56,10 +60,33 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
     if (spellId == 26114 && op == SPELLMOD_COST)
         return spell->Id == 5171 || spell->Id == 6774;
 
-    // Rift Feedback covers the next direct spell, including new Mage spells
-    // whose family flags cannot be represented in the original client mask.
+    // Rift Feedback covers direct damage aimed at one explicit unit.
+    // An area spell remains ineligible even if it happens to hit one target.
     if (spellId == 52590 && op == SPELLMOD_DAMAGE)
-        return spell->IsDirectDamageSpell() && !spell->IsChanneledSpell();
+    {
+        if (spell->IsAreaOfEffectSpell())
+            return false;
+
+        // Arcane Missiles is a single-target channel whose damage is dealt
+        // by separate periodic trigger spells.
+        if (spell->IsChanneledSpell())
+            return spell->IsFitToFamilyMask<CF_MAGE_ARCANE_MISSILES_CHANNEL>();
+
+        if (!spell->IsDirectDamageSpell())
+            return false;
+
+        for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+        {
+            if (!Spells::IsDirectDamageEffect(spell->Effect[i]))
+                continue;
+
+            if ((spell->EffectImplicitTargetA[i] != TARGET_UNIT_ENEMY && spell->EffectImplicitTargetA[i] != TARGET_UNIT) ||
+                spell->EffectImplicitTargetB[i] != TARGET_NONE || spell->EffectChainTarget[i] > 1)
+                return false;
+        }
+
+        return true;
+    }
 
     // TortoiseWoW: Arcane Potency's critical damage bonus covers every arcane spell of the mage
     if (op == SPELLMOD_CRIT_DAMAGE_BONUS && spell->SpellFamilyName == SPELLFAMILY_MAGE &&
