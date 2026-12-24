@@ -909,7 +909,7 @@ struct spell_priest_vampiric_embrace : public AuraScript
         if (!victim || !victim->IsAlive() || aura->GetCasterGuid() != victim->GetObjectGuid())
             return SPELL_AURA_PROC_FAILED;
 
-        if (!damage)
+        if (damage <= 1)
             return SPELL_AURA_PROC_FAILED;
 
         int32 heal = aura->GetModifier()->m_amount * damage / 100;
