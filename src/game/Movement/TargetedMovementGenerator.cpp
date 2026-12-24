@@ -310,7 +310,11 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
         else
         {
             //More distance let have better performance, less distance let have more sensitive reaction at target move.
-            if (!owner.movespline->Finalized() && i_target->IsWithinDist(&owner, 0.0f) && !m_fOffset)
+            if (!owner.movespline->Finalized() &&
+                ((!m_fOffset && i_target->IsWithinDist(&owner, 0.0f)) ||
+                (i_target->IsPlayer() && !i_target->IsMoving() &&
+                Geometry::GetDistance3D(owner.movespline->FinalDestination(), i_target->GetPosition()) > (m_fOffset + owner.GetObjectBoundingRadius() + i_target->GetObjectBoundingRadius() + 0.5f) &&
+                Geometry::GetDistance3D(owner.GetPosition(), i_target->GetPosition()) <= (m_fOffset + owner.GetObjectBoundingRadius() + i_target->GetObjectBoundingRadius() + 0.5f))))
             {
                 owner.movespline->_Interrupt();
                 interrupted = true;
