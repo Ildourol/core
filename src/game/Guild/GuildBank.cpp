@@ -29,6 +29,7 @@
 #include "Util.h"
 #include "World.h"
 #include "WorldSession.h"
+#include <cerrno>
 #include <limits>
 #include <memory>
 #include <sstream>
@@ -840,7 +841,21 @@ void GuildBank::DepositMoney(std::string msg)
     Tokenizer params(msg, ':', 2);
     if (params.size() == 2)
     {
-        money = atoi(params[1]);
+        // strtoul, not atoi: the amount is held in a uint32, and atoi returns an
+        // int. It also tells us whether there was a number there at all.
+        char* end = nullptr;
+        errno = 0;
+        unsigned long const parsed = strtoul(params[1], &end, 10);
+
+        if (errno == ERANGE || end == params[1] || *end != '\0' ||
+            params[1][0] < '0' || params[1][0] > '9' ||
+            parsed > std::numeric_limits<uint32>::max())
+        {
+            _player->SendAddonMessage(prefix, "DepositMoney:Error:WrongSyntax(" + msg + ")");
+            return;
+        }
+
+        money = uint32(parsed);
     }
     else
     {
@@ -876,7 +891,19 @@ void GuildBank::WithdrawMoney(std::string msg)
     Tokenizer params(msg, ':', 2);
     if (params.size() == 2)
     {
-        money = atol(params[1]);
+        char* end = nullptr;
+        errno = 0;
+        unsigned long const parsed = strtoul(params[1], &end, 10);
+
+        if (errno == ERANGE || end == params[1] || *end != '\0' ||
+            params[1][0] < '0' || params[1][0] > '9' ||
+            parsed > std::numeric_limits<uint32>::max())
+        {
+            _player->SendAddonMessage(prefix, "WithdrawMoney:Error:WrongSyntax(" + msg + ")");
+            return;
+        }
+
+        money = uint32(parsed);
     }
     else
     {
