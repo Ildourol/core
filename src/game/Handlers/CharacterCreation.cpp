@@ -144,14 +144,12 @@ CharacterCreateOutcome CreateCharacter(WorldSession* session, CharacterCreateInf
     uint32 charCount = info.currentRealmCharacterCount;
     if (!info.currentRealmCharacterCountProvided)
     {
-        // A module caller has no character list; a database failure refuses.
-        std::unique_ptr<QueryResult> result = CharacterDatabase.PQuery("SELECT COUNT(`guid`) FROM `characters` WHERE `account` = '%u'", accountId);
-        if (!result)
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CharacterCreation::CreateCharacter: character count query failed for account %u", accountId);
-            return outcome;
-        }
-        charCount = (*result)[0].GetUInt32();
+        // module caller: count from the player cache. SaveNewPlayer inserts every new character into the cache at once,
+        // while its rows are queued in a transaction: a COUNT on `characters` does not see a character created a moment
+        // ago and let back-to-back creates write a stale numchars (devops-1454: 2 instead of 4).
+        std::vector<PlayerCacheData const*> accountCharacters;
+        sObjectMgr.GetPlayerDataForAccount(accountId, accountCharacters);
+        charCount = uint32(accountCharacters.size());
     }
 
     if (charCount >= sWorld.getConfig(CONFIG_UINT32_CHARACTERS_PER_REALM))
