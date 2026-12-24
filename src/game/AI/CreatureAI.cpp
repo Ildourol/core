@@ -358,6 +358,10 @@ void CreatureAI::OnMoveInStealth(Unit* who)
 
 bool CreatureAI::CanTriggerAlert(Unit const* who)
 {
+    // only a player can be alerted about
+    if (!who || who->GetTypeId() != TYPEID_PLAYER)
+        return false;
+
     // If this unit isn't an NPC, is already distracted, is in combat, is confused, stunned or fleeing, do nothing
     if (m_creature->GetTypeId() != TYPEID_UNIT || m_creature->IsInCombat() || m_creature->HasUnitState(UNIT_STATE_NO_FREE_MOVE))
         return false;
