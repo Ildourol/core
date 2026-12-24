@@ -5,6 +5,7 @@
 #include "HardcodedEvents.h"
 #include "World.h"
 #include "MapManager.h"
+#include "MapPersistentStateMgr.h"
 #include "WaypointManager.h"
 #include "Chat.h"
 #include "GridSearchers.h"
@@ -319,30 +320,23 @@ bool DragonsOfNightmare::GetAliveCountAndUpdateRespawnTime(std::vector<ObjectGui
 
         auto instanceId = sMapMgr.GetContinentInstanceId(cData->position.mapId, cData->position.x, cData->position.y);
 
-        // get the map that currently creature belongs to
+        // A continent map is created when something first needs it, and a creature of an unloaded grid is not in the
+        // map: the dragon is then not spawned, and a death it died earlier is its saved respawn time.
         auto map = sMapMgr.FindMap(cData->position.mapId, instanceId);
+        auto pCreature = map ? map->GetCreature(guid) : nullptr;
 
-        if (!map)
+        if (pCreature)
         {
-            if (sWorld.getConfig(CONFIG_BOOL_CONTINENTS_INSTANCIATE))
-                sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "GameEventMgr: [Dragons of Nightmare] instance %u of map %u not found!", instanceId, cData->position.mapId);
+            if (pCreature->IsDead())
+                map->GetPersistentState()->SaveCreatureRespawnTime(guid.GetCounter(), respawnTime);
             else
-                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr: [Dragons of Nightmare] instance %u of map %u not found!", instanceId, cData->position.mapId);
-            allFound = false;
+                ++alive;
             continue;
         }
 
-        auto pCreature = map->GetCreature(guid);
-
-        if (!pCreature)
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr: [Dragons of Nightmare] creature %u not found!", guid.GetCounter());
-            allFound = false;
-            continue;
-        }
-
-        if (pCreature->IsDead())
-            map->GetPersistentState()->SaveCreatureRespawnTime(guid.GetCounter(), respawnTime);
+        auto state = sMapPersistentStateMgr.GetPersistentState(cData->position.mapId, instanceId);
+        if (state && state->GetCreatureRespawnTime(guid.GetCounter()) > time(nullptr))
+            state->SaveCreatureRespawnTime(guid.GetCounter(), respawnTime);
         else
             ++alive;
     }
