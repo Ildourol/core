@@ -102,9 +102,23 @@ ScriptMgr::ScriptMgr()
 
 ScriptMgr::~ScriptMgr()
 {
-    // Free resources before library unload
+    // Free resources before library unload. One object can stand at more than one id: each distinct object is deleted once,
+    // a second delete is a double free that aborts glibc at exit.
+    std::set<void const*> freed;
+    uint32 sharedIds = 0;
     for (const auto& script : m_scripts)
+    {
+        if (!script)
+            continue;
+        if (!freed.insert(script).second)
+        {
+            ++sharedIds;
+            continue;
+        }
         delete script;
+    }
+    if (sharedIds)
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ScriptMgr shutdown: %u script ids shared an object already freed (skipped).", sharedIds);
 
     m_scripts.clear();
 
