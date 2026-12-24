@@ -1205,6 +1205,12 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
         return;
     }
 
+    // taken now: the roll loses its loot if the winner gets the last item
+    Creature* creature = nullptr;
+    if (WorldObject const* lootTarget = roll->getLoot()->GetLootTarget())
+        if (lootTarget->IsCreature() && lootTarget->IsInWorld())
+            creature = lootTarget->GetMap()->GetCreature(lootTarget->GetObjectGuid());
+
     //end of the roll
     if (roll->totalNeed > 0)
     {
@@ -1320,6 +1326,12 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
         LootItem* item = &(roll->getLoot()->items[roll->itemSlot]);
         if (item) item->is_blocked = false;
     }
+
+    // Everyone could open the corpse for this roll. What is left can belong to another member's
+    // turn, so send the lootable flag again or the corpse keeps sparkling for nothing.
+    if (creature)
+        creature->ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
+
     rollI = RollId.erase(rollI);
     delete roll;
 }

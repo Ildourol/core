@@ -632,14 +632,15 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
                         {
                             loot->roundRobinPlayer = 0;
                             group->SendLooter(creature, nullptr);
-
-                            // force update of dynamic flags, otherwise other group's players still not able to loot.
-                            creature->ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
                         }
                     }
                     else
                         loot->roundRobinPlayer = 0;
                 }
+
+                // Who may loot the rest can have changed for anyone: the turn is released, or this
+                // player took the last item meant for them. The client only learns it from these flags.
+                creature->ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
             }
             break;
         }
