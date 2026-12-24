@@ -1072,6 +1072,15 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
 void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss)
 {
+    // Prevent killing a unit twice (and giving the reward twice). The twin emperors (15275, 15276) are the exception:
+    // one twin has to die from a script because they share a pool, and the script stops here when its health is 0 and it is not dead.
+    if (!pVictim->GetHealth() && (pVictim->GetEntry() != 15275 && pVictim->GetEntry() != 15276))
+        return;
+
+    // Prevent killing Spirit of Redemption twice
+    if (pVictim->HasAura(27827))
+        return;
+
     // find player: owner of controlled `this` or `this` itself maybe
     // for loot will be sued only if pGroupTap == nullptr
     Player* pPlayerTap = GetCharmerOrOwnerPlayerOrPlayerItself();
@@ -4915,6 +4924,10 @@ bool Unit::Attack(Unit* victim, bool meleeAttack)
 
     // player cannot attack in mount state
     if (IsPlayer() && IsMounted())
+        return false;
+
+    // a creature that does not acquire targets does not attack
+    if (IsCreature() && !static_cast<Creature*>(this)->CanHaveTarget())
         return false;
 
     // nobody can attack GM in GM-mode
