@@ -17772,11 +17772,18 @@ void Player::ConvertInstancesToGroup(Player* player, Group* group, ObjectGuid pl
 
     // if the player's not online we don't know what binds it has
     if (!player || !group || has_binds)
-        CharacterDatabase.PExecute("INSERT INTO `group_instance` SELECT `guid`, `instance`, `permanent` FROM `character_instance` WHERE `guid` = '%u'", playerLowGuid);
+        // IGNORE: a group that broke up can leave a row for this leader and
+        // instance behind until the next startup cleanup, and a duplicate key
+        // fails the character write.
+        CharacterDatabase.DirectPExecute("INSERT IGNORE INTO `group_instance` SELECT `guid`, `instance`, `permanent` FROM `character_instance` WHERE `guid` = '%u'", playerLowGuid);
 
     // the following should not get executed when changing leaders
+    //
+    // DIRECT, both. Async writes are unordered: this DELETE could run before
+    // the copy above, and the group's bind then lived in memory only. The next
+    // startup deleted the dungeon copy as unbound (2026-10-25).
     if (!player || has_solo)
-        CharacterDatabase.PExecute("DELETE FROM `character_instance` WHERE `guid` = '%u' AND `permanent` = 0", playerLowGuid);
+        CharacterDatabase.DirectPExecute("DELETE FROM `character_instance` WHERE `guid` = '%u' AND `permanent` = 0", playerLowGuid);
 }
 
 bool Player::_LoadHomeBind(std::unique_ptr<QueryResult> result)
