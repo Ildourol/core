@@ -84,7 +84,7 @@ CreatureEventAI::CreatureEventAI(Creature* c) : BasicAI(c)
         }
     }
     else if (!c->IsPet())
-        sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "CreatureEventAI: EventMap for Creature %u is empty but creature is using CreatureEventAI.", m_creature->GetEntry());
+        sLog.Out(LOG_SCRIPTS, LOG_LVL_DEBUG, "CreatureEventAI: EventMap for Creature %u is empty but creature is using CreatureEventAI.", m_creature->GetEntry());
 
     m_bEmptyList = m_CreatureEventAIList.empty();
     m_Phase = 0;
