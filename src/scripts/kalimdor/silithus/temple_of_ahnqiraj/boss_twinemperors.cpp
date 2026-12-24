@@ -451,7 +451,8 @@ struct boss_twinemperorsAI : public ScriptedAI
     Creature* GetOtherBoss()
     {
         if (m_pInstance)
-            return m_pInstance->GetSingleCreatureFromStorage(m_creature->GetEntry() == NPC_VEKLOR ? NPC_VEKNILASH : NPC_VEKLOR);
+            // the twin may spawn after this one (Reset runs at spawn): not being stored yet is not an error
+            return m_pInstance->GetSingleCreatureFromStorage(m_creature->GetEntry() == NPC_VEKLOR ? NPC_VEKNILASH : NPC_VEKLOR, true);
         return nullptr;
     }
 
