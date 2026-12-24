@@ -317,7 +317,7 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
             }
             else
             {
-                float allowed_dist = owner.GetMaxChaseDistance(i_target.getTarget());
+                float allowed_dist = owner.GetMaxChaseDistance(i_target.getTarget()) - 0.5f;
                 bool targetMoved = false;
                 G3D::Vector3 dest(m_fTargetLastX, m_fTargetLastY, m_fTargetLastZ);
                 if (GenericTransport* ownerTransport = owner.GetTransport())
@@ -336,7 +336,7 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
                 // Chase movement may be interrupted
                 if (!targetMoved)
                     if (owner.movespline->Finalized())
-                        targetMoved = !owner.IsWithinDist3d(dest.x, dest.y, dest.z, allowed_dist, SizeFactor::None);
+                        targetMoved = !owner.IsWithinDist3d(dest.x, dest.y, dest.z, allowed_dist - owner.GetObjectBoundingRadius());
 
                 if (targetMoved)
                 {
