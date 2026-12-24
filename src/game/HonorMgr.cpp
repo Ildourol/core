@@ -762,7 +762,9 @@ void HonorMgr::Update()
 // - There is now a progress bar on the Honor tab of your character window that displays how close you are to your next rank.
 #if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_6_1
         uint32 honorBar = uint32(m_rankPoints >= 0.0f ? m_rankPoints : -1 * m_rankPoints);
-        honorBar = uint8(((honorBar - m_rank.minRP) / (m_rank.maxRP - m_rank.minRP)) * (m_rank.positive ? 255 : -255));
+        // an empty or negative rank range gives an empty bar, not a division by zero
+        float const rankRange = m_rank.maxRP - m_rank.minRP;
+        honorBar = rankRange > 0.0f ? uint8(((honorBar - m_rank.minRP) / rankRange) * (m_rank.positive ? 255 : -255)) : 0;
 
         // PLAYER_FIELD_HONOR_BAR
         m_owner->SetByteValue(PLAYER_FIELD_BYTES2, PLAYER_FIELD_BYTES_2_OFFSET_HONOR_RANK_BAR, honorBar);
