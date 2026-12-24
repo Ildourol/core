@@ -380,7 +380,7 @@ struct boss_loathebAI : public ScriptedAI
                             if (!pCreature->IsNonMeleeSpellCasted())
                             {
                                 mob_eyeStalkAI* ai = dynamic_cast<mob_eyeStalkAI*>(pCreature->AI());
-                                if (!ai->haveSubmerged)
+                                if (ai && !ai->haveSubmerged)
                                 {
                                     ai->haveSubmerged = true;
                                     if (TemporarySummon* ts = static_cast<TemporarySummon*>(pCreature))
