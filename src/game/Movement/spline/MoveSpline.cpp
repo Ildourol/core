@@ -130,7 +130,11 @@ struct CommonInitializer
     int32 time;
     inline int32 operator()(Spline<int32>& s, int32 i)
     {
-        time += (s.SegLength(i) * velocityInv);
+        // The total is summed in double and saturates at the largest duration. A unit whose speed is tiny but above zero (a totem
+        // with speed 0.00001 is 1e8 ms per yard) overflowed the int32 sum; the wrapped total then made later segments shorter
+        // than earlier ones, which initLengths asserts against. NaN saturates too.
+        double const total = double(time) + double(s.SegLength(i)) * double(velocityInv);
+        time = total < double(std::numeric_limits<int32>::max()) ? int32(total) : std::numeric_limits<int32>::max();
         return time;
     }
 };
