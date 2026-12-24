@@ -2974,9 +2974,18 @@ char* ChatHandler::ExtractLiteralArg(char** args, char const* lit /*= nullptr*/)
         return arg;
     }
 
-    char* name = strtok(head, " ");
+    // strtok keeps its position in a process-wide static pointer, so concurrent
+    // callers can resume each other's tokenization. Use the re-entrant variant.
+    char* saveptr = nullptr;
+#ifdef _WIN32
+    char* name = strtok_s(head, " ", &saveptr);
 
-    char* tail = strtok(nullptr, "");
+    char* tail = strtok_s(nullptr, "", &saveptr);
+#else
+    char* name = strtok_r(head, " ", &saveptr);
+
+    char* tail = strtok_r(nullptr, "", &saveptr);
+#endif
 
     *args = tail ? tail : (char*)"";                        // *args don't must be nullptr
 
