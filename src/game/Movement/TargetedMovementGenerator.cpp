@@ -201,6 +201,15 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
     if (!m_bReachable && !!(pathType & PATHFIND_INCOMPLETE) && owner.HasUnitState(UNIT_STATE_ALLOW_INCOMPLETE_PATH))
         m_bReachable = true;
 
+    // Enforce stricter checking inside dungeons
+    if (m_bReachable && owner.GetMap() && owner.GetMap()->IsDungeon())
+    {
+        // Check dest coords to ensure reachability
+        G3D::Vector3 const endPos = path.getActualEndPosition();
+        if (!owner.CanReachWithMeleeAutoAttackAtPosition(i_target.getTarget(), endPos[0], endPos[1], endPos[2]))
+            m_bReachable = false;
+    }
+
     m_bRecalculateTravel = false;
     if (!transport && owner.HasDistanceCasterMovement() &&
         path.UpdateForCaster(i_target.getTarget(), owner.GetMinChaseDistance()))
@@ -211,7 +220,9 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
     }
 
     // Prevent redundant moves
-    if ((path.Length() < 4.0f && (i_target->GetPositionZ() - owner.GetPositionZ()) > 10.0f) || // He is flying too high for me. Moving a few meters wont change anything.
+    float const pathLength = path.Length();
+    if (pathLength < 0.4f ||
+        (pathLength < 4.0f && (i_target->GetPositionZ() - owner.GetPositionZ()) > 10.0f) || // He is flying too high for me. Moving a few meters wont change anything.
         (pathType & PATHFIND_NOPATH) ||
         (pathType & PATHFIND_INCOMPLETE && !owner.HasUnitState(UNIT_STATE_ALLOW_INCOMPLETE_PATH)) ||
         !m_bReachable)
