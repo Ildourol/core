@@ -108,6 +108,14 @@ bool ExtractGameobjectModels()
         if (!ch_ext)
             continue;
 
+        // A display whose own file is missing gets no model, so it cannot take
+        // the collision of another model with the same file name.
+        std::string ownPath = path;
+        if (!strcmp(ch_ext, ".mdl") || !strcmp(ch_ext, ".MDL") || !strcmp(ch_ext, ".mdx") || !strcmp(ch_ext, ".MDX"))
+            ownPath.replace(ownPath.length() - 4, 4, ".m2");
+        if (!MPQFileExists(ownPath))
+            continue;
+
         bool result = false;
         std::string fixedName;
 
