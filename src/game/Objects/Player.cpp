@@ -6825,6 +6825,12 @@ void Player::SetSkill(uint16 id, uint16 currVal, uint16 maxVal, uint16 step /*=0
                     if (j->GetModifier()->m_miscvalue == int32(id))
                         j->ApplyModifier(true);
 
+                // A scripted skill aura may raise skills other than the one it names
+                // (Armor of Wrath 5 pieces, 52322)
+                for (Aura* aura : lModSkillTalent)
+                    if (aura->GetAuraScript())
+                        aura->GetAuraScript()->OnSkillLearned(aura, id);
+
                 UpdateItemSetSkill(this, id);
                 // Learn all spells auto-trained by this skill
                 UpdateSkillTrainedSpells(id, currVal);

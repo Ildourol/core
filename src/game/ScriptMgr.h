@@ -237,6 +237,8 @@ struct AuraScript
     virtual void OnBeforeApply(Aura* /*aura*/, bool /*apply*/) {}
     // called in Aura::ApplyModifier
     virtual void OnAfterApply(Aura* /*aura*/, bool /*apply*/) {}
+    // TortoiseWoW: called on the target player when a new skill line is learned while this aura is on it
+    virtual void OnSkillLearned(Aura* /*aura*/, uint16 /*skillId*/) {}
     // TortoiseWoW: called when a charm aura is applied or removed
     virtual void OnCharmStateChanged(Aura* /*aura*/, Unit* /*caster*/, Unit* /*target*/, bool /*apply*/) {}
     // TortoiseWoW: called on the auras of a unit that changed shapeshift form

@@ -1512,8 +1512,8 @@ struct spell_item_all_weapon_skills : public AuraScript
         bool const permanent = aura->GetModifier()->m_auraname == SPELL_AURA_MOD_SKILL_TALENT;
         std::vector<RaisedSkill>& raised = m_raised[aura->GetEffIndex()];
 
-        // The removal takes back what the apply gave: a weapon skill learned
-        // while the set is worn was never raised.
+        // The removal takes back what the apply gave; OnSkillLearned adds a
+        // weapon skill learned while the set is worn and records it too.
         for (RaisedSkill const& skill : raised)
             player->ModifySkillBonus(skill.id, -skill.amount, permanent);
         raised.clear();
@@ -1525,6 +1525,45 @@ struct spell_item_all_weapon_skills : public AuraScript
         for (uint16 skill : weaponSkills)
             if (skill != ownSkill && player->ModifySkillBonus(skill, amount, permanent))
                 raised.push_back({ skill, amount });
+    }
+
+    void OnSkillLearned(Aura* aura, uint16 skillId) override
+    {
+        Player* player = aura->GetTarget()->ToPlayer();
+        if (!player)
+            return;
+
+        static uint16 const weaponSkills[] =
+        {
+            SKILL_SWORDS, SKILL_AXES, SKILL_BOWS, SKILL_GUNS, SKILL_MACES, SKILL_2H_SWORDS, SKILL_STAVES,
+            SKILL_2H_MACES, SKILL_UNARMED, SKILL_2H_AXES, SKILL_DAGGERS, SKILL_THROWN, SKILL_CROSSBOWS,
+            SKILL_WANDS, SKILL_POLEARMS, SKILL_FIST_WEAPONS
+        };
+
+        bool isWeaponSkill = false;
+        for (uint16 skill : weaponSkills)
+            if (skill == skillId)
+            {
+                isWeaponSkill = true;
+                break;
+            }
+        if (!isWeaponSkill)
+            return;
+
+        uint16 const ownSkill = uint16(aura->GetSpellProto()->EffectMiscValue[aura->GetEffIndex()]);
+        if (skillId == ownSkill)
+            return; // the core's aura handler raises the skill the spell names
+
+        bool const permanent = aura->GetModifier()->m_auraname == SPELL_AURA_MOD_SKILL_TALENT;
+        int16 const amount = int16(aura->GetModifier()->m_amount);
+        if (!player->ModifySkillBonus(skillId, amount, permanent))
+            return;
+
+        std::vector<RaisedSkill>& raised = m_raised[aura->GetEffIndex()];
+        for (RaisedSkill const& skill : raised)
+            if (skill.id == skillId)
+                return; // unlearned and learned again while the aura stayed: the bonus was cleared with the skill
+        raised.push_back({ skillId, amount });
     }
 
 private:
