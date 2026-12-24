@@ -526,6 +526,11 @@ float Player::GetWeaponBasedAuraModifier(WeaponAttackType attType, AuraType aura
     for (auto const& i : auras)
     {
         SpellEntry const* pSpellEntry = i->GetSpellProto();
+        // Warrior Dual Wield Specialization ranks 1-5 (23584-23588) gives hit
+        // with the offhand weapon only, not main hand or ranged.
+        if (auraType == SPELL_AURA_MOD_HIT_CHANCE && attType != OFF_ATTACK &&
+            pSpellEntry->Id >= 23584 && pSpellEntry->Id <= 23588)
+            continue;
         if (pSpellEntry->EquippedItemClass >= 0)
         {
             if (!pWeapon)
@@ -1025,6 +1030,11 @@ float Creature::GetWeaponBasedAuraModifier(WeaponAttackType attType, AuraType au
     for (auto const& i : auras)
     {
         SpellEntry const* pSpellEntry = i->GetSpellProto();
+        // Warrior Dual Wield Specialization ranks 1-5 (23584-23588) gives hit
+        // with the offhand weapon only, not main hand or ranged.
+        if (auraType == SPELL_AURA_MOD_HIT_CHANCE && attType != OFF_ATTACK &&
+            pSpellEntry->Id >= 23584 && pSpellEntry->Id <= 23588)
+            continue;
         if (pSpellEntry->EquippedItemClass >= 0)
         {
             if (!GetVirtualItemDisplayId(attType))
