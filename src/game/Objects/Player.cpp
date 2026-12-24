@@ -1455,6 +1455,15 @@ bool Player::SetupHardcoreMode()
         pMaster->MarkMailsUpdated();
     }
 
+    // Auctions without a bidder are taken off the houses (world thread: the houses change only there);
+    // mail the character sent is deleted, hardcore letters (sender 51550) stay.
+    sWorld.GetMessager().AddMessage([guidLow = GetGUIDLow()](World* /*world*/)
+    {
+        sAuctionMgr.RemoveOwnerAuctions(guidLow);
+    });
+    CharacterDatabase.PExecute("DELETE FROM `mail_items` WHERE `mail_id` IN (SELECT `id` FROM `mail` WHERE `sender` = %u AND `sender` <> 51550)", GetGUIDLow());
+    CharacterDatabase.PExecute("DELETE FROM `mail` WHERE `sender` = %u AND `sender` <> 51550", GetGUIDLow());
+
     sLog.Player(GetSession(), LOG_CHAR, LOG_LVL_MINIMAL, "%s turned on Hardcore mode.", GetGuidStr().c_str());
 
     AwardTitle(TITLE_STILL_ALIVE);
