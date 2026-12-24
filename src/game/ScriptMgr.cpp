@@ -1322,7 +1322,8 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
             default:
             {
                 // The command table is indexed by command: an unknown one would read past it.
-                if (tmp.command >= SCRIPT_COMMAND_MAX)
+                // a row this loader disabled above (DisableScriptAction: a refused target, already reported) carries SCRIPT_COMMAND_DISABLED; it is kept as a no-op step
+                if (tmp.command >= SCRIPT_COMMAND_MAX && tmp.command != SCRIPT_COMMAND_DISABLED)
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has unknown command %u for script id %u", tablename, tmp.command, tmp.id);
                     continue;
