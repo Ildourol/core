@@ -932,6 +932,8 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                         return SPELL_AURA_PROC_FAILED;
 
                     // heal amount
+                    if (!amount)
+                        return SPELL_AURA_PROC_FAILED;
                     basepoints[0] = rand_dither(triggerAmount * amount / 100);
 
                     // don't heal for 0

@@ -909,6 +909,9 @@ struct spell_priest_vampiric_embrace : public AuraScript
         if (!victim || !victim->IsAlive() || aura->GetCasterGuid() != victim->GetObjectGuid())
             return SPELL_AURA_PROC_FAILED;
 
+        if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
         int32 heal = aura->GetModifier()->m_amount * damage / 100;
         victim->CastCustomSpell(victim, SPELL_PRIEST_VAMPIRIC_EMBRACE_HEAL, &heal, nullptr, nullptr, true, nullptr, aura);
 
