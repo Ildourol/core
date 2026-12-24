@@ -836,16 +836,7 @@ bool ConditionEntry::IsValid()
         case CONDITION_OR:
         case CONDITION_AND:
         {
-            if (m_value1 >= static_cast<int64>(m_entry))
-            {
-                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION _AND or _OR (entry %u, type %i) has invalid value1 %i, must be lower than entry, skipped", m_entry, m_condition, m_value1);
-                return false;
-            }
-            if (m_value2 >= static_cast<int64>(m_entry))
-            {
-                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION _AND or _OR (entry %u, type %i) has invalid value2 %i, must be lower than entry, skipped", m_entry, m_condition, m_value2);
-                return false;
-            }
+            // the operands may have any id: that each exists is checked here, and LoadConditions erases an entry whose operand is gone later or that sits on a cycle (itself included)
             ConditionEntry const* condition1 = sConditionStorage.LookupEntry<ConditionEntry>(m_value1);
             if (!condition1)
             {
@@ -860,11 +851,6 @@ bool ConditionEntry::IsValid()
             }
             if (m_value3)
             {
-                if (m_value3 >= static_cast<int64>(m_entry))
-                {
-                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION _AND or _OR (entry %u, type %i) has invalid value3 %i, must be lower than entry, skipped", m_entry, m_condition, m_value3);
-                    return false;
-                }
                 ConditionEntry const* condition3 = sConditionStorage.LookupEntry<ConditionEntry>(m_value3);
                 if (!condition3)
                 {
@@ -874,11 +860,6 @@ bool ConditionEntry::IsValid()
             }
             if (m_value4)
             {
-                if (m_value4 >= static_cast<int64>(m_entry))
-                {
-                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION _AND or _OR (entry %u, type %i) has invalid value4 %i, must be lower than entry, skipped", m_entry, m_condition, m_value4);
-                    return false;
-                }
                 ConditionEntry const* condition4 = sConditionStorage.LookupEntry<ConditionEntry>(m_value4);
                 if (!condition4)
                 {

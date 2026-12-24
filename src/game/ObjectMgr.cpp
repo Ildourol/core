@@ -58,6 +58,8 @@
 #include "Utilities/Random.h"
 
 #include <limits>
+#include <string>
+#include <vector>
 
 INSTANTIATE_SINGLETON_1(ObjectMgr);
 
@@ -12212,6 +12214,145 @@ void ObjectMgr::LoadConditions()
             sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "ObjectMgr::LoadConditions: invalid condition_entry %u, skip", i);
             sConditionStorage.EraseEntry(i);
             continue;
+        }
+    }
+
+    // IsValid demands a lower operand only of NOT; the operands of AND/OR (and the value2 of MAP_EVENT_TARGETS / OBJECT_FIT_CONDITION) may be a higher id, so an
+    // operand can be erased after its user was accepted (Evaluate dereferences LookupEntry unchecked), and a chain of them can loop (a self-reference too).
+    // The operands: the condition ids an entry's Evaluate looks up through sConditionStorage.
+    auto conditionOperands = [](ConditionEntry const& condition, uint32 (&out)[4]) -> uint32
+    {
+        uint32 count = 0;
+        switch (condition.m_condition)
+        {
+            case CONDITION_NOT:
+                out[count++] = uint32(condition.m_value1);
+                break;
+            case CONDITION_AND:
+            case CONDITION_OR:
+                out[count++] = uint32(condition.m_value1);
+                out[count++] = uint32(condition.m_value2);
+                if (condition.m_value3)
+                    out[count++] = uint32(condition.m_value3);
+                if (condition.m_value4)
+                    out[count++] = uint32(condition.m_value4);
+                break;
+            case CONDITION_MAP_EVENT_TARGETS:
+            case CONDITION_OBJECT_FIT_CONDITION:
+                out[count++] = uint32(condition.m_value2);
+                break;
+            default:
+                break;
+        }
+        return count;
+    };
+
+    // (a) erase every entry with an operand that has no entry, until nothing changes
+    auto eraseDanglingConditions = [&conditionOperands]()
+    {
+        for (;;)
+        {
+            uint32 erased = 0;
+            for (uint32 i = 0; i < sConditionStorage.GetMaxEntry(); ++i)
+            {
+                ConditionEntry const* condition = sConditionStorage.LookupEntry<ConditionEntry>(i);
+                if (!condition)
+                    continue;
+
+                uint32 operands[4];
+                uint32 count = conditionOperands(*condition, operands);
+                for (uint32 k = 0; k < count; ++k)
+                {
+                    if (!sConditionStorage.LookupEntry<ConditionEntry>(operands[k]))
+                    {
+                        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "ObjectMgr::LoadConditions: condition_entry %u (type %d) has operand %u that does not exist (erased), skip", i, condition->m_condition, operands[k]);
+                        sConditionStorage.EraseEntry(i);
+                        ++erased;
+                        break;
+                    }
+                }
+            }
+            if (!erased)
+                return;
+        }
+    };
+    eraseDanglingConditions();
+
+    // (b) iterative depth-first search (white 0 / grey 1 / black 2) over the operand edges; each back edge closes one cycle, the tree path from its
+    // target to the edge's source; all entries of the cycles found are erased after the search
+    {
+        struct ConditionFrame
+        {
+            uint32 id;
+            uint32 operands[4];
+            uint32 count;
+            uint32 next;
+        };
+
+        std::vector<uint8> colour(sConditionStorage.GetMaxEntry(), 0);
+        std::vector<ConditionFrame> stack;
+        std::vector<uint32> cycleEntries;
+        for (uint32 root = 0; root < sConditionStorage.GetMaxEntry(); ++root)
+        {
+            ConditionEntry const* rootCondition = sConditionStorage.LookupEntry<ConditionEntry>(root);
+            if (!rootCondition || colour[root])
+                continue;
+
+            ConditionFrame rootFrame;
+            rootFrame.id = root;
+            rootFrame.count = conditionOperands(*rootCondition, rootFrame.operands);
+            rootFrame.next = 0;
+            colour[root] = 1;
+            stack.push_back(rootFrame);
+
+            while (!stack.empty())
+            {
+                if (stack.back().next >= stack.back().count)
+                {
+                    colour[stack.back().id] = 2;
+                    stack.pop_back();
+                    continue;
+                }
+
+                uint32 operand = stack.back().operands[stack.back().next++];
+                ConditionEntry const* operandCondition = sConditionStorage.LookupEntry<ConditionEntry>(operand);
+                if (!operandCondition || colour[operand] == 2)
+                    continue;
+
+                if (colour[operand] == 1)
+                {
+                    // back edge: the cycle is the stack from the operand's frame to the top
+                    size_t first = stack.size() - 1;
+                    while (stack[first].id != operand)
+                        --first;
+
+                    std::string cycle;
+                    for (size_t k = first; k < stack.size(); ++k)
+                    {
+                        cycle += std::to_string(stack[k].id) + " -> ";
+                        cycleEntries.push_back(stack[k].id);
+                    }
+                    cycle += std::to_string(operand);
+                    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "ObjectMgr::LoadConditions: condition cycle %s, entries erased", cycle.c_str());
+                    continue;
+                }
+
+                ConditionFrame frame;
+                frame.id = operand;
+                frame.count = conditionOperands(*operandCondition, frame.operands);
+                frame.next = 0;
+                colour[operand] = 1;
+                stack.push_back(frame);
+            }
+        }
+
+        // (c) a cycle's entries gone can leave their users without an operand
+        if (!cycleEntries.empty())
+        {
+            for (uint32 id : cycleEntries)
+                if (sConditionStorage.LookupEntry<ConditionEntry>(id))
+                    sConditionStorage.EraseEntry(id);
+            eraseDanglingConditions();
         }
     }
 
