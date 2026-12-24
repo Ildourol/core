@@ -269,7 +269,7 @@ struct boss_razuviousAI : public ScriptedAI
                 case EVENT_ADD_TURN_RAZUV:
                     if (Creature* b = getRPBuddy())
                     {
-                        if (mob_deathknightUnderstudyAI* ai = (mob_deathknightUnderstudyAI*)b->AI())
+                        if (mob_deathknightUnderstudyAI* ai = dynamic_cast<mob_deathknightUnderstudyAI*>(b->AI()))
                         {
                             ai->attackTimer = 0;
                             ai->runAttack = false;
@@ -299,7 +299,7 @@ struct boss_razuviousAI : public ScriptedAI
                     if (Creature* b = getRPBuddy())
                     {
                         b->HandleEmote(EMOTE_STATE_READY1H);
-                        if (mob_deathknightUnderstudyAI* ai = (mob_deathknightUnderstudyAI*)b->AI())
+                        if (mob_deathknightUnderstudyAI* ai = dynamic_cast<mob_deathknightUnderstudyAI*>(b->AI()))
                         {
                             ai->attackTimer = 500;
                             ai->runAttack = true;

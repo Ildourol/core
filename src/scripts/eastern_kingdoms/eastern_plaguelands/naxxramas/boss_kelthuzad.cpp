@@ -567,7 +567,8 @@ struct boss_kelthuzadAI : public ScriptedAI
             if (Creature* pAdd = m_creature->SummonCreature(type, spawnLoc[0], spawnLoc[1], alcoveZ, spawnAng, TEMPSUMMON_TIMED_DESPAWN_OUT_OF_COMBAT, 1000))
             {
                 pAdd->SetInCombatWithZone();
-                ((kt_p1AddAI*)pAdd->AI())->ActualAttack(pTarget);
+                if (kt_p1AddAI* pTypedAI = dynamic_cast<kt_p1AddAI*>(pAdd->AI()))
+                    pTypedAI->ActualAttack(pTarget);
                 return true;
             }
         }
@@ -1179,7 +1180,7 @@ void instance_naxxramas::OnKTAreaTrigger(AreaTriggerEntry const* pAT)
 
     if (Creature* pKT = GetSingleCreatureFromStorage(NPC_KELTHUZAD))
     {
-        if (boss_kelthuzadAI* ai = (boss_kelthuzadAI*)pKT->AI())
+        if (boss_kelthuzadAI* ai = dynamic_cast<boss_kelthuzadAI*>(pKT->AI()))
         {
             ai->StartEncounter();
         }

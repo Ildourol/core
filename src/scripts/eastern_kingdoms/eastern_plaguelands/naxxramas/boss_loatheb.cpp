@@ -379,7 +379,7 @@ struct boss_loathebAI : public ScriptedAI
                             // If the eye is currently channeling mind flay we wait with unsummoning it
                             if (!pCreature->IsNonMeleeSpellCasted())
                             {
-                                mob_eyeStalkAI* ai = static_cast<mob_eyeStalkAI*>(pCreature->AI());
+                                mob_eyeStalkAI* ai = dynamic_cast<mob_eyeStalkAI*>(pCreature->AI());
                                 if (!ai->haveSubmerged)
                                 {
                                     ai->haveSubmerged = true;

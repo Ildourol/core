@@ -330,7 +330,7 @@ struct boss_maexxnaAI : public ScriptedAI
                 {
                     if (Creature* pC = pl->SummonCreature(NPC_WEB_WRAP, pl->GetPositionX(), pl->GetPositionY(), pl->GetPositionZ(), 0, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 57000))
                     {
-                        if (mob_webwrapAI* pcAI = (mob_webwrapAI*)pC->AI())
+                        if (mob_webwrapAI* pcAI = dynamic_cast<mob_webwrapAI*>(pC->AI()))
                         {
                             pcAI->SetVictim(pl);
                         }

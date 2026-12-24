@@ -451,7 +451,8 @@ struct boss_lady_blaumeuxAI : public boss_four_horsemen_shared
         {
             if (Creature* pC = m_pInstance->GetSingleCreatureFromStorage(NPC_BLAUMEUX))
             {
-                m_uiMarkTimer = static_cast<boss_lady_blaumeuxAI*>(pC->AI())->m_uiMarkTimer;
+                if (boss_lady_blaumeuxAI* pMarkAI = dynamic_cast<boss_lady_blaumeuxAI*>(pC->AI()))
+                    m_uiMarkTimer = pMarkAI->m_uiMarkTimer;
             }
         }
         m_uiRestoreTargetTimer = 0;
@@ -608,7 +609,8 @@ struct boss_highlord_mograineAI : public boss_four_horsemen_shared
         {
             if (Creature* pC = m_pInstance->GetSingleCreatureFromStorage(NPC_MOGRAINE))
             {
-                m_uiMarkTimer = static_cast<boss_highlord_mograineAI*>(pC->AI())->m_uiMarkTimer;
+                if (boss_highlord_mograineAI* pMarkAI = dynamic_cast<boss_highlord_mograineAI*>(pC->AI()))
+                    m_uiMarkTimer = pMarkAI->m_uiMarkTimer;
             }
         }
 
@@ -711,7 +713,8 @@ struct boss_thane_korthazzAI : public boss_four_horsemen_shared
         {
             if (Creature* pC = m_pInstance->GetSingleCreatureFromStorage(NPC_THANE))
             {
-                m_uiMarkTimer = static_cast<boss_thane_korthazzAI*>(pC->AI())->m_uiMarkTimer;
+                if (boss_thane_korthazzAI* pMarkAI = dynamic_cast<boss_thane_korthazzAI*>(pC->AI()))
+                    m_uiMarkTimer = pMarkAI->m_uiMarkTimer;
             }
         }
     }
@@ -814,7 +817,8 @@ struct boss_sir_zeliekAI : public boss_four_horsemen_shared
         {
             if (Creature* pC = m_pInstance->GetSingleCreatureFromStorage(NPC_ZELIEK))
             {
-                m_uiMarkTimer = static_cast<boss_sir_zeliekAI*>(pC->AI())->m_uiMarkTimer;
+                if (boss_sir_zeliekAI* pMarkAI = dynamic_cast<boss_sir_zeliekAI*>(pC->AI()))
+                    m_uiMarkTimer = pMarkAI->m_uiMarkTimer;
             }
         }
     }
