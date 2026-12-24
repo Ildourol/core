@@ -1115,6 +1115,11 @@ struct spell_priest_shadowguard : public AuraScript
         if (!victim)
             return SPELL_AURA_PROC_FAILED;
 
+        // The configured trigger spell is shared by all ranks of Shadowguard.
+        uint32 const cooldownSpellId = aura->GetSpellProto()->EffectTriggerSpell[EFFECT_INDEX_0];
+        if (cooldown && owner->HasSpellCooldown(cooldownSpellId))
+            return SPELL_AURA_PROC_FAILED;
+
         uint32 spellId = 0;
         switch (aura->GetId())
         {
@@ -1129,11 +1134,10 @@ struct spell_priest_shadowguard : public AuraScript
         if (!spellId)
             return SPELL_AURA_PROC_FAILED;
 
-        if (cooldown && owner->HasSpellCooldown(spellId))
+        if (owner->CastSpell(victim, spellId, true, nullptr, aura) != SPELL_CAST_OK)
             return SPELL_AURA_PROC_FAILED;
 
-        owner->CastSpell(victim, spellId, true, nullptr, aura);
-        owner->AddProcCooldown(spellId, cooldown);
+        owner->AddProcCooldown(cooldownSpellId, cooldown);
         return SPELL_AURA_PROC_OK;
     }
 };

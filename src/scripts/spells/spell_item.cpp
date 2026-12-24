@@ -606,12 +606,20 @@ struct spell_item_ten_storms_lightning_shield : public AuraScript
         if (!victim)
             return SPELL_AURA_PROC_FAILED;
 
-        uint32 const triggerSpellId = aura->GetId() == 23551 ? 23552 : 27635;
-        if (cooldown && owner->HasSpellCooldown(triggerSpellId))
+        if (aura->GetId() == 23551)
+        {
+            owner->CastSpell(victim, 23552, true, nullptr, aura);
+            return SPELL_AURA_PROC_OK;
+        }
+
+        constexpr uint32 retaliationSpellId = 27635;
+        if (cooldown && owner->HasSpellCooldown(retaliationSpellId))
             return SPELL_AURA_PROC_FAILED;
 
-        owner->CastSpell(victim, triggerSpellId, true, nullptr, aura);
-        owner->AddProcCooldown(triggerSpellId, cooldown);
+        if (owner->CastSpell(victim, retaliationSpellId, true, nullptr, aura) != SPELL_CAST_OK)
+            return SPELL_AURA_PROC_FAILED;
+
+        owner->AddProcCooldown(retaliationSpellId, cooldown);
         return SPELL_AURA_PROC_OK;
     }
 };

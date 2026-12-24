@@ -704,8 +704,8 @@ struct spell_adrift_strikes : public AuraScript
 
         if (basepoints)
             owner->CastCustomSpell(target, triggerSpellId, &basepoints, nullptr, nullptr, true, nullptr, aura);
-        else
-            owner->CastSpell(target, triggerSpellId, true, nullptr, aura);
+        else if (owner->CastSpell(target, triggerSpellId, true, nullptr, aura) != SPELL_CAST_OK)
+            return SPELL_AURA_PROC_FAILED;
 
         owner->AddProcCooldown(aura->GetId(), cooldown);
         return SPELL_AURA_PROC_OK;
