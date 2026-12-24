@@ -613,14 +613,7 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
             loot = &creature->loot;
 
             if (loot->isLooted())
-            {
-                // skip pickpocketing loot for speed, skinning timer reduction is no-op in fact
-                if (!creature->IsAlive())
-                    creature->AllLootRemovedFromCorpse();
-
-                creature->RemoveFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE);
-                loot->clear();
-            }
+                creature->ClearLoot();
             else
             {
                 // if the round robin player release, reset it.

@@ -1212,6 +1212,40 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
             creature = lootTarget->GetMap()->GetCreature(lootTarget->GetObjectGuid());
 
     //end of the roll
+    const auto AwardRollItem = [roll](Player* player, ObjectGuid winner, RollVote vote)
+    {
+        LootItem* item = &roll->getLoot()->items[roll->itemSlot];
+        ItemPosCountVec dest;
+        InventoryResult result = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, roll->itemid, item->count);
+        Item* newItem = result == EQUIP_ERR_OK ? player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId) : nullptr;
+
+        // Item storage can run scripts that invalidate the loot.
+        if (!roll->isValid())
+            return false;
+
+        Loot* loot = roll->getLoot();
+        item = &loot->items[roll->itemSlot];
+        if (!newItem)
+        {
+            item->is_blocked = false;
+            item->lootOwner = winner;
+            player->SendEquipError(result == EQUIP_ERR_OK ? EQUIP_ERR_ITEM_NOT_FOUND : result, nullptr, nullptr, 0, roll->itemid);
+            return false;
+        }
+
+        item->is_looted = true;
+        loot->NotifyItemRemoved(roll->itemSlot);
+        --loot->unlootedCount;
+        sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins %s roll for %ux%u [loot from %s]",
+            player->GetShortDescription().c_str(), vote == ROLL_NEED ? "need" : "greed",
+            item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
+
+        player->OnReceivedItem(newItem);
+        player->AllowRaidLootTrade(newItem, *item, loot->GetLootTarget());
+        return true;
+    };
+
+    bool itemAwarded = false;
     if (roll->totalNeed > 0)
     {
         if (!roll->playerVote.empty())
@@ -1236,35 +1270,10 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
             SendLootRollWon(maxguid, maxresul, ROLL_NEED, *roll);
             player = sObjectMgr.GetPlayer(maxguid);
 
-            LootItem* item = &(roll->getLoot()->items[roll->itemSlot]);
-            if (player)
-            {
-                ItemPosCountVec dest;
-                InventoryResult msg = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, roll->itemid, item->count);
-                if (msg == EQUIP_ERR_OK)
-                {
-                    item->is_looted = true;
-                    roll->getLoot()->NotifyItemRemoved(roll->itemSlot);
-                    --roll->getLoot()->unlootedCount;
-                    sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins need roll for %ux%u [loot from %s]",
-                             player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
-                    if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
-                    {
-                        player->OnReceivedItem(newItem);
-                        player->AllowRaidLootTrade(newItem, *item, roll->getLoot()->GetLootTarget());
-                    }
-                    if (roll->getLoot()->isLooted())
-                        player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
-                }
-                else
-                {
-                    item->is_blocked = false;
-                    item->lootOwner = maxguid;
-                    player->SendEquipError(msg, nullptr, nullptr, 0, roll->itemid);
-                }
-            }
+            if (player && player->GetSession())
+                itemAwarded = AwardRollItem(player, maxguid, ROLL_NEED);
             else
-                item->lootOwner = maxguid;
+                roll->getLoot()->items[roll->itemSlot].lootOwner = maxguid;
         }
     }
     else if (roll->totalGreed > 0)
@@ -1292,32 +1301,8 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
             SendLootRollWon(maxguid, maxresul, ROLL_GREED, *roll);
             player = sObjectMgr.GetPlayer(maxguid);
 
-            if (player)
-            {
-                ItemPosCountVec dest;
-                LootItem* item = &(roll->getLoot()->items[roll->itemSlot]);
-                InventoryResult msg = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, roll->itemid, item->count);
-                if (msg == EQUIP_ERR_OK)
-                {
-                    item->is_looted = true;
-                    roll->getLoot()->NotifyItemRemoved(roll->itemSlot);
-                    --roll->getLoot()->unlootedCount;
-                    sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins greed roll for %ux%u [loot from %s]",
-                             player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
-                    if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
-                    {
-                        player->OnReceivedItem(newItem);
-                        player->AllowRaidLootTrade(newItem, *item, roll->getLoot()->GetLootTarget());
-                    }
-                    if (roll->getLoot()->isLooted())
-                        player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
-                }
-                else
-                {
-                    item->is_blocked = false;
-                    player->SendEquipError(msg, nullptr, nullptr, 0, roll->itemid);
-                }
-            }
+            if (player && player->GetSession())
+                itemAwarded = AwardRollItem(player, maxguid, ROLL_GREED);
         }
     }
     else
@@ -1332,8 +1317,18 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
     if (creature)
         creature->ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
 
+    Loot* loot = itemAwarded && roll->isValid() ? roll->getLoot() : nullptr;
     rollI = RollId.erase(rollI);
     delete roll;
+
+    if (!loot || !loot->isLooted())
+        return;
+
+    WorldObject const* source = loot->GetLootTarget();
+    Map* map = source && source->IsCreature() ? source->FindMap() : nullptr;
+    Creature* corpse = map ? map->GetCreature(source->GetObjectGuid()) : nullptr;
+    if (corpse && !corpse->IsAlive() && &corpse->loot == loot)
+        corpse->ScheduleLootRelease();
 }
 
 void Group::SetTargetIcon(uint8 id, ObjectGuid targetGuid)

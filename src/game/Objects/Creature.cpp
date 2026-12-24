@@ -3470,6 +3470,39 @@ void Creature::GetRespawnCoord(float &x, float &y, float &z, float* ori, float* 
     MANGOS_ASSERT(MaNGOS::IsValidMapCoord(x, y, z) || PrintCoordinatesError(x, y, z, "respawn"));
 }
 
+void Creature::ScheduleLootRelease()
+{
+    // A bot can finish a roll while SendLoot is still opening the loot window.
+    m_Events.AddLambdaEventAtOffset([this]()
+    {
+        if (IsInWorld() && !IsAlive() && loot.loot_type == LOOT_CORPSE && loot.isLooted() && !loot.empty())
+            ClearLoot();
+    }, 1);
+}
+
+void Creature::ClearLoot()
+{
+    if (!IsAlive())
+    {
+        ObjectGuid const corpseGuid = GetObjectGuid();
+        for (ObjectGuid const& looterGuid : loot.GetLootingPlayers())
+        {
+            Player* looter = ObjectAccessor::FindPlayer(looterGuid);
+            if (!looter || !looter->GetSession() || !looter->IsInMap(this) || looter->GetLootGuid() != corpseGuid)
+                continue;
+
+            looter->SetLootGuid(ObjectGuid());
+            looter->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_LOOTING);
+            looter->SendLootRelease(corpseGuid);
+        }
+
+        AllLootRemovedFromCorpse();
+    }
+
+    RemoveFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE);
+    loot.clear();
+}
+
 void Creature::AllLootRemovedFromCorpse()
 {
     skinningForOthersTimer = 5000;
