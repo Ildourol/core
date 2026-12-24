@@ -31,8 +31,9 @@
 #endif
 #include <mysql.h>
 
-// my_bool declaration is removed in 8.0
-#if MYSQL_VERSION_ID >= 80000
+// my_bool declaration is removed in MySQL 8.0. MariaDB client libraries number their versions 10.x and later
+// (MYSQL_VERSION_ID 100000 and up, so the test below also matched them) and still declare my_bool themselves (Connector/C 3.x: mysql.h).
+#if MYSQL_VERSION_ID >= 80000 && !defined(MARIADB_PACKAGE_VERSION_ID)
 typedef char my_bool;
 #ifdef _MSC_VER
 #pragma message("You are using an incompatible mysql version!")
