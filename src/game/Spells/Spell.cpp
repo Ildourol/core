@@ -3148,15 +3148,17 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 // General override, we don't want to use max spell range here.
                 // Note: 0.0 radius is also for index 36. It is possible that 36 must be defined as
                 // "at the base of", in difference to 0 which appear to be "directly in front of".
-                // TODO: some summoned will make caster be half inside summoned object. Need to fix
-                // that in the below code (nearpoint vs closepoint, etc).
-                if (m_spellInfo->EffectRadiusIndex[effIndex] == 0)
-                    radius = 0.0f;
+                // A unit's summon without a radius stands where pets walk: a follower only moves
+                // when it is too far away, so it would stay inside its owner.
+                // What an object summons (an egg, a trap) comes out of the object.
+                bool const noRadius = m_spellInfo->EffectRadiusIndex[effIndex] == 0;
+                if (noRadius)
+                    radius = m_casterUnit ? PET_FOLLOW_DIST + m_casterUnit->GetObjectBoundingRadius() : 0.0f;
 
                 float angle = m_caster->GetOrientation();
                 switch (targetMode)
                 {
-                    case TARGET_LOCATION_UNIT_MINION_POSITION:
+                    case TARGET_LOCATION_UNIT_MINION_POSITION: angle += noRadius ? PET_FOLLOW_ANGLE : M_PI_F * 0.25f; break;
                     case TARGET_LOCATION_CASTER_FRONT_LEFT:  angle += M_PI_F * 0.25f; break;
                     case TARGET_LOCATION_CASTER_BACK_LEFT:   angle += M_PI_F * 0.75f; break;
                     case TARGET_LOCATION_CASTER_BACK_RIGHT:  angle += M_PI_F * 1.25f; break;
