@@ -1,7 +1,11 @@
 #include "MaNGOSsoap.h"
 #include "stdsoap2.h"
 
+#include <atomic>
+#include <chrono>
 #include <cstdint>
+#include <memory>
+#include <thread>
 
 #include "World.h"
 #include "Log.h"
@@ -13,31 +17,47 @@
 class SOAPCommand
 {
  public:
-    /// Blocks until OnCommandFinished is called
-    bool WaitAndGetSuccessStatus()
-    {
-        return m_successStatusPromise.get_future().get();
-    }
-
-    static void OnPrint(void* opaquePointer, char const* msg)
-    {
-        SOAPCommand* self = static_cast<SOAPCommand*>(opaquePointer);
-        self->m_printBuffer += msg;
-    }
-
-    static void OnCommandFinished(void* opaquePointer, bool success)
-    {
-        SOAPCommand* self = static_cast<SOAPCommand*>(opaquePointer);
-        self->m_successStatusPromise.set_value(success);
-    }
+    static void OnPrint(void* opaquePointer, char const* msg);
+    static void OnCommandFinished(void* opaquePointer, bool success);
 
     std::string m_printBuffer;
-    std::promise<bool> m_successStatusPromise;
+    bool m_success = false;
+    std::atomic<bool> m_finished{false};
 };
+
+// CliCommandHolder passes its callback argument through void* and may outlive
+// the SOAP request during shutdown, so the callback owns its own shared_ptr to
+// the command state. OnCommandFinished releases that wrapper; if the world
+// discards a queued command without calling back, the process is shutting down.
+void SOAPCommand::OnPrint(void* opaquePointer, char const* msg)
+{
+    auto* holder = static_cast<std::shared_ptr<SOAPCommand>*>(opaquePointer);
+    if (!holder || !*holder || !msg)
+        return;
+
+    (*holder)->m_printBuffer += msg;
+}
+
+void SOAPCommand::OnCommandFinished(void* opaquePointer, bool success)
+{
+    auto* holder = static_cast<std::shared_ptr<SOAPCommand>*>(opaquePointer);
+    if (!holder)
+        return;
+
+    std::shared_ptr<SOAPCommand> state = *holder;
+    delete holder;
+
+    if (state)
+    {
+        state->m_success = success;
+        state->m_finished.store(true, std::memory_order_release);
+    }
+}
 
 namespace
 {
     int const MaxRequestBytes = 64 * 1024;
+    int const CommandTimeoutSeconds = 30;
 
     int (*s_defaultParse)(struct soap*) = nullptr;
 
@@ -77,6 +97,9 @@ namespace
         int const error = s_defaultParse(soap);
         if (error)
             return error;                                       // gsoap's own verdict (405 for GET, SOAP_STOP, ...)
+
+        if (World::IsStopped())
+            return soap->error = 503;                           // shutting down: no database work, no command
 
         soap->authrealm = "MaNGOS";                             // http_parse clears it per request; read when a 401 is built
 
@@ -125,6 +148,7 @@ std::unique_ptr<std::thread> StartSoapThread(std::string const& bindHost, uint16
     soap->accept_timeout = 3; // sec | Check every 3 seconds if World::IsStopped()
     soap->recv_timeout = 5; // sec
     soap->send_timeout = 5; // sec
+    soap->transfer_timeout = 5; // sec | whole message; recv/send timeouts are per call
     soap->recv_maxlength = MaxRequestBytes; // 0 would let a caller stream any size into memory
 
     // gsoap's default HTTP parser reads the headers (Basic auth included) and
@@ -163,19 +187,26 @@ int ns1__executeCommand(soap* soap, char* command, char** result)
 
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "MaNGOSsoap: Received command '%s'", command);
 
-    // Commands are executed in the world thread. We have to wait for them to be completed
-    SOAPCommand commandHolder;
+    // Commands run on the world thread. The holder and callbacks share ownership
+    // of this state so a timeout or shutdown return cannot leave a dangling pointer.
+    std::shared_ptr<SOAPCommand> commandHolder = std::make_shared<SOAPCommand>();
+    std::shared_ptr<SOAPCommand>* callbackArg = new std::shared_ptr<SOAPCommand>(commandHolder);
+    sWorld.QueueCliCommand(new CliCommandHolder(accountId, SEC_CONSOLE, callbackArg, command, &SOAPCommand::OnPrint, &SOAPCommand::OnCommandFinished));
+
+    auto const deadline = std::chrono::steady_clock::now() + std::chrono::seconds(CommandTimeoutSeconds);
+    while (!commandHolder->m_finished.load(std::memory_order_acquire))
     {
-        // CliCommandHolder will be deleted from world, accessing after queueing is NOT safe
-        CliCommandHolder* cmd = new CliCommandHolder(accountId, SEC_CONSOLE, &commandHolder, command, &SOAPCommand::OnPrint, &SOAPCommand::OnCommandFinished);
-        sWorld.QueueCliCommand(cmd);
+        if (World::IsStopped())
+            return soap_receiver_fault(soap, "Server is shutting down", "The command may not have been executed");
+
+        if (std::chrono::steady_clock::now() >= deadline)
+            return soap_receiver_fault(soap, "Command timed out", "The command may still be running or was not executed");
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 
-    // Wait for callback to complete command
-    bool wasSuccessful = commandHolder.WaitAndGetSuccessStatus();
-
-    char* printBuffer = soap_strdup(soap, commandHolder.m_printBuffer.c_str());
-    if (!wasSuccessful)
+    char* printBuffer = soap_strdup(soap, commandHolder->m_printBuffer.c_str());
+    if (!commandHolder->m_success)
         return soap_sender_fault(soap, printBuffer, printBuffer);
 
     *result = printBuffer;
