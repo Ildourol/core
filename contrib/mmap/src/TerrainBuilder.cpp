@@ -376,6 +376,7 @@ namespace MMAP
                 // default is true, will change to false if needed
                 useTerrain = true;
                 useLiquid = true;
+                bool deepWater = false;
                 uint8 liquidType = AREA_NONE;
 
                 // if there is no liquid, don't use liquid
@@ -388,13 +389,12 @@ namespace MMAP
                     else
                         liquidType = MAP_LIQUID_TYPE_WATER;
 
-                    if (liquidType & MAP_LIQUID_TYPE_DEEP_WATER)
-                    {
-                        // players should not be here, so logically neither should creatures
-                        useTerrain = false;
-                        useLiquid = false;
-                    }
-                    else if ((liquidType & (MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN)) != 0)
+                    // The flag stands for the whole chunk (33 yards), of which
+                    // one dark sub cell is enough: the shore may be in it too.
+                    // The depth decides below.
+                    deepWater = (liquidType & MAP_LIQUID_TYPE_DEEP_WATER) != 0;
+
+                    if ((liquidType & (MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN)) != 0)
                         liquidType = AREA_WATER;
                     else if (liquidType & MAP_LIQUID_TYPE_MAGMA)
                         liquidType = AREA_MAGMA;
@@ -480,6 +480,13 @@ namespace MMAP
                     //liquid under the terrain?
                     if (minTLevel > maxLLevel)
                         useLiquid = false;
+                    // The floor of the open sea: nothing walks there, and
+                    // it would make up most of the navmesh.
+                    else if (deepWater && maxLLevel - maxTLevel > DEEP_WATER_MAX_DEPTH)
+                    {
+                        useTerrain = false;
+                        useLiquid = false;
+                    }
                 }
 
                 // store the result

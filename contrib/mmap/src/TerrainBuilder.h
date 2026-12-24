@@ -61,6 +61,8 @@ namespace MMAP
     // see contrib/extractor/system.cpp, CONF_use_minHeight
     static const float INVALID_MAP_LIQ_HEIGHT = -500.f;
     static const float INVALID_MAP_LIQ_HEIGHT_MAX = 5000.0f;
+    // Ground further below the surface of deep water gets no navmesh.
+    static const float DEEP_WATER_MAX_DEPTH = 60.0f;
 
     // see following files:
     // contrib/extractor/system.cpp
