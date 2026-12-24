@@ -15,6 +15,7 @@
  */
 
 #include "scriptPCH.h"
+#include <limits>
 #include "SpellModifier.h"
 
 namespace
@@ -44,12 +45,26 @@ enum DruidSpells
     SPELL_DRUID_NATURE_ECLIPSE = 51442,
     SPELL_DRUID_ARCANE_ECLIPSE = 51443,
     SPELL_DRUID_CENARION_BLESSING_HEAL = 52324,
+    SPELL_DRUID_OWLKIN_FRENZY_REGEN_BONUS = 52326,
+    SPELL_DRUID_ASTRAL_SHOWER = 52329,
+    SPELL_DRUID_ASTRAL_SHOWER_PASSIVE = 52330,
+    SPELL_DRUID_LESSER_INNERVATE = 52332,
+    SPELL_DRUID_LESSER_INNERVATE_PASSIVE = 52333,
     SPELL_DRUID_RAPID_SOLSTICE = 52336,
     SPELL_DRUID_RAPID_SOLSTICE_PASSIVE = 52337,
-    SPELL_DRUID_RESTO_T25_5P_BONUS = 52345,
+    SPELL_DRUID_AVIANAS_TORRENT = 52338,
+    SPELL_DRUID_AVIANAS_TORRENT_PASSIVE = 52341,
+    SPELL_DRUID_FEROCIOUS_BITE_FRENZY = 52352,
+    SPELL_DRUID_FRENZY = 52353,
+    SPELL_DRUID_FRENZIED_DEFENSE = 52356,
+    SPELL_DRUID_FRENZIED_DEFENSE_PASSIVE = 52357,
+    SPELL_DRUID_IMPROVED_ATTACKS = 52359,
+    SPELL_DRUID_IMPROVED_ATTACKS_PASSIVE = 52360,
     SPELL_DRUID_PRIMAL_FEROCITY_STACK = 52369,
     SPELL_DRUID_ASHAMANES_FURY = 52370,
     SPELL_DRUID_PRIMAL_FEROCITY = 52372,
+    SPELL_DRUID_DREAMWALKER_HEALING_TOUCH = 28719,
+    SPELL_DRUID_DREAMWALKER_MANA_REFUND = 28742,
     SPELL_DRUID_CARNAGE_HEAL = 52735,
     SPELL_DRUID_CARNAGE_COMBO_POINT = 52736,
     SPELL_DRUID_EQUILIBRIUM_INSECT_SWARM = 52924,
@@ -216,6 +231,45 @@ bool IsDruidFerociousBite(SpellEntry const* spellInfo)
 {
     return spellInfo && spellInfo->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RIP_BITE>() &&
             spellInfo->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE);
+}
+
+bool IsDruidBalanceSpell(SpellEntry const* spellInfo)
+{
+    if (!spellInfo || spellInfo->IsPassiveSpell())
+        return false;
+
+    SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spellInfo->Id);
+    for (auto itr = bounds.first; itr != bounds.second; ++itr)
+        if (itr->second->skillId == SKILL_BALANCE)
+            return true;
+
+    return false;
+}
+
+bool IsDruidRake(SpellEntry const* spellInfo)
+{
+    return spellInfo && spellInfo->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RAKE_CLAW>() &&
+        spellInfo->SpellIconID == 494;
+}
+
+bool IsDruidClawOrShred(SpellEntry const* spellInfo)
+{
+    return spellInfo && spellInfo->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RAKE_CLAW, CF_DRUID_SHRED>() &&
+        (spellInfo->SpellIconID == 262 || spellInfo->SpellIconID == 147);
+}
+
+void ApplyDruidFrenziedDefense(Unit* owner, Aura* regeneration)
+{
+    if (!owner || !regeneration)
+        return;
+
+    owner->CastSpell(owner, SPELL_DRUID_FRENZIED_DEFENSE, true);
+    if (SpellAuraHolder* defense = owner->GetSpellAuraHolder(SPELL_DRUID_FRENZIED_DEFENSE))
+    {
+        defense->SetAuraMaxDuration(regeneration->GetAuraMaxDuration());
+        defense->SetAuraDuration(regeneration->GetAuraDuration());
+        defense->UpdateAuraDuration();
+    }
 }
 
 void DealDruidExtraPeriodicDamageTick(Unit* caster, Unit* target, Aura* periodicAura)
@@ -455,26 +509,19 @@ struct spell_druid_aessinas_bloom : public AuraScript
 
 struct spell_druid_healing_touch : public SpellScript
 {
-    bool OnEffectHealCalculate(Spell* spell, SpellEffectIndex /*effIdx*/, int32& heal) const override
+    void OnAfterHeal(Spell* spell, Unit* /*target*/, uint32 /*heal*/, int32 /*gain*/, bool crit) const override
     {
-        if (!spell || !spell->m_casterUnit || !spell->m_casterUnit->HasAura(SPELL_DRUID_RESTO_T25_5P_BONUS))
-            return true;
+        if (!crit || !spell || !spell->m_casterUnit || spell->IsTriggered() || spell->IsCastByItem())
+            return;
 
-        Unit* target = spell->GetUnitTarget();
-        if (!target || !spell->m_spellInfo->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_HEALING_TOUCH>())
-            return true;
+        Unit* caster = spell->m_casterUnit;
+        Aura* bonus = caster->GetAura(SPELL_DRUID_DREAMWALKER_HEALING_TOUCH, EFFECT_INDEX_0);
+        if (!bonus || !spell->GetPowerCost())
+            return;
 
-        int32 bonusPct = 0;
-        if (TargetHasDruidPeriodicHeal<CF_DRUID_REJUVENATION>(target))
-            bonusPct += 10;
-
-        if (TargetHasDruidPeriodicHeal<CF_DRUID_REGROWTH>(target))
-            bonusPct += 10;
-
-        if (bonusPct > 0)
-            heal = heal * (100 + bonusPct) / 100;
-
-        return true;
+        int32 refund = int32(spell->GetPowerCost() * 30 / 100);
+        if (refund > 0)
+            caster->CastCustomSpell(caster, SPELL_DRUID_DREAMWALKER_MANA_REFUND, &refund, nullptr, nullptr, true, nullptr, bonus);
     }
 
     void OnFinish(Spell* spell, bool ok) const override
@@ -721,6 +768,11 @@ struct spell_druid_ferocious_bite : public SpellScript
     {
         Player* player = spell && spell->m_casterUnit ? spell->m_casterUnit->ToPlayer() : nullptr;
         AddDruidPrimalFerocityStacks(player, comboPoints);
+
+        if (player && comboPoints && IsDruidFerociousBite(spell->m_spellInfo))
+            if (Aura* bonus = player->GetAura(SPELL_DRUID_FEROCIOUS_BITE_FRENZY, EFFECT_INDEX_0))
+                if (player->HasCheatOption(PLAYER_CHEAT_ALWAYS_PROC) || roll_chance_i(20 * comboPoints))
+                    player->CastSpell(player, SPELL_DRUID_FRENZY, true, nullptr, bonus);
     }
 
     void OnEffectDamageCalculate(Spell* spell, SpellEffectIndex effIdx, float& damage) const override
@@ -945,6 +997,18 @@ struct spell_druid_starfire : public SpellScript
 
 struct spell_druid_frenzied_regeneration : public AuraScript
 {
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Unit* owner = aura->GetTarget();
+        if (apply)
+        {
+            if (owner->HasAura(SPELL_DRUID_FRENZIED_DEFENSE_PASSIVE))
+                ApplyDruidFrenziedDefense(owner, aura);
+        }
+        else
+            owner->RemoveAurasDueToSpell(SPELL_DRUID_FRENZIED_DEFENSE);
+    }
+
     void OnPeriodicTrigger(Aura* aura, Unit* /*caster*/, Unit* target, WorldObject* /*targetObject*/, SpellEntry const*& spellInfo) override
     {
         if (!target)
@@ -1099,17 +1163,263 @@ struct spell_druid_primal_fury : public AuraScript
 
 struct spell_druid_cenarion_blessing : public AuraScript
 {
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 procExtra, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (!owner || isVictim || !IsDruidBalanceSpell(procSpell) ||
+            !(procExtra & (PROC_EX_NORMAL_HIT | PROC_EX_CRITICAL_HIT)) || (procExtra & PROC_EX_CAST_END))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
         if (!owner)
             return SPELL_AURA_PROC_FAILED;
 
-        Unit* target = owner->FindLowestHpFriendlyUnit(30.0f);
+        std::list<Unit*> targets;
+        MaNGOS::AnyFriendlyUnitInObjectRangeCheck check(owner, 30.0f);
+        MaNGOS::UnitListSearcher<MaNGOS::AnyFriendlyUnitInObjectRangeCheck> searcher(targets, check);
+        Cell::VisitAllObjects(owner, searcher, 30.0f);
+        Unit* target = owner->IsAlive() && owner->GetHealth() < owner->GetMaxHealth() ? owner : nullptr;
+        for (Unit* candidate : targets)
+        {
+            if (candidate->GetHealth() == candidate->GetMaxHealth())
+                continue;
+
+            if (!target || candidate->GetHealthPercent() < target->GetHealthPercent())
+                target = candidate;
+        }
+
         if (!target)
             return SPELL_AURA_PROC_FAILED;
 
         owner->CastSpell(target, SPELL_DRUID_CENARION_BLESSING_HEAL, true, nullptr, aura);
         return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_druid_owlkin_frenzy_regen : public AuraScript
+{
+    void OnPeriodicCalculateAmount(Aura* aura, float& amount) override
+    {
+        if (aura->GetEffIndex() == EFFECT_INDEX_1)
+            if (Player* player = aura->GetTarget()->ToPlayer())
+                if (player->HasAura(SPELL_DRUID_OWLKIN_FRENZY_REGEN_BONUS))
+                    player->ApplySpellMod(aura->GetId(), SPELLMOD_CUSTOM_VALUE_1, amount);
+    }
+};
+
+struct spell_druid_thorned_bulwark : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 procExtra, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (isVictim || !(procExtra & PROC_EX_CRITICAL_HIT) || (procExtra & PROC_EX_CAST_END) || !IsDruidBalanceSpell(procSpell))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+};
+
+struct spell_druid_moonfire_set_bonus : public SpellScript
+{
+    void OnSuccessfulFinish(Spell* spell) const override
+    {
+        if (spell->IsTriggered() || !spell->m_casterUnit)
+            return;
+
+        Unit* caster = spell->m_casterUnit;
+        if (Aura* bonus = caster->GetAura(SPELL_DRUID_ASTRAL_SHOWER_PASSIVE, EFFECT_INDEX_0))
+            caster->CastSpell(caster, SPELL_DRUID_ASTRAL_SHOWER, true, nullptr, bonus);
+    }
+};
+
+struct spell_druid_lesser_innervate : public SpellScript
+{
+    void OnAfterHit(Spell* spell) const override
+    {
+        Unit* caster = spell->m_casterUnit;
+        Unit* target = spell->GetUnitTarget();
+        if (!caster || !target || target == caster || !caster->IsFriendlyTo(target) ||
+            (!spell->WasAuraEffectApplied(EFFECT_INDEX_0) && !spell->WasAuraEffectApplied(EFFECT_INDEX_1)))
+            return;
+
+        if (Aura* bonus = caster->GetAura(SPELL_DRUID_LESSER_INNERVATE_PASSIVE, EFFECT_INDEX_0))
+            caster->CastSpell(caster, SPELL_DRUID_LESSER_INNERVATE, true, nullptr, bonus);
+    }
+};
+
+struct spell_druid_equilibrium_bonus : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (isVictim || !procSpell ||
+            (!(procFlag & PROC_FLAG_DEAL_HARMFUL_PERIODIC) && !procSpell->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_MOONFIRE>()))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        return nullopt;
+    }
+};
+
+struct spell_druid_blooming_bud : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        return nullopt;
+    }
+};
+
+struct spell_druid_frenzied_defense : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        Unit* owner = aura->GetTarget();
+        if (!apply)
+        {
+            owner->RemoveAurasDueToSpell(SPELL_DRUID_FRENZIED_DEFENSE);
+            return;
+        }
+
+        for (uint32 spellId : {SPELL_DRUID_FRENZIED_REGENERATION, SPELL_DRUID_FRENZIED_REGENERATION_RANK_2, SPELL_DRUID_FRENZIED_REGENERATION_RANK_3})
+        {
+            if (Aura* regeneration = owner->GetAura(spellId, EFFECT_INDEX_0))
+            {
+                ApplyDruidFrenziedDefense(owner, regeneration);
+                break;
+            }
+        }
+    }
+};
+
+struct spell_druid_improved_attacks : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (isVictim || !procSpell)
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        bool const rake = IsDruidRake(procSpell);
+        bool const rip = procSpell->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RIP_BITE>() &&
+            procSpell->SpellIconID == 108 && (procFlag & PROC_FLAG_DEAL_HARMFUL_PERIODIC);
+        if (!rake && !rip)
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 damage, int32 /*originalAmount*/, Aura* /*aura*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    {
+        if (!damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        Player const* player = owner->ToPlayer();
+        if ((!player || !player->HasCheatOption(PLAYER_CHEAT_ALWAYS_PROC)) && !roll_chance_i(IsDruidRake(procSpell) ? 6 : 10))
+            return SPELL_AURA_PROC_FAILED;
+
+        // A Rake consuming the old buff can itself proc the next one.
+        // Apply the new charge after the triggering spell has finished removing
+        // its charged spell modifiers.
+        owner->m_Events.AddLambdaEventAtOffset([owner]()
+        {
+            if (owner->IsAlive())
+                if (Aura* bonus = owner->GetAura(SPELL_DRUID_IMPROVED_ATTACKS_PASSIVE, EFFECT_INDEX_0))
+                    owner->CastSpell(owner, SPELL_DRUID_IMPROVED_ATTACKS, true, nullptr, bonus);
+        }, 1);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_druid_sharpened_claws : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 procFlag, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool isVictim) override
+    {
+        if (isVictim || (!IsDruidRake(procSpell) &&
+            (!(procFlag & PROC_FLAG_DEAL_MELEE_ABILITY) || !IsDruidClawOrShred(procSpell))))
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return nullopt;
+    }
+};
+
+struct spell_druid_set_cleanup : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (apply)
+            return;
+
+        if (aura->GetId() == SPELL_DRUID_PRIMAL_FEROCITY)
+            aura->GetTarget()->RemoveAurasDueToSpell(SPELL_DRUID_PRIMAL_FEROCITY_STACK);
+        else if (aura->GetId() == SPELL_DRUID_FEROCIOUS_BITE_FRENZY)
+            aura->GetTarget()->RemoveAurasDueToSpell(SPELL_DRUID_FRENZY);
+    }
+};
+
+struct spell_druid_hurricane_set_bonus : public AuraScript
+{
+    uint64 m_damageDealt = 0;
+
+    void OnPeriodicDamageAfterDeal(Aura* aura, uint32 damage, CleanDamage const* /*cleanDamage*/) override
+    {
+        if (Unit* caster = aura->GetCaster())
+            if (caster->HasAura(SPELL_DRUID_AVIANAS_TORRENT_PASSIVE))
+                m_damageDealt += damage;
+    }
+
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (apply || !m_damageDealt)
+            return;
+
+        uint64 damagePool = m_damageDealt / 2;
+        m_damageDealt = 0;
+        Unit* caster = aura->GetCaster();
+        Unit* target = aura->GetTarget();
+        if (!damagePool || !caster || !caster->IsAlive() || !target->IsAlive() ||
+            !caster->HasAura(SPELL_DRUID_AVIANAS_TORRENT_PASSIVE))
+            return;
+
+        // A target that leaves and re-enters Hurricane may already have a
+        // Torrent from this druid. Preserve that application's unpaid damage.
+        if (SpellAuraHolder* existing = target->GetSpellAuraHolder(SPELL_DRUID_AVIANAS_TORRENT, caster->GetObjectGuid()))
+            if (Aura* torrent = existing->GetAuraByEffectIndex(EFFECT_INDEX_0))
+                damagePool += uint64(std::max(0.0f, torrent->GetModifier()->m_amount));
+
+        int32 const totalDamage = int32(std::min<uint64>(damagePool, std::numeric_limits<int32>::max()));
+        caster->CastCustomSpell(target, SPELL_DRUID_AVIANAS_TORRENT, &totalDamage, nullptr, nullptr, true);
+    }
+};
+
+struct spell_druid_avianas_torrent_damage : public AuraScript
+{
+    int32 m_tickDamage = 0;
+
+    void OnPeriodicTick(Aura* aura) override
+    {
+        float& storedPool = aura->GetModifier()->m_amount;
+        int32 pool = std::max(0, int32(storedPool));
+        int32 const remainingTicks = int32(aura->GetRemainingTicks() + 1);
+        m_tickDamage = pool / remainingTicks;
+        if (pool % remainingTicks)
+            ++m_tickDamage;
+        pool -= m_tickDamage;
+        storedPool = float(pool);
+    }
+
+    void OnPeriodicCalculateAmount(Aura* /*aura*/, float& amount) override
+    {
+        amount = float(m_tickDamage);
     }
 };
 }
@@ -1141,4 +1451,16 @@ void AddSC_druid_spell_scripts()
     RegisterAuraScript("spell_druid_glyph_of_the_moon", &GetAuraScript<spell_druid_glyph_of_the_moon>);
     RegisterAuraScript("spell_druid_primal_fury", &GetAuraScript<spell_druid_primal_fury>);
     RegisterAuraScript("spell_druid_cenarion_blessing", &GetAuraScript<spell_druid_cenarion_blessing>);
+    RegisterAuraScript("spell_druid_owlkin_frenzy_regen", &GetAuraScript<spell_druid_owlkin_frenzy_regen>);
+    RegisterAuraScript("spell_druid_thorned_bulwark", &GetAuraScript<spell_druid_thorned_bulwark>);
+    RegisterSpellScript("spell_druid_moonfire_set_bonus", &GetSpellScript<spell_druid_moonfire_set_bonus>);
+    RegisterSpellScript("spell_druid_lesser_innervate", &GetSpellScript<spell_druid_lesser_innervate>);
+    RegisterAuraScript("spell_druid_equilibrium_bonus", &GetAuraScript<spell_druid_equilibrium_bonus>);
+    RegisterAuraScript("spell_druid_blooming_bud", &GetAuraScript<spell_druid_blooming_bud>);
+    RegisterAuraScript("spell_druid_frenzied_defense", &GetAuraScript<spell_druid_frenzied_defense>);
+    RegisterAuraScript("spell_druid_improved_attacks", &GetAuraScript<spell_druid_improved_attacks>);
+    RegisterAuraScript("spell_druid_sharpened_claws", &GetAuraScript<spell_druid_sharpened_claws>);
+    RegisterAuraScript("spell_druid_set_cleanup", &GetAuraScript<spell_druid_set_cleanup>);
+    RegisterAuraScript("spell_druid_hurricane_set_bonus", &GetAuraScript<spell_druid_hurricane_set_bonus>);
+    RegisterAuraScript("spell_druid_avianas_torrent_damage", &GetAuraScript<spell_druid_avianas_torrent_damage>);
 }

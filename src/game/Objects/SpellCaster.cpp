@@ -1310,6 +1310,12 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
         {
             modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_ALL_EFFECTS, value, spell);
 
+            // Dreamwalker Harness increases only the health provided by Bear
+            // and Dire Bear Form (the second effect of their passive spells).
+            if (effect_index == EFFECT_INDEX_1 && (spellProto->Id == 1178 || spellProto->Id == 9635) &&
+                modOwner->HasAura(52364))
+                modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_CUSTOM_VALUE_1, value, spell);
+
             // Turtle: Bloody Mess raises Hemorrhage's third effect
             if (effect_index == EFFECT_INDEX_2 && spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_HEMORRHAGE>())
                 modOwner->ApplySpellMod(spellProto->Id, SPELLMOD_EFFECT_PAST_FIRST, value, spell);
@@ -1651,6 +1657,24 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
                             break;
                         }
                     }
+                    break;
+                }
+                case 52345: // Genesis Raiment 5p: Healing Touch on HoT targets
+                {
+                    if (i->GetId() != 52345 || i->GetTarget() != pUnit || !pVictim || damagetype != HEAL)
+                        break;
+
+                    bool hasRejuvenation = false;
+                    bool hasRegrowth = false;
+                    for (Aura const* aura : pVictim->GetAurasByType(SPELL_AURA_PERIODIC_HEAL))
+                    {
+                        SpellEntry const* hot = aura->GetSpellProto();
+                        hasRejuvenation |= hot->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_REJUVENATION>();
+                        hasRegrowth |= hot->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_REGROWTH>();
+                    }
+
+                    int32 const bonusPct = (int32(hasRejuvenation) + int32(hasRegrowth)) * i->GetModifier()->m_amount;
+                    DoneTotalMod *= (100.0f + bonusPct) / 100.0f;
                     break;
                 }
                 default:

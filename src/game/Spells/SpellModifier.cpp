@@ -37,6 +37,30 @@ bool SpellModifier::IsAffectedOnSpell(SpellEntry const* spell) const
     if (!affect_spell)
         return false;
 
+    // Cenarion Regalia covers the Balance skill line, including abilities
+    // such as Cyclone which have no druid family mask.
+    if (spellId == 52323 && op == SPELLMOD_COST)
+    {
+        if (spell->powerType != POWER_MANA)
+            return false;
+
+        SkillLineAbilityMapBounds bounds = sSpellMgr.GetSkillLineAbilityMapBoundsBySpellId(spell->Id);
+        for (auto itr = bounds.first; itr != bounds.second; ++itr)
+            if (itr->second->skillId == SKILL_BALANCE)
+                return true;
+
+        return false;
+    }
+
+    // Swipe shares the Maul family flag, but only Swipe gains a target.
+    if (spellId == 52693 && op == SPELLMOD_JUMP_TARGETS)
+        return spell->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_MAUL_SWIPE>() && spell->SpellIconID == 1562;
+
+    // The Improved Attacks buff covers the three named attacks, not Pounce's bleed.
+    if (spellId == 52359)
+        return spell->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RAKE_CLAW, CF_DRUID_SHRED>() &&
+            (spell->SpellIconID == 494 || spell->SpellIconID == 262 || spell->SpellIconID == 147);
+
     // Earthshatterer's Garb speeds up the periodic trigger of Magma Totem,
     // which belongs to the generic spell family in the original data.
     if (spellId == 51887 && op == SPELLMOD_ACTIVATION_TIME)

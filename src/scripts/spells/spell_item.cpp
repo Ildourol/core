@@ -507,19 +507,6 @@ struct spell_item_wild_thrash : public SpellScript
     }
 };
 
-struct spell_item_dreamwalker_healing_touch : public AuraScript
-{
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
-    {
-        if (!procSpell)
-            return SPELL_AURA_PROC_FAILED;
-
-        int32 mana = int32(procSpell->manaCost * 30 / 100);
-        owner->CastCustomSpell(owner, 28742, &mana, nullptr, nullptr, true, nullptr, aura);
-        return SPELL_AURA_PROC_OK;
-    }
-};
-
 struct spell_item_healing_touch_refund : public AuraScript
 {
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* /*victim*/, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
@@ -1631,7 +1618,6 @@ void AddSC_item_spell_scripts()
     RegisterSpellScript("spell_item_will_of_the_chieftain", &GetSpellScript<spell_item_will_of_the_chieftain>);
     RegisterSpellScript("spell_item_pysans_wrath", &GetSpellScript<spell_item_pysans_wrath>);
     RegisterSpellScript("spell_item_wild_thrash", &GetSpellScript<spell_item_wild_thrash>);
-    RegisterAuraScript("spell_item_dreamwalker_healing_touch", &GetAuraScript<spell_item_dreamwalker_healing_touch>);
     RegisterAuraScript("spell_item_healing_touch_refund", &GetAuraScript<spell_item_healing_touch_refund>);
     RegisterAuraScript("spell_item_dreamwalker_rejuvenation", &GetAuraScript<spell_item_dreamwalker_rejuvenation>);
     RegisterAuraScript("spell_item_dreamwalker_regrowth", &GetAuraScript<spell_item_dreamwalker_regrowth>);

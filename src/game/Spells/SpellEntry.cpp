@@ -763,6 +763,17 @@ int32 SpellEntry::CalculateDuration(WorldObject const* caster, Unit const* targe
                     if (Aura const* setBonus = modOwner->GetAura(52601, EFFECT_INDEX_0))
                         duration += setBonus->GetModifier()->m_amount;
 
+                // Dreamwalker Regalia adds a flat duration to every rank of
+                // Moonfire or Insect Swarm, including aura refreshes.
+                if (duration > 0 && modOwner->HasAura(52331))
+                {
+                    switch (sSpellMgr.GetFirstSpellInChain(Id))
+                    {
+                        case 8921: duration += 3000; break; // Moonfire
+                        case 5570: duration += 2000; break; // Insect Swarm
+                    }
+                }
+
                 if (duration < 0)
                     duration = 0;
             }
