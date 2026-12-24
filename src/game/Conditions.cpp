@@ -820,11 +820,7 @@ bool ConditionEntry::IsValid()
     {
         case CONDITION_NOT:
         {
-            if (m_value1 >= static_cast<int64>(m_entry))
-            {
-                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION_NOT (entry %u, type %i) has invalid value1 %i, must be lower than entry, skipped", m_entry, m_condition, m_value1);
-                return false;
-            }
+            // the operand may have any id (as for AND / OR): LoadConditions erases an entry whose operand is gone or that sits on a cycle
             ConditionEntry const* condition1 = sConditionStorage.LookupEntry<ConditionEntry>(m_value1);
             if (!condition1)
             {
