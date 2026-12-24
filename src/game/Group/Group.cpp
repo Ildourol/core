@@ -1502,9 +1502,23 @@ void Group::UpdatePlayerOutOfRange(Player* pPlayer)
     pPlayer->GetSession()->BuildPartyMemberStatsChangedPacket(pPlayer, &data);
 
     for (GroupReference* itr = GetFirstMember(); itr != nullptr; itr = itr->next())
-        if (Player* player = itr->getSource())
-            if (player != pPlayer && !player->IsInVisibleList(pPlayer)) // Possible unsafe call (cross maps groups)
-                player->GetSession()->SendPacket(&data);
+    {
+        Player* player = itr->getSource();
+        if (!player || player == pPlayer)
+            continue;
+
+        // Reading the other player's visible list from this thread is unsafe
+        // when he is on another map. A player on a different map cannot have
+        // pPlayer in his visible list, so skip the call and send the update.
+        if (player->FindMap() != pPlayer->FindMap())
+        {
+            player->GetSession()->SendPacket(&data);
+            continue;
+        }
+
+        if (!player->IsInVisibleList(pPlayer))
+            player->GetSession()->SendPacket(&data);
+    }
 }
 
 void Group::UpdatePlayerOnlineStatus(Player* player, bool online /*= true*/)
