@@ -135,11 +135,9 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
 
         // Avoid collisions between mobs.
         // This function takes on a random angle.
-        if (!i_target->GetRandomAttackPoint(&owner, x, y, z))
-        {
-            m_bReachable = false;
-            return;
-        }
+        // Without a walkable point next to the target (it stands on the edge of the
+        // navmesh) it gives the target's own position, and the path decides below.
+        i_target->GetRandomAttackPoint(&owner, x, y, z);
     }
     // prevent redundant micro-movement for pets, other followers.
     else if (!i_target->IsMoving() && owner.movespline->Finalized() && !this->IsFarEnoughToMoveStationaryFollower(owner))
