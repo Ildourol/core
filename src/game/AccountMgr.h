@@ -108,6 +108,10 @@ class AccountMgr
         // LoadAccountData fills at startup: callers outside the game (SOAP)
         // must see a rank that was inserted or changed by SQL while the world runs.
         AccountTypes GetSecurityFromDatabase(uint32 accountId);
+        // Reads account_banned with realmd's predicate (AuthSocket.cpp) instead of
+        // the cache LoadAccountBanList fills at startup: a ban inserted by SQL or by
+        // realmd's failed-login autoban is not in the cache.
+        bool IsAccountBannedInDatabase(uint32 accountId);
         void SetSecurity(uint32 accountId, AccountTypes security);
         bool GetName(uint32 accountId, std::string &name);
         uint32 GetCharactersCount(uint32 acc_id);

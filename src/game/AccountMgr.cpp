@@ -232,6 +232,13 @@ AccountTypes AccountMgr::GetSecurityFromDatabase(uint32 accountId)
     }
 }
 
+bool AccountMgr::IsAccountBannedInDatabase(uint32 accountId)
+{
+    std::unique_ptr<QueryResult> result(LoginDatabase.PQuery(
+        "SELECT 1 FROM `account_banned` WHERE `id` = '%u' AND `active` = 1 AND (`unbandate` > UNIX_TIMESTAMP() OR `unbandate` = `bandate`) LIMIT 1", accountId));
+    return result != nullptr;
+}
+
 void AccountMgr::SetSecurity(uint32 accountId, AccountTypes security)
 {
     GetAccountPersistentData(accountId).m_security = security;

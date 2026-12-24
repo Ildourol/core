@@ -1,6 +1,8 @@
 #include "MaNGOSsoap.h"
 #include "stdsoap2.h"
 
+#include <cstdint>
+
 #include "World.h"
 #include "Log.h"
 #include "AccountMgr.h"
@@ -33,6 +35,67 @@ class SOAPCommand
     std::promise<bool> m_successStatusPromise;
 };
 
+namespace
+{
+    int const MaxRequestBytes = 64 * 1024;
+
+    int (*s_defaultParse)(struct soap*) = nullptr;
+
+    // 0 on success with the account id stored in soap->user; else the HTTP
+    // status to answer with.
+    int Authenticate(struct soap* soap)
+    {
+        soap->user = nullptr;
+
+        if (!soap->userid || !soap->passwd)
+            return 401;
+
+        uint32 const accountId = sAccountMgr.GetId(soap->userid);
+        if (!accountId)
+            return 401;
+
+        if (!sAccountMgr.CheckPassword(accountId, soap->passwd))
+            return 401;
+
+        if (sAccountMgr.IsAccountBannedInDatabase(accountId))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "MaNGOSsoap: banned account '%s' from %s refused", soap->userid, soap->host);
+            return 403;
+        }
+
+        // The rank cache is filled at startup and by .account set gmlevel; an account
+        // inserted or promoted by SQL while the world runs is not in it. Read the row.
+        if (sAccountMgr.GetSecurityFromDatabase(accountId) < SEC_ADMINISTRATOR)
+            return 403;
+
+        soap->user = reinterpret_cast<void*>(static_cast<std::uintptr_t>(accountId));
+        return SOAP_OK;
+    }
+
+    int ParseAndAuthenticate(struct soap* soap)
+    {
+        int const error = s_defaultParse(soap);
+        if (error)
+            return error;                                       // gsoap's own verdict (405 for GET, SOAP_STOP, ...)
+
+        soap->authrealm = "MaNGOS";                             // http_parse clears it per request; read when a 401 is built
+
+        int status = Authenticate(soap);
+
+        // A declared length over the cap is refused as 413 here; recv_maxlength
+        // cuts off a caller that lies about it or sends chunked (that one gets a
+        // closed connection, not a status).
+        if (status == SOAP_OK && soap->length > MaxRequestBytes)
+            status = 413;
+
+        // An HTTP status returned from fparse on a POST travels soap_begin_recv ->
+        // soap_begin_serve -> soap_send_fault: the same fault-with-status response
+        // the handler's own 401/403 produce, and the socket is closed with the
+        // body unread.
+        return soap->error = status;
+    }
+}
+
 void SoapThreadBody(struct soap* soap)
 {
     while (!World::IsStopped())
@@ -62,6 +125,13 @@ std::unique_ptr<std::thread> StartSoapThread(std::string const& bindHost, uint16
     soap->accept_timeout = 3; // sec | Check every 3 seconds if World::IsStopped()
     soap->recv_timeout = 5; // sec
     soap->send_timeout = 5; // sec
+    soap->recv_maxlength = MaxRequestBytes; // 0 would let a caller stream any size into memory
+
+    // gsoap's default HTTP parser reads the headers (Basic auth included) and
+    // returns before the body; authenticate there, so an anonymous, banned or
+    // under-ranked caller is refused before a single byte of the envelope is read.
+    s_defaultParse = soap->fparse;
+    soap->fparse = &ParseAndAuthenticate;
 
     int const acceptBacklogCount = 50;
 
@@ -82,31 +152,11 @@ std::unique_ptr<std::thread> StartSoapThread(std::string const& bindHost, uint16
 /// Defined by soap.stub
 int ns1__executeCommand(soap* soap, char* command, char** result)
 {
-    // security check
-    if (!soap->userid || !soap->passwd)
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MaNGOSsoap: Client didn't provide login information");
-        return 401;
-    }
-
-    uint32 accountId = sAccountMgr.GetId(soap->userid);
+    // Authenticated in ParseAndAuthenticate before the body was read; a request
+    // that reaches here without an id did not pass through it.
+    uint32 const accountId = static_cast<uint32>(reinterpret_cast<std::uintptr_t>(soap->user));
     if (!accountId)
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MaNGOSsoap: Client used invalid username '%s'", soap->userid);
         return 401;
-    }
-
-    if (!sAccountMgr.CheckPassword(accountId, soap->passwd))
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MaNGOSsoap: invalid password for account '%s'", soap->userid);
-        return 401;
-    }
-
-    if (sAccountMgr.GetSecurityFromDatabase(accountId) < SEC_ADMINISTRATOR)
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "MaNGOSsoap: %s's gmlevel is too low", soap->userid);
-        return 403;
-    }
 
     if (!command || !*command)
         return soap_sender_fault(soap, "Parameter 'command' can not be empty", "The supplied command was an empty string");
