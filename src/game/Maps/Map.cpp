@@ -445,7 +445,10 @@ bool Map::Add(Player* player)
     // one could stay invisible from the other until re-zoning.
     // Inspired from the TrinityCore way.
     if (player->IsBeingTeleportedFar())
+    {
+        std::unique_lock<nonstd::shared_mutex> lock(player->m_visibleGUIDs_lock);
         player->m_visibleGUIDs.clear();
+    }
     NGridType* grid = getNGrid(cell.GridX(), cell.GridY());
     player->GetViewPoint().Event_AddedToWorld(&(*grid)(cell.CellX(), cell.CellY()));
     UpdateObjectVisibility(player, cell, p);
@@ -470,12 +473,24 @@ bool Map::Add(Player* player)
 
 void Map::ExistingPlayerLogin(Player* player)
 {
-    // Reset visibility list
-    for (ObjectGuidSet::const_iterator it = player->m_visibleGUIDs.begin(); it != player->m_visibleGUIDs.end(); ++it)
+    // Reset visibility list.
+    //
+    // Copy under the shared lock and walk the COPY: RemoveListener takes the
+    // broadcaster's own lock, and holding the visibility lock across it would
+    // invert the lock order against every reader.
+    ObjectGuidSet visibleCopy;
+    {
+        std::shared_lock<nonstd::shared_mutex> lock(player->m_visibleGUIDs_lock);
+        visibleCopy = player->m_visibleGUIDs;
+    }
+    for (ObjectGuidSet::const_iterator it = visibleCopy.begin(); it != visibleCopy.end(); ++it)
         if (Player* other = GetPlayer(*it))
             if (other->m_broadcaster)
                 other->m_broadcaster->RemoveListener(player);
-    player->m_visibleGUIDs.clear();
+    {
+        std::unique_lock<nonstd::shared_mutex> lock(player->m_visibleGUIDs_lock);
+        player->m_visibleGUIDs.clear();
+    }
 
     SendInitTransports(player);
     SendInitSelf(player);
@@ -1304,7 +1319,13 @@ void Map::Remove(Player* player, bool remove)
     RemoveUnitFromMovementUpdate(player);
     player->m_needUpdateVisibility = false;
 
-    for (ObjectGuidSet::const_iterator it = player->m_visibleGUIDs.begin(); it != player->m_visibleGUIDs.end(); ++it)
+    // Same copy-then-walk as ExistingPlayerLogin, and for the same reason.
+    ObjectGuidSet visibleCopy;
+    {
+        std::shared_lock<nonstd::shared_mutex> lock(player->m_visibleGUIDs_lock);
+        visibleCopy = player->m_visibleGUIDs;
+    }
+    for (ObjectGuidSet::const_iterator it = visibleCopy.begin(); it != visibleCopy.end(); ++it)
         if (Player* other = GetPlayer(*it))
             if (other->m_broadcaster)
                 other->m_broadcaster->RemoveListener(player);
@@ -1708,6 +1729,10 @@ void Map::UpdateActiveObjectVisibility(Player* player, ObjectGuidSet& visibleGui
 // Support for compressed data packet
 void Map::UpdateActiveObjectVisibility(Player* player, ObjectGuidSet& visibleGuids, UpdateData& data)
 {
+    // Belt and braces beside the Camera guard: m_activeNonPlayers holds raw
+    // pointers, and UnloadAll invalidates them as it goes. See Camera.cpp.
+    if (m_unloading)
+        return;
     for (const auto obj : m_activeNonPlayers)
     {
         if (obj->IsInWorld())

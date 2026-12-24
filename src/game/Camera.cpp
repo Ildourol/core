@@ -154,7 +154,17 @@ void Camera::UpdateVisibilityForOwner()
 {
     // Temporary hackfix if the camera has no map assigned to it
     // TODO: Find out why/how this happens
-    if (!m_source->FindMap())
+    Map const* const sourceMap = m_source->FindMap();
+    if (!sourceMap)
+        return;
+
+    // Not while the map is being torn down. UnloadAll sets m_unloading and then
+    // deletes objects, and deleting one fires ViewPoint::Event_RemovedFromWorld
+    // -> this function -> Map::UpdateActiveObjectVisibility, which walks
+    // m_activeNonPlayers - a container of RAW pointers the unload is in the
+    // middle of invalidating. The freed entry is then read for its guid.
+    // Nobody needs a visibility update for a map that is going away.
+    if (sourceMap->IsUnloading())
         return;
 
     std::shared_lock<nonstd::shared_mutex> lock(GetOwner()->m_visibleGUIDs_lock);
