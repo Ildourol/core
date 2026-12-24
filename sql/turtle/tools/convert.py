@@ -310,6 +310,17 @@ UPDATE creature_template c JOIN tmp_ct t USING (entry)
   SET c.unit_class=IF(t.mana_max>0, 8, 1) WHERE c.unit_class NOT IN (1,2,8);
 """)
 
+# Tortoise takes mana from the template whatever the class, VMaNGOS from the class, and
+# warriors have none. Turtle's own creatures with class 1 and mana become class 2, whose other
+# stats are closest to the warrior's (migration 20261224100200). VMaNGOS's keep their class.
+note('  Turtle creatures with mana and class 1, now class 2: %s' % sql("""
+SELECT COUNT(*) FROM creature_template c JOIN tmp_ct t USING (entry) LEFT JOIN tmp_vm_ct v USING (entry)
+  WHERE c.unit_class=1 AND t.mana_max>0 AND v.entry IS NULL""", fetch=True)[0][0])
+sql("""
+UPDATE creature_template c JOIN tmp_ct t USING (entry) LEFT JOIN tmp_vm_ct v USING (entry)
+  SET c.unit_class=2 WHERE c.unit_class=1 AND t.mana_max>0 AND v.entry IS NULL;
+""")
+
 # Stats.
 sql("""
 UPDATE creature_template c JOIN tmp_ct t USING (entry) JOIN tmp_vm_ct v USING (entry)
