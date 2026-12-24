@@ -11202,19 +11202,19 @@ bool Unit::GetRandomAttackPoint(Unit const* attacker, float &x, float &y, float 
 
     angle += (attackerCount ? ((float(M_PI / 2) - float(M_PI) * rand_norm_f()) * attackerCount / sizeFactor) * 0.3f : 0);
 
-    float dist;
+    // Both bounding radii plus a random slice of the attacker's melee reach: the attacker closes in
+    // to well inside melee range, not to the edge of the 5 yd attack bubble.
+    float dist = attacker->GetObjectBoundingRadius() + GetObjectBoundingRadius() +
+        rand_norm_f() * (attacker->GetMeleeReach() - attacker->GetObjectBoundingRadius());
     Position initialPos;
     GetPosition(initialPos.x, initialPos.y, initialPos.z);
 
     // Moving unit: try to extrapolate movement a bit
     if (IsMoving())
     {
-        dist = DEFAULT_COMBAT_REACH;
         if (!ExtrapolateMovement(m_movementInfo, 200, initialPos.x, initialPos.y, initialPos.z, initialPos.o))
             GetPosition(initialPos.x, initialPos.y, initialPos.z);
     }
-    else
-        dist = GetCombatReachToTarget(attacker, false, 0.0f, true) - 0.5f;
 
     float attackerTargetDistance = sqrt(pow(initialPos.x - attacker->GetPositionX(), 2) +
         pow(initialPos.y - attacker->GetPositionY(), 2) +
