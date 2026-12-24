@@ -1461,6 +1461,7 @@ bool Player::SetupHardcoreMode()
     {
         sAuctionMgr.RemoveOwnerAuctions(guidLow);
     });
+    CharacterDatabase.PExecute("DELETE FROM `item_instance` WHERE `guid` IN (SELECT `item_guid` FROM `mail_items` WHERE `mail_id` IN (SELECT `id` FROM `mail` WHERE `sender_guid` = %u AND `sender_guid` <> 51550))", GetGUIDLow());
     CharacterDatabase.PExecute("DELETE FROM `mail_items` WHERE `mail_id` IN (SELECT `id` FROM `mail` WHERE `sender_guid` = %u AND `sender_guid` <> 51550)", GetGUIDLow());
     CharacterDatabase.PExecute("DELETE FROM `mail` WHERE `sender_guid` = %u AND `sender_guid` <> 51550", GetGUIDLow());
 
