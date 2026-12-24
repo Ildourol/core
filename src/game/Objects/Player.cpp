@@ -24466,7 +24466,8 @@ void Player::TaxiStepFinished(bool lastPointReached)
 }
 
 
-// Do not need to lock m_visibleGUIDs because this function is single-threaded
+// m_visibleGUIDs mutations take m_visibleGUIDs_lock; the IsInVisibleList_Unsafe
+// reads run on the map thread that owns the list, which is also its only writer.
 void Player::HandleStealthedUnitsDetection()
 {
     if (!FindMap())
@@ -24494,7 +24495,10 @@ void Player::HandleStealthedUnitsDetection()
                     if (i_player->m_broadcaster)
                         i_player->m_broadcaster->AddListener(this);
 
-                m_visibleGUIDs.insert(stealthedUnit->GetObjectGuid());
+                {
+                    std::unique_lock<nonstd::shared_mutex> lock(m_visibleGUIDs_lock);
+                    m_visibleGUIDs.insert(stealthedUnit->GetObjectGuid());
+                }
                 stealthedUnit->SendCreateUpdateToPlayer(this);
             }
         }
@@ -24508,7 +24512,10 @@ void Player::HandleStealthedUnitsDetection()
                     if (i_player->m_broadcaster)
                         i_player->m_broadcaster->RemoveListener(this);
 
-                m_visibleGUIDs.erase(stealthedUnit->GetObjectGuid());
+                {
+                    std::unique_lock<nonstd::shared_mutex> lock(m_visibleGUIDs_lock);
+                    m_visibleGUIDs.erase(stealthedUnit->GetObjectGuid());
+                }
             }
         }
     }
