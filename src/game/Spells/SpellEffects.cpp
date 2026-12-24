@@ -1284,6 +1284,11 @@ void Spell::EffectDummy(SpellEffectIndex effIdx)
                     if (unitTarget->GetTypeId() != TYPEID_UNIT)
                         return;
 
+                    // only the coil's own add (15929 Stalagg, 15930 Feugen): the spell is an area one and also hits Thaddius and the coil,
+                    // and dropping their threat lists resets the whole encounter in the middle of the transition
+                    if (unitTarget->GetEntry() != (m_spellInfo->Id == 28098 ? 15929u : 15930u))
+                        return;
+
                     if (m_casterUnit->GetVictim() && !m_casterUnit->IsWithinDistInMap(unitTarget, 60.0f))
                     {
                         // Cast Shock on nearby targets
