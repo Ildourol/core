@@ -16674,6 +16674,11 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     InitTalentForLevel();
     LearnDefaultSpells();
 
+    // A warrior without a saved stance gets Battle Stance. Only after the spells: learning 2457 casts it itself
+    // (SPELL_ATTR_EX_CAST_WHEN_LEARNED), and a second cast would hit the cooldown of the first.
+    if (GetClass() == CLASS_WARRIOR && !HasAuraType(SPELL_AURA_MOD_SHAPESHIFT))
+        CastSpell(this, SPELL_ID_PASSIVE_BATTLE_STANCE, true);
+
     // after spell load, learn rewarded spell if need also
     _LoadQuestStatus(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADQUESTSTATUS));
 
@@ -17047,9 +17052,6 @@ void Player::_LoadAuras(std::unique_ptr<QueryResult> result, uint32 timediff)
         }
         while (result->NextRow());
     }
-
-    if (GetClass() == CLASS_WARRIOR && !HasAuraType(SPELL_AURA_MOD_SHAPESHIFT))
-        CastSpell(this, SPELL_ID_PASSIVE_BATTLE_STANCE, true);
 
     if (GetGroup())
         SetGroupUpdateFlag(GROUP_UPDATE_FLAG_STATUS);
