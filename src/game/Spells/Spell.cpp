@@ -3640,8 +3640,13 @@ SpellCastResult Spell::prepare(Aura* triggeredByAura, uint32 chance)
             // will show cast bar
             SendSpellStart();
 
-            // add gcd server side (client side is handled by client itself)
-            if (!m_caster->IsPlayer() || !static_cast<Player*>(m_caster)->HasCheatOption(PLAYER_CHEAT_NO_COOLDOWN))
+            // add gcd server side (client side is handled by client itself); only players and controlled units have one
+            if (m_caster->IsPlayer())
+            {
+                if (!static_cast<Player*>(m_caster)->HasCheatOption(PLAYER_CHEAT_NO_COOLDOWN))
+                    m_caster->AddGCD(m_spellInfo);
+            }
+            else if (m_casterUnit && m_casterUnit->GetCharmInfo())
                 m_caster->AddGCD(m_spellInfo);
         }
 
