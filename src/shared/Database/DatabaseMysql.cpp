@@ -28,6 +28,7 @@
 #include "Platform/Define.h"
 #include "DatabaseEnv.h"
 #include "Timer.h"
+#include "Config/Config.h"
 
 size_t DatabaseMysql::db_count = 0;
 
@@ -113,6 +114,27 @@ bool MySQLConnection::OpenConnection(bool reconnect)
     {
         unsigned int opt = MYSQL_PROTOCOL_SOCKET;
         mysql_options(mysqlInit, MYSQL_OPT_PROTOCOL, (char const*)&opt);
+    }
+
+    // Transport security: use TLS when the server offers it, do not require it (the behaviour of the
+    // old 5.x client libraries). MariaDB Connector/C 3.4 and later require TLS by default, which a
+    // server without TLS refuses to serve. Database.RequireTls = 1 makes TLS mandatory.
+    {
+        bool const requireTls = sConfig.GetBoolDefault("Database.RequireTls", false);
+#if defined(MARIADB_PACKAGE_VERSION_ID) && MARIADB_PACKAGE_VERSION_ID >= 30400
+        char enforce = requireTls ? 1 : 0;
+        mysql_options(mysqlInit, MYSQL_OPT_SSL_ENFORCE, &enforce);
+        if (!requireTls)
+        {
+            char verify = 0;
+            mysql_options(mysqlInit, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verify);
+        }
+#elif !defined(MARIADB_PACKAGE_VERSION_ID) && !defined(MARIADB_BASE_VERSION) && MYSQL_VERSION_ID >= 50711
+        unsigned int sslMode = requireTls ? SSL_MODE_REQUIRED : SSL_MODE_PREFERRED;
+        mysql_options(mysqlInit, MYSQL_OPT_SSL_MODE, &sslMode);
+#else
+        (void)requireTls;
+#endif
     }
 
     // Fail fast when MySQL is unreachable instead of blocking for OS TCP timeout (20-130s).
