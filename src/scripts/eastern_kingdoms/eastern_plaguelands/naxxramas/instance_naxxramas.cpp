@@ -278,7 +278,8 @@ void instance_naxxramas::UpdateManualDoor(GameObject * pGO, uint32 uiData)
 
 void instance_naxxramas::UpdateBossGate(NaxxGOs which, uint32 uiData)
 {
-    if (GameObject* pGo = GetSingleGameObjectFromStorage(which))
+    // a gate whose grid is not loaded yet is not an error: its state is applied when it is created (OnObjectCreate)
+    if (GameObject* pGo = GetSingleGameObjectFromStorage(which, true))
     {
         UpdateBossGate(pGo, uiData);
     }

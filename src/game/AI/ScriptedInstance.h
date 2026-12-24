@@ -35,7 +35,7 @@ class ScriptedInstance : public InstanceData
         ~ScriptedInstance() override {}
 
         // Default accessor functions
-        GameObject* GetSingleGameObjectFromStorage(uint32 uiEntry);
+        GameObject* GetSingleGameObjectFromStorage(uint32 uiEntry, bool bSkipDebugLog = false);
         Creature* GetSingleCreatureFromStorage(uint32 uiEntry, bool bSkipDebugLog = false);
 
         //change active state of doors or buttons

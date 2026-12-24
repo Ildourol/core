@@ -139,14 +139,15 @@ Player* ScriptedInstance::GetPlayerInMap(bool bOnlyAlive /*=false*/, bool bCanBe
 }
 
 // Returns a pointer to a loaded GameObject that was stored in m_mGoEntryGuidStore. Can return nullptr
-GameObject* ScriptedInstance::GetSingleGameObjectFromStorage(uint32 uiEntry)
+GameObject* ScriptedInstance::GetSingleGameObjectFromStorage(uint32 uiEntry, bool bSkipDebugLog /*=false*/)
 {
     EntryGuidMap::iterator find = m_mGoEntryGuidStore.find(uiEntry);
     if (find != m_mGoEntryGuidStore.end())
         return instance->GetGameObject(find->second);
 
     // Output log, possible reason is not added GO to map, or not yet loaded;
-    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Script requested gameobject with entry %u, but no gameobject of this entry was created yet, or it was not stored by script for map %u.", uiEntry, instance->GetId());
+    if (!bSkipDebugLog)
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Script requested gameobject with entry %u, but no gameobject of this entry was created yet, or it was not stored by script for map %u.", uiEntry, instance->GetId());
 
     return nullptr;
 }

@@ -90,9 +90,9 @@ void TwinsIntroDialogue::Start()
         sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "TwinsIntroDialogue missing instance. Cannot start.");
         return;
     }
-    Creature* pEye = m_pInstance->GetSingleCreatureFromStorage(NPC_MASTERS_EYE);
-    Creature* pVL = m_pInstance->GetSingleCreatureFromStorage(NPC_VEKLOR);
-    Creature* pVN = m_pInstance->GetSingleCreatureFromStorage(NPC_VEKNILASH);
+    Creature* pEye = m_pInstance->GetSingleCreatureFromStorage(NPC_MASTERS_EYE, true);
+    Creature* pVL = m_pInstance->GetSingleCreatureFromStorage(NPC_VEKLOR, true);
+    Creature* pVN = m_pInstance->GetSingleCreatureFromStorage(NPC_VEKNILASH, true);
 
     // If we're missing one of the creatures needed in this little event, we just skip it.
     if (!pEye || !pVL || !pVN) {
