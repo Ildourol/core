@@ -8353,12 +8353,13 @@ void Unit::GetLosCheckPosition(float& x, float& y, float& z) const
 
 uint32 Unit::GetCreatureType() const
 {
+    SpellShapeshiftFormEntry const* ssEntry = sSpellShapeshiftFormStore.LookupEntry(GetShapeshiftForm());
+    if (ssEntry && ssEntry->creatureType > 0)
+        return ssEntry->creatureType;
+
     if (IsPlayer())
     {
-        SpellShapeshiftFormEntry const* ssEntry = sSpellShapeshiftFormStore.LookupEntry(GetShapeshiftForm());
-        if (ssEntry && ssEntry->creatureType > 0)
-            return ssEntry->creatureType;
-        else if (ChrRacesEntry const* raceEntry = sChrRacesStore.LookupEntry(GetRace()))
+        if (ChrRacesEntry const* raceEntry = sChrRacesStore.LookupEntry(GetRace()))
             return raceEntry->creatureType;
         else
             return CREATURE_TYPE_HUMANOID;
