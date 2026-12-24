@@ -225,7 +225,7 @@ class CreatureAI
         bool   m_bUseAiAtControl;
         bool   m_bMeleeAttack;                                  // If we allow melee auto attack
         bool   m_bCombatMovement;                               // If we allow targeted movement gen (chasing target)
-        uint32 m_uiCastingDelay;                                // Cooldown before updating spell list again
+        uint32 m_uiCastingDelay;                                // Milliseconds elapsed since the last spell list update (starts due)
         uint32 m_uLastAlertTime;
         std::vector<CreatureAISpellsEntry> m_CreatureSpells;    // Contains the currently used creature_spells template
 };
