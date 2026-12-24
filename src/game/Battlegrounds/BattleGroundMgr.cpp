@@ -1740,9 +1740,17 @@ std::unique_ptr<ServerPacket> BattleGroundMgr::BuildBattleGroundListPacket(Objec
     packet->battlemasterGuid = guid;
 #endif
     packet->mapId = mapId;
-    packet->bracketId = player->GetBattleGroundBracketIdFromLevel(bgTypeId);
+    // A player below the battleground's minimum level (a list asked for without a battlemaster) gets bracket 0 and no
+    // instances; the bracket id must not index the instance table.
+    BattleGroundBracketId const bracket = player->GetBattleGroundBracketIdFromLevel(bgTypeId);
+    if (bracket == BG_BRACKET_ID_NONE)
+    {
+        packet->bracketId = 0;
+        return packet;
+    }
+    packet->bracketId = uint8(bracket);
 
-    uint32 bracketId = player->GetBattleGroundBracketIdFromLevel(bgTypeId);
+    uint32 bracketId = bracket;
     ClientBattleGroundIdSet const& ids = m_clientBattleGroundIds[bgTypeId][bracketId];
     packet->instanceIds.reserve(ids.size());
     for (auto const id : ids)
