@@ -5519,9 +5519,15 @@ void Player::DeleteFromDB(ObjectGuid playerGuid, uint32 accountId, bool updateRe
 
             // Delete pet side-table rows for every pet still attached to this
             // character, including pets saved by a queued transaction (#339).
-            CharacterDatabase.PExecute("DELETE FROM `pet_aura` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
-            CharacterDatabase.PExecute("DELETE FROM `pet_spell` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
-            CharacterDatabase.PExecute("DELETE FROM `pet_spell_cooldown` WHERE `guid` IN (SELECT `id` FROM `character_pet` WHERE `owner_guid` = '%u')", lowGuid);
+            //
+            // A JOIN, NOT `guid IN (SELECT ...)` (2026-10-24). MariaDB runs the
+            // IN form as a dependent subquery over every row of the table, and
+            // on InnoDB pet_aura that locks every row until the commit. Two
+            // companions dismissed together then deadlock. The join reads the
+            // owner's pets by idx_owner and their rows by the primary key.
+            CharacterDatabase.PExecute("DELETE `pa` FROM `pet_aura` `pa` JOIN `character_pet` `cp` ON `cp`.`id` = `pa`.`guid` WHERE `cp`.`owner_guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE `ps` FROM `pet_spell` `ps` JOIN `character_pet` `cp` ON `cp`.`id` = `ps`.`guid` WHERE `cp`.`owner_guid` = '%u'", lowGuid);
+            CharacterDatabase.PExecute("DELETE `pc` FROM `pet_spell_cooldown` `pc` JOIN `character_pet` `cp` ON `cp`.`id` = `pc`.`guid` WHERE `cp`.`owner_guid` = '%u'", lowGuid);
 
             CharacterDatabase.PExecute("DELETE FROM `characters` WHERE `guid` = '%u'", lowGuid);
             CharacterDatabase.PExecute("DELETE FROM `character_account_data` WHERE `guid` = '%u'", lowGuid);

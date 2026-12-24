@@ -149,6 +149,9 @@ class CreatureAI
 
         // Called before being removed from the map
         virtual void OnRemoveFromWorld() {}
+        // An AI made before its creature entered the map (a summon: TemporarySummon::Summon) hears it enter here,
+        // from Unit::AddToWorld before its instant AI notify (ScheduleAINotify(0)) can start an aggro on sight.
+        virtual void OnAddToWorld() {}
 
         // called when the corpse of this creature gets removed
         virtual void CorpseRemoved(uint32& /*respawnDelay*/) {}

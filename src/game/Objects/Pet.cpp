@@ -356,7 +356,9 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
     // PET_SAVE_NOT_IN_SLOT(100) = not stable slot (summoning))
     if (m_pTmpCache->slot != 0)
     {
-        CharacterDatabase.BeginTransaction();
+        // Serialised on the owner, like every pet write: this also updates
+        // the owner's other pet rows.
+        CharacterDatabase.BeginTransaction(ownerGuidLow);
 
         static SqlStatementID id_1;
         static SqlStatementID id_2;
@@ -684,7 +686,11 @@ void Pet::SavePetToDB(PetSaveMode mode)
 void Pet::DeleteFromDB(uint32 guidlow, bool separateTransaction)
 {
     if (separateTransaction)
-        CharacterDatabase.BeginTransaction();
+    {
+        // Serialised on the owner, like the pet's saves (0 if not cached).
+        CharacterPetCache const* cached = sCharacterDatabaseCache.GetCharacterPetById(guidlow);
+        CharacterDatabase.BeginTransaction(cached ? cached->ownerGuid : 0);
+    }
 
     static SqlStatementID delPet ;
     static SqlStatementID delAuras ;
