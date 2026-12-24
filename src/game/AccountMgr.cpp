@@ -208,6 +208,30 @@ AccountTypes AccountMgr::GetSecurity(uint32 accountId)
     return GetAccountPersistentData(accountId).m_security;
 }
 
+AccountTypes AccountMgr::GetSecurityFromDatabase(uint32 accountId)
+{
+    std::unique_ptr<QueryResult> result(LoginDatabase.PQuery(
+        "SELECT `gmlevel` FROM `account_access` WHERE `id` = '%u' AND `RealmID` IN (-1, %u) ORDER BY `gmlevel` DESC LIMIT 1",
+        accountId, realmID));
+    if (!result)
+        return SEC_PLAYER;
+
+    AccountTypes const security = AccountTypes(result->Fetch()[0].GetUInt32());
+    switch (security)
+    {
+    case SEC_MODERATOR:
+    case SEC_TICKETMASTER:
+    case SEC_GAMEMASTER:
+    case SEC_BASIC_ADMIN:
+    case SEC_DEVELOPER:
+    case SEC_ADMINISTRATOR:
+        return security;
+    default:
+        // Same set of ranks the world accepts; any other value is a player.
+        return SEC_PLAYER;
+    }
+}
+
 void AccountMgr::SetSecurity(uint32 accountId, AccountTypes security)
 {
     GetAccountPersistentData(accountId).m_security = security;

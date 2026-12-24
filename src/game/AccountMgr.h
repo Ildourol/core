@@ -104,6 +104,10 @@ class AccountMgr
 
         uint32 GetId(std::string username);
         AccountTypes GetSecurity(uint32 accountId);
+        // Reads the rank from the account_access rows instead of the cache
+        // LoadAccountData fills at startup: callers outside the game (SOAP)
+        // must see a rank that was inserted or changed by SQL while the world runs.
+        AccountTypes GetSecurityFromDatabase(uint32 accountId);
         void SetSecurity(uint32 accountId, AccountTypes security);
         bool GetName(uint32 accountId, std::string &name);
         uint32 GetCharactersCount(uint32 acc_id);
