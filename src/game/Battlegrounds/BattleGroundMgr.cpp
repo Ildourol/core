@@ -959,28 +959,9 @@ void BattleGroundQueue::Update(BattleGroundTypeId bgTypeId, BattleGroundBracketI
 
 bool BgQueueInviteEvent::Execute(uint64 /*e_time*/, uint32 /*p_time*/)
 {
-    Player* player = ObjectAccessor::FindPlayerNotInWorld(m_playerGuid);
-    // player logged off (we should do nothing, he is correctly removed from queue in another procedure)
-    if (!player)
-        return true;
-
-    BattleGround* bg = sBattleGroundMgr.GetBattleGround(m_bgInstanceGuid, m_bgTypeId);
-    //if battleground ended and its instance deleted - do nothing
-    if (!bg)
-        return true;
-
-    BattleGroundQueueTypeId bgQueueTypeId = BattleGroundMgr::BgQueueTypeId(bg->GetTypeID());
-    uint32 queueSlot = player->GetBattleGroundQueueIndex(bgQueueTypeId);
-    if (queueSlot < PLAYER_MAX_BATTLEGROUND_QUEUES)         // player is in queue or in battleground
-    {
-        // check if player is invited to this bg
-        BattleGroundQueue &bgQueue = sBattleGroundMgr.m_battleGroundQueues[bgQueueTypeId];
-        if (bgQueue.IsPlayerInvited(m_playerGuid, m_bgInstanceGuid, m_removeTime))
-        {
-            //we must send remaining time in queue
-            player->GetSession()->SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_WAIT_JOIN, INVITE_ACCEPT_WAIT_TIME - INVITATION_REMIND_TIME, 0));
-        }
-    }
+    // Unit events execute on map workers. Never touch global battleground queue
+    // state here; hand a value-only request to the world-thread owner instead.
+    sBattleGroundMgr.ScheduleInviteReminder(m_playerGuid, m_bgInstanceGuid, m_bgTypeId, m_removeTime);
     return true;                                            //event will be deleted
 }
 
@@ -1167,6 +1148,9 @@ void BattleGroundMgr::Update(uint32 diff)
     {
         switch (request.type)
         {
+            case QueueRequestType::InviteReminder:
+                ProcessInviteReminder(request);
+                break;
             case QueueRequestType::InviteRemoval:
                 ProcessInviteRemoval(request);
                 break;
@@ -1201,6 +1185,11 @@ void BattleGroundMgr::ScheduleQueueRequest(QueueRequest const& request)
     m_queueRequests.push_back(request);
 }
 
+void BattleGroundMgr::ScheduleInviteReminder(ObjectGuid playerGuid, uint32 bgInstanceGuid, BattleGroundTypeId bgTypeId, uint32 removeTime)
+{
+    ScheduleQueueRequest({ QueueRequestType::InviteReminder, playerGuid, bgInstanceGuid, bgTypeId, BATTLEGROUND_QUEUE_NONE, removeTime, BG_BRACKET_ID_NONE });
+}
+
 void BattleGroundMgr::ScheduleInviteRemoval(ObjectGuid playerGuid, uint32 bgInstanceGuid, BattleGroundTypeId bgTypeId, BattleGroundQueueTypeId bgQueueTypeId, uint32 removeTime)
 {
     ScheduleQueueRequest({ QueueRequestType::InviteRemoval, playerGuid, bgInstanceGuid, bgTypeId, bgQueueTypeId, removeTime, BG_BRACKET_ID_NONE });
@@ -1209,6 +1198,29 @@ void BattleGroundMgr::ScheduleInviteRemoval(ObjectGuid playerGuid, uint32 bgInst
 void BattleGroundMgr::ScheduleBracketCleanup(ObjectGuid playerGuid, BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId oldBracketId)
 {
     ScheduleQueueRequest({ QueueRequestType::BracketCleanup, playerGuid, 0, bgTypeId, bgQueueTypeId, 0, oldBracketId });
+}
+
+void BattleGroundMgr::ProcessInviteReminder(QueueRequest const& request)
+{
+    Player* player = ObjectAccessor::FindPlayerNotInWorld(request.playerGuid);
+    if (!player)
+        return;
+
+    BattleGround* bg = GetBattleGround(request.bgInstanceGuid, request.bgTypeId);
+    if (!bg)
+        return;
+
+    BattleGroundQueueTypeId bgQueueTypeId = BgQueueTypeId(bg->GetTypeID());
+    uint32 queueSlot = player->GetBattleGroundQueueIndex(bgQueueTypeId);
+    if (queueSlot >= PLAYER_MAX_BATTLEGROUND_QUEUES)
+        return;
+
+    BattleGroundQueue& bgQueue = m_battleGroundQueues[bgQueueTypeId];
+    if (!bgQueue.IsPlayerInvited(request.playerGuid, request.bgInstanceGuid, request.removeTime))
+        return;
+
+    //we must send remaining time in queue
+    player->GetSession()->SendPacket(BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_WAIT_JOIN, INVITE_ACCEPT_WAIT_TIME - INVITATION_REMIND_TIME, 0));
 }
 
 /*

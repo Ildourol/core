@@ -278,6 +278,7 @@ class BattleGroundMgr
         // Read-only world-thread demand snapshot for modules (TortoiseWoW).
         std::vector<BattleGroundQueue::QueuedParticipantInfo> GetQueuedParticipants(BattleGroundQueueTypeId queueTypeId, BattleGroundBracketId bracketId = BG_BRACKET_ID_NONE) const;
         void ScheduleArenaQueueJoin(ObjectGuid playerGuid, bool asGroup); // TortoiseWoW: any thread
+        void ScheduleInviteReminder(ObjectGuid playerGuid, uint32 bgInstanceGuid, BattleGroundTypeId bgTypeId, uint32 removeTime);
         void ScheduleInviteRemoval(ObjectGuid playerGuid, uint32 bgInstanceGuid, BattleGroundTypeId bgTypeId, BattleGroundQueueTypeId bgQueueTypeId, uint32 removeTime);
         void ScheduleBracketCleanup(ObjectGuid playerGuid, BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId oldBracketId);
         uint32 GetPrematureFinishTime() const;
@@ -341,6 +342,7 @@ class BattleGroundMgr
         std::vector<std::pair<ObjectGuid, bool>> m_arenaJoinRequests;
         enum class QueueRequestType : uint8
         {
+            InviteReminder,
             InviteRemoval,
             BracketCleanup,
             PlayerLogout,
@@ -358,6 +360,7 @@ class BattleGroundMgr
         };
 
         void ScheduleQueueRequest(QueueRequest const& request);
+        void ProcessInviteReminder(QueueRequest const& request);
         void ProcessInviteRemoval(QueueRequest const& request);
         void ProcessBracketCleanup(QueueRequest const& request);
         void ProcessPlayerLogout(QueueRequest const& request);
