@@ -66,6 +66,7 @@ set(MODULES_COMMON_INCLUDES
   ${CMAKE_SOURCE_DIR}/dep/recastnavigation/Detour
   ${CMAKE_SOURCE_DIR}/dep/recastnavigation/Detour/Include
   ${CMAKE_BINARY_DIR}
+  ${CMAKE_BINARY_DIR}/generated
   ${CMAKE_BINARY_DIR}/src/shared
   ${MYSQL_INCLUDE_DIR}
   ${ZLIB_INCLUDE_DIRS}
