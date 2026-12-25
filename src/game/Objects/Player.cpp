@@ -13906,27 +13906,25 @@ void Player::PrepareQuestMenu(ObjectGuid guid, uint32 exceptQuestId)
     QuestRelationsMapBounds rbounds;
     QuestRelationsMapBounds irbounds;
 
+    // Obtain map pointer from FindMap() in 99% of cases. Special case
+    // only for quests which cast teleport spells on player.
+    Map* _map = IsInWorld() ? FindMap() : sMapMgr.FindMap(GetMapId(), GetInstanceId());
+    if (!_map)
+        return;
+
     // pets also can have quests
-    if (Creature* pCreature = GetMap()->GetAnyTypeCreature(guid))
+    if (Creature* pCreature = _map->GetAnyTypeCreature(guid))
     {
         rbounds = sObjectMgr.GetCreatureQuestRelationsMapBounds(pCreature->GetEntry());
         irbounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(pCreature->GetEntry());
     }
-    else
+    else if (GameObject* pGameObject = _map->GetGameObject(guid))
     {
-        //we should obtain map pointer from GetMap() in 99% of cases. Special case
-        //only for quests which cast teleport spells on player
-        Map* _map = IsInWorld() ? GetMap() : sMapMgr.FindMap(GetMapId(), GetInstanceId());
-        MANGOS_ASSERT(_map);
-
-        if (GameObject* pGameObject = _map->GetGameObject(guid))
-        {
-            rbounds = sObjectMgr.GetGOQuestRelationsMapBounds(pGameObject->GetEntry());
-            irbounds = sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(pGameObject->GetEntry());
-        }
-        else
-            return;
+        rbounds = sObjectMgr.GetGOQuestRelationsMapBounds(pGameObject->GetEntry());
+        irbounds = sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(pGameObject->GetEntry());
     }
+    else
+        return;
 
     QuestMenu &qm = PlayerTalkClass->GetQuestMenu();
     qm.ClearMenu();
