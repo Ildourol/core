@@ -234,11 +234,23 @@ bool ADTFile::init(uint32 map_num, uint32 tileX, uint32 tileY, StringSet& failed
                 }
             }
         }
+        else if (fourcc[0] == '\0' && size == 0)
+        {
+            // Trailing zero-padding in some edited ADT files (e.g. TortoiseWoW Azeroth 33_44/33_46, Sunnyglade 33_25).
+        }
         else
         {
-            printf("Map=%s, Chunk='%s', Pos=%zd, Size=%d\nBad chunk data. Continue processing this tile? (y/n) ", AdtMapNumber.c_str(), fourcc, ADT.getPos(), size);
-            if (getchar() == 'n')
-                return false;
+            printf("Map=%s, Chunk='%s', Pos=%zd, Size=%d\n", AdtMapNumber.c_str(), fourcc, ADT.getPos(), size);
+            if (CONF_silent)
+            {
+                printf("Bad chunk data. Continuing (--silent).\n");
+            }
+            else
+            {
+                printf("Bad chunk data. Continue processing this tile? (y/n) ");
+                if (getchar() == 'n')
+                    return false;
+            }
         }
         //======================
         ADT.seek(nextpos);

@@ -40,6 +40,7 @@ struct WMODoodadData;
 
 extern const char* szWorkDirWmo;
 extern const char* RAW_VMAP_MAGIC;                          // vmap magic string for extracted raw vmap data
+extern bool CONF_silent;
 extern std::unordered_map<std::string, WMODoodadData> WmoDoodads;
 
 class Vec3D;
