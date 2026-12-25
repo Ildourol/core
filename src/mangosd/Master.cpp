@@ -27,6 +27,7 @@
 #include <cctype>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <set>
 #include <sstream>
@@ -490,7 +491,18 @@ bool IsDirectory(std::string const& path)
 #endif
 }
 
-std::string TrimSqlWhitespace(std::string const& s)
+bool FileExists(std::string const& path)
+{
+#ifdef _WIN32
+    DWORD attrs = GetFileAttributesA(path.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0;
+#else
+    struct stat st {};
+    return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+#endif
+}
+
+std::string TrimAscii(std::string const& s)
 {
     size_t start = 0;
     while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start])))
@@ -499,6 +511,766 @@ std::string TrimSqlWhitespace(std::string const& s)
     while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1])))
         --end;
     return s.substr(start, end - start);
+}
+
+std::string ToLowerAscii(std::string const& s)
+{
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size(); ++i)
+        out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(s[i]))));
+    return out;
+}
+
+std::string BaseNamePosix(std::string const& path)
+{
+    size_t pos = path.find_last_of("/\\");
+    return (pos == std::string::npos) ? path : path.substr(pos + 1);
+}
+
+std::set<std::string> ParseAllowedModules(std::string const& csv)
+{
+    std::set<std::string> allowed;
+    size_t start = 0;
+    while (start <= csv.size())
+    {
+        size_t comma = csv.find(',', start);
+        std::string token = (comma == std::string::npos) ? csv.substr(start) : csv.substr(start, comma - start);
+        token = TrimAscii(token);
+        if (!token.empty())
+            allowed.insert(std::move(token));
+        if (comma == std::string::npos)
+            break;
+        start = comma + 1;
+    }
+    return allowed;
+}
+
+bool IsRollbackFilename(std::string const& fileName)
+{
+    return ToLowerAscii(BaseNamePosix(fileName)).find("rollback") != std::string::npos;
+}
+
+bool IsSqlIdentChar(unsigned char c)
+{
+    return std::isalnum(c) != 0 || c == '_' || c == '$';
+}
+
+bool ContainsDangerousAutoSql(std::string const& stmt)
+{
+    size_t i = 0;
+    bool inLineComment = false;
+    bool inBlockComment = false;
+    bool inConditionalComment = false;
+    char quote = '\0';
+    std::string prevToken;
+
+    while (i < stmt.size())
+    {
+        char c = stmt[i];
+        char next = (i + 1 < stmt.size()) ? stmt[i + 1] : '\0';
+
+        if (inLineComment)
+        {
+            if (c == '\n')
+                inLineComment = false;
+            ++i;
+            continue;
+        }
+
+        if (inBlockComment)
+        {
+            if (c == '*' && next == '/')
+            {
+                inBlockComment = false;
+                i += 2;
+            }
+            else
+            {
+                ++i;
+            }
+            continue;
+        }
+
+        if (quote != '\0')
+        {
+            if (c == '\\' && quote != '`' && i + 1 < stmt.size())
+            {
+                i += 2;
+                continue;
+            }
+            if (c == quote)
+            {
+                if (next == quote)
+                {
+                    i += 2;
+                    continue;
+                }
+                quote = '\0';
+            }
+            ++i;
+            continue;
+        }
+
+        if (inConditionalComment && c == '*' && next == '/')
+        {
+            inConditionalComment = false;
+            i += 2;
+            continue;
+        }
+
+        if (c == '-' && next == '-' &&
+            (i + 2 >= stmt.size() || stmt[i + 2] == ' ' || stmt[i + 2] == '\t' ||
+             stmt[i + 2] == '\r' || stmt[i + 2] == '\n'))
+        {
+            inLineComment = true;
+            i += 2;
+            continue;
+        }
+
+        if (c == '#')
+        {
+            inLineComment = true;
+            ++i;
+            continue;
+        }
+
+        if (c == '/' && next == '*')
+        {
+            if (i + 2 < stmt.size() && stmt[i + 2] == '!')
+            {
+                inConditionalComment = true;
+                i += 3;
+                while (i < stmt.size() && std::isdigit(static_cast<unsigned char>(stmt[i])))
+                    ++i;
+            }
+            else
+            {
+                inBlockComment = true;
+                i += 2;
+            }
+            continue;
+        }
+
+        if (c == '\'' || c == '"' || c == '`')
+        {
+            prevToken.clear();
+            quote = c;
+            ++i;
+            continue;
+        }
+
+        unsigned char uc = static_cast<unsigned char>(c);
+        if (std::isspace(uc))
+        {
+            ++i;
+            continue;
+        }
+
+        if (IsSqlIdentChar(uc))
+        {
+            size_t start = i;
+            ++i;
+            while (i < stmt.size() && IsSqlIdentChar(static_cast<unsigned char>(stmt[i])))
+                ++i;
+            std::string token = ToLowerAscii(stmt.substr(start, i - start));
+            if (prevToken == "drop" && (token == "database" || token == "schema"))
+                return true;
+            prevToken = std::move(token);
+            continue;
+        }
+
+        prevToken.clear();
+        ++i;
+    }
+
+    return false;
+}
+
+std::string TrimSqlWhitespace(std::string const& s)
+{
+    return TrimAscii(s);
+}
+
+struct JsonValue
+{
+    enum Type
+    {
+        Null,
+        Bool,
+        Number,
+        String,
+        Array,
+        Object
+    };
+
+    Type type = Null;
+    bool boolVal = false;
+    std::string stringVal;
+    std::vector<JsonValue> arrayVal;
+    std::map<std::string, JsonValue> objectVal;
+};
+
+JsonValue const* GetJsonMember(JsonValue const& obj, char const* key)
+{
+    if (obj.type != JsonValue::Object)
+        return nullptr;
+    std::map<std::string, JsonValue>::const_iterator it = obj.objectVal.find(key);
+    return (it == obj.objectVal.end()) ? nullptr : &it->second;
+}
+
+class MiniJsonParser
+{
+public:
+    explicit MiniJsonParser(std::string input)
+        : m_input(std::move(input)), m_pos(0)
+    {
+        if (m_input.size() >= 3 &&
+            static_cast<unsigned char>(m_input[0]) == 0xEF &&
+            static_cast<unsigned char>(m_input[1]) == 0xBB &&
+            static_cast<unsigned char>(m_input[2]) == 0xBF)
+        {
+            m_pos = 3;
+        }
+    }
+
+    bool Parse(JsonValue& out, std::string& error)
+    {
+        SkipWhitespace();
+        if (!ParseValue(out, 0, error))
+            return false;
+        SkipWhitespace();
+        if (m_pos != m_input.size())
+        {
+            error = "trailing garbage after JSON value";
+            return false;
+        }
+        return true;
+    }
+
+private:
+    static int const kMaxDepth = 32;
+
+    std::string m_input;
+    size_t m_pos;
+
+    void SkipWhitespace()
+    {
+        while (m_pos < m_input.size())
+        {
+            char c = m_input[m_pos];
+            if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+                ++m_pos;
+            else
+                break;
+        }
+    }
+
+    static void AppendUtf8(std::string& out, uint32 cp)
+    {
+        if (cp <= 0x7Fu)
+        {
+            out.push_back(static_cast<char>(cp));
+        }
+        else if (cp <= 0x7FFu)
+        {
+            out.push_back(static_cast<char>(0xC0u | (cp >> 6)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
+        else if (cp <= 0xFFFFu)
+        {
+            out.push_back(static_cast<char>(0xE0u | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
+        else if (cp <= 0x10FFFFu)
+        {
+            out.push_back(static_cast<char>(0xF0u | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 12) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+        }
+    }
+
+    bool ParseHex4(uint32& out)
+    {
+        if (m_pos + 4 > m_input.size())
+            return false;
+        uint32 value = 0;
+        for (int k = 0; k < 4; ++k)
+        {
+            unsigned char c = static_cast<unsigned char>(m_input[m_pos + static_cast<size_t>(k)]);
+            value <<= 4;
+            if (c >= '0' && c <= '9')
+                value |= static_cast<uint32>(c - '0');
+            else if (c >= 'a' && c <= 'f')
+                value |= static_cast<uint32>(10 + (c - 'a'));
+            else if (c >= 'A' && c <= 'F')
+                value |= static_cast<uint32>(10 + (c - 'A'));
+            else
+                return false;
+        }
+        m_pos += 4;
+        out = value;
+        return true;
+    }
+
+    bool ParseString(std::string& out, std::string& error)
+    {
+        out.clear();
+        if (m_pos >= m_input.size() || m_input[m_pos] != '"')
+        {
+            error = "expected opening quote for JSON string";
+            return false;
+        }
+        ++m_pos;
+
+        while (m_pos < m_input.size())
+        {
+            char c = m_input[m_pos++];
+            if (c == '"')
+                return true;
+            if (static_cast<unsigned char>(c) < 0x20u)
+            {
+                error = "unescaped control character in JSON string";
+                return false;
+            }
+            if (c != '\\')
+            {
+                out.push_back(c);
+                continue;
+            }
+            if (m_pos >= m_input.size())
+            {
+                error = "unterminated escape sequence in JSON string";
+                return false;
+            }
+            char esc = m_input[m_pos++];
+            switch (esc)
+            {
+                case '"':  out.push_back('"');  break;
+                case '\\': out.push_back('\\'); break;
+                case '/':  out.push_back('/');  break;
+                case 'b':  out.push_back('\b'); break;
+                case 'f':  out.push_back('\f'); break;
+                case 'n':  out.push_back('\n'); break;
+                case 'r':  out.push_back('\r'); break;
+                case 't':  out.push_back('\t'); break;
+                case 'u':
+                {
+                    uint32 cp = 0;
+                    if (!ParseHex4(cp))
+                    {
+                        error = "invalid \\u escape sequence in JSON string";
+                        return false;
+                    }
+                    if (cp >= 0xD800u && cp <= 0xDBFFu)
+                    {
+                        if (m_pos + 2 > m_input.size() || m_input[m_pos] != '\\' || m_input[m_pos + 1] != 'u')
+                        {
+                            error = "unpaired high surrogate in JSON string";
+                            return false;
+                        }
+                        m_pos += 2;
+                        uint32 low = 0;
+                        if (!ParseHex4(low) || low < 0xDC00u || low > 0xDFFFu)
+                        {
+                            error = "invalid low surrogate in JSON string";
+                            return false;
+                        }
+                        cp = 0x10000u + (((cp - 0xD800u) << 10) | (low - 0xDC00u));
+                    }
+                    else if (cp >= 0xDC00u && cp <= 0xDFFFu)
+                    {
+                        error = "unexpected low surrogate in JSON string";
+                        return false;
+                    }
+                    AppendUtf8(out, cp);
+                    break;
+                }
+                default:
+                    error = "invalid escape character in JSON string";
+                    return false;
+            }
+        }
+
+        error = "unterminated JSON string";
+        return false;
+    }
+
+    bool ParseNumber(std::string& error)
+    {
+        if (m_pos < m_input.size() && m_input[m_pos] == '-')
+            ++m_pos;
+
+        if (m_pos >= m_input.size())
+        {
+            error = "unexpected end of input in JSON number";
+            return false;
+        }
+
+        if (m_input[m_pos] == '0')
+        {
+            ++m_pos;
+        }
+        else if (m_input[m_pos] >= '1' && m_input[m_pos] <= '9')
+        {
+            ++m_pos;
+            while (m_pos < m_input.size() && m_input[m_pos] >= '0' && m_input[m_pos] <= '9')
+                ++m_pos;
+        }
+        else
+        {
+            error = "invalid JSON number";
+            return false;
+        }
+
+        if (m_pos < m_input.size() && m_input[m_pos] == '.')
+        {
+            ++m_pos;
+            if (m_pos >= m_input.size() || m_input[m_pos] < '0' || m_input[m_pos] > '9')
+            {
+                error = "invalid fraction in JSON number";
+                return false;
+            }
+            while (m_pos < m_input.size() && m_input[m_pos] >= '0' && m_input[m_pos] <= '9')
+                ++m_pos;
+        }
+
+        if (m_pos < m_input.size() && (m_input[m_pos] == 'e' || m_input[m_pos] == 'E'))
+        {
+            ++m_pos;
+            if (m_pos < m_input.size() && (m_input[m_pos] == '+' || m_input[m_pos] == '-'))
+                ++m_pos;
+            if (m_pos >= m_input.size() || m_input[m_pos] < '0' || m_input[m_pos] > '9')
+            {
+                error = "invalid exponent in JSON number";
+                return false;
+            }
+            while (m_pos < m_input.size() && m_input[m_pos] >= '0' && m_input[m_pos] <= '9')
+                ++m_pos;
+        }
+
+        return true;
+    }
+
+    bool ParseLiteral(char const* lit, std::string& error)
+    {
+        size_t len = std::strlen(lit);
+        if (m_pos + len > m_input.size() || m_input.compare(m_pos, len, lit) != 0)
+        {
+            error = "invalid JSON literal";
+            return false;
+        }
+        m_pos += len;
+        return true;
+    }
+
+    bool ParseArray(JsonValue& out, int depth, std::string& error)
+    {
+        if (depth >= kMaxDepth)
+        {
+            error = "JSON nesting depth exceeded";
+            return false;
+        }
+        out.type = JsonValue::Array;
+        out.arrayVal.clear();
+        ++m_pos; // '['
+        SkipWhitespace();
+        if (m_pos < m_input.size() && m_input[m_pos] == ']')
+        {
+            ++m_pos;
+            return true;
+        }
+
+        for (;;)
+        {
+            JsonValue elem;
+            if (!ParseValue(elem, depth + 1, error))
+                return false;
+            out.arrayVal.push_back(std::move(elem));
+            SkipWhitespace();
+            if (m_pos >= m_input.size())
+            {
+                error = "unterminated JSON array";
+                return false;
+            }
+            if (m_input[m_pos] == ']')
+            {
+                ++m_pos;
+                return true;
+            }
+            if (m_input[m_pos] != ',')
+            {
+                error = "expected ',' or ']' in JSON array";
+                return false;
+            }
+            ++m_pos;
+            SkipWhitespace();
+        }
+    }
+
+    bool ParseObject(JsonValue& out, int depth, std::string& error)
+    {
+        if (depth >= kMaxDepth)
+        {
+            error = "JSON nesting depth exceeded";
+            return false;
+        }
+        out.type = JsonValue::Object;
+        out.objectVal.clear();
+        ++m_pos; // '{'
+        SkipWhitespace();
+        if (m_pos < m_input.size() && m_input[m_pos] == '}')
+        {
+            ++m_pos;
+            return true;
+        }
+
+        for (;;)
+        {
+            std::string key;
+            if (!ParseString(key, error))
+                return false;
+            SkipWhitespace();
+            if (m_pos >= m_input.size() || m_input[m_pos] != ':')
+            {
+                error = "expected ':' after key in JSON object";
+                return false;
+            }
+            ++m_pos;
+            SkipWhitespace();
+            JsonValue val;
+            if (!ParseValue(val, depth + 1, error))
+                return false;
+            out.objectVal[std::move(key)] = std::move(val);
+            SkipWhitespace();
+            if (m_pos >= m_input.size())
+            {
+                error = "unterminated JSON object";
+                return false;
+            }
+            if (m_input[m_pos] == '}')
+            {
+                ++m_pos;
+                return true;
+            }
+            if (m_input[m_pos] != ',')
+            {
+                error = "expected ',' or '}' in JSON object";
+                return false;
+            }
+            ++m_pos;
+            SkipWhitespace();
+        }
+    }
+
+    bool ParseValue(JsonValue& out, int depth, std::string& error)
+    {
+        SkipWhitespace();
+        if (m_pos >= m_input.size())
+        {
+            error = "unexpected end of JSON input";
+            return false;
+        }
+
+        char c = m_input[m_pos];
+        if (c == '{')
+            return ParseObject(out, depth, error);
+        if (c == '[')
+            return ParseArray(out, depth, error);
+        if (c == '"')
+        {
+            out.type = JsonValue::String;
+            return ParseString(out.stringVal, error);
+        }
+        if (c == 't')
+        {
+            if (!ParseLiteral("true", error))
+                return false;
+            out.type = JsonValue::Bool;
+            out.boolVal = true;
+            return true;
+        }
+        if (c == 'f')
+        {
+            if (!ParseLiteral("false", error))
+                return false;
+            out.type = JsonValue::Bool;
+            out.boolVal = false;
+            return true;
+        }
+        if (c == 'n')
+        {
+            if (!ParseLiteral("null", error))
+                return false;
+            out.type = JsonValue::Null;
+            return true;
+        }
+        if (c == '-' || (c >= '0' && c <= '9'))
+        {
+            if (!ParseNumber(error))
+                return false;
+            out.type = JsonValue::Number;
+            return true;
+        }
+
+        error = "unexpected character in JSON input";
+        return false;
+    }
+};
+
+std::string NormalizeTortoiseBotsDbLabel(std::string const& db)
+{
+    std::string lower = ToLowerAscii(db);
+    if (lower == "world")
+        return "world";
+    if (lower == "character" || lower == "characters")
+        return "character";
+    return {};
+}
+
+bool LoadTortoiseBotsSkipSets(std::string const& moduleDir,
+    std::map<std::string, std::set<std::string>>& skipsByDb,
+    std::string& errorOut)
+{
+    skipsByDb.clear();
+    errorOut.clear();
+
+    std::string const manifestPath = moduleDir + "/data/vmangos/manifest.json";
+    std::ifstream manifestIn(manifestPath, std::ios::in | std::ios::binary);
+    if (!manifestIn)
+    {
+        errorOut = "could not open " + manifestPath;
+        return false;
+    }
+
+    std::ostringstream manifestBuf;
+    manifestBuf << manifestIn.rdbuf();
+    JsonValue manifestRoot;
+    MiniJsonParser manifestParser(manifestBuf.str());
+    std::string parseError;
+    if (!manifestParser.Parse(manifestRoot, parseError))
+    {
+        errorOut = "malformed " + manifestPath + ": " + parseError;
+        return false;
+    }
+    if (manifestRoot.type != JsonValue::Object)
+    {
+        errorOut = manifestPath + " root must be a JSON object";
+        return false;
+    }
+
+    JsonValue const* filesVal = GetJsonMember(manifestRoot, "files");
+    if (!filesVal || filesVal->type != JsonValue::Array)
+    {
+        errorOut = manifestPath + " missing required 'files' array";
+        return false;
+    }
+
+    for (size_t idx = 0; idx < filesVal->arrayVal.size(); ++idx)
+    {
+        JsonValue const& entry = filesVal->arrayVal[idx];
+        if (entry.type != JsonValue::Object)
+        {
+            errorOut = manifestPath + " contains a non-object entry in 'files'";
+            return false;
+        }
+
+        JsonValue const* statusVal = GetJsonMember(entry, "status");
+        if (!statusVal)
+            continue;
+        if (statusVal->type != JsonValue::String)
+        {
+            errorOut = manifestPath + " contains non-string 'status' in 'files'";
+            return false;
+        }
+        if (statusVal->stringVal != "skipped")
+            continue;
+
+        JsonValue const* dbVal = GetJsonMember(entry, "database");
+        if (!dbVal || dbVal->type != JsonValue::String)
+        {
+            errorOut = manifestPath + " skipped entry missing string 'database'";
+            return false;
+        }
+        std::string const dbLabel = NormalizeTortoiseBotsDbLabel(dbVal->stringVal);
+        if (dbLabel.empty())
+        {
+            errorOut = manifestPath + " skipped entry has unsupported database '" + dbVal->stringVal + "'";
+            return false;
+        }
+
+        JsonValue const* sourceNameVal = GetJsonMember(entry, "source_name");
+        JsonValue const* pathVal = GetJsonMember(entry, "path");
+        bool addedAny = false;
+        if (sourceNameVal && sourceNameVal->type == JsonValue::String && !sourceNameVal->stringVal.empty())
+        {
+            skipsByDb[dbLabel].insert(sourceNameVal->stringVal);
+            addedAny = true;
+        }
+        if (pathVal && pathVal->type == JsonValue::String && !pathVal->stringVal.empty())
+        {
+            skipsByDb[dbLabel].insert(BaseNamePosix(pathVal->stringVal));
+            addedAny = true;
+        }
+        if (!addedAny)
+        {
+            errorOut = manifestPath + " skipped entry missing 'source_name' and 'path'";
+            return false;
+        }
+    }
+
+    std::string const baselinePath = moduleDir + "/data/vmangos/baseline.json";
+    if (FileExists(baselinePath))
+    {
+        std::ifstream baselineIn(baselinePath, std::ios::in | std::ios::binary);
+        if (!baselineIn)
+        {
+            errorOut = "could not open " + baselinePath;
+            return false;
+        }
+
+        std::ostringstream baselineBuf;
+        baselineBuf << baselineIn.rdbuf();
+        JsonValue baselineRoot;
+        MiniJsonParser baselineParser(baselineBuf.str());
+        if (!baselineParser.Parse(baselineRoot, parseError))
+        {
+            errorOut = "malformed " + baselinePath + ": " + parseError;
+            return false;
+        }
+        if (baselineRoot.type != JsonValue::Object)
+        {
+            errorOut = baselinePath + " root must be a JSON object";
+            return false;
+        }
+
+        auto loadBaselineSkipKeys = [&](char const* key, char const* dbLabel) -> bool
+        {
+            JsonValue const* skipObj = GetJsonMember(baselineRoot, key);
+            if (!skipObj)
+                return true;
+            if (skipObj->type != JsonValue::Object)
+            {
+                errorOut = baselinePath + " field '" + key + "' must be a JSON object";
+                return false;
+            }
+            for (std::map<std::string, JsonValue>::const_iterator it = skipObj->objectVal.begin();
+                 it != skipObj->objectVal.end(); ++it)
+            {
+                if (!it->first.empty())
+                    skipsByDb[dbLabel].insert(it->first);
+            }
+            return true;
+        };
+
+        if (!loadBaselineSkipKeys("skip_world_migrations", "world") ||
+            !loadBaselineSkipKeys("skip_character_migrations", "character"))
+            return false;
+    }
+
+    return true;
 }
 
 bool StartsWithCaseInsensitive(std::string const& value, size_t pos, char const* prefix)
@@ -551,19 +1323,11 @@ std::vector<std::string> SplitSqlStatements(std::string const& content)
             continue;
         }
 
-        if (inBlockComment || inConditionalComment)
+        if (inBlockComment)
         {
-            if (inConditionalComment)
-                current.push_back(c);
-            if (inBlockComment && c == '*' && next == '/')
+            if (c == '*' && next == '/')
             {
                 inBlockComment = false;
-                i += 2;
-            }
-            else if (inConditionalComment && c == '*' && next == '/')
-            {
-                current.push_back(next);
-                inConditionalComment = false;
                 i += 2;
             }
             else
@@ -591,6 +1355,25 @@ std::vector<std::string> SplitSqlStatements(std::string const& content)
                 quote = '\0';
             }
             ++i;
+            continue;
+        }
+
+        if (inConditionalComment)
+        {
+            current.push_back(c);
+            if (c == '*' && next == '/')
+            {
+                current.push_back(next);
+                inConditionalComment = false;
+                i += 2;
+            }
+            else if (c == '\'' || c == '"' || c == '`')
+            {
+                quote = c;
+                ++i;
+            }
+            else
+                ++i;
             continue;
         }
 
@@ -780,6 +1563,7 @@ bool StartDB(const std::string& name, DatabaseType& database, char const** migra
 
     if (sConfig.GetBoolDefault("Database.AutoUpdate.Migrations.Enabled", false))
     {
+        bool const dryRun = sConfig.GetBoolDefault("Database.AutoUpdate.DryRun", false);
         std::vector<std::string> missingMigrations;
         if (!database.GetMissingRequiredMigrations(migrations, missingMigrations))
         {
@@ -801,7 +1585,16 @@ bool StartDB(const std::string& name, DatabaseType& database, char const** migra
 
             for (std::string const& migrationId : missingMigrations)
             {
-                std::string const filePath = migrationsDir + "/" + migrationId + "_" + suffix + ".sql";
+                std::string const fileName = migrationId + "_" + suffix + ".sql";
+                if (IsRollbackFilename(fileName))
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                        "[MigrationSQL] Refusing rollback migration file %s (%s).",
+                        fileName.c_str(), name.c_str());
+                    return false;
+                }
+
+                std::string const filePath = migrationsDir + "/" + fileName;
                 std::ifstream in(filePath, std::ios::in | std::ios::binary);
                 if (!in)
                 {
@@ -812,6 +1605,25 @@ bool StartDB(const std::string& name, DatabaseType& database, char const** migra
                 std::ostringstream buffer;
                 buffer << in.rdbuf();
                 std::vector<std::string> statements = SplitSqlStatements(buffer.str());
+
+                for (std::string const& stmt : statements)
+                {
+                    if (ContainsDangerousAutoSql(stmt))
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                            "[MigrationSQL] Refusing %s (%s): contains forbidden DROP DATABASE/DROP SCHEMA statement.",
+                            filePath.c_str(), name.c_str());
+                        return false;
+                    }
+                }
+
+                if (dryRun)
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL,
+                        ">> [MigrationSQL][DRY-RUN] Would apply %s_%s.sql (%s, %u statements)",
+                        migrationId.c_str(), suffix.c_str(), name.c_str(), static_cast<uint32>(statements.size()));
+                    continue;
+                }
 
                 uint32 executedCount = 0;
                 for (std::string const& stmt : statements)
@@ -947,6 +1759,10 @@ bool Master::_StartDB()
             return {};
         };
 
+        bool const dryRun = sConfig.GetBoolDefault("Database.AutoUpdate.DryRun", false);
+        std::set<std::string> const allowedModules = ParseAllowedModules(
+            sConfig.GetStringDefault("Database.AutoUpdate.AllowedModules", ""));
+
         std::string const modulesDir = resolveModulesDir();
         if (!modulesDir.empty())
         {
@@ -966,21 +1782,34 @@ bool Master::_StartDB()
                 { "logs", &LogsDatabase, { "logs" } },
             };
 
-            auto ensureTrackingTable = [](DbTarget& target) -> bool
+            auto ensureTrackingTable = [dryRun](DbTarget& target) -> bool
             {
                 if (target.initialized)
                     return true;
 
-                if (!target.db->DirectExecute(
-                    "CREATE TABLE IF NOT EXISTS `module_migrations` ("
-                    "`module` varchar(128) NOT NULL,"
-                    "`filename` varchar(255) NOT NULL,"
-                    "`applied_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,"
-                    "PRIMARY KEY (`module`, `filename`)"
-                    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"))
+                if (dryRun)
                 {
-                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[ModuleSQL] Failed to create `module_migrations` in %s database.", target.label);
-                    return false;
+                    std::unique_ptr<QueryResult> tableCheck(target.db->Query(
+                        "SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'module_migrations' LIMIT 1"));
+                    if (!tableCheck)
+                    {
+                        target.initialized = true;
+                        return true;
+                    }
+                }
+                else
+                {
+                    if (!target.db->DirectExecute(
+                        "CREATE TABLE IF NOT EXISTS `module_migrations` ("
+                        "`module` varchar(128) NOT NULL,"
+                        "`filename` varchar(255) NOT NULL,"
+                        "`applied_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+                        "PRIMARY KEY (`module`, `filename`)"
+                        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"))
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[ModuleSQL] Failed to create `module_migrations` in %s database.", target.label);
+                        return false;
+                    }
                 }
 
                 std::unique_ptr<QueryResult> res(target.db->Query("SELECT `module`, `filename` FROM `module_migrations`"));
@@ -1000,14 +1829,53 @@ bool Master::_StartDB()
             std::vector<std::string> const moduleNames = listEntries(modulesDir, true, nullptr);
             for (std::string const& modName : moduleNames)
             {
-                if (modName == "TortoiseBots")
+                if (!allowedModules.empty() && !allowedModules.count(modName))
                     continue;
+
                 std::string const sqlRoot = modulesDir + "/" + modName + "/data/sql";
                 if (!isDirectory(sqlRoot))
                     continue;
 
+                std::map<std::string, std::set<std::string>> tbSkipsByDb;
+                if (modName == "TortoiseBots")
+                {
+                    std::string tbError;
+                    if (!LoadTortoiseBotsSkipSets(modulesDir + "/" + modName, tbSkipsByDb, tbError))
+                    {
+                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                            "[ModuleSQL] Skipping TortoiseBots: %s (fail-closed)", tbError.c_str());
+                        continue;
+                    }
+
+                    size_t worldSkips = 0;
+                    size_t charSkips = 0;
+                    size_t totalSkips = 0;
+                    for (std::map<std::string, std::set<std::string>>::const_iterator it = tbSkipsByDb.begin();
+                         it != tbSkipsByDb.end(); ++it)
+                    {
+                        totalSkips += it->second.size();
+                        if (it->first == "world")
+                            worldSkips = it->second.size();
+                        else if (it->first == "character")
+                            charSkips = it->second.size();
+                    }
+                    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL,
+                        ">> [ModuleSQL] Loaded TortoiseBots skip manifest (%u world, %u character, %u total)",
+                        static_cast<uint32>(worldSkips),
+                        static_cast<uint32>(charSkips),
+                        static_cast<uint32>(totalSkips));
+                }
+
                 for (DbTarget& target : targets)
                 {
+                    std::set<std::string> const* tbSkipSet = nullptr;
+                    if (modName == "TortoiseBots")
+                    {
+                        std::map<std::string, std::set<std::string>>::const_iterator skipIt = tbSkipsByDb.find(target.label);
+                        if (skipIt != tbSkipsByDb.end())
+                            tbSkipSet = &skipIt->second;
+                    }
+
                     for (char const* subDirName : target.subDirs)
                     {
                         std::string const dbDir = sqlRoot + "/" + subDirName;
@@ -1018,17 +1886,33 @@ bool Master::_StartDB()
                         if (sqlFiles.empty())
                             continue;
 
-                        if (!ensureTrackingTable(target))
-                        {
-                            WorldDatabase.HaltDelayThread();
-                            CharacterDatabase.HaltDelayThread();
-                            LoginDatabase.HaltDelayThread();
-                            LogsDatabase.HaltDelayThread();
-                            return false;
-                        }
-
                         for (std::string const& fileName : sqlFiles)
                         {
+                            if (tbSkipSet && tbSkipSet->count(fileName))
+                            {
+                                sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL,
+                                    ">> [ModuleSQL] Skipping manifest-excluded TortoiseBots/%s/%s (%s)",
+                                    subDirName, fileName.c_str(), target.label);
+                                continue;
+                            }
+
+                            if (IsRollbackFilename(fileName))
+                            {
+                                sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL,
+                                    "WARNING: [ModuleSQL] Skipping rollback SQL file %s/%s/%s (%s).",
+                                    modName.c_str(), subDirName, fileName.c_str(), target.label);
+                                continue;
+                            }
+
+                            if (!ensureTrackingTable(target))
+                            {
+                                WorldDatabase.HaltDelayThread();
+                                CharacterDatabase.HaltDelayThread();
+                                LoginDatabase.HaltDelayThread();
+                                LogsDatabase.HaltDelayThread();
+                                return false;
+                            }
+
                             if (target.applied.count({ modName, fileName }))
                                 continue;
 
@@ -1047,6 +1931,30 @@ bool Master::_StartDB()
                             std::ostringstream buffer;
                             buffer << in.rdbuf();
                             std::vector<std::string> statements = SplitSqlStatements(buffer.str());
+
+                            for (std::string const& stmt : statements)
+                            {
+                                if (ContainsDangerousAutoSql(stmt))
+                                {
+                                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR,
+                                        "[ModuleSQL] Refusing %s/%s/%s (%s): contains forbidden DROP DATABASE/DROP SCHEMA statement.",
+                                        modName.c_str(), subDirName, fileName.c_str(), target.label);
+                                    WorldDatabase.HaltDelayThread();
+                                    CharacterDatabase.HaltDelayThread();
+                                    LoginDatabase.HaltDelayThread();
+                                    LogsDatabase.HaltDelayThread();
+                                    return false;
+                                }
+                            }
+
+                            if (dryRun)
+                            {
+                                sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL,
+                                    ">> [ModuleSQL][DRY-RUN] Would apply %s/%s/%s (%s, %u statements)",
+                                    modName.c_str(), subDirName, fileName.c_str(), target.label,
+                                    static_cast<uint32>(statements.size()));
+                                continue;
+                            }
 
                             uint32 executedCount = 0;
                             for (std::string const& stmt : statements)

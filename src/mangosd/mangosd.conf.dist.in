@@ -3480,25 +3480,42 @@ AutoRestart.HourMax = 6
 #    Database.AutoUpdate.Enabled
 #        Automatically apply pending module SQL files from <ModulesDir>/<module>/data/sql/{world,character,realmd,logs}
 #        on startup, tracking applied files in `module_migrations`.
-#        Default: 0 (disabled)
+#        `TortoiseBots` is auto-imported only when <ModulesDir>/TortoiseBots/data/vmangos/manifest.json
+#        (and optional baseline.json) parses cleanly so excluded legacy files are skipped (fail-closed if
+#        the manifest is missing or malformed). `*_rollback*` files and `DROP DATABASE` / `DROP SCHEMA`
+#        statements are always skipped/rejected during auto-update.
+#        Default: 1 (enabled; C++ fallback: 0 if omitted)
 #
 #    Database.AutoUpdate.ModulesDir
 #        Path to the modules directory containing `<module>/data/sql/` folders.
 #        Leave empty to auto-detect `modules`, `../modules`, or `../../modules`.
 #        Default: ""
 #
+#    Database.AutoUpdate.AllowedModules
+#        Optional comma-separated allowlist of module directory names (whitespace trimmed, exact match;
+#        case-sensitive on Linux). Leave empty to allow all modules under ModulesDir.
+#        Default: ""
+#
+#    Database.AutoUpdate.DryRun
+#        When set to 1, logs pending core and module SQL files that would be applied without executing
+#        SQL statements, creating `module_migrations`, or writing migration ledger rows.
+#        Default: 0 (disabled)
+#
 #    Database.AutoUpdate.Migrations.Enabled
 #        Automatically apply missing core SQL migrations from
 #        <MigrationsDir>/<id>_<world|characters|logon|logs>.sql on startup before
 #        the required-migration check. Applied IDs are recorded in `migrations`.
-#        Default: 0 (disabled)
+#        `*_rollback*` files and `DROP DATABASE` / `DROP SCHEMA` statements are always rejected.
+#        Default: 1 (enabled; C++ fallback: 0 if omitted)
 #
 #    Database.AutoUpdate.MigrationsDir
 #        Path to the core sql/migrations directory.
 #        Leave empty to auto-detect `sql/migrations`, `../sql/migrations`, or `../../sql/migrations`.
 #        Default: ""
 #
-Database.AutoUpdate.Enabled = 0
+Database.AutoUpdate.Enabled = 1
 Database.AutoUpdate.ModulesDir = ""
-Database.AutoUpdate.Migrations.Enabled = 0
+Database.AutoUpdate.AllowedModules = ""
+Database.AutoUpdate.DryRun = 0
+Database.AutoUpdate.Migrations.Enabled = 1
 Database.AutoUpdate.MigrationsDir = ""
