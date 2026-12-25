@@ -62,8 +62,10 @@ find_package(Git)
 if(WIN32)
   if(PLATFORM MATCHES X86) # 32-bit
     set(DEP_ARCH win32)
+    set(DEP_DEBUG_DIR win32_debug)
   else() # 64-bit
     set(DEP_ARCH x64)
+    set(DEP_DEBUG_DIR x64_Debug)
   endif()
 endif()
 
@@ -114,10 +116,74 @@ endif()
 if(WIN32)
   set(MYSQL_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/dep/windows/include/mysql)
   set(MYSQL_LIBRARY ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libmySQL.lib)
-  set(MYSQL_DEBUG_LIBRARY ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_debug/libmySQL.lib)
-  set(OPENSSL_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/dep/windows/include)
-  set(OPENSSL_LIBRARIES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libeay32.lib)
-  set(OPENSSL_DEBUG_LIBRARIES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_debug/libeay32.lib)
+  set(MYSQL_DEBUG_LIBRARY ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_DEBUG_DIR}/libmySQL.lib)
+  set(MANGOS_USE_EXTERNAL_OPENSSL OFF)
+  if(OPENSSL_ROOT_DIR)
+    find_path(_EXT_OPENSSL_INCLUDE_DIR
+      NAMES openssl/ssl.h
+      PATHS "${OPENSSL_ROOT_DIR}/include"
+      NO_DEFAULT_PATH
+    )
+    find_library(_EXT_OPENSSL_CRYPTO_LIB
+      NAMES libcrypto crypto libeay32
+      PATHS
+        "${OPENSSL_ROOT_DIR}/lib"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x64/MD"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x86/MD"
+        "${OPENSSL_ROOT_DIR}/lib/VC"
+      NO_DEFAULT_PATH
+    )
+    find_library(_EXT_OPENSSL_CRYPTO_DEBUG_LIB
+      NAMES libcrypto crypto libeay32
+      PATHS
+        "${OPENSSL_ROOT_DIR}/debug/lib"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x64/MDd"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x86/MDd"
+        "${OPENSSL_ROOT_DIR}/lib"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x64/MD"
+        "${OPENSSL_ROOT_DIR}/lib/VC/x86/MD"
+        "${OPENSSL_ROOT_DIR}/lib/VC"
+      NO_DEFAULT_PATH
+    )
+    if(NOT _EXT_OPENSSL_INCLUDE_DIR OR NOT _EXT_OPENSSL_CRYPTO_LIB)
+      message(FATAL_ERROR
+        "OPENSSL_ROOT_DIR was specified ('${OPENSSL_ROOT_DIR}'), "
+        "but OpenSSL headers (include/openssl/ssl.h) or crypto import library "
+        "(libcrypto.lib / libeay32.lib) could not be found."
+      )
+    endif()
+    if(NOT _EXT_OPENSSL_CRYPTO_DEBUG_LIB)
+      set(_EXT_OPENSSL_CRYPTO_DEBUG_LIB "${_EXT_OPENSSL_CRYPTO_LIB}")
+    endif()
+    # Stage only OpenSSL headers so a shared package root (e.g. vcpkg) cannot
+    # shadow bundled static zlib/mysql/boost headers with DLL-import variants.
+    set(_EXT_OPENSSL_ISOLATED_INC "${CMAKE_BINARY_DIR}/external_openssl_include")
+    file(REMOVE_RECURSE "${_EXT_OPENSSL_ISOLATED_INC}")
+    file(MAKE_DIRECTORY "${_EXT_OPENSSL_ISOLATED_INC}")
+    file(COPY "${_EXT_OPENSSL_INCLUDE_DIR}/openssl" DESTINATION "${_EXT_OPENSSL_ISOLATED_INC}")
+    set(OPENSSL_INCLUDE_DIR "${_EXT_OPENSSL_ISOLATED_INC}")
+    set(OPENSSL_LIBRARIES "${_EXT_OPENSSL_CRYPTO_LIB}")
+    set(OPENSSL_DEBUG_LIBRARIES "${_EXT_OPENSSL_CRYPTO_DEBUG_LIB}")
+    set(MANGOS_USE_EXTERNAL_OPENSSL ON)
+    file(GLOB _EXT_OPENSSL_RUNTIME_DLLS_REL
+      "${OPENSSL_ROOT_DIR}/bin/libcrypto-*.dll"
+      "${OPENSSL_ROOT_DIR}/bin/legacy.dll"
+      "${OPENSSL_ROOT_DIR}/bin/libeay32.dll"
+    )
+    file(GLOB _EXT_OPENSSL_RUNTIME_DLLS_DBG
+      "${OPENSSL_ROOT_DIR}/debug/bin/libcrypto-*.dll"
+      "${OPENSSL_ROOT_DIR}/debug/bin/legacy.dll"
+      "${OPENSSL_ROOT_DIR}/debug/bin/libeay32.dll"
+    )
+    if(NOT _EXT_OPENSSL_RUNTIME_DLLS_DBG)
+      set(_EXT_OPENSSL_RUNTIME_DLLS_DBG ${_EXT_OPENSSL_RUNTIME_DLLS_REL})
+    endif()
+    message(STATUS "Using external OpenSSL from ${OPENSSL_ROOT_DIR}: ${_EXT_OPENSSL_CRYPTO_LIB}")
+  else()
+    set(OPENSSL_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/dep/windows/include)
+    set(OPENSSL_LIBRARIES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libeay32.lib)
+    set(OPENSSL_DEBUG_LIBRARIES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_DEBUG_DIR}/libeay32.lib)
+  endif()
   set(ZLIB_INCLUDE_DIRS ${CMAKE_SOURCE_DIR}/dep/windows/include/zlib)
   if (REQUIRES_LIBCURL AND MSVC)
     # MinGW falls through to find_package(CURL) below, which picks up
@@ -250,20 +316,47 @@ set(CMAKE_INSTALL_RPATH ${LIBS_DIR})
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 if(WIN32)
-  install(
-    FILES
-      ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libeay32.dll
-      ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libmySQL.dll
-    DESTINATION ${LIBS_DIR}
-    CONFIGURATIONS Release
-  )
-  install(
-    FILES
-      ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_debug/libeay32.dll
-      ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_debug/libmySQL.dll
-    DESTINATION ${LIBS_DIR}
-    CONFIGURATIONS Debug
-  )
+  if(MANGOS_USE_EXTERNAL_OPENSSL)
+    if(_EXT_OPENSSL_RUNTIME_DLLS_REL)
+      install(
+        FILES ${_EXT_OPENSSL_RUNTIME_DLLS_REL}
+        DESTINATION ${LIBS_DIR}
+        CONFIGURATIONS Release RelWithDebInfo MinSizeRel
+      )
+    endif()
+    if(_EXT_OPENSSL_RUNTIME_DLLS_DBG)
+      install(
+        FILES ${_EXT_OPENSSL_RUNTIME_DLLS_DBG}
+        DESTINATION ${LIBS_DIR}
+        CONFIGURATIONS Debug
+      )
+    endif()
+    install(
+      FILES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libmySQL.dll
+      DESTINATION ${LIBS_DIR}
+      CONFIGURATIONS Release
+    )
+    install(
+      FILES ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_DEBUG_DIR}/libmySQL.dll
+      DESTINATION ${LIBS_DIR}
+      CONFIGURATIONS Debug
+    )
+  else()
+    install(
+      FILES
+        ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libeay32.dll
+        ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_ARCH}_release/libmySQL.dll
+      DESTINATION ${LIBS_DIR}
+      CONFIGURATIONS Release
+    )
+    install(
+      FILES
+        ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_DEBUG_DIR}/libeay32.dll
+        ${CMAKE_SOURCE_DIR}/dep/windows/lib/${DEP_DEBUG_DIR}/libmySQL.dll
+      DESTINATION ${LIBS_DIR}
+      CONFIGURATIONS Debug
+    )
+  endif()
   if(PLATFORM MATCHES X86)
     # Copy dll's Windows needs
     install(
