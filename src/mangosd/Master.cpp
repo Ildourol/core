@@ -933,139 +933,6 @@ bool Master::_StartDB()
             return out;
         };
 
-        auto trim = [](std::string const& s) -> std::string
-        {
-            size_t start = 0;
-            while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start])))
-                ++start;
-            size_t end = s.size();
-            while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1])))
-                --end;
-            return s.substr(start, end - start);
-        };
-
-        auto splitSqlStatements = [&](std::string const& content) -> std::vector<std::string>
-        {
-            std::vector<std::string> statements;
-            std::string current;
-            size_t i = 0;
-            if (content.size() >= 3 &&
-                static_cast<unsigned char>(content[0]) == 0xEF &&
-                static_cast<unsigned char>(content[1]) == 0xBB &&
-                static_cast<unsigned char>(content[2]) == 0xBF)
-            {
-                i = 3;
-            }
-
-            char quote = '\0';
-            bool inLineComment = false;
-            bool inBlockComment = false;
-
-            while (i < content.size())
-            {
-                char c = content[i];
-                char next = (i + 1 < content.size()) ? content[i + 1] : '\0';
-
-                if (inLineComment)
-                {
-                    if (c == '\n')
-                    {
-                        inLineComment = false;
-                        current.push_back(c);
-                    }
-                    ++i;
-                    continue;
-                }
-
-                if (inBlockComment)
-                {
-                    if (c == '*' && next == '/')
-                    {
-                        inBlockComment = false;
-                        i += 2;
-                    }
-                    else
-                    {
-                        ++i;
-                    }
-                    continue;
-                }
-
-                if (quote != '\0')
-                {
-                    current.push_back(c);
-                    if (c == '\\' && quote != '`' && i + 1 < content.size())
-                    {
-                        current.push_back(next);
-                        i += 2;
-                        continue;
-                    }
-                    if (c == quote)
-                    {
-                        if (next == quote)
-                        {
-                            current.push_back(next);
-                            i += 2;
-                            continue;
-                        }
-                        quote = '\0';
-                    }
-                    ++i;
-                    continue;
-                }
-
-                if (c == '-' && next == '-' &&
-                    (i + 2 >= content.size() || content[i + 2] == ' ' || content[i + 2] == '\t' ||
-                     content[i + 2] == '\r' || content[i + 2] == '\n'))
-                {
-                    inLineComment = true;
-                    i += 2;
-                    continue;
-                }
-
-                if (c == '#')
-                {
-                    inLineComment = true;
-                    ++i;
-                    continue;
-                }
-
-                if (c == '/' && next == '*' && !(i + 2 < content.size() && content[i + 2] == '!'))
-                {
-                    inBlockComment = true;
-                    i += 2;
-                    continue;
-                }
-
-                if (c == '\'' || c == '"' || c == '`')
-                {
-                    quote = c;
-                    current.push_back(c);
-                    ++i;
-                    continue;
-                }
-
-                if (c == ';')
-                {
-                    std::string stmt = trim(current);
-                    if (!stmt.empty())
-                        statements.push_back(std::move(stmt));
-                    current.clear();
-                    ++i;
-                    continue;
-                }
-
-                current.push_back(c);
-                ++i;
-            }
-
-            std::string tail = trim(current);
-            if (!tail.empty())
-                statements.push_back(std::move(tail));
-
-            return statements;
-        };
-
         auto resolveModulesDir = [&]() -> std::string
         {
             std::string configured = sConfig.GetStringDefault("Database.AutoUpdate.ModulesDir", "");
@@ -1179,7 +1046,7 @@ bool Master::_StartDB()
 
                             std::ostringstream buffer;
                             buffer << in.rdbuf();
-                            std::vector<std::string> statements = splitSqlStatements(buffer.str());
+                            std::vector<std::string> statements = SplitSqlStatements(buffer.str());
 
                             uint32 executedCount = 0;
                             for (std::string const& stmt : statements)

@@ -370,6 +370,38 @@ bool MySQLConnection::Execute(std::string const& sql)
             return false;
         }
 
+        // Drain any result set(s) returned by statements such as CALL or SELECT
+        // so the connection does not remain out of sync (errno 2014).
+        if (mysql_field_count(mMysql) > 0)
+        {
+            if (MYSQL_RES* result = mysql_store_result(mMysql))
+                mysql_free_result(result);
+        }
+
+        while (mysql_more_results(mMysql))
+        {
+            int next = mysql_next_result(mMysql);
+            if (next < 0)
+                break;
+
+            if (next > 0)
+            {
+                uint32 lErrno = mysql_errno(mMysql);
+
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "SQL: %s", sql.c_str());
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "[%u] %s", lErrno, mysql_error(mMysql));
+
+                HandleMySQLError(lErrno);
+                return false;
+            }
+
+            if (mysql_field_count(mMysql) > 0)
+            {
+                if (MYSQL_RES* result = mysql_store_result(mMysql))
+                    mysql_free_result(result);
+            }
+        }
+
         DEBUG_FILTER_LOG(LOG_FILTER_SQL_TEXT, "[%u ms] SQL: %s", WorldTimer::getMSTimeDiff(_s, WorldTimer::getMSTime()), sql.c_str());
         return true;
     }
