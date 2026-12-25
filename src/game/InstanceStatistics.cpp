@@ -164,9 +164,10 @@ void InstanceStatisticsMgr::IncrementKillCounter(Creature* pKiller, Player* pVic
 {
     if (!pKiller || !pVictim)
         return;
-    if (!pKiller->GetMap())
+    Map* map = pKiller->FindMap();
+    if (!map)
         return;
-    uint32 mapId = pKiller->GetMap()->GetId();
+    uint32 mapId = map->GetId();
     uint32 creatureEntry = pKiller->GetEntry();
     uint32 spellId = 0;
     if (spellProto)

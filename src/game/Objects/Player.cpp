@@ -1768,7 +1768,7 @@ bool Player::CanUseChronoboonHere(bool restoring) const
         GetSession()->SendNotification("You can't use that while in the Arena.");
     else if (InBattleGround())
         GetSession()->SendNotification("You can't use that while in a Battleground.");
-    else if (restoring && GetMap() && GetMap()->IsRaid())
+    else if (restoring && FindMap() && FindMap()->IsRaid())
         GetSession()->SendNotification("You can't use that in raid dungeons.");
     else
         return true;
@@ -6129,7 +6129,7 @@ void Player::RepopAtGraveyard()
     // A module-managed bot cannot click an instance portal: released to the
     // outdoor graveyard it would stand there as a ghost for good while its
     // group carried on. So it comes back alive just inside the entrance.
-    if (!IsAlive() && GetMap() && GetMap()->IsDungeon() && sScriptMgr.IsBotManaged(this))
+    if (!IsAlive() && FindMap() && FindMap()->IsDungeon() && sScriptMgr.IsBotManaged(this))
     {
         AreaTriggerTeleport const* entrance = sObjectMgr.GetMapEntranceTrigger(GetMapId());
 
@@ -20519,7 +20519,7 @@ void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool 
     if (InBattleGround() && !(FindMap() && !FindMap()->IsBattleGround()))
         return;
     // chat command use case, or non-group join
-    if (!leader || !leader->IsInWorld() || leader->IsTaxiFlying() || leader->GetMap()->IsDungeon() || leader->GetMap()->IsBattleGround())
+    if (!leader || !leader->IsInWorld() || leader->IsTaxiFlying() || !leader->FindMap() || leader->FindMap()->IsDungeon() || leader->FindMap()->IsBattleGround())
         leader = this;
 
     if (leader->IsInWorld())
@@ -20556,7 +20556,8 @@ void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool 
         }
 
         // If map is dungeon find linked graveyard (TortoiseWoW: the dungeon's entrance first)
-        if (leader->GetMap()->IsDungeon())
+        Map* leaderMap = leader->FindMap();
+        if (leaderMap && leaderMap->IsDungeon())
         {
             if (AreaTriggerTeleport const* at = sObjectMgr.GetGoBackTrigger(leader->GetMapId()))
             {
@@ -20574,7 +20575,7 @@ void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool 
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SetBattleGroundEntryPoint: Dungeon map %u has no linked graveyard, setting home location as entry point.", leader->GetMapId());
         }
         // If new entry point is not BG or arena set it
-        else if (!leader->GetMap()->IsBattleGround())
+        else if (leaderMap && !leaderMap->IsBattleGround())
         {
             m_bgData.joinPos = WorldLocation(leader->GetMapId(), leader->GetPositionX(), leader->GetPositionY(), leader->GetPositionZ(), leader->GetOrientation());
             m_bgData.m_needSave = true;
@@ -24341,7 +24342,8 @@ void Player::RewardHonorOnDeath()
         return;
 
     // TortoiseWoW: no honor for deaths in raids (cross-faction raids) or with Resurrection Sickness
-    if (GetMap() && GetMap()->IsRaid())
+    Map* map = FindMap();
+    if (!map || map->IsRaid())
         return;
     if (HasAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS))
         return;
@@ -24354,7 +24356,7 @@ void Player::RewardHonorOnDeath()
     for (const auto& itr : m_damageTakenHistory)
     {
         totalDamage += itr.second;
-        if (Player* attacker = GetMap()->GetPlayer(itr.first))
+        if (Player* attacker = map->GetPlayer(itr.first))
         {
             if (Group* g = attacker->GetGroup())
                 damagePerGroup[g] += itr.second;

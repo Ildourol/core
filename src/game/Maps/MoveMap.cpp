@@ -343,6 +343,7 @@ bool MMapManager::loadMap(uint32 mapId, int32 x, int32 y)
     if (!result)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:loadMap: Bad header or data in mmap %03u%02i%02i.mmtile", mapId, y, x);
+        dtFree(data);
         fclose(file);
         return false;
     }
@@ -622,6 +623,7 @@ bool MMapManager::loadGameObject(uint32 displayId)
     if (!result)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MMAP:loadGameObject: Bad header or data in mmap %s", fileName);
+        dtFree(data);
         fclose(file);
         return false;
     }

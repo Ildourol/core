@@ -1296,6 +1296,7 @@ void Map::Remove(Player* player, bool remove)
     if (!getNGrid(cell.data.Part.grid_x, cell.data.Part.grid_y))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Map::Remove() m_grids was nullptr x:%d, y:%d", cell.data.Part.grid_x, cell.data.Part.grid_y);
+        player->ResetMap();
         return;
     }
 

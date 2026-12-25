@@ -2451,7 +2451,8 @@ static void RewardGroupAtKill_helper(Player* pGroupGuy, Unit* pVictim, uint32 co
                 itr_xp = uint32(itr_xp * MaNGOS::XP::KillRate(pGroupGuy, pCreature));
 
             // TortoiseWoW: the challenges' kill experience factors, outside dungeons
-            if (!pGroupGuy->GetMap()->IsDungeon())
+            Map* map = pGroupGuy->FindMap();
+            if (map && !map->IsDungeon())
             {
                 if (pGroupGuy->HasChallenge(CHALLENGE_SLOW_AND_STEADY))
                     itr_xp = uint32(itr_xp * 0.5f);
