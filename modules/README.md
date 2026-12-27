@@ -103,10 +103,13 @@ modules/mod-example/data/sql/world/
 They are processed by the DB auto-updater when the module is allowed by:
 
 ```ini
-Database.AutoUpdate.AllowedModules = "all"
+Database.AutoUpdate.AllowedModules = ""
 ```
 
-Use `all` to allow every enabled module, or a comma-separated allowlist.
+Leave `Database.AutoUpdate.AllowedModules` empty (`""`) to allow every module.
+A non-empty value is a comma-separated allowlist of module directory names
+(whitespace trimmed, exact match). The literal value `"all"` is not special-cased;
+it only matches a module directory literally named `all`.
 
 Module-owned localized strings should use:
 
@@ -114,8 +117,6 @@ Module-owned localized strings should use:
 module_string(module, id, content_default)
 module_string_locale(module, id, locale, content)
 ```
-
-Use `sObjectMgr.GetModuleString("mod-example", id, localeIndex)` from C++.
 
 ## Tortoise Differences From AzerothCore
 

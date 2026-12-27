@@ -7357,7 +7357,8 @@ void Player::CheckAreaExploreAndOutdoor()
     else if (sWorld.getConfig(CONFIG_BOOL_VMAP_INDOOR_CHECK) && !IsGameMaster())
         RemoveAurasWithAttribute(SPELL_ATTR_ONLY_OUTDOORS);
 
-    if (areaFlag == 0xffff)
+    // Missing/ocean map tiles return 0; do not set explored bit 0 or log an unknown-area error.
+    if (areaFlag == 0 || areaFlag == 0xffff)
         return;
 
     int offset = areaFlag / 32;

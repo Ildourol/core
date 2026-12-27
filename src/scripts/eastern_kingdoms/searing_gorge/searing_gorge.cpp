@@ -33,8 +33,10 @@ EndContentData */
 
 enum
 {
-    SAY_DORIUS_AGGRO_1              = -1000993,
-    SAY_DORIUS_AGGRO_2              = -1000994,
+    // Positive broadcast_text IDs (the old negative script_texts IDs were deleted).
+    // 4353 also exists in broadcast_text but is intentionally not used here.
+    SAY_DORIUS_AGGRO_1              = 4351,
+    SAY_DORIUS_AGGRO_2              = 4352,
 
     NPC_DARK_IRON_STEELSHIFTER      = 8337,
     MAX_STEELSHIFTERS               = 4,
