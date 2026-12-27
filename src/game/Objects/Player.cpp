@@ -1375,11 +1375,18 @@ bool Player::SetupHardcoreMode()
 
     SetHardcoreStatus(HARDCORE_MODE_STATUS_ALIVE);
 
-    if (Group* group = GetGroup())
+    // On the world thread: Group mutation, disband, and sObjectMgr removal are only safe there
+    // (SetupHardcoreMode can be called from CMSG_QUESTGIVER_CHOOSE_REWARD on a map thread).
+    sWorld.GetMessager().AddMessage([playerGuid = GetObjectGuid()](World* /*world*/)
     {
+        Player* pPlayer = sObjectMgr.GetPlayer(playerGuid);
+        Group* group = pPlayer ? pPlayer->GetGroup() : sObjectMgr.GetGroupByMember(playerGuid);
+        if (!group)
+            return;
+
         group->RemoveAllInvites();
-        group->RemoveMember(GetObjectGuid(), GROUP_LEAVE);
-    }
+        Player::RemoveFromGroup(group, playerGuid);
+    });
 
     if (GetTradeData())
         TradeCancel(true);
