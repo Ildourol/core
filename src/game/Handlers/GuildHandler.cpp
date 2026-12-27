@@ -707,6 +707,14 @@ void WorldSession::HandleSaveGuildEmblemOpcode(WorldPackets::Guild::SaveGuildEmb
         return;
     }
 
+    if (uint32(packet.emblemStyle) >= GUILD_EMBLEM_STYLES || uint32(packet.emblemColor) >= GUILD_EMBLEM_COLORS ||
+        uint32(packet.borderStyle) >= GUILD_BORDER_STYLES || uint32(packet.borderColor) >= GUILD_BORDER_COLORS ||
+        uint32(packet.backgroundColor) >= GUILD_BACKGROUND_COLORS)
+    {
+        SendSaveGuildEmblem(ERR_GUILDEMBLEM_INVALID_TABARD_COLORS);
+        return;
+    }
+
     if (guild->GetLeaderGuid() != GetPlayer()->GetObjectGuid())
     {
         //"Only guild leaders can create emblems."

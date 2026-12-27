@@ -58,6 +58,13 @@ void WorldSession::HandleSplitItemOpcode(WorldPackets::Item::SplitItem const& pa
         return;
     }
 
+    if ((_player->IsBankPos(packet.srcbag, packet.srcslot) || _player->IsBankPos(packet.dstbag, packet.dstslot)) && !_player->CanUseBank())
+    {
+        _player->SendEquipError(EQUIP_ERR_TOO_FAR_AWAY_FROM_BANK, nullptr, nullptr);
+        ProcessAnticheatAction("ItemsCheck", "Attempt to cheat-bank items", CHEAT_ACTION_REPORT_GMS);
+        return;
+    }
+
     if (_player->IsCharmed())
     {
         _player->SendEquipError(EQUIP_ERR_CANT_DO_RIGHT_NOW, nullptr, nullptr);
@@ -107,6 +114,14 @@ void WorldSession::HandleAutoEquipItemSlotOpcode(WorldPackets::Item::AutoEquipIt
     Item* item = _player->GetItemByGuid(packet.itemGuid);
     uint16 dstpos = packet.dstslot | (INVENTORY_SLOT_BAG_0 << 8);
 
+    // GetItemByGuid also finds items in the bank
+    if (item && _player->IsBankPos(item->GetPos()) && !_player->CanUseBank())
+    {
+        _player->SendEquipError(EQUIP_ERR_TOO_FAR_AWAY_FROM_BANK, item, nullptr);
+        ProcessAnticheatAction("ItemsCheck", "Attempt to cheat-bank items", CHEAT_ACTION_REPORT_GMS);
+        return;
+    }
+
     if (!item || item->GetPos() == dstpos)
         return;
 
@@ -149,6 +164,14 @@ void WorldSession::HandleAutoEquipItemOpcode(WorldPackets::Item::AutoEquipItem c
     Item *pSrcItem  = _player->GetItemByPos(packet.srcbag, packet.srcslot);
     if (!pSrcItem)
         return;                                             // only at cheat
+
+    // The replaced item goes to the source slot, so this reaches into the bank both ways
+    if (_player->IsBankPos(packet.srcbag, packet.srcslot) && !_player->CanUseBank())
+    {
+        _player->SendEquipError(EQUIP_ERR_TOO_FAR_AWAY_FROM_BANK, pSrcItem, nullptr);
+        ProcessAnticheatAction("ItemsCheck", "Attempt to cheat-bank items", CHEAT_ACTION_REPORT_GMS);
+        return;
+    }
 
     // TortoiseWoW: equipping an off-hand item puts a two-handed weapon into the bags (if there is room)
     if (pSrcItem->GetProto()->InventoryType == INVTYPE_SHIELD || pSrcItem->GetProto()->InventoryType == INVTYPE_WEAPONOFFHAND ||
@@ -460,6 +483,7 @@ void WorldSession::HandleReadItemOpcode(WorldPackets::Item::ReadItem const& pack
         {
             auto readFailed = std::make_unique<WorldPackets::Item::ReadItemFailed>();
             readFailed->itemGuid = pItem->GetObjectGuid();
+            readFailed->reason = 2;
             SendPacket(std::move(readFailed));
             _player->SendEquipError(msg, pItem, nullptr);
         }
@@ -632,8 +656,9 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& pack
             return;
         }
 
-        pItem->SetCount(pItem->GetCount() - actualCount);
+        // before the stack is lowered: the quest check recounts the items and removes the sold ones itself
         _player->ItemRemovedQuestCheck(pItem->GetEntry(), actualCount);
+        pItem->SetCount(pItem->GetCount() - actualCount);
         if (_player->IsInWorld())
             pItem->SendCreateUpdateToPlayer(_player);
         pItem->SetState(ITEM_CHANGED, _player);
@@ -1013,7 +1038,8 @@ void WorldSession::HandleBuyBankSlotOpcode(WorldPackets::Item::BuyBankSlot const
 
     BankBagSlotPricesEntry const* slotEntry = sBankBagSlotPricesStore.LookupEntry(slot);
 
-    if (!slotEntry)
+    // the DBC may have price rows beyond the bank bag slots that exist
+    if (!slotEntry || slot > BANK_SLOT_BAG_END - BANK_SLOT_BAG_START)
     {
         auto bankPacket = std::make_unique<WorldPackets::Item::BuyBankSlotResult>();
         bankPacket->result = ERR_BANKSLOT_FAILED_TOO_MANY;

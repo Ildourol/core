@@ -26,6 +26,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "Formulas.h"
+#include "Util.h"
 
 GossipMenu::GossipMenu(WorldSession* session) : m_session(session)
 {
@@ -238,13 +239,16 @@ void PlayerMenu::CloseGossip()
 // Outdated
 void PlayerMenu::SendPointOfInterest(float X, float Y, uint32 Icon, uint32 Flags, uint32 Data, char const* locName)
 {
+    std::string shortName = locName ? locName : "";
+    utf8truncateBytes(shortName, 63);                       // client reads into 64 bytes, a longer name is shown empty
+
     WorldPacket data(SMSG_GOSSIP_POI, (4 + 4 + 4 + 4 + 4 + 40)); // guess size
     data << uint32(Flags);
     data << float(X);
     data << float(Y);
     data << uint32(Icon);
     data << uint32(Data);
-    data << locName;
+    data << shortName;
 
     GetMenuSession()->SendPacket(&data);
     //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: Sent SMSG_GOSSIP_POI");
@@ -259,8 +263,7 @@ void PlayerMenu::SendPointOfInterest(uint32 poi_id)
         return;
     }
 
-    char const* iconName = poi->icon_name.c_str();
-    size_t iconNameLen = poi->icon_name.length();
+    std::string iconName = poi->icon_name;
 
     int loc_idx = GetMenuSession()->GetSessionDbLocaleIndex();
     if (loc_idx >= 0)
@@ -268,12 +271,12 @@ void PlayerMenu::SendPointOfInterest(uint32 poi_id)
         if (PointOfInterestLocale const* pl = sObjectMgr.GetPointOfInterestLocale(poi_id))
         {
             if (pl->IconName.size() > size_t(loc_idx) && !pl->IconName[loc_idx].empty())
-            {
-                iconName = pl->IconName[loc_idx].c_str();
-                iconNameLen = pl->IconName[loc_idx].length();
-            }
+                iconName = pl->IconName[loc_idx];
         }
     }
+
+    utf8truncateBytes(iconName, 63);                       // client reads into 64 bytes, a longer name is shown empty
+    size_t iconNameLen = iconName.length();
 
     constexpr size_t fixedSize =
         sizeof(uint32) + // flags
@@ -289,7 +292,7 @@ void PlayerMenu::SendPointOfInterest(uint32 poi_id)
     data << float(poi->y);
     data << uint32(poi->icon);
     data << uint32(poi->data);
-    data.append(iconName, iconNameLen + 1);
+    data.append(iconName.c_str(), iconNameLen + 1);
 
     GetMenuSession()->SendPacket(&data);
     //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: Sent SMSG_GOSSIP_POI");

@@ -158,26 +158,27 @@ void WorldPackets::Item::ItemNameQueryResponse::AppendBodyTo(ByteBuffer& buffer)
 
 size_t WorldPackets::Item::ReadItemOk::EstimateFinalSize() const
 {
-    return sizeof(itemGuid) * 2;
+    return sizeof(itemGuid);
 }
 
 void WorldPackets::Item::ReadItemOk::AppendBodyTo(ByteBuffer& buffer) const
 {
     buffer << itemGuid;
-    buffer << itemGuid;
 }
 
 size_t WorldPackets::Item::ReadItemFailed::EstimateFinalSize() const
 {
-    return sizeof(itemGuid) * 2 +
-           sizeof(reason);
+    return sizeof(itemGuid) +
+           sizeof(reason) +
+          (reason == 1 ? sizeof(delay) : 0);
 }
 
 void WorldPackets::Item::ReadItemFailed::AppendBodyTo(ByteBuffer& buffer) const
 {
     buffer << itemGuid;
     buffer << reason;
-    buffer << itemGuid;
+    if (reason == 1)
+        buffer << delay;
 }
 
 size_t WorldPackets::Item::ItemEnchantTimeUpdate::EstimateFinalSize() const

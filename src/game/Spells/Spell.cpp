@@ -5648,10 +5648,9 @@ SpellCastResult Spell::CheckCast(bool strict)
         && !m_spellInfo->IsAutoRepeatRangedSpell() // auto shot managed by attack timer
         && !m_caster->IsSpellReady(m_spellInfo, m_CastItem ? m_CastItem->GetProto() : nullptr))
     {
-        if (m_triggeredByAuraSpell || m_spellInfo->Attributes & SPELL_ATTR_COOLDOWN_ON_EVENT)
+        if (m_triggeredByAuraSpell || m_spellInfo->HasAttribute(SPELL_ATTR_COOLDOWN_ON_EVENT))
             return SPELL_FAILED_DONT_REPORT;
-        // only SPELL_FAILED_NOT_READY lets the client release a cooldown it holds until an event
-        else if (m_CastItem && !m_spellInfo->HasAttribute(SPELL_ATTR_COOLDOWN_ON_EVENT))
+        else if (m_CastItem)
             return SPELL_FAILED_ITEM_NOT_READY;
         else
             return SPELL_FAILED_NOT_READY;
@@ -7530,25 +7529,27 @@ bool Spell::IgnoreItemRequirements() const
 
 SpellCastResult Spell::CheckItems()
 {
-    // Check creature casts again here, even though they are checked in CreatureAI
-    // Need to do this for some melee attacks which are channeled, and then triggered
-    // eg. 13736
-    if (Creature* creature = m_caster->ToCreature())
-    {
-        // If the unit is disarmed and the skill requires a weapon, it cannot be cast
-        if (creature->HasWeapon() && !creature->CanUseEquippedWeapon(BASE_ATTACK))
-        {
-            for (uint32 i : m_spellInfo->Effect)
-            {
-                if (i == SPELL_EFFECT_WEAPON_DAMAGE || i == SPELL_EFFECT_WEAPON_DAMAGE_NOSCHOOL)
-                    return SPELL_FAILED_EQUIPPED_ITEM;
-            }
-        }
-    }
-
     Player* pCaster = m_caster->ToPlayer();
     if (!pCaster)
+    {
+        // Check creature casts again here, even though they are checked in CreatureAI
+        // Need to do this for some melee attacks which are channeled, and then triggered
+        // eg. 13736
+        if (Creature* creature = m_caster->ToCreature())
+        {
+            // If the unit is disarmed and the skill requires a weapon, it cannot be cast
+            if (creature->HasWeapon() && !creature->CanUseEquippedWeapon(BASE_ATTACK))
+            {
+                for (uint32 i : m_spellInfo->Effect)
+                {
+                    if (i == SPELL_EFFECT_WEAPON_DAMAGE || i == SPELL_EFFECT_WEAPON_DAMAGE_NOSCHOOL)
+                        return SPELL_FAILED_EQUIPPED_ITEM;
+                }
+            }
+        }
+
         return SPELL_CAST_OK;
+    }
 
     // cast item checks
     if (m_CastItem)
@@ -7655,7 +7656,9 @@ SpellCastResult Spell::CheckItems()
         else if (m_attackType == OFF_ATTACK)
             ignore = pPlayer->GetWeaponForAttack(BASE_ATTACK);
 
-        if (!pPlayer->HasItemFitToSpellReqirements(m_spellInfo, ignore))
+        if (!pPlayer->HasItemFitToSpellReqirements(m_spellInfo, ignore) ||
+            m_spellInfo->HasAttribute(SPELL_ATTR_EX3_REQUIRES_MAIN_HAND_WEAPON) &&
+            pPlayer->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_DISARMED))
         {
             if (m_IsTriggeredSpell)
                 return SPELL_FAILED_DONT_REPORT;
@@ -7671,7 +7674,6 @@ SpellCastResult Spell::CheckItems()
 #endif
 
             return SPELL_FAILED_EQUIPPED_ITEM_CLASS;
-
         }
     }
 

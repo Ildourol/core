@@ -188,6 +188,10 @@ void MovementInfo::CorrectData()
     REMOVE_VIOLATING_FLAGS(HasMovementFlag(MOVEFLAG_FORWARD) && HasMovementFlag(MOVEFLAG_BACKWARD),
                            MOVEFLAG_FORWARD | MOVEFLAG_BACKWARD);
 
+    // Only the server starts splines, clients never send this flag. With it create blocks announce spline data
+    // that may not be there, and the receiving client reads whatever follows, without a check of the point count.
+    RemoveMovementFlag(MOVEFLAG_SPLINE_ENABLED);
+
 #undef REMOVE_VIOLATING_FLAGS
 }
 
@@ -3878,7 +3882,7 @@ ReputationRank WorldObject::GetReactionTo(WorldObject const* target) const
         GetGuidValue(UNIT_FIELD_PERSUADED) == target->GetObjectGuid() &&
         HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PERSUADED) &&
         rank >= REP_UNFRIENDLY && rank < REP_HONORED &&
-        GetFactionEntry()->CanHaveReputation())
+        GetFactionEntry() && GetFactionEntry()->CanHaveReputation())
         return ReputationRank(rank + 1);
 
     return rank;
