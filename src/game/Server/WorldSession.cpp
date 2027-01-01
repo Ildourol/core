@@ -452,7 +452,9 @@ void WorldSession::QueueBinaryPacket(std::unique_ptr<WorldPacket> const& binaryP
     bool const needsMovementLog = MovementAnticheat::IsLoggedOpcode(binaryPacket->GetOpcode()) &&
         sWorld.getConfig(CONFIG_BOOL_AC_MOVEMENT_ENABLED) &&
         sWorld.getConfig(CONFIG_UINT32_AC_MOVEMENT_PACKET_LOG_SIZE) != 0;
-    if (needsMovementLog || ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_CAN_PACKET_RECEIVE))
+    if (needsMovementLog ||
+        ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_CAN_PACKET_RECEIVE) ||
+        ScriptRegistry<ServerScript>::HasEnabledHook(SERVERHOOK_ON_PACKET_HANDLED))
     {
         auto raw = std::make_unique<WorldPacket>(*binaryPacket);
         raw->rpos(0);
@@ -717,7 +719,16 @@ void WorldSession::ProcessPackets(PacketFilter& updater)
                             LogUnexpectedOpcode(*packet, "the player has not logged in yet");
                     }
                     else if (_player->IsInWorld())
+                    {
                         ExecuteOpcode(handlerDetails, *packet);
+                        if (WorldPacket const* rawPacket = packet->GetRawPacket())
+                        {
+                            ScriptRegistry<ServerScript>::ForEachEnabledHook(SERVERHOOK_ON_PACKET_HANDLED, [&](ServerScript* script)
+                            {
+                                script->OnPacketHandled(this, *rawPacket);
+                            });
+                        }
+                    }
 
                     // lag can cause STATUS_LOGGEDIN opcodes to arrive after the player started a transfer
                     break;

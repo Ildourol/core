@@ -673,6 +673,7 @@ enum ServerHook
     SERVERHOOK_ON_SOCKET_CLOSE,
     SERVERHOOK_CAN_PACKET_SEND,
     SERVERHOOK_CAN_PACKET_RECEIVE,
+    SERVERHOOK_ON_PACKET_HANDLED,
     SERVERHOOK_END
 };
 
@@ -693,6 +694,7 @@ class ServerScript : public ScriptObject
         virtual void OnSocketClose(WorldSocket* /*socket*/) {}
         virtual bool CanPacketSend(WorldSession* /*session*/, WorldPacket const& /*packet*/) { return true; }
         virtual bool CanPacketReceive(WorldSession* /*session*/, WorldPacket const& /*packet*/) { return true; }
+        virtual void OnPacketHandled(WorldSession* /*session*/, WorldPacket const& /*packet*/) {}
 };
 
 class MiscScript : public ScriptObject
@@ -808,6 +810,7 @@ class GroupScript : public ScriptObject
         virtual void OnLootRollStarted(Group* /*group*/, ObjectGuid const& /*target*/, uint32 /*itemSlot*/, uint32 /*itemId*/) {}
         virtual void OnCreate(Group* /*group*/, Player* /*leader*/) {}
         virtual void OnInviteMember(Group* /*group*/, ObjectGuid /*guid*/) {}
+        virtual bool CanMemberAccept(Group* /*group*/, Player* /*player*/) { return true; }
         virtual void OnMemberAccept(Group* /*group*/, ObjectGuid /*guid*/) {}
 };
 

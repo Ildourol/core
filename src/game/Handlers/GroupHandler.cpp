@@ -181,6 +181,12 @@ void WorldSession::HandleGroupAcceptOpcode(NullClientPacket const& /*packet*/)
         return;
     }
 
+    if (ScriptRegistry<GroupScript>::ForEachWithReturn([&](GroupScript* script)
+    {
+        return !script->CanMemberAccept(group, GetPlayer());
+    }))
+        return;
+
     // remove in from invites in any case
     group->RemoveInvite(GetPlayer());
 
