@@ -78,9 +78,10 @@ namespace
 
         rotation.period = period;
         for (auto const& session : sWorld.GetAllSessions())
-            if (Player* player = session.second->GetPlayer())
-                if (player->IsInWorld())
-                    player->GetCamera().UpdateVisibilityForOwner();
+            if (session.second)
+                if (Player* player = session.second->GetPlayer())
+                    if (player->IsInWorld())
+                        player->GetCamera().UpdateVisibilityForOwner();
 
         std::string quests;
         for (uint32 quest : rotation.current)
@@ -104,10 +105,13 @@ void WeeklyQuestRotation::Register(Definition definition)
 
 void WeeklyQuestRotation::Update()
 {
+    std::list<Rotation>& rotations = Rotations();
+    if (rotations.empty())
+        return;
     uint64 const period = WeeklyQuestLedger::GetCurrentPeriod(sWorld.GetGameTime());
     if (!period)
         return;
-    for (Rotation& rotation : Rotations())
+    for (Rotation& rotation : rotations)
         Rotate(rotation, period);
 }
 
