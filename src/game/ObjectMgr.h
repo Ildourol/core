@@ -273,7 +273,7 @@ typedef std::unordered_map<uint32,QuestLocale> QuestLocaleMap;
 typedef std::unordered_map<uint32,PageTextLocale> PageTextLocaleMap;
 typedef std::unordered_map<int32,MangosStringLocale> MangosStringLocaleMap;
 typedef std::unordered_map<uint32,QuestGreetingLocale> QuestGreetingLocaleMap;
-typedef std::unordered_map<uint32,GossipMenuItemsLocale> GossipMenuItemsLocaleMap;
+typedef std::unordered_map<uint64,GossipMenuItemsLocale> GossipMenuItemsLocaleMap;
 typedef std::unordered_map<uint32,PointOfInterestLocale> PointOfInterestLocaleMap;
 typedef std::unordered_map<uint32,AreaLocale> AreaLocaleMap;
 typedef std::unordered_map<uint32, TrainerGreetingLocale> TrainerGreetingLocaleMap;
@@ -1177,7 +1177,7 @@ class ObjectMgr
             return &itr->second;
         }
 
-        GossipMenuItemsLocale const* GetGossipMenuItemsLocale(uint32 entry) const
+        GossipMenuItemsLocale const* GetGossipMenuItemsLocale(uint64 entry) const
         {
             auto itr = m_GossipMenuItemsLocaleMap.find(entry);
             if (itr==m_GossipMenuItemsLocaleMap.end()) return nullptr;

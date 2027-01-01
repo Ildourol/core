@@ -3519,3 +3519,18 @@ Database.AutoUpdate.AllowedModules = ""
 Database.AutoUpdate.DryRun = 0
 Database.AutoUpdate.Migrations.Enabled = 1
 Database.AutoUpdate.MigrationsDir = ""
+
+###################################################################################################################
+# RAID SIZE OVERRIDE (OPTIONAL)
+#
+#    RaidSizeOverride.Enable
+#        Enable per-map raid roster cap, creature HP scaling, and adjusted boss target/threshold counts.
+#        Default: 0 (disabled)
+#
+#    RaidSizeOverride.Maps
+#        Comma-separated entries: mapId:originalMaxPlayers:newMaxPlayers:healthMultiplier
+#        Example (20-man BWL/AQ40/Naxx): "469:40:20:0.5, 531:40:20:0.5, 533:40:20:0.5"
+#        Default: ""
+#
+RaidSizeOverride.Enable = 0
+RaidSizeOverride.Maps = ""

@@ -23,6 +23,7 @@ EndScriptData */
 
 #include "scriptPCH.h"
 #include "naxxramas.h"
+#include "RaidSizeOverride.h"
 
 enum GothikData
 {
@@ -339,6 +340,13 @@ struct boss_gothikAI : public ScriptedAI
         }
     }
 
+    uint32 MinPlayersPerSideThreshold() const
+    {
+        if (RaidSizeOverride::Entry const* entry = sRaidSizeOverride.Find(m_creature->GetMapId()))
+            return std::max<uint32>(1, entry->maxPlayers / 4) - 1;
+        return 10;
+    }
+
     bool HasLessPlayersPerSide(uint32 count)
     {
         MapRefManager const& lPlayers = m_pInstance->GetMap()->GetPlayers();
@@ -400,7 +408,7 @@ struct boss_gothikAI : public ScriptedAI
             {
                 if (m_uiSpeechTimer < uiDiff)
                 {
-                    if (HasLessPlayersPerSide(10))
+                    if (HasLessPlayersPerSide(MinPlayersPerSideThreshold()))
                     {
                         EnterEvadeMode();
                         return;
@@ -435,7 +443,7 @@ struct boss_gothikAI : public ScriptedAI
                 if (m_uiSummonTimer < uiDiff)
                 {
                     // Turtle: abort the balcony phase if not enough players per side
-                    if (HasLessPlayersPerSide(10))
+                    if (HasLessPlayersPerSide(MinPlayersPerSideThreshold()))
                     {
                         EnterEvadeMode();
                         return;

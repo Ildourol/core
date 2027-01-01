@@ -26,6 +26,7 @@ EndScriptData */
 
 #include "scriptPCH.h"
 #include "temple_of_ahnqiraj.h"
+#include "RaidSizeOverride.h"
 
 enum
 {
@@ -184,8 +185,10 @@ SpellScript* GetScript_HuhuranWyvernSting(SpellEntry const*)
 // 26052 - Poison Bolt Volley (AQ40, Princess Huhuran)
 struct HuhuranPoisonBoltVolleyScript : SpellScript
 {
-    void OnSetTargetMap(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& /*unMaxTargets*/, bool& selectClosestTargets) const final
+    void OnSetTargetMap(Spell* spell, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& unMaxTargets, bool& selectClosestTargets) const final
     {
+        if (spell && spell->GetCaster() && sRaidSizeOverride.IsReduced(spell->GetCaster()->GetMap()))
+            unMaxTargets = 8;
         selectClosestTargets = true;
     }
 };

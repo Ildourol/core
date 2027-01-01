@@ -26,6 +26,7 @@ EndScriptData */
 
 #include "scriptPCH.h"
 #include "temple_of_ahnqiraj.h"
+#include "RaidSizeOverride.h"
 
 static constexpr uint32 CTHUN_WHISPER_MUTE_DURATION = 60000 * 10;
 static constexpr uint32 CTHUN_FIRST_WHISPER         = 90000;
@@ -915,7 +916,7 @@ struct AQ40DrainManaScript : SpellScript
 {
     void OnSetTargetMap(Spell* spell, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& unMaxTargets, bool& /*selectClosestTargets*/) const final
     {
-        unMaxTargets = 12;
+        unMaxTargets = sRaidSizeOverride.Pick<uint32>(spell->GetCaster() ? spell->GetCaster()->GetMap() : nullptr, 12, 6);
     }
 
     bool OnCheckTarget(Spell const* /*spell*/, Unit* target, SpellEffectIndex /*eff*/) const final

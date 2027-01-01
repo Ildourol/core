@@ -20,6 +20,7 @@
  */
 
 #include "Creature.h"
+#include "RaidSizeOverride.h"
 #include "Database/DatabaseEnv.h"
 #include "WorldPacket.h"
 #include "World.h"
@@ -1865,6 +1866,7 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
     uint32 health = std::max(1u, uint32(roundf(healthMod * pCLS->health * cinfo->health_multiplier)));
     if (cinfo->type == CREATURE_TYPE_CRITTER && sWorld.IsAprilFools())
         health = 100000000;                             // TortoiseWoW: April Fools
+    health = sRaidSizeOverride.ScaleCreatureHealth(this, health);
     uint32 const baseHealth = std::max(1u, uint32(roundf(healthMod * pCLS->base_health)));
 
     SetCreateHealth(baseHealth);
@@ -2556,6 +2558,12 @@ bool Creature::IsVisibleInGridForPlayer(Player const* pl) const
         return true;
 
     if (HasExtraFlag(CREATURE_FLAG_EXTRA_INVISIBLE))
+        return false;
+
+    if (ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+    {
+        return !script->CanSeeCreature(pl, this);
+    }))
         return false;
 
     // TortoiseWoW: some creatures appear only after the player turned in a quest

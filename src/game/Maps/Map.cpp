@@ -20,6 +20,7 @@
  */
 
 #include "Map.h"
+#include "RaidSizeOverride.h"
 #include "MapManager.h"
 #include "Player.h"
 #include "GridNotifiers.h"
@@ -883,7 +884,7 @@ inline void Map::UpdateCells(uint32 map_diff)
     else
         UpdateActiveCellsSynch(now, diff);
 
-    if (IsContinent() && m_motionThreads->status() == ThreadPool::Status::READY && !m_unitsMvtUpdate.empty())
+    if (IsContinent() && HasMotionThreads() && !m_unitsMvtUpdate.empty())
     {
         for (std::unordered_set<Unit*>::iterator it = m_unitsMvtUpdate.begin(); it != m_unitsMvtUpdate.end(); it++)
             m_motionThreads << [it,diff](){
@@ -2482,6 +2483,8 @@ void DungeonMap::SetResetSchedule(bool on)
 
 uint32 DungeonMap::GetMaxPlayers() const
 {
+    if (RaidSizeOverride::Entry const* entry = sRaidSizeOverride.Find(GetId()))
+        return entry->maxPlayers;
     return m_mapEntry->maxPlayers;
 }
 
@@ -2942,6 +2945,11 @@ void Map::RemoveUnitFromMovementUpdate(Unit *unit)
 {
     std::lock_guard<std::mutex> lock(m_unitsMvtUpdateLock);
     m_unitsMvtUpdate.erase(unit);
+}
+
+bool Map::HasMotionThreads() const
+{
+    return m_motionThreads && m_motionThreads->status() == ThreadPool::Status::READY;
 }
 
 

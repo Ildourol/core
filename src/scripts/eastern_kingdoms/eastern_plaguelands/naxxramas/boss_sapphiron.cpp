@@ -18,6 +18,7 @@
 
 #include "scriptPCH.h"
 #include "naxxramas.h"
+#include "RaidSizeOverride.h"
 #include "MovementGenerator.h"
 
 enum SapphironData
@@ -610,7 +611,7 @@ struct SapphironLifeDrainScript : SpellScript
 {
     void OnSetTargetMap(Spell* spell, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& unMaxTargets, bool& /*selectClosestTargets*/) const final
     {
-        unMaxTargets = urand(7, 10);
+        unMaxTargets = sRaidSizeOverride.IsReduced(spell->GetCaster() ? spell->GetCaster()->GetMap() : nullptr) ? urand(4, 5) : urand(7, 10);
     }
 };
 

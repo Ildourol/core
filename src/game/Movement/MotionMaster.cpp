@@ -467,6 +467,20 @@ void MotionMaster::MovePoint(uint32 id, float x, float y, float z, uint32 option
 {
     DEBUG_FILTER_LOG(LOG_FILTER_AI_AND_MOVEGENSS, "%s targeted point (Id: %u X: %f Y: %f Z: %f)", m_owner->GetGuidStr().c_str(), id, x, y, z);
 
+    // Server-driven player moves (bots) default to run unless walk is requested,
+    // and always route on dungeon maps so straight splines do not clip walls.
+    if (m_owner->IsPlayer())
+    {
+        if (!(options & (MOVE_WALK_MODE | MOVE_RUN_MODE)))
+            options |= MOVE_RUN_MODE;
+
+        if (m_owner->GetMap() && m_owner->GetMap()->IsDungeon())
+        {
+            options |= MOVE_PATHFINDING;
+            options &= ~(MOVE_STRAIGHT_PATH | MOVE_FORCE_DESTINATION);
+        }
+    }
+
     if (m_owner->IsPlayer())
         Mutate(new PointMovementGenerator<Player>(id, x, y, z, options, speed, finalOrientation));
     else

@@ -28,6 +28,7 @@
 #include "SpellModifier.h"
 #include "SpellMgr.h"
 #include "ScriptMgr.h"
+#include "RaidSizeOverride.h"
 #include "World.h"
 #include "Map.h"
 #include "GridMap.h"
@@ -781,11 +782,15 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                     ++triggeredByAura->GetModifier()->m_amount;
                     triggerAmount = triggeredByAura->GetModifier()->m_amount;
 
-                    if (triggerAmount == 50)
+                    uint32 const crackHits = sRaidSizeOverride.Pick<uint32>(FindMap(), 50, 25);
+                    uint32 const shatterHits = sRaidSizeOverride.Pick<uint32>(FindMap(), 100, 50);
+                    uint32 const explodeHits = sRaidSizeOverride.Pick<uint32>(FindMap(), 150, 75);
+
+                    if (triggerAmount == crackHits)
                         MonsterTextEmote(11346, this, true); // begins to crack!
-                    else if (triggerAmount == 100)
+                    else if (triggerAmount == shatterHits)
                         MonsterTextEmote(11347, nullptr, true); // looks ready to shatter!
-                    else if (triggerAmount == 150)
+                    else if (triggerAmount == explodeHits)
                     {
                         RemoveAurasDueToSpell(25937);
                         triggered_spell_id = 25938; // Explode

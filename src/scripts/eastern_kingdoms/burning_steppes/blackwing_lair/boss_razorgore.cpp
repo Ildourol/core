@@ -16,6 +16,7 @@
 
 #include "scriptPCH.h"
 #include "blackwing_lair.h"
+#include "RaidSizeOverride.h"
 
 // Razorgore Phase 2 Script
 enum Razorgore : uint32
@@ -603,7 +604,7 @@ struct trigger_orb_of_commandAI : public ScriptedAI
                         pRazorgore->StopMoving();
                     }
 
-                    pRazorgore->SetMaxHealth(225000);
+                    pRazorgore->SetMaxHealth(sRaidSizeOverride.ScaleCreatureHealth(pRazorgore, 225000));
 
                     if (Unit* pChanneler = m_creature->GetMap()->GetUnit(m_uiPossesseurGuid))
                     {

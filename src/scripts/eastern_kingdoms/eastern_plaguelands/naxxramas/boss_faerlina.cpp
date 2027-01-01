@@ -16,6 +16,7 @@
 
 #include "scriptPCH.h"
 #include "naxxramas.h"
+#include "RaidSizeOverride.h"
 
 enum FaerlinaData
 {
@@ -302,7 +303,7 @@ struct FaerlinaPoisonBoltVolleyScript : SpellScript
 {
     void OnSetTargetMap(Spell* spell, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& unMaxTargets, bool& /*selectClosestTargets*/) const final
     {
-        unMaxTargets = 10;
+        unMaxTargets = sRaidSizeOverride.Pick<uint32>(spell->GetCaster() ? spell->GetCaster()->GetMap() : nullptr, 10, 5);
     }
 };
 

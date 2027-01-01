@@ -24,6 +24,7 @@
 */
 
 #include "World.h"
+#include "RaidSizeOverride.h"
 #include "Database/DatabaseEnv.h"
 #include "Config/Config.h"
 #include "Platform/Define.h"
@@ -1354,6 +1355,8 @@ void World::LoadConfigSettings(bool reload)
     sLog.InitSmartlogEntries(sConfig.GetStringDefault("Smartlog.ExtraEntries", ""));
     sLog.InitSmartlogGuids(sConfig.GetStringDefault("Smartlog.ExtraGuids", ""));
 
+    sRaidSizeOverride.LoadFromConfig();
+
     ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_AFTER_CONFIG_LOAD, [&](WorldScript* script)
     {
         script->OnAfterConfigLoad(reload);
@@ -1941,6 +1944,15 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Initializing Scripts...");
     sScriptMgr.Initialize();
+    // Initial LoadConfigSettings() runs before scripts are initialized; notify modules now on startup.
+    ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_BEFORE_CONFIG_LOAD, [](WorldScript* script)
+    {
+        script->OnBeforeConfigLoad(false);
+    });
+    ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_AFTER_CONFIG_LOAD, [](WorldScript* script)
+    {
+        script->OnAfterConfigLoad(false);
+    });
     ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_LOAD_CUSTOM_DATABASE_TABLE, [](WorldScript* script)
     {
         script->OnLoadCustomDatabaseTable();

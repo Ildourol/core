@@ -592,6 +592,8 @@ class AllCreatureScript : public ScriptObject
         virtual void OnCreatureAddWorld(Creature* /*creature*/) {}
         virtual void OnCreatureRemoveWorld(Creature* /*creature*/) {}
         virtual bool CanCreatureGossipHello(Player* /*player*/, Creature* /*creature*/) { return false; }
+        // Additional per-viewer eligibility; native phase, death and GM checks remain in the core.
+        virtual bool CanSeeCreature(Player const* /*player*/, Creature const* /*creature*/) const { return true; }
         virtual bool OnCreatureGossipSelect(Player* /*player*/, Creature* /*creature*/, uint32 /*sender*/, uint32 /*action*/) { return false; }
         virtual bool OnCreatureGossipSelectCode(Player* /*player*/, Creature* /*creature*/, uint32 /*sender*/, uint32 /*action*/, char const* /*code*/) { return false; }
         virtual bool OnCreatureQuestAccept(Player* /*player*/, Creature* /*creature*/, Quest const* /*quest*/) { return false; }

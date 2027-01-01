@@ -18,6 +18,7 @@
 
 #include "scriptPCH.h"
 #include "naxxramas.h"
+#include "RaidSizeOverride.h"
 #include "Duration.h"
 
 #include <algorithm>
@@ -454,8 +455,10 @@ CreatureAI* GetAI_boss_noth(Creature* pCreature)
 // 29213 - Curse of the Plaguebringer (Naxxramas, Noth the Plaguebringer)
 struct NothCurseOfThePlaguebringerScript : SpellScript
 {
-    void OnSetTargetMap(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& /*unMaxTargets*/, bool& selectClosestTargets) const final
+    void OnSetTargetMap(Spell* spell, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& unMaxTargets, bool& selectClosestTargets) const final
     {
+        if (spell && spell->GetCaster() && sRaidSizeOverride.IsReduced(spell->GetCaster()->GetMap()))
+            unMaxTargets = 10;
         selectClosestTargets = true;
     }
 };

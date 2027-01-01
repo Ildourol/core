@@ -52,6 +52,8 @@ set (game_SRCS
     BarbershopMgr.cpp
     UnitAuraProcHandler.cpp
     Weather.cpp
+    Maps/RaidSizeOverride.cpp
+    Maps/RaidSizeOverride.h
     World.cpp
     WeeklyQuestLedger.cpp
     WeeklyQuestLedger.h
