@@ -474,11 +474,12 @@ void MotionMaster::MovePoint(uint32 id, float x, float y, float z, uint32 option
         if (!(options & (MOVE_WALK_MODE | MOVE_RUN_MODE)))
             options |= MOVE_RUN_MODE;
 
-        if (m_owner->GetMap() && m_owner->GetMap()->IsDungeon())
-        {
-            options |= MOVE_PATHFINDING;
-            options &= ~(MOVE_STRAIGHT_PATH | MOVE_FORCE_DESTINATION);
-        }
+        if (Map const* map = m_owner->FindMap())
+            if (map->IsDungeon())
+            {
+                options |= MOVE_PATHFINDING;
+                options &= ~(MOVE_STRAIGHT_PATH | MOVE_FORCE_DESTINATION);
+            }
     }
 
     if (m_owner->IsPlayer())
