@@ -572,6 +572,10 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         break;
         case CHAT_MSG_GUILD: // Master side
         {
+            // Allow solo/guildless players to send module LANG_ADDON requests (e.g. AFUI/OAPM).
+            if (packet.lang == LANG_ADDON && _player && sScriptMgr.OnAddonMessage(_player, packet.message))
+                return;
+
             if (GetMasterPlayer()->GetGuildId())
             {
                 if (Guild* guild = sGuildMgr.GetGuildById(GetMasterPlayer()->GetGuildId()))
