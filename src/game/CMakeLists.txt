@@ -53,6 +53,14 @@ set (game_SRCS
     UnitAuraProcHandler.cpp
     Weather.cpp
     World.cpp
+    WeeklyQuestLedger.cpp
+    WeeklyQuestLedger.h
+    WeeklyQuestRotation.cpp
+    WeeklyQuestRotation.h
+    WeeklyResetRuntime.cpp
+    WeeklyResetSchedule.cpp
+    WeeklyResetSchedule.h
+    WeeklyRotationDraw.h
     AI/AbilityTimer.cpp
     AI/BasicAI.cpp
     AI/CreatureAI.cpp

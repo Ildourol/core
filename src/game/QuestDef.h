@@ -176,6 +176,7 @@ enum QuestSpecialFlags
     // TortoiseWoW, from the DB
     QUEST_SPECIAL_FLAG_HARDCORE_ONLY        = 0x080,        // only hardcore characters may take it
     QUEST_SPECIAL_FLAG_YEARLY_RESET         = 0x100,        // TortoiseWoW's seasonal quests; no reset, as on Tortoise (its ResetYearlyQuests is commented out)
+    QUEST_SPECIAL_FLAG_WEEKLY               = 0x200,        // Weekly rotating / period-gated quests
     QUEST_SPECIAL_FLAG_NOT_HARDCORE         = 0x400,        // hardcore characters may not take it
 };
 
@@ -188,7 +189,7 @@ enum QuestMethod
     QUEST_METHOD_LIMIT                      = 0x3,          // Highest Method entry DB should have
 };
 
-#define QUEST_SPECIAL_FLAG_DB_ALLOWED (QUEST_SPECIAL_FLAG_REPEATABLE | QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT | QUEST_SPECIAL_FLAG_DAILY | QUEST_SPECIAL_FLAG_HARDCORE_ONLY | QUEST_SPECIAL_FLAG_YEARLY_RESET | QUEST_SPECIAL_FLAG_NOT_HARDCORE)
+#define QUEST_SPECIAL_FLAG_DB_ALLOWED (QUEST_SPECIAL_FLAG_REPEATABLE | QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT | QUEST_SPECIAL_FLAG_DAILY | QUEST_SPECIAL_FLAG_HARDCORE_ONLY | QUEST_SPECIAL_FLAG_YEARLY_RESET | QUEST_SPECIAL_FLAG_WEEKLY | QUEST_SPECIAL_FLAG_NOT_HARDCORE)
 
 struct QuestLocale
 {
@@ -277,6 +278,7 @@ class Quest
         uint32 GetQuestCompleteScript() const { return QuestCompleteScript; }
 
         bool   IsRepeatable() const { return m_SpecialFlags & QUEST_SPECIAL_FLAG_REPEATABLE; }
+        bool   IsWeekly() const { return (m_SpecialFlags & QUEST_SPECIAL_FLAG_WEEKLY) != 0; }
         bool   IsAutoComplete() const { return QuestMethod ? false : true; }
         bool   IsAllowedInRaid() const;
 

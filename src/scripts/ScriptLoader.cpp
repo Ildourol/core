@@ -358,8 +358,12 @@ void AddSC_random_scripts_1();   // miscellaneous
 void AddSC_random_scripts_2();   // miscellaneous
 void AddSC_random_scripts_3();   // miscellaneous
 
+// Defined in src/game/WeeklyResetRuntime.cpp so the static game library keeps the script registered.
+void AddWeeklyResetRuntimeScript();
+
 void AddScripts()
 {
+    AddWeeklyResetRuntimeScript();
     //battlegrounds
     AddSC_battleground();
     AddSC_bg_alterac();
